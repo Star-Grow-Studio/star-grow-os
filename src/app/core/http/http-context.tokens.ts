@@ -1,0 +1,54 @@
+import { HttpContext, HttpContextToken } from '@angular/common/http';
+
+/**
+ * Banderas de contexto HTTP.
+ *
+ * Permiten que cada petición declare de forma explícita cómo debe tratarla la
+ * cadena de interceptores, sin acoplarse a URLs ni a "magic strings".
+ */
+
+/** Omite la cabecera de autenticación (login, refresh, recursos públicos). */
+export const SKIP_AUTH = new HttpContextToken<boolean>(() => false);
+
+/** Omite la cabecera de identificación del tenant. */
+export const SKIP_TENANT = new HttpContextToken<boolean>(() => false);
+
+/** No muestra notificación al usuario si la petición falla. */
+export const SILENT_ERROR = new HttpContextToken<boolean>(() => false);
+
+/** No altera el indicador global de carga. */
+export const SKIP_LOADING = new HttpContextToken<boolean>(() => false);
+
+/** Opciones admitidas por `createHttpContext`. */
+export interface HttpContextOptions {
+  readonly skipAuth?: boolean;
+  readonly skipTenant?: boolean;
+  readonly silentError?: boolean;
+  readonly skipLoading?: boolean;
+}
+
+/**
+ * Construye el `HttpContext` de una petición a partir de opciones legibles.
+ * Evita repetir la manipulación del contexto en cada servicio.
+ */
+export function createHttpContext(options: HttpContextOptions): HttpContext {
+  const context = new HttpContext();
+
+  if (options.skipAuth) {
+    context.set(SKIP_AUTH, true);
+  }
+
+  if (options.skipTenant) {
+    context.set(SKIP_TENANT, true);
+  }
+
+  if (options.silentError) {
+    context.set(SILENT_ERROR, true);
+  }
+
+  if (options.skipLoading) {
+    context.set(SKIP_LOADING, true);
+  }
+
+  return context;
+}

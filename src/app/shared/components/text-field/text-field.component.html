@@ -1,0 +1,45 @@
+<div class="sg-field">
+  <label class="sg-field__label" [attr.for]="controlId">
+    {{ label() }}
+
+    @if (!required()) {
+      <span class="sg-field__optional">· opcional</span>
+    }
+  </label>
+
+  <div class="sg-field__control" [class.sg-field__control--with-suffix]="hasSuffix()">
+    @if (icon(); as iconName) {
+      <sg-icon class="sg-field__icon" [name]="iconName" [size]="18" />
+    }
+
+    <input
+      class="sg-input"
+      [class.sg-control--with-icon-start]="hasIcon()"
+      [id]="controlId"
+      [attr.type]="type()"
+      [value]="value()"
+      [attr.placeholder]="placeholder()"
+      [attr.autocomplete]="autocomplete()"
+      [attr.maxlength]="maxLength() ?? null"
+      [attr.aria-describedby]="describedBy()"
+      [attr.aria-invalid]="showError() ? 'true' : null"
+      [attr.aria-required]="required() ? 'true' : null"
+      [disabled]="disabled()"
+      (input)="handleInput($event)"
+      (blur)="handleBlur()"
+    />
+
+    @if (suffix(); as fixedSuffix) {
+      <span class="sg-field__suffix">{{ fixedSuffix }}</span>
+    }
+  </div>
+
+  @if (showError()) {
+    <p class="sg-field__error" [id]="errorId">
+      <sg-icon name="alert" [size]="14" />
+      {{ error() }}
+    </p>
+  } @else if (hint(); as help) {
+    <p class="sg-field__hint" [id]="hintId">{{ help }}</p>
+  }
+</div>

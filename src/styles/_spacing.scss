@@ -1,0 +1,54 @@
+@use 'sass:map';
+
+// =============================================================================
+// Star Grow OS · Escala de espaciado
+// -----------------------------------------------------------------------------
+// Escala de 4px. Se emite como CSS variables (`--space-*`) desde _theme.scss,
+// de modo que los componentes pueden usar `var(--space-4)` y los mixins
+// `@include sp.stack(4)` sin duplicar medidas.
+// =============================================================================
+
+$space-unit: 0.25rem;
+
+$space-scale: (
+  0: 0,
+  1: $space-unit,
+  2: $space-unit * 2,
+  3: $space-unit * 3,
+  4: $space-unit * 4,
+  5: $space-unit * 5,
+  6: $space-unit * 6,
+  8: $space-unit * 8,
+  10: $space-unit * 10,
+  12: $space-unit * 12,
+  16: $space-unit * 16,
+);
+
+/// Devuelve el valor de la escala de espaciado para el paso indicado.
+@function space($step) {
+  @if not map.has-key($space-scale, $step) {
+    @error 'Paso de espaciado desconocido: "#{$step}". Valores válidos: #{map.keys($space-scale)}.';
+  }
+
+  @return map.get($space-scale, $step);
+}
+
+/// Distribución vertical (columna) con separación consistente.
+@mixin stack($gap: 4) {
+  display: flex;
+  flex-direction: column;
+  gap: space($gap);
+}
+
+/// Distribución horizontal que rompe línea en pantallas estrechas.
+@mixin row($gap: 2, $align: center) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: $align;
+  gap: space($gap);
+}
+
+/// Padding uniforme basado en la escala.
+@mixin padding($step) {
+  padding: space($step);
+}

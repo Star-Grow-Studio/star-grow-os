@@ -1,0 +1,90 @@
+<section class="step">
+  <header class="step__head">
+    <h2 class="step__title">Identidad de la marca</h2>
+    <p class="step__description">
+      Define cómo se verá la plataforma para esta empresa. La vista previa se actualiza al
+      instante y usa exactamente los mismos tokens que la aplicación.
+    </p>
+  </header>
+
+  <div class="identity__presets">
+    <span class="step__label">Paletas sugeridas</span>
+
+    <div class="step__chips">
+      @for (preset of wizard.presets; track preset.id) {
+        <button
+          type="button"
+          class="identity__preset"
+          [class.identity__preset--active]="isPresetActive(preset.id)"
+          [attr.aria-pressed]="isPresetActive(preset.id)"
+          (click)="wizard.applyPreset(preset)"
+        >
+          <span class="identity__swatch" [style.background-color]="preset.colors.primary"></span>
+          <span class="identity__swatch" [style.background-color]="preset.colors.secondary"></span>
+          <span class="identity__swatch" [style.background-color]="preset.colors.accent"></span>
+          <span class="identity__preset-label">{{ preset.label }}</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="step__grid">
+    <sg-color-field
+      label="Color principal"
+      hint="Botones, enlaces y elementos activos."
+      [error]="primaryError()"
+      [formControl]="wizard.identityForm.controls.primary"
+    />
+
+    <sg-color-field
+      label="Color secundario"
+      hint="Encabezados, degradados y estados profundos."
+      [error]="secondaryError()"
+      [formControl]="wizard.identityForm.controls.secondary"
+    />
+
+    <sg-color-field
+      label="Color de acento"
+      hint="Detalles, datos destacados y gráficas."
+      [error]="accentError()"
+      [formControl]="wizard.identityForm.controls.accent"
+    />
+
+    <sg-text-field
+      label="Logotipo"
+      type="url"
+      placeholder="https://cdn.empresa.com/logo.svg"
+      hint="Pega la URL pública del logo. Si lo dejas vacío usaremos un monograma."
+      [formControl]="wizard.identityForm.controls.logoUrl"
+    />
+
+    <div class="identity__option">
+      <span class="step__label">Redondeo de la interfaz</span>
+      <sg-segmented
+        ariaLabel="Redondeo de la interfaz"
+        [options]="radiusOptions"
+        [formControl]="wizard.identityForm.controls.borderRadius"
+      />
+    </div>
+
+    <div class="identity__option">
+      <span class="step__label">Modo de tema</span>
+      <sg-segmented
+        ariaLabel="Modo de tema"
+        [options]="themeOptions"
+        [formControl]="wizard.identityForm.controls.themeMode"
+      />
+    </div>
+  </div>
+
+  @if (contrast(); as report) {
+    <p class="identity__contrast" [class.identity__contrast--warning]="!report.passesAa">
+      <sg-icon [name]="report.passesAa ? 'check-circle' : 'alert'" [size]="18" />
+      <span>
+        Contraste del texto sobre el color principal: <strong>{{ report.ratio }}:1</strong>
+        ({{ report.foreground }} sobre {{ wizard.brandColors().primary }}).
+        {{ report.passesAa ? 'Cumple AA.' : 'Se recomienda un color principal más oscuro.' }}
+      </span>
+    </p>
+  }
+</section>

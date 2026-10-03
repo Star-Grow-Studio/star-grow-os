@@ -1,0 +1,56 @@
+@if (open()) {
+  <button
+    type="button"
+    class="sidebar__backdrop"
+    aria-label="Cerrar navegación"
+    (click)="closed.emit()"
+  ></button>
+}
+
+<aside class="sidebar" [class.sidebar--open]="open()" [class.sidebar--rail]="rail()">
+  <div class="sidebar__brand">
+    <sg-brand-logo
+      [name]="brandName()"
+      [logoUrl]="logoUrl()"
+      [color]="brandColor()"
+      [showName]="!rail()"
+      size="sm"
+    />
+
+    @if (collapsible()) {
+      <button
+        type="button"
+        class="sidebar__collapse"
+        [attr.aria-label]="rail() ? 'Expandir navegación' : 'Contraer navegación'"
+        [attr.aria-expanded]="!rail()"
+        (click)="toggleCollapsed()"
+      >
+        <sg-icon [name]="rail() ? 'chevron-right' : 'chevron-left'" [size]="16" />
+      </button>
+    }
+  </div>
+
+  <div class="sidebar__nav">
+    <sg-nav-menu
+      [items]="items()"
+      [ariaLabel]="ariaLabel()"
+      [collapsed]="rail()"
+      (navigated)="closed.emit()"
+      (expandRequested)="collapsedChange.emit(false)"
+    />
+  </div>
+
+  <div class="sidebar__footer">
+    <sg-avatar [name]="userName()" [src]="userAvatarUrl()" size="sm" />
+
+    @if (!rail()) {
+      <div class="sidebar__user">
+        <p class="sidebar__user-name">{{ userName() }}</p>
+
+        @if (userMeta()) {
+          <p class="sidebar__user-meta">{{ userMeta() }}</p>
+        }
+      </div>
+    }
+  </div>
+</aside>

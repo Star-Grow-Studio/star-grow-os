@@ -1,0 +1,71 @@
+<article class="tenant-item">
+  <div class="tenant-item__identity">
+    <sg-brand-logo
+      [name]="tenant().name"
+      [logoUrl]="tenant().branding.logoUrl"
+      [color]="tenant().branding.colors.primary"
+      [showName]="false"
+      size="xl"
+      tone="soft"
+    />
+
+    <div class="tenant-item__titles">
+      <h3 class="tenant-item__name">{{ tenant().name }}</h3>
+
+      @if (tenant().legalName) {
+        <p class="tenant-item__legal">{{ tenant().legalName }}</p>
+      }
+
+      <p class="tenant-item__domain">
+        <sg-icon name="globe" [size]="13" />
+        {{ domainLabel() }}
+      </p>
+    </div>
+  </div>
+
+  <div class="tenant-item__state">
+    <sg-badge [variant]="status().tone" [icon]="status().icon">{{ status().label }}</sg-badge>
+    <sg-badge variant="primary" [icon]="'star'">{{ plan().name }}</sg-badge>
+  </div>
+
+  <dl class="tenant-item__metrics">
+    <div class="tenant-item__metric">
+      <dt>Usuarios</dt>
+      <dd class="sg-numeric">{{ tenant().usage.users }}/{{ tenant().limits.users }}</dd>
+      <span class="tenant-item__bar" aria-hidden="true">
+        <span [style.width.%]="usersUsage()"></span>
+      </span>
+    </div>
+
+    <div class="tenant-item__metric">
+      <dt>Proyectos</dt>
+      <dd class="sg-numeric">{{ tenant().usage.projects }}/{{ tenant().limits.projects }}</dd>
+      <span class="tenant-item__bar" aria-hidden="true">
+        <span [style.width.%]="projectsUsage()"></span>
+      </span>
+    </div>
+
+    <div class="tenant-item__metric">
+      <dt>Almacenamiento</dt>
+      <dd class="sg-numeric">{{ tenant().usage.storageGb }} GB</dd>
+      <span class="tenant-item__bar" aria-hidden="true">
+        <span [style.width.%]="storageUsage()"></span>
+      </span>
+    </div>
+  </dl>
+
+  <div class="tenant-item__footer">
+    <span class="tenant-item__created">Alta: {{ createdLabel() }}</span>
+
+    <span class="tenant-item__cta">
+      Configurar
+      <sg-icon name="arrow-right" [size]="16" />
+    </span>
+  </div>
+
+  <a
+    class="tenant-item__link"
+    [routerLink]="detailUrl()"
+    [attr.aria-label]="'Configurar ' + tenant().name"
+  ></a>
+</article>

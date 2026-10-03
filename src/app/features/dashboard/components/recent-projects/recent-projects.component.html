@@ -1,0 +1,21 @@
+<sg-card title="Proyectos recientes">
+  @if (viewAllRoute(); as route) {
+    <a sgCardActions class="recent-projects__link" [routerLink]="route">Ver todos</a>
+  }
+
+  @if (rows().length > 0) {
+    <ul class="recent-projects">
+      @for (row of rows(); track row.project.id) {
+        <li class="recent-projects__item">
+          <span class="recent-projects__name" [attr.title]="row.project.name">
+            {{ row.project.name }}
+          </span>
+
+          <sg-badge [variant]="row.presentation.tone">{{ row.presentation.label }}</sg-badge>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="recent-projects__empty">Todavía no hay proyectos que mostrar.</p>
+  }
+</sg-card>

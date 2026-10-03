@@ -1,0 +1,17 @@
+@use 'breakpoints' as bp;
+@use 'shell' as shell;
+
+@include shell.app-shell-layout;
+
+/// Buscador del navbar. En pantallas estrechas se retira: la cabecera se queda
+/// con el título, las notificaciones y la cuenta.
+.tenant-layout__search {
+  flex: 0 1 auto;
+  width: 100%;
+  max-width: var(--layout-navbar-search-max-width);
+  margin-inline: var(--space-3);
+
+  @include bp.down('lg') {
+    display: none;
+  }
+}

@@ -1,0 +1,55 @@
+<div class="preview">
+  <div class="preview__chrome" aria-hidden="true">
+    <span class="preview__dots">
+      <span></span><span></span><span></span>
+    </span>
+
+    <span class="preview__url">{{ accessUrl() ?? 'stargrowos.com' }}</span>
+  </div>
+
+  <div class="preview__body">
+    <aside class="preview__sidebar">
+      <div class="preview__brand">
+        @if (logoUrl(); as logo) {
+          <img class="preview__logo" [src]="logo" alt="" />
+        } @else {
+          <span class="preview__logo preview__logo--monogram">{{ initials() }}</span>
+        }
+
+        <span class="preview__brand-name">{{ name() }}</span>
+      </div>
+
+      <ul class="preview__nav">
+        <li class="preview__nav-item preview__nav-item--active">
+          <sg-icon name="dashboard" [size]="14" />
+          <span>Panel</span>
+        </li>
+        <li class="preview__nav-item">
+          <sg-icon name="folder" [size]="14" />
+          <span>Proyectos</span>
+        </li>
+        <li class="preview__nav-item">
+          <sg-icon name="users" [size]="14" />
+          <span>Equipo</span>
+        </li>
+      </ul>
+    </aside>
+
+    <main class="preview__content">
+      <p class="preview__eyebrow">Panel</p>
+
+      <div class="preview__metrics">
+        @for (metric of metrics; track metric.label) {
+          <div class="preview__metric">
+            <span class="preview__metric-value sg-numeric">{{ metric.value }}</span>
+            <span class="preview__metric-label">{{ metric.label }}</span>
+          </div>
+        }
+      </div>
+
+      <div class="preview__progress" aria-hidden="true">
+        <span></span>
+      </div>
+    </main>
+  </div>
+</div>

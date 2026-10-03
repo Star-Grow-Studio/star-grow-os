@@ -1,0 +1,116 @@
+@use 'breakpoints' as bp;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+// --- Cabecera -----------------------------------------------------------------
+
+.dashboard__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+
+  @include bp.up('md') {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+}
+
+.dashboard__heading {
+  max-width: 46rem;
+}
+
+.dashboard__greeting {
+  font-size: var(--font-size-3xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-text-strong);
+
+  // @include bp.up('md') {
+  //   font-size: var(--font-size-3xl);
+  // }
+}
+
+.dashboard__subtitle {
+  margin-block-start: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-lg);
+}
+
+.dashboard__meta {
+  flex: 0 0 auto;
+  text-align: start;
+
+  @include bp.up('md') {
+    text-align: end;
+  }
+}
+
+.dashboard__date {
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  color: var(--color-text-strong);
+}
+
+.dashboard__updated {
+  margin-block-start: var(--space-1);
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-xs);
+}
+
+// --- Contenido ----------------------------------------------------------------
+
+.dashboard__metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--space-3);
+}
+
+// Entrada escalonada de los indicadores (directiva `sgReveal`).
+@for $index from 1 through 5 {
+  .dashboard__metrics > :nth-child(#{$index}) {
+    --sg-reveal-delay: #{($index - 1) * 60}ms;
+  }
+}
+
+// --- Sección analítica ---------------------------------------------------------
+// Tres bloques arriba (productividad, estado del portafolio y proyectos
+// recientes) y dos abajo (asignaciones y avisos), con el reparto de la
+// referencia. Al estrecharse, las columnas se pliegan hasta una sola.
+
+.dashboard__analytics {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.dashboard__analytics-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+
+  @include bp.up('md') {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @include bp.up('lg') {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.dashboard__analytics-row--split {
+  @include bp.up('lg') {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+// Entrada escalonada: cada bloque entra un poco después que el anterior.
+@for $index from 1 through 3 {
+  .dashboard__analytics-row > :nth-child(#{$index}) {
+    --sg-reveal-delay: #{($index - 1) * 70}ms;
+  }
+}

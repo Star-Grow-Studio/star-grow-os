@@ -1,0 +1,59 @@
+<div class="sg-field">
+  <label class="sg-field__label" [attr.for]="controlId">{{ label() }}</label>
+
+  <div class="range">
+    <input
+      class="range__slider"
+      type="range"
+      [style]="sliderStyle()"
+      [min]="min()"
+      [max]="max()"
+      [step]="step()"
+      [value]="value()"
+      [attr.aria-label]="sliderLabel()"
+      [disabled]="disabled()"
+      (input)="handleSlider($event)"
+    />
+
+    <div class="range__field">
+      <input
+        class="sg-input sg-numeric range__number"
+        [id]="controlId"
+        type="number"
+        inputmode="numeric"
+        [min]="min()"
+        [max]="max()"
+        [step]="step()"
+        [value]="value()"
+        [attr.aria-describedby]="describedBy()"
+        [attr.aria-invalid]="showError() ? 'true' : null"
+        [disabled]="disabled()"
+        (input)="handleNumber($event)"
+        (blur)="handleBlur()"
+      />
+
+      @if (unit(); as unitLabel) {
+        <span class="range__unit">{{ unitLabel }}</span>
+      }
+    </div>
+  </div>
+
+  <div class="range__scale">
+    <span>{{ min() }}</span>
+
+    @if (planLimit(); as limit) {
+      <span>Máximo del plan: {{ limit }}</span>
+    }
+
+    <span>{{ max() }}</span>
+  </div>
+
+  @if (showError()) {
+    <p class="sg-field__error" [id]="errorId">
+      <sg-icon name="alert" [size]="14" />
+      {{ error() }}
+    </p>
+  } @else if (hint(); as help) {
+    <p class="sg-field__hint" [id]="hintId">{{ help }}</p>
+  }
+</div>

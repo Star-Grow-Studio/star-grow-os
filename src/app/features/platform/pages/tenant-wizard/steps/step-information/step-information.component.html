@@ -1,0 +1,65 @@
+<section class="step">
+  <header class="step__head">
+    <h2 class="step__title">Información de la empresa</h2>
+    <p class="step__description">
+      Estos datos identifican a la organización dentro de la plataforma. Podrás ajustarlos más
+      adelante desde su ficha.
+    </p>
+  </header>
+
+  <div class="step__grid">
+    <sg-text-field
+      label="Nombre comercial"
+      placeholder="Aurora Servicios"
+      autocomplete="organization"
+      [required]="true"
+      [error]="nameError()"
+      [formControl]="wizard.informationForm.controls.name"
+    />
+
+    <sg-text-field
+      label="Razón social"
+      placeholder="Aurora Servicios Integrales S.A.S."
+      hint="Se usa en documentos y facturación."
+      [formControl]="wizard.informationForm.controls.legalName"
+    />
+
+    <sg-text-field
+      label="Correo de contacto"
+      type="email"
+      placeholder="operaciones@empresa.com"
+      autocomplete="email"
+      [required]="true"
+      [error]="emailError()"
+      [formControl]="wizard.informationForm.controls.contactEmail"
+    />
+
+    <sg-select
+      label="Sector"
+      [required]="true"
+      [options]="sectors"
+      [formControl]="wizard.informationForm.controls.sector"
+    />
+
+    <div class="step__full">
+      <sg-text-field
+        label="Identificador interno"
+        placeholder="aurora"
+        autocomplete="off"
+        [hint]="wizard.slugHint()"
+        [required]="true"
+        [error]="wizard.slugError()"
+        [formControl]="wizard.informationForm.controls.slug"
+      />
+    </div>
+  </div>
+
+  <p class="step__note">
+    <sg-icon name="shield" [size]="18" />
+    <span>
+      <span class="step__note-title">Aislamiento por empresa.</span>
+      Cada empresa opera con sus propios datos: los usuarios de una organización nunca ven la
+      información de otra.
+    </span>
+  </p>
+</section>

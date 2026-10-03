@@ -1,0 +1,48 @@
+@use 'sass:map';
+
+// =============================================================================
+// Star Grow OS · Breakpoints
+// -----------------------------------------------------------------------------
+// Estrategia mobile first: los estilos base son móviles y se amplían con
+// `@include up('md')`. Usar siempre estos mixins en lugar de media queries
+// con valores literales.
+// =============================================================================
+
+$breakpoints: (
+  'xs': 0,
+  'sm': 480px,
+  'md': 768px,
+  'lg': 1024px,
+  'xl': 1280px,
+  '2xl': 1536px,
+);
+
+/// Devuelve el valor de un breakpoint de la escala.
+@function breakpoint($name) {
+  @if not map.has-key($breakpoints, $name) {
+    @error 'Breakpoint desconocido: "#{$name}". Valores válidos: #{map.keys($breakpoints)}.';
+  }
+
+  @return map.get($breakpoints, $name);
+}
+
+/// Aplica estilos desde el breakpoint indicado hacia arriba (mobile first).
+@mixin up($name) {
+  @media (min-width: breakpoint($name)) {
+    @content;
+  }
+}
+
+/// Aplica estilos por debajo del breakpoint indicado.
+@mixin down($name) {
+  @media (max-width: (breakpoint($name) - 0.02px)) {
+    @content;
+  }
+}
+
+/// Aplica estilos en un rango entre dos breakpoints.
+@mixin between($from, $to) {
+  @media (min-width: breakpoint($from)) and (max-width: (breakpoint($to) - 0.02px)) {
+    @content;
+  }
+}

@@ -1,0 +1,47 @@
+<div class="app-shell">
+  <sg-sidebar
+    [open]="sidebarOpen()"
+    [collapsed]="sidebarCollapsed()"
+    [brandName]="brandName()"
+    [logoUrl]="logoUrl()"
+    [brandColor]="brandColor()"
+    [items]="items()"
+    [userName]="userName()"
+    [userMeta]="userMeta()"
+    [userAvatarUrl]="avatarUrl()"
+    ariaLabel="Navegación de la empresa"
+    (closed)="closeSidebar()"
+    (collapsedChange)="handleCollapsedChange($event)"
+  />
+
+  <div class="app-shell__main">
+    <sg-app-header [title]="pageTitle()" (menuToggled)="toggleSidebar()">
+      <sg-search-field
+        sgHeaderSearch
+        class="tenant-layout__search"
+        [value]="searchTerm()"
+        placeholder="Buscar una sección…"
+        ariaLabel="Buscar una sección de la aplicación"
+        (valueChange)="searchTerm.set($event)"
+        (submitted)="submitSearch($event)"
+      />
+
+      <div sgHeaderActions class="app-shell__actions">
+        <sg-notifications-menu
+          [entries]="notificationEntries()"
+          [loading]="notificationsLoading()"
+          [viewAllRoute]="notificationsUrl"
+          (opened)="handleNotificationsOpen($event)"
+          (itemSelected)="handleNotificationSelected($event)"
+          (markedAllRead)="markAllNotificationsRead()"
+        />
+
+        <sg-user-menu />
+      </div>
+    </sg-app-header>
+
+    <main class="app-shell__content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

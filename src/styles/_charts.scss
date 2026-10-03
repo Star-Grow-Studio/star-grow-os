@@ -1,0 +1,137 @@
+@use 'mixins' as m;
+
+// =============================================================================
+// Star Grow OS · Gráficas de datos
+// -----------------------------------------------------------------------------
+// Estructura común de las gráficas (retícula, ejes, leyenda). Se expone como
+// mixin para que cada gráfica la incluya en sus estilos encapsulados sin
+// duplicar CSS.
+//
+// Cómo se dibujan (sin librerías de gráficas):
+// - El área de dibujo (`chart__frame`, dentro del recuadro `chart__plot`) tiene
+//   ALTO FIJO y ancho flexible; todas las coordenadas se expresan en porcentaje,
+//   así que la gráfica se adapta al contenedor sin recalcular nada en JavaScript.
+// - El recuadro reserva un margen superior (`--space-6`) para las etiquetas que
+//   se pintan por encima de su ancla: la cifra más alta de la escala nunca
+//   invade el encabezado de la tarjeta, donde va el título.
+// - La retícula, los puntos, las etiquetas y la leyenda son HTML/CSS: el texto
+//   conserva el tamaño real de la escala tipográfica (no se escala como
+//   ocurriría dentro de un `viewBox` estirado).
+// - Sólo la línea y el área usan `<svg viewBox="0 0 100 100">` estirado sobre el
+//   área de dibujo, con `vector-effect: non-scaling-stroke` para mantener el
+//   grosor del trazo.
+//
+// Los colores salen siempre de tokens: `--color-chart-grid`, `--color-chart-axis`,
+// `--color-chart-value`, `--color-chart-neutral`, `--color-chart-area` y los
+// colores semánticos de cada serie.
+// =============================================================================
+
+/// Emite la estructura base de una gráfica (clases `chart__*`).
+@mixin chart-layout {
+  .chart {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+
+  /// Recuadro de la gráfica: el área de dibujo más el margen superior que
+  /// reservan las etiquetas dibujadas POR ENCIMA de su ancla.
+  ///
+  /// El margen no es decorativo. La etiqueta de un valor se coloca sobre su
+  /// punto o su barra (`translate` hacia arriba), así que sin él la cifra más
+  /// alta se sale del recuadro y aterriza en el encabezado de la tarjeta, sobre
+  /// el título. `chart__frame` es el área de dibujo; aquí sólo se le suma alto.
+  .chart__plot {
+    position: relative;
+    height: calc(var(--chart-plot-height, 12rem) + var(--space-6));
+  }
+
+  /// Área de dibujo: el recuadro menos el margen superior reservado. Todas las
+  /// coordenadas (`bottom: X%`, `left: X%`) se miden contra esta caja y no
+  /// contra el recuadro, de modo que ninguna etiqueta puede salirse hacia el
+  /// encabezado aunque su valor sea el máximo de la escala.
+  .chart__frame {
+    position: absolute;
+    inset-block-start: var(--space-6);
+    inset-block-end: 0;
+    inset-inline: 0;
+  }
+
+  /// Línea de retícula horizontal. Se coloca con `bottom` en %.
+  .chart__grid {
+    position: absolute;
+    inset-inline: 0;
+    height: 1px;
+    background-color: var(--color-chart-grid);
+  }
+
+  /// Valor del eje: pegado al borde izquierdo y por encima de su línea.
+  .chart__grid-value {
+    position: absolute;
+    inset-inline-start: 0;
+    color: var(--color-chart-axis);
+    font-size: var(--font-size-xs);
+    line-height: 1;
+    transform: translateY(-100%);
+  }
+
+  /// Lienzo de la línea y el área: ocupa el área de dibujo y no recorta (los
+  /// extremos de la serie caen justo sobre el borde).
+  .chart__canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  /// Eje de categorías (bajo el área de dibujo).
+  .chart__axis {
+    display: flex;
+    color: var(--color-chart-axis);
+    font-size: var(--font-size-xs);
+  }
+
+  .chart__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    padding-block-start: var(--space-1);
+  }
+
+  .chart__legend-item {
+    display: inline-flex;
+    gap: var(--space-2);
+    align-items: center;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  .chart__legend-dot {
+    flex: 0 0 auto;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: var(--radius-full);
+    background-color: currentcolor;
+  }
+
+  /// Punto de la serie. Se coloca con `left`/`bottom` en %.
+  .chart__point {
+    position: absolute;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: var(--radius-full);
+    transform: translate(-50%, 50%);
+  }
+
+  /// Etiqueta del valor de un punto, por encima de él.
+  .chart__value {
+    position: absolute;
+    color: var(--color-chart-value);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    line-height: 1;
+    transform: translate(-50%, -170%);
+  }
+}

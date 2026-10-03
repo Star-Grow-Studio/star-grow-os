@@ -1,0 +1,9 @@
+@use 'wizard' as wizard;
+
+@include wizard.tenant-step-layout;
+
+.limits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}

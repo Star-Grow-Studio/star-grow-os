@@ -1,0 +1,27 @@
+<sg-card title="Notificaciones recientes">
+  @if (viewAllRoute(); as route) {
+    <a sgCardActions class="notifications__link" [routerLink]="route">Ver todas</a>
+  }
+
+  @if (rows().length > 0) {
+    <ol class="notifications">
+      @for (row of rows(); track row.notification.id) {
+        <li class="notifications__item" [class.notifications__item--unread]="row.notification.unread">
+          <span
+            [class]="'notifications__icon notifications__icon--' + row.notification.tone"
+            aria-hidden="true"
+          >
+            <sg-icon [name]="row.notification.icon" [size]="15" />
+          </span>
+
+          <div class="notifications__body">
+            <p class="notifications__title">{{ row.notification.title }}</p>
+            <p class="notifications__detail">{{ row.detail }}</p>
+          </div>
+        </li>
+      }
+    </ol>
+  } @else {
+    <p class="notifications__empty">Sin avisos recientes que mostrar.</p>
+  }
+</sg-card>

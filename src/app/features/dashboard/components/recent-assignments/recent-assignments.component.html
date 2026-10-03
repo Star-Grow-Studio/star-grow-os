@@ -1,0 +1,43 @@
+<sg-card title="Últimas asignaciones">
+  @if (viewAllRoute(); as route) {
+    <a sgCardActions class="assignments__link" [routerLink]="route">Ver todas</a>
+  }
+
+  @if (rows().length > 0) {
+    <table class="assignments">
+      <caption class="sg-sr-only">Últimas asignaciones del equipo</caption>
+
+      <thead>
+        <tr>
+          <th scope="col" class="assignments__head assignments__head--project">Proyecto</th>
+          <th scope="col" class="assignments__head assignments__head--activity">Actividad</th>
+          <th scope="col" class="assignments__head assignments__head--employee">Empleado</th>
+          <th scope="col" class="assignments__head assignments__head--status">Estado</th>
+          <th scope="col" class="assignments__head assignments__head--date">Fecha</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        @for (row of rows(); track row.assignment.id) {
+          <tr class="assignments__row">
+            <td class="assignments__cell" data-label="Proyecto">{{ row.assignment.projectName }}</td>
+            <td class="assignments__cell" data-label="Actividad">{{ row.assignment.activity }}</td>
+            <td class="assignments__cell" data-label="Empleado">{{ row.assignment.employee }}</td>
+
+            <td class="assignments__cell" data-label="Estado">
+              <sg-badge [variant]="row.presentation.tone">{{ row.presentation.label }}</sg-badge>
+            </td>
+
+            <td class="assignments__cell" data-label="Fecha">
+              <time class="sg-numeric" [attr.datetime]="row.assignment.scheduledAt">
+                {{ row.scheduledLabel }}
+              </time>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else {
+    <p class="assignments__empty">Sin asignaciones recientes que mostrar.</p>
+  }
+</sg-card>

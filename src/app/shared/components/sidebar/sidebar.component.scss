@@ -1,0 +1,147 @@
+@use 'breakpoints' as bp;
+@use 'mixins' as m;
+
+:host {
+  display: contents;
+}
+
+.sidebar {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: var(--z-sidebar);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  width: var(--layout-sidebar-width);
+  max-width: 85vw;
+  padding: var(--space-4);
+  border-inline-end: 1px solid var(--color-border-soft);
+  background-color: var(--color-surface);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transform: translateX(-100%);
+  transition:
+    transform var(--transition-base),
+    width var(--transition-base),
+    padding var(--transition-base);
+}
+
+.sidebar--open {
+  transform: translateX(0);
+}
+
+.sidebar__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  background-color: var(--color-overlay);
+  border: 0;
+  cursor: pointer;
+}
+
+// --- Marca --------------------------------------------------------------------
+
+.sidebar__brand {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.25rem;
+}
+
+.sidebar__collapse {
+  display: none;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+
+  &:hover {
+    background-color: var(--color-surface-muted);
+    color: var(--color-text-strong);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+// --- Navegación y pie ---------------------------------------------------------
+
+.sidebar__nav {
+  flex: 1 1 auto;
+}
+
+.sidebar__footer {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-border-soft);
+}
+
+.sidebar__user {
+  min-width: 0;
+}
+
+.sidebar__user-name {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-strong);
+  @include m.truncate;
+}
+
+.sidebar__user-meta {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  @include m.truncate;
+}
+
+// --- Escritorio ---------------------------------------------------------------
+
+@include bp.up('lg') {
+  .sidebar {
+    position: sticky;
+    inset-block-start: 0;
+    transform: none;
+    height: 100vh;
+    max-width: none;
+  }
+
+  .sidebar__backdrop {
+    display: none;
+  }
+
+  .sidebar__collapse {
+    display: inline-flex;
+  }
+
+  .sidebar--rail {
+    width: var(--layout-sidebar-width-compact);
+    padding-inline: var(--space-2);
+  }
+
+  // En rail no cabe el logotipo con el nombre junto al botón: se apilan.
+  .sidebar--rail .sidebar__brand {
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .sidebar--rail .sidebar__footer {
+    justify-content: center;
+    padding-block-start: var(--space-3);
+  }
+
+  // Nota: al colapsar, el sidebar NO debe recortar ni desplazarse en horizontal.
+  // `overflow-y: auto` implica `overflow-x: auto`, así que aquí no puede vivir
+  // ningún elemento que sobresalga del ancho del rail (las etiquetas del rail se
+  // muestran con el tooltip flotante de `sgTooltip`, que se pinta fuera).
+}

@@ -1,0 +1,52 @@
+<div class="sg-field">
+  <label class="sg-field__label" [attr.for]="controlId">{{ label() }}</label>
+
+  <div class="color-field">
+    <span class="color-field__preview" [style.background-color]="value() || 'transparent'">
+      <input
+        class="color-field__picker"
+        type="color"
+        [value]="pickerValue()"
+        [disabled]="disabled()"
+        [attr.aria-label]="label() + ' · selector de color'"
+        (input)="handlePicker($event)"
+      />
+    </span>
+
+    <input
+      class="sg-input sg-numeric color-field__hex"
+      [id]="controlId"
+      type="text"
+      spellcheck="false"
+      autocomplete="off"
+      maxlength="7"
+      [value]="value()"
+      [disabled]="disabled()"
+      [attr.aria-describedby]="describedBy()"
+      [attr.aria-invalid]="showError() ? 'true' : null"
+      (input)="handleHex($event)"
+      (blur)="handleBlur()"
+    />
+
+    @if (value()) {
+      @if (isValid()) {
+        <span class="color-field__status color-field__status--valid" aria-hidden="true">
+          <sg-icon name="check" [size]="16" />
+        </span>
+      } @else {
+        <span class="color-field__status color-field__status--invalid" aria-hidden="true">
+          <sg-icon name="alert" [size]="16" />
+        </span>
+      }
+    }
+  </div>
+
+  @if (showError()) {
+    <p class="sg-field__error" [id]="errorId">
+      <sg-icon name="alert" [size]="14" />
+      {{ error() }}
+    </p>
+  } @else if (hint(); as help) {
+    <p class="sg-field__hint" [id]="hintId">{{ help }}</p>
+  }
+</div>

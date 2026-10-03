@@ -1,0 +1,66 @@
+<section class="step">
+  <header class="ready">
+    <span class="ready__logo">
+      <sg-brand-logo
+        [name]="wizard.displayName()"
+        [logoUrl]="wizard.brandLogoUrl()"
+        [color]="wizard.brandColors().primary"
+        [showName]="false"
+        size="lg"
+        tone="solid"
+      />
+    </span>
+
+    <div class="ready__titles">
+      <p class="ready__eyebrow">Tenant ready</p>
+      <h2 class="ready__title">{{ wizard.displayName() }}</h2>
+      <p class="ready__domain">{{ wizard.accessUrl() }}</p>
+    </div>
+
+    <sg-badge variant="neutral" [icon]="'star'">{{ plan().name }}</sg-badge>
+  </header>
+
+  <div class="step__grid">
+    <sg-card
+      class="review__summary"
+      title="Resumen de la configuración"
+      description="Revisa cada bloque antes de crear la empresa."
+      padding="lg"
+    >
+      <dl class="step__summary">
+        @for (row of rows(); track row.id) {
+          <div class="step__summary-row">
+            <dt>{{ row.label }}</dt>
+            <dd>
+              {{ row.value }}
+              <button type="button" class="review__edit" (click)="edit(row.step)">
+                <sg-icon name="settings" [size]="14" />
+                Editar
+              </button>
+            </dd>
+          </div>
+        }
+      </dl>
+    </sg-card>
+
+    <sg-card
+      title="Módulos activos"
+      [description]="featureLabels().length + ' módulos habilitados para esta empresa.'"
+      padding="lg"
+    >
+      <div class="step__chips">
+        @for (label of featureLabels(); track label) {
+          <sg-badge variant="success" [icon]="'check'">{{ label }}</sg-badge>
+        }
+      </div>
+
+      <p class="step__note">
+        <sg-icon name="shield" [size]="18" />
+        <span>
+          <span class="step__note-title">Listo para operar.</span>
+          Al crear la empresa se habilitan su espacio, su dominio y sus usuarios administradores.
+        </span>
+      </p>
+    </sg-card>
+  </div>
+</section>

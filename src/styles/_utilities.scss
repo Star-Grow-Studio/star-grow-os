@@ -1,0 +1,163 @@
+@use 'breakpoints' as bp;
+@use 'mixins' as m;
+@use 'typography' as type;
+
+// =============================================================================
+// Star Grow OS · Utilidades globales
+// -----------------------------------------------------------------------------
+// Clases de composición muy pequeñas y agnósticas del negocio. Se usan desde
+// layouts y componentes compartidos para evitar duplicar bloques de layout.
+// =============================================================================
+
+/// Contenedor de contenido con ancho máximo y padding responsive.
+.sg-container {
+  @include m.content-area;
+}
+
+/// Contenedor estrecho (formularios, lectura).
+.sg-container--narrow {
+  max-width: var(--layout-content-narrow);
+}
+
+// --- Ayudas de texto ---------------------------------------------------------
+
+/// Etiqueta en mayúsculas sobre un título ("eyebrow").
+.sg-eyebrow {
+  @include type.label;
+
+  color: var(--color-text-subtle);
+}
+
+/// Texto secundario discreto.
+.sg-caption {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/// Cifras tabulares (métricas, contadores, importes).
+.sg-numeric {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+.sg-text-muted {
+  color: var(--color-text-muted);
+}
+
+.sg-truncate {
+  @include m.truncate;
+}
+
+// --- Distribución ------------------------------------------------------------
+
+/// Pila vertical con separación consistente.
+.sg-stack {
+  @include m.list-reset;
+}
+
+.sg-stack--xs {
+  gap: var(--space-1);
+}
+
+.sg-stack--sm {
+  gap: var(--space-2);
+}
+
+.sg-stack--lg {
+  gap: var(--space-6);
+}
+
+.sg-stack--xl {
+  gap: var(--space-8);
+}
+
+/// Fila que rompe línea en pantallas estrechas.
+.sg-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.sg-row--between {
+  justify-content: space-between;
+}
+
+.sg-row--end {
+  justify-content: flex-end;
+}
+
+.sg-row--tight {
+  gap: var(--space-2);
+}
+
+.sg-grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/// Grilla responsiva de tarjetas (mobile → tablet → desktop).
+.sg-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+
+  @include bp.up('md') {
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  }
+}
+
+/// Grilla de métricas (tarjetas compactas).
+.sg-grid--metrics {
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: var(--space-3);
+}
+
+/// Grilla de selección (planes, presets).
+.sg-grid--choice {
+  @include bp.up('md') {
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  }
+}
+
+.sg-divider {
+  height: 1px;
+  border: 0;
+  margin: 0;
+  background-color: var(--color-border-soft);
+}
+
+// --- Estado de carga ---------------------------------------------------------
+
+/// Bloque de esqueleto para contenido en carga.
+.sg-skeleton {
+  display: block;
+  border-radius: var(--radius-sm);
+  background-image: linear-gradient(
+    90deg,
+    var(--color-surface-muted) 25%,
+    color-mix(in srgb, var(--color-surface-muted) 55%, var(--color-surface)) 37%,
+    var(--color-surface-muted) 63%
+  );
+  background-size: 400% 100%;
+  animation: sg-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes sg-skeleton-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+
+  100% {
+    background-position: 0 0;
+  }
+}
+
+.sg-sr-only {
+  @include m.visually-hidden;
+}
+
+/// Bloquea el desplazamiento del fondo mientras hay un drawer abierto.
+.sg-no-scroll {
+  overflow: hidden;
+}

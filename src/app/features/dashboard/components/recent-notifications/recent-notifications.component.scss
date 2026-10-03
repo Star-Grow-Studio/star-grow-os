@@ -1,0 +1,107 @@
+@use 'mixins' as m;
+
+/// Tonos posibles de un aviso.
+$tones: info, success, warning, danger;
+
+:host {
+  display: block;
+}
+
+// La tarjeta ocupa el alto de su celda: las dos tarjetas de la fila quedan
+// alineadas aunque su contenido no mida lo mismo.
+sg-card {
+  height: 100%;
+}
+
+.notifications__link {
+  @include m.card-link;
+}
+
+.notifications {
+  display: flex;
+  flex-direction: column;
+}
+
+.notifications__item {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding-block: var(--space-3);
+
+  // Separador muy sutil: la lista se lee por filas sin cuadricularla.
+  &:not(:last-child) {
+    border-block-end: 1px solid var(--color-border-soft);
+  }
+
+  &:first-child {
+    padding-block-start: 0;
+  }
+
+  &:last-child {
+    padding-block-end: 0;
+  }
+}
+
+/// Icono circular del estado del aviso: el tono refuerza, el texto informa.
+.notifications__icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-muted);
+}
+
+@each $tone in $tones {
+  .notifications__icon--#{$tone} {
+    background-color: var(--color-#{$tone}-soft);
+    color: var(--color-#{$tone});
+  }
+}
+
+.notifications__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.notifications__title {
+  color: var(--color-text);
+  font-size: var(--font-size-md);
+  font-weight: 500;
+  @include m.truncate;
+}
+
+.notifications__detail {
+  margin-block-start: 2px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  @include m.truncate;
+}
+
+/// Los avisos pendientes de leer son los más recientes: mandan en la lectura.
+.notifications__item--unread .notifications__title {
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
+
+.notifications__empty {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+// --- Entrada -------------------------------------------------------------------
+// Filas con un escalonado mínimo, dentro de la entrada de la tarjeta
+// (directiva `sgReveal`).
+
+:host(.sg-reveal--in) .notifications__item {
+  animation: sg-list-enter 260ms var(--easing-emphasized) both;
+}
+
+@for $index from 1 through 6 {
+  :host(.sg-reveal--in) .notifications__item:nth-child(#{$index}) {
+    animation-delay: #{($index - 1) * 45}ms;
+  }
+}

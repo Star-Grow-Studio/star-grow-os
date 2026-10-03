@@ -1,0 +1,29 @@
+<div class="app-shell">
+  <sg-sidebar
+    [open]="sidebarOpen()"
+    [collapsed]="sidebarCollapsed()"
+    [brandName]="brandName"
+    [items]="items"
+    [userName]="userName()"
+    userMeta="Equipo Star Grow Studio"
+    [userAvatarUrl]="avatarUrl()"
+    ariaLabel="Navegación de plataforma"
+    (closed)="closeSidebar()"
+    (collapsedChange)="handleCollapsedChange($event)"
+  />
+
+  <div class="app-shell__main">
+    <sg-app-header title="Plataforma" (menuToggled)="toggleSidebar()">
+      <div sgHeaderActions class="app-shell__actions">
+        <sg-badge variant="info">{{ version() }}</sg-badge>
+
+        <button type="button" class="app-shell__signout" (click)="signOut()">Salir</button>
+      </div>
+    </sg-app-header>
+
+    <main class="app-shell__content">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+

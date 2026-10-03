@@ -1,0 +1,285 @@
+@use 'breakpoints' as bp;
+@use 'mixins' as m;
+@use 'typography' as type;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+// --- Cabecera del asistente --------------------------------------------------
+
+.wizard__bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+
+  @include bp.up('md') {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+}
+
+.wizard__back {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  margin-block-end: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  margin-inline-start: calc(var(--space-2) * -1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--color-surface-muted);
+    color: var(--color-text-strong);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+.wizard__title {
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-text-strong);
+}
+
+.wizard__subtitle {
+  margin-block-start: var(--space-1);
+  font-size: var(--font-size-md);
+  color: var(--color-text-muted);
+}
+
+.wizard__actions {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+// --- Progreso ----------------------------------------------------------------
+
+.wizard__progress {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.wizard__progress-toggle {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-strong);
+  cursor: pointer;
+  text-align: start;
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+
+  @include bp.up('md') {
+    display: none;
+  }
+}
+
+.wizard__progress-count {
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-subtle);
+}
+
+.wizard__progress-current {
+  flex: 1 1 auto;
+  font-size: var(--font-size-md);
+  font-weight: 600;
+}
+
+.wizard__progress-icon--open {
+  transform: rotate(180deg);
+}
+
+.wizard__progress-bar {
+  display: block;
+  height: 0.25rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface-muted);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: var(--radius-full);
+    background-image: var(--gradient-brand);
+    transition: width var(--transition-slow);
+  }
+
+  @include bp.up('md') {
+    display: none;
+  }
+}
+
+.wizard__steps {
+  display: none;
+
+  @include bp.up('md') {
+    display: block;
+  }
+}
+
+// En móvil el rail se despliega como panel bajo demanda.
+.wizard__steps--open {
+  display: block;
+}
+
+// --- Contenido y vista previa ------------------------------------------------
+
+.wizard__layout {
+  display: grid;
+  gap: var(--space-6);
+  align-items: start;
+
+  @include bp.up('xl') {
+    grid-template-columns: minmax(0, 1fr) var(--layout-preview-width);
+  }
+}
+
+.wizard__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.wizard__footer {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding-block-start: var(--space-5);
+  border-block-start: 1px solid var(--color-border-soft);
+
+  @include bp.down('md') {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: var(--z-sticky);
+    padding-block: var(--space-3);
+    background-color: var(--color-background);
+  }
+}
+
+.wizard__aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+
+  @include bp.up('xl') {
+    position: sticky;
+    inset-block-start: var(--space-6);
+  }
+}
+
+.wizard__aside-title {
+  @include type.label;
+
+  color: var(--color-text-subtle);
+}
+
+.wizard__aside-note {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+// --- Confirmación ------------------------------------------------------------
+
+.success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 40rem;
+  margin-inline: auto;
+  padding-block: var(--space-8);
+  text-align: center;
+}
+
+.success__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.success__title {
+  font-size: var(--font-size-3xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-text-strong);
+}
+
+.success__text {
+  font-size: var(--font-size-lg);
+  color: var(--color-text-muted);
+}
+
+.success__card {
+  width: 100%;
+  margin-block-start: var(--space-4);
+  text-align: start;
+}
+
+.success__details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-block-start: var(--space-5);
+}
+
+.success__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.success__row--stack {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.success__label {
+  @include type.label;
+
+  color: var(--color-text-subtle);
+}
+
+.success__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

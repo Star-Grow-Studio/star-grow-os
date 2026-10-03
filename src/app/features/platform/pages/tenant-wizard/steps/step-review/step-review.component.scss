@@ -1,0 +1,77 @@
+@use 'mixins' as m;
+@use 'typography' as type;
+@use 'wizard' as wizard;
+
+@include wizard.tenant-step-layout;
+
+.ready {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+  padding: var(--space-5);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-xl);
+  background-image: var(--gradient-brand);
+  color: var(--color-on-primary);
+
+  .ready__eyebrow,
+  .ready__title,
+  .ready__domain {
+    color: var(--color-on-primary);
+  }
+}
+
+/// El logotipo se apoya en una superficie clara para mantener el contraste.
+.ready__logo {
+  display: inline-flex;
+  padding: var(--space-2);
+  border-radius: var(--radius-base);
+  background-color: var(--color-surface);
+}
+
+.ready__titles {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ready__eyebrow {
+  @include type.label;
+
+  opacity: 0.85;
+}
+
+.ready__title {
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.ready__domain {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  opacity: 0.9;
+}
+
+.review__edit {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  margin-inline-start: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-primary);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--color-primary-soft);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}

@@ -1,0 +1,67 @@
+// =============================================================================
+// Star Grow OS · Movimiento de entrada
+// -----------------------------------------------------------------------------
+// Entrada progresiva de los bloques de una vista. La aplica la directiva
+// `sgReveal` (shared/directives/reveal.directive.ts), que añade `sg-reveal` al
+// anfitrión y, cuando entra por primera vez en el viewport, `sg-reveal--in`.
+//
+// Regla de diseño: el estado final es SIEMPRE el visible. Las animaciones
+// describen el camino hasta el estado definitivo, nunca dependen de que algo
+// ocurra para que el contenido aparezca.
+// =============================================================================
+
+/// Bloque pendiente de entrar: oculto y ligeramente desplazado.
+.sg-reveal {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+/// Bloque visible: se anima una sola vez. El retardo escalona los hermanos
+/// (lo fija quien consume la directiva con `--sg-reveal-delay`).
+///
+/// El estado final se declara aquí EXPLÍCITAMENTE, además de en los fotogramas:
+/// si la animación no llegase a existir (un token sin resolver invalida el
+/// shorthand entero), el bloque queda visible igualmente. El fallo nunca puede
+/// ser «contenido invisible»: como mucho, «sin animación».
+.sg-reveal--in {
+  opacity: 1;
+  transform: none;
+  animation: sg-reveal-enter var(--transition-slow) both;
+  animation-delay: var(--sg-reveal-delay, 0ms);
+}
+
+@keyframes sg-reveal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/// Entrada de un elemento de lista (filas, notificaciones). Muy corta y con
+/// desplazamiento mínimo: suma orden, no espectáculo.
+@keyframes sg-list-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// Con movimiento reducido el contenido se muestra de inmediato: la animación
+// global de `_reset.scss` la acortaría a 0,01 ms, pero así ni siquiera hay un
+// fotograma oculto.
+@media (prefers-reduced-motion: reduce) {
+  .sg-reveal {
+    opacity: 1;
+    transform: none;
+  }
+}

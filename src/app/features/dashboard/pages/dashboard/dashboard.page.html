@@ -1,0 +1,87 @@
+@if (failed()) {
+  <sg-empty-state
+    title="No pudimos cargar tu panel"
+    description="Puede ser un problema temporal de conexión. Vuelve a intentarlo en unos segundos."
+  >
+    <sg-button variant="primary" (click)="reload()">Reintentar</sg-button>
+  </sg-empty-state>
+} @else {
+  <header class="dashboard__header">
+    <div class="dashboard__heading">
+      <h1 class="dashboard__greeting">{{ greeting() }}</h1>
+      <p class="dashboard__subtitle">{{ subtitle() }}</p>
+    </div>
+
+    <div class="dashboard__meta">
+      <p class="dashboard__date">{{ todayLabel() }}</p>
+
+      @if (updatedLabel()) {
+        <p class="dashboard__updated">Última actualización {{ updatedLabel() }}</p>
+      }
+    </div>
+  </header>
+
+  @if (loading()) {
+    <section class="dashboard__metrics" aria-busy="true" aria-live="polite">
+      @for (row of skeletonMetrics; track row) {
+        <sg-skeleton height="7rem" radius="var(--radius-lg)" />
+      }
+    </section>
+
+    <section class="dashboard__analytics" aria-hidden="true">
+      <div class="dashboard__analytics-row">
+        @for (row of skeletonCharts; track row) {
+          <sg-skeleton height="19rem" radius="var(--radius-lg)" />
+        }
+      </div>
+
+      <div class="dashboard__analytics-row dashboard__analytics-row--split">
+        @for (row of skeletonPanels; track row) {
+          <sg-skeleton height="18rem" radius="var(--radius-lg)" />
+        }
+      </div>
+    </section>
+  } @else {
+    <section class="dashboard__metrics" aria-label="Indicadores de la operación">
+      @for (metric of metrics(); track metric.id) {
+        <sg-stat-card
+          sgReveal
+          [label]="metric.label"
+          [value]="metric.value"
+          [icon]="metric.icon"
+          [tone]="metric.tone"
+        />
+      }
+    </section>
+
+    <section class="dashboard__analytics" aria-label="Analítica de la operación">
+      <div class="dashboard__analytics-row">
+        <sg-productivity-chart [productivity]="analytics().productivity" />
+        <sg-project-status-chart [status]="analytics().projectStatus" />
+
+        <sg-recent-projects
+          [projects]="analytics().recentProjects"
+          [viewAllRoute]="projectsUrl"
+        />
+      </div>
+
+      <div class="dashboard__analytics-row dashboard__analytics-row--split">
+        <sg-recent-assignments
+          [assignments]="analytics().recentAssignments"
+          [viewAllRoute]="assignmentsUrl"
+          [locale]="locale()"
+          [timezone]="timezone()"
+        />
+
+        <sg-recent-notifications
+          [notifications]="analytics().recentNotifications"
+          [viewAllRoute]="notificationsUrl"
+          [locale]="locale()"
+          [timezone]="timezone()"
+        />
+      </div>
+    </section>
+
+    <sg-quick-actions sgReveal [actions]="quickActions()" />
+  }
+}

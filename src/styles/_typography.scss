@@ -1,0 +1,175 @@
+@use 'sass:map';
+
+// =============================================================================
+// Star Grow OS · Tipografía
+// -----------------------------------------------------------------------------
+// Jerarquía única para toda la aplicación:
+//
+//   Display      → titulares de página (una vez por pantalla)
+//   Heading      → secciones
+//   Subheading   → subsecciones, títulos de card
+//   Body         → texto de interfaz
+//   Caption      → ayudas y metadatos
+//   Label        → etiquetas de campo y "eyebrows" en mayúsculas
+//
+// Se evita sumar tamaños: cualquier texto nuevo debe encajar en esta escala.
+// =============================================================================
+
+$font-family-base:
+  'Inter',
+  'Inter var',
+  system-ui,
+  -apple-system,
+  'Segoe UI',
+  Roboto,
+  'Helvetica Neue',
+  Arial,
+  sans-serif;
+$font-family-mono:
+  'JetBrains Mono',
+  ui-monospace,
+  SFMono-Regular,
+  Menlo,
+  Consolas,
+  'Liberation Mono',
+  monospace;
+
+$font-weights: (
+  'regular': 400,
+  'medium': 500,
+  'semibold': 600,
+  'bold': 700,
+);
+
+$font-sizes: (
+  'xs': 0.75rem,
+  'sm': 0.8125rem,
+  'md': 0.875rem,
+  'lg': 0.9375rem,
+  'xl': 1.0625rem,
+  '2xl': 1.3125rem,
+  '3xl': 1.625rem,
+  '4xl': 2.125rem,
+);
+
+$line-heights: (
+  'tight': 1.15,
+  'snug': 1.35,
+  'normal': 1.5,
+  'relaxed': 1.65,
+);
+
+$letter-spacings: (
+  'tight': -0.015em,
+  'normal': 0,
+  'wide': 0.02em,
+  'label': 0.06em,
+);
+
+/// Devuelve un tamaño tipográfico de la escala.
+@function font-size($name) {
+  @if not map.has-key($font-sizes, $name) {
+    @error 'Tamaño tipográfico desconocido: "#{$name}".';
+  }
+
+  @return map.get($font-sizes, $name);
+}
+
+/// Devuelve un peso tipográfico de la escala.
+@function font-weight($name) {
+  @if not map.has-key($font-weights, $name) {
+    @error 'Peso tipográfico desconocido: "#{$name}".';
+  }
+
+  @return map.get($font-weights, $name);
+}
+
+/// Devuelve una altura de línea de la escala.
+@function line-height($name) {
+  @if not map.has-key($line-heights, $name) {
+    @error 'Altura de línea desconocida: "#{$name}".';
+  }
+
+  @return map.get($line-heights, $name);
+}
+
+/// Estilo de texto completo a partir de la escala.
+@mixin text($size: 'md', $weight: 'regular', $line: 'normal') {
+  font-size: font-size($size);
+  font-weight: font-weight($weight);
+  line-height: line-height($line);
+}
+
+/// Estilo de encabezado (peso y tracking ya resueltos).
+@mixin heading($size: '2xl', $weight: 'semibold') {
+  @include text($size, $weight, 'tight');
+  letter-spacing: map.get($letter-spacings, 'tight');
+  color: var(--color-text-strong);
+}
+
+/// Titular de página.
+@mixin display {
+  @include heading('4xl', 'bold');
+}
+
+/// Etiqueta en mayúsculas (campos, "eyebrows", encabezados de tabla).
+@mixin label {
+  @include text('xs', 'semibold', 'snug');
+  letter-spacing: map.get($letter-spacings, 'label');
+  text-transform: uppercase;
+}
+
+/// Ayuda o metadato.
+@mixin caption {
+  @include text('sm', 'regular', 'normal');
+  color: var(--color-text-muted);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0;
+  font-family: var(--font-family-base);
+  color: var(--color-text-strong);
+}
+
+h1 {
+  @include heading('3xl', 'bold');
+}
+
+h2 {
+  @include heading('2xl');
+}
+
+h3 {
+  @include heading('xl');
+}
+
+h4 {
+  @include heading('lg');
+}
+
+h5,
+h6 {
+  @include text('md', 'semibold', 'snug');
+}
+
+p {
+  margin: 0;
+  color: var(--color-text);
+}
+
+small {
+  font-size: font-size('sm');
+}
+
+code,
+pre,
+kbd,
+samp {
+  font-family: var(--font-family-mono);
+  font-size: font-size('sm');
+}

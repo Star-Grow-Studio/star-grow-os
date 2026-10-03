@@ -1,0 +1,35 @@
+// =============================================================================
+// Star Grow OS · Tooltip flotante
+// -----------------------------------------------------------------------------
+// Estilos del panel que crea `shared/directives/tooltip.directive.ts`. Vive en
+// el `body` (fuera del componente que lo dispara), así que no puede declararse
+// en los estilos encapsulados de quien lo usa.
+// =============================================================================
+
+.sg-tooltip {
+  position: fixed;
+  z-index: var(--z-tooltip);
+  max-width: 20rem;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-inverse);
+  box-shadow: var(--shadow-md);
+  color: var(--color-text-inverse);
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: sg-tooltip-enter var(--transition-fast) both;
+}
+
+@keyframes sg-tooltip-enter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}

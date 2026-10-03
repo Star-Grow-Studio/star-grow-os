@@ -1,0 +1,86 @@
+<header class="tenants__header">
+  <div class="tenants__heading">
+    <h1 class="tenants__title">Empresas</h1>
+    <p class="tenants__subtitle">
+      Administra las organizaciones que forman parte del ecosistema Star Grow OS.
+    </p>
+  </div>
+
+  <sg-button variant="primary" iconStart="plus" [routerLink]="createUrl">
+    Nueva empresa
+  </sg-button>
+</header>
+
+<section class="tenants__metrics" aria-label="Resumen de empresas">
+  @for (metric of metrics(); track metric.label) {
+    <sg-stat-card
+      [label]="metric.label"
+      [value]="metric.value"
+      [icon]="metric.icon"
+      [tone]="metric.tone"
+      [hint]="metric.hint"
+    />
+  }
+</section>
+
+<section class="tenants__toolbar" aria-label="Búsqueda y filtros">
+  <sg-text-field
+    class="tenants__search"
+    label="Buscar empresa"
+    placeholder="Nombre, razón social, identificador o dominio"
+    icon="search"
+    [formControl]="searchControl"
+  />
+
+  <sg-segmented
+    ariaLabel="Filtrar empresas por estado"
+    [options]="filters"
+    [formControl]="filterControl"
+  />
+</section>
+
+@if (loading()) {
+  <div class="tenants__list" aria-busy="true" aria-live="polite">
+    @for (row of skeletonRows; track row) {
+      <div class="tenants__skeleton">
+        <span class="sg-skeleton tenants__skeleton-avatar"></span>
+
+        <span class="tenants__skeleton-lines">
+          <span class="sg-skeleton tenants__skeleton-title"></span>
+          <span class="sg-skeleton tenants__skeleton-text"></span>
+        </span>
+      </div>
+    }
+  </div>
+} @else if (hasResults()) {
+  <div class="tenants__list">
+    <p class="tenants__count">
+      {{ filteredTenants().length }} de {{ tenants().length }} empresas
+    </p>
+
+    @for (tenant of filteredTenants(); track tenant.id) {
+      <sg-tenant-list-item [tenant]="tenant" />
+    }
+  </div>
+} @else {
+  <sg-empty-state
+    [title]="
+      hasFilters() ? 'Ninguna empresa coincide con la búsqueda' : 'Todavía no hay empresas'
+    "
+    [description]="
+      hasFilters()
+        ? 'Prueba con otro término o quita los filtros para ver todas las organizaciones.'
+        : 'Crea la primera organización para empezar a operar en Star Grow OS.'
+    "
+  >
+    @if (hasFilters()) {
+      <sg-button variant="secondary" iconStart="x" (click)="clearFilters()">
+        Limpiar filtros
+      </sg-button>
+    } @else {
+      <sg-button variant="primary" iconStart="plus" [routerLink]="createUrl">
+        Nueva empresa
+      </sg-button>
+    }
+  </sg-empty-state>
+}

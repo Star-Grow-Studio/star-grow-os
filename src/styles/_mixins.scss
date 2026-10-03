@@ -1,0 +1,251 @@
+@use 'breakpoints' as bp;
+@use 'spacing' as sp;
+
+// =============================================================================
+// Star Grow OS · Mixins reutilizables
+// -----------------------------------------------------------------------------
+// Utilidades de composición (foco, superficies, card, chips, layout) compartidas
+// por los componentes. Consumen CSS variables, por lo que responden
+// automáticamente al tema del tenant.
+// =============================================================================
+
+/// Anillo de foco accesible y consistente en toda la aplicación.
+@mixin focus-ring($color: var(--color-focus)) {
+  outline: 2px solid #{$color};
+  outline-offset: 2px;
+}
+
+/// Anillo de foco "suave" (borde + halo) para controles y campos.
+@mixin focus-soft($color: var(--color-primary), $halo: var(--color-focus-ring)) {
+  border-color: #{$color};
+  box-shadow: 0 0 0 4px #{$halo};
+}
+
+/// Elevación basada en los tokens de sombra (`--shadow-*`).
+@mixin elevation($level: 'sm') {
+  box-shadow: var(--shadow-#{$level});
+}
+
+/// Superficie base: la unidad visual principal de la interfaz.
+/// Borde muy suave + sombra difusa + radio generoso (nunca bordes marcados).
+@mixin surface($elevation: 'xs', $radius: 'lg') {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-soft);
+  border-radius: var(--radius-#{$radius});
+  @include elevation($elevation);
+}
+
+/// Superficie interactiva (cards accionables): eleva y desplaza al pasar.
+@mixin surface-interactive($elevation: 'xs', $radius: 'lg') {
+  @include surface($elevation, $radius);
+  transition:
+    transform var(--transition-base),
+    box-shadow var(--transition-base),
+    border-color var(--transition-base);
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--color-border);
+  }
+
+  &:focus-within {
+    border-color: var(--color-primary);
+    box-shadow: var(--shadow-focus);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+}
+
+/// Chip/píldora del design system (filtros, presets, etiquetas de acción).
+@mixin chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.25rem;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast);
+
+  &:hover {
+    color: var(--color-text);
+    border-color: var(--color-border-strong);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+/// Chip en estado activo (filtro seleccionado).
+@mixin chip-active {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+
+  &:hover {
+    color: var(--color-on-primary);
+    border-color: var(--color-primary);
+  }
+}
+
+/// Trunca el contenido en una sola línea.
+@mixin truncate {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/// Limita el contenido a un número de líneas.
+@mixin line-clamp($lines: 2) {
+  display: -webkit-box;
+  -webkit-line-clamp: #{$lines};
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/// Oculta visualmente manteniendo el contenido accesible para lectores.
+@mixin visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/// Comportamiento estándar de elementos interactivos (botones, filas, enlaces).
+@mixin interactive {
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &:disabled,
+  &[aria-disabled='true'] {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+}
+
+/// Contenedor con scroll propio sin propagarlo a la página.
+@mixin scrollable-y {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+/// Área de contenido del layout con padding responsive y ancho máximo.
+@mixin content-area {
+  width: 100%;
+  max-width: var(--layout-content-max-width);
+  margin-inline: auto;
+  padding: var(--space-5);
+
+  @include bp.up('lg') {
+    padding: var(--space-8) var(--space-10);
+  }
+}
+
+/// Lista sin estilos y con separación consistente.
+@mixin list-reset {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  @include sp.stack(1);
+}
+
+/// Acción dentro de un menú desplegable (`role="menuitem"`).
+/// La comparten el menú de usuario y el de notificaciones.
+@mixin menu-item {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  width: 100%;
+  min-height: 2.25rem;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-md);
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+
+  &:hover {
+    background-color: var(--color-surface-muted);
+    text-decoration: none;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &:disabled,
+  &[aria-disabled='true'] {
+    color: var(--color-text-subtle);
+    cursor: not-allowed;
+  }
+}
+
+/// Separador interno de un menú desplegable.
+@mixin menu-divider {
+  height: 1px;
+  margin-block: var(--space-1);
+  background-color: var(--color-border-soft);
+}
+
+/**
+ * Enlace de acción del encabezado de una card («Ver todos»).
+ * Comparte el tratamiento tipográfico de las acciones secundarias.
+ */
+@mixin card-link {
+  color: var(--color-primary);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  white-space: nowrap;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+/// Entrada sutil al cambiar de paso o de vista.
+@mixin enter($offset: 8px) {
+  animation: sg-enter var(--transition-slow) var(--easing-spring) both;
+}
+
+@keyframes sg-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

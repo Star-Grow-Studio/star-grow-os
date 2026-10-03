@@ -1,0 +1,71 @@
+<section class="step">
+  <header class="step__head">
+    <h2 class="step__title">Dirección de acceso</h2>
+    <p class="step__description">
+      Esta es la dirección que verán los usuarios de la empresa. Se comprueba la disponibilidad en
+      tiempo real y, si ya tienes un dominio propio, puedes usarlo.
+    </p>
+  </header>
+
+  <sg-card
+    title="Subdominio en Star Grow OS"
+    description="Se convierte en la dirección principal de la empresa."
+    padding="lg"
+  >
+    <div class="domain__field">
+      <sg-text-field
+        label="Subdominio"
+        placeholder="aurora"
+        autocomplete="off"
+        [required]="true"
+        [suffix]="'.' + domainSuffix"
+        [hint]="wizard.subdomainHint()"
+        [error]="wizard.subdomainError()"
+        [formControl]="wizard.domainForm.controls.subdomain"
+      />
+
+      @if (suggestion(); as alternative) {
+        <div class="domain__suggestion">
+          <p class="domain__suggestion-text">
+            <strong>{{ alternative }}.{{ domainSuffix }}</strong> está libre.
+          </p>
+          <sg-button variant="secondary" size="sm" (click)="applySuggestion()">
+            Usar esta dirección
+          </sg-button>
+        </div>
+      }
+    </div>
+
+    <div sgCardFooter class="domain__preview">
+      <div>
+        <p class="step__label">Dirección final</p>
+        <p class="step__link-value">{{ accessUrl() }}</p>
+      </div>
+
+      <sg-button variant="secondary" size="sm" iconStart="copy" (click)="copyUrl()">
+        Copiar
+      </sg-button>
+    </div>
+  </sg-card>
+
+  <sg-card
+    title="Dominio propio"
+    description="Opcional: si la empresa ya tiene un dominio, se verificará con un registro DNS."
+    padding="lg"
+  >
+    <sg-text-field
+      label="Dominio propio"
+      placeholder="proyectos.empresa.com"
+      hint="Podrás configurarlo después; sólo necesitamos el registro CNAME."
+      [formControl]="wizard.domainForm.controls.customDomain"
+    />
+
+    <p class="step__note">
+      <sg-icon name="lock" [size]="18" />
+      <span>
+        <span class="step__note-title">Certificado incluido.</span>
+        Emitimos y renovamos el certificado HTTPS automáticamente en ambos casos.
+      </span>
+    </p>
+  </sg-card>
+</section>

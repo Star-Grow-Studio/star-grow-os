@@ -1,0 +1,139 @@
+@if (loading()) {
+  <div class="detail__loading" aria-busy="true">
+    <span class="sg-skeleton detail__skeleton-header"></span>
+    <span class="sg-skeleton detail__skeleton-block"></span>
+  </div>
+} @else if (tenant(); as current) {
+  <header class="detail__header">
+    <div class="detail__identity">
+      <sg-brand-logo
+        [name]="current.name"
+        [logoUrl]="current.branding.logoUrl"
+        [color]="current.branding.colors.primary"
+        [showName]="false"
+        size="xl"
+        tone="soft"
+      />
+
+      <div class="detail__titles">
+        <a class="detail__back" [routerLink]="tenantsUrl">
+          <sg-icon name="chevron-left" [size]="16" />
+          Empresas
+        </a>
+
+        <h1 class="detail__name">{{ current.name }}</h1>
+
+        @if (current.legalName) {
+          <p class="detail__legal">{{ current.legalName }}</p>
+        }
+
+        <div class="detail__badges">
+          @if (status(); as state) {
+            <sg-badge [variant]="state.tone" [icon]="state.icon">{{ state.label }}</sg-badge>
+          }
+
+          @if (plan(); as currentPlan) {
+            <sg-badge variant="primary" [icon]="'star'">{{ currentPlan.name }}</sg-badge>
+          }
+
+          <span class="detail__created">Alta: {{ createdAt() }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="detail__actions">
+      <sg-button variant="secondary" iconStart="copy" (click)="copyUrl()">Copiar dirección</sg-button>
+      <sg-button variant="primary" iconStart="settings" [routerLink]="editUrl()">
+        Editar configuración
+      </sg-button>
+    </div>
+  </header>
+
+  <section class="detail__metrics" aria-label="Consumo de la empresa">
+    @for (metric of metrics(); track metric.label) {
+      <sg-stat-card
+        [label]="metric.label"
+        [value]="metric.value"
+        [hint]="metric.hint"
+        [icon]="metric.icon"
+        [tone]="metric.tone"
+      />
+    }
+  </section>
+
+  <div class="detail__layout">
+    <div class="detail__column">
+      <sg-card
+        title="Módulos activos"
+        [description]="features().length + ' módulos habilitados para esta empresa.'"
+        padding="lg"
+      >
+        <ul class="modules">
+          @for (feature of features(); track feature.key) {
+            <li class="modules__item">
+              <span class="modules__icon" aria-hidden="true">
+                <sg-icon [name]="feature.icon" [size]="16" />
+              </span>
+
+              <span class="modules__text">
+                <span class="modules__name">{{ feature.label }}</span>
+                <span class="modules__description">{{ feature.description }}</span>
+              </span>
+            </li>
+          }
+        </ul>
+      </sg-card>
+
+      <sg-card title="Configuración regional" description="Formato aplicado en toda la plataforma." padding="lg">
+        <dl class="step__summary">
+          <div class="step__summary-row">
+            <dt>Idioma</dt>
+            <dd>{{ current.settings.locale }}</dd>
+          </div>
+          <div class="step__summary-row">
+            <dt>Zona horaria</dt>
+            <dd>{{ current.settings.timezone }}</dd>
+          </div>
+          <div class="step__summary-row">
+            <dt>Moneda</dt>
+            <dd>{{ current.settings.currency }}</dd>
+          </div>
+          <div class="step__summary-row">
+            <dt>Formato de fecha</dt>
+            <dd>{{ current.settings.dateFormat }}</dd>
+          </div>
+        </dl>
+      </sg-card>
+    </div>
+
+    <div class="detail__column">
+      <sg-card title="Identidad" description="Así ve esta empresa la plataforma." padding="lg">
+        <sg-tenant-brand-preview
+          [name]="current.name"
+          [logoUrl]="current.branding.logoUrl"
+          [accessUrl]="accessUrl()"
+          [colors]="current.branding.colors"
+          [borderRadius]="current.branding.borderRadius"
+          [themeMode]="current.branding.themeMode ?? 'system'"
+        />
+      </sg-card>
+
+      <sg-card title="Accesos" padding="lg">
+        <dl class="step__summary">
+          <div class="step__summary-row">
+            <dt>Subdominio</dt>
+            <dd class="step__link-value">{{ accessUrl() }}</dd>
+          </div>
+          <div class="step__summary-row">
+            <dt>Dominio propio</dt>
+            <dd>{{ current.domain.customDomain ?? 'No configurado' }}</dd>
+          </div>
+          <div class="step__summary-row">
+            <dt>Identificador</dt>
+            <dd class="step__link-value">{{ current.slug }}</dd>
+          </div>
+        </dl>
+      </sg-card>
+    </div>
+  </div>
+}

@@ -1,0 +1,71 @@
+<nav
+  class="nav-menu"
+  [class.nav-menu--collapsed]="collapsed()"
+  [attr.aria-label]="ariaLabel()"
+>
+  <ul class="nav-menu__list">
+    @for (item of items(); track item.id) {
+      <li class="nav-menu__item">
+        @if (hasChildren(item)) {
+          <button
+            type="button"
+            class="nav-menu__link nav-menu__link--parent"
+            [class.nav-menu__link--active]="isActive(item)"
+            [sgTooltip]="collapsed() ? item.label : undefined"
+            [attr.aria-label]="collapsed() ? item.label : null"
+            [attr.aria-expanded]="isBranchOpen(item)"
+            (click)="activateParent(item)"
+          >
+            <sg-icon class="nav-menu__icon" [name]="item.icon" [size]="18" />
+            <span class="nav-menu__label">{{ item.label }}</span>
+            <sg-icon
+              class="nav-menu__chevron"
+              [class.nav-menu__chevron--open]="isBranchOpen(item)"
+              name="chevron-down"
+              [size]="16"
+            />
+          </button>
+
+          @if (item.children; as children) {
+            <div class="nav-menu__submenu" [class.nav-menu__submenu--open]="isBranchOpen(item)">
+              <ul class="nav-menu__sublist">
+                @for (child of children; track child.id) {
+                  <li>
+                    <a
+                      class="nav-menu__link nav-menu__link--child"
+                      [class.nav-menu__link--active]="isActive(child)"
+                      [routerLink]="child.route"
+                      (click)="notifyNavigation(child)"
+                    >
+                      <span class="nav-menu__label">{{ child.label }}</span>
+
+                      @if (child.badge) {
+                        <span class="nav-menu__badge">{{ child.badge }}</span>
+                      }
+                    </a>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        } @else {
+          <a
+            class="nav-menu__link"
+            [class.nav-menu__link--active]="isActive(item)"
+            [sgTooltip]="collapsed() ? item.label : undefined"
+            [attr.aria-label]="collapsed() ? item.label : null"
+            [routerLink]="item.route"
+            (click)="notifyNavigation(item)"
+          >
+            <sg-icon class="nav-menu__icon" [name]="item.icon" [size]="18" />
+            <span class="nav-menu__label">{{ item.label }}</span>
+
+            @if (item.badge) {
+              <span class="nav-menu__badge">{{ item.badge }}</span>
+            }
+          </a>
+        }
+      </li>
+    }
+  </ul>
+</nav>

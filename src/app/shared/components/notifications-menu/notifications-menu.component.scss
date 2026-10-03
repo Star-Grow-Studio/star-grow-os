@@ -1,0 +1,202 @@
+@use 'mixins' as m;
+
+/// Tonos posibles de una notificación del feed.
+$tones: info, success, warning, danger;
+
+:host {
+  display: inline-flex;
+}
+
+.notifications-menu__trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-full);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+
+  &:hover {
+    background-color: var(--color-surface-muted);
+    color: var(--color-text-strong);
+  }
+}
+
+.notifications-menu__counter {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: -2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.125rem;
+  height: 1.125rem;
+  padding-inline: 0.25rem;
+  border: 2px solid var(--color-surface);
+  border-radius: var(--radius-full);
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: 0.625rem;
+  font-weight: 600;
+}
+
+.notifications-menu__panel {
+  width: min(22rem, calc(100vw - var(--space-6)));
+}
+
+.notifications-menu__head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+}
+
+.notifications-menu__title {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-strong);
+}
+
+.notifications-menu__mark {
+  color: var(--color-primary);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.notifications-menu__list {
+  display: flex;
+  flex-direction: column;
+  max-height: 22rem;
+  @include m.scrollable-y;
+}
+
+// La fila sin leer se marca con `--unread` en el DOM (y con el punto del final);
+// no necesita reglas propias, así que el modificador se documenta aquí para que
+// nadie lo tome por un estilo que falta.
+.notifications-menu__item {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+
+  &:hover {
+    background-color: var(--color-surface-muted);
+  }
+}
+
+.notifications-menu__icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface-muted);
+}
+
+@each $tone in $tones {
+  .notifications-menu__icon--#{$tone} {
+    background-color: var(--color-#{$tone}-soft);
+    color: var(--color-#{$tone});
+  }
+}
+
+.notifications-menu__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.notifications-menu__item-title {
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  color: var(--color-text-strong);
+}
+
+.notifications-menu__item-description {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  @include m.line-clamp(2);
+}
+
+.notifications-menu__time {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-subtle);
+}
+
+.notifications-menu__dot {
+  flex: 0 0 auto;
+  align-self: center;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-primary);
+}
+
+.notifications-menu__empty {
+  padding: var(--space-5) var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
+.notifications-menu__skeletons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+
+.notifications-menu__skeleton {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+
+  &-lines {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+}
+
+.notifications-menu__foot {
+  margin-block-start: var(--space-1);
+  padding-block-start: var(--space-1);
+  border-block-start: 1px solid var(--color-border-soft);
+}
+
+.notifications-menu__foot-link {
+  display: block;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  // El color lo aporta el reset global (`a`); aquí sólo se ajusta el formato.
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  text-align: center;
+
+  &:hover {
+    background-color: var(--color-surface-muted);
+    text-decoration: none;
+  }
+}
+

@@ -1,0 +1,157 @@
+@use 'breakpoints' as bp;
+@use 'mixins' as m;
+
+:host {
+  display: block;
+}
+
+// La tarjeta ocupa el alto de su celda: las dos tarjetas de la fila quedan
+// alineadas aunque su contenido no mida lo mismo.
+sg-card {
+  height: 100%;
+}
+
+.assignments__link {
+  @include m.card-link;
+}
+
+// --- Tabla ---------------------------------------------------------------------
+// `table-layout: fixed` con anchos por columna: nada se sale de su celda y no
+// aparece scroll horizontal por un nombre largo.
+
+.assignments {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.assignments__head {
+  padding-block-end: var(--space-2);
+  border-block-end: 1px solid var(--color-border);
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  text-align: start;
+}
+
+.assignments__head--project {
+  width: 24%;
+}
+
+.assignments__head--activity {
+  width: 22%;
+}
+
+.assignments__head--employee {
+  width: 18%;
+}
+
+.assignments__head--status {
+  width: 16%;
+}
+
+.assignments__head--date {
+  width: 20%;
+}
+
+.assignments__cell {
+  padding-block: var(--space-3);
+  padding-inline-end: var(--space-3);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+
+  &:last-child {
+    padding-inline-end: 0;
+  }
+}
+
+.assignments__row:not(:last-child) .assignments__cell {
+  border-block-end: 1px solid var(--color-border-soft);
+}
+
+.assignments__empty {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+// --- Entrada -------------------------------------------------------------------
+// Filas con un escalonado mínimo, dentro de la entrada de la tarjeta
+// (directiva `sgReveal`). Sólo opacidad: un `transform` en una fila de tabla no
+// está garantizado por la especificación.
+
+:host(.sg-reveal--in) .assignments__row {
+  animation: assignments-enter 260ms var(--easing-emphasized) both;
+}
+
+@for $index from 1 through 4 {
+  :host(.sg-reveal--in) .assignments__row:nth-child(#{$index}) {
+    animation-delay: #{($index - 1) * 50}ms;
+  }
+}
+
+@keyframes assignments-enter {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+// --- Móvil ---------------------------------------------------------------------
+// Por debajo de `md` la tabla se convierte en una lista apilada: cada celda
+// muestra su etiqueta, así que la información sigue completa sin scroll.
+
+@include bp.down('md') {
+  .assignments,
+  .assignments tbody,
+  .assignments tr,
+  .assignments td {
+    display: block;
+  }
+
+  .assignments thead {
+    display: none;
+  }
+
+  .assignments__row {
+    padding-block: var(--space-3);
+
+    &:not(:last-child) {
+      border-block-end: 1px solid var(--color-border-soft);
+    }
+
+    &:first-child {
+      padding-block-start: 0;
+    }
+
+    &:last-child {
+      padding-block-end: 0;
+    }
+  }
+
+  .assignments__row:not(:last-child) .assignments__cell {
+    border-block-end: 0;
+  }
+
+  .assignments__cell {
+    display: flex;
+    gap: var(--space-3);
+    align-items: baseline;
+    justify-content: space-between;
+    padding-block: var(--space-1);
+    padding-inline-end: 0;
+    text-align: end;
+
+    &::before {
+      content: attr(data-label);
+      flex: 0 0 auto;
+      color: var(--color-text-subtle);
+      font-size: var(--font-size-xs);
+      font-weight: 600;
+    }
+  }
+}

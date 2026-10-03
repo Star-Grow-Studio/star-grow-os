@@ -1,0 +1,168 @@
+// =============================================================================
+// Star Grow OS · Controles de formulario globales
+// -----------------------------------------------------------------------------
+// Los controles nativos (`input`, `select`, `textarea`) se estilan aquí una sola
+// vez con las clases `sg-input`, `sg-select` y `sg-textarea`, de modo que los
+// componentes de campo (`sg-text-field`, `sg-select`, `sg-color-field`…) sólo
+// aporten etiqueta, ayuda, validación y accesibilidad.
+//
+// Estados cubiertos: reposo, hover, focus visible, inválido y deshabilitado.
+// El estado nunca depende sólo del color (se acompaña de icono o de texto).
+// =============================================================================
+
+%sg-control-base {
+  width: 100%;
+  min-height: var(--control-height-md);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-base);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-md);
+  line-height: 1.4;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    background-color var(--transition-fast);
+
+  &::placeholder {
+    color: var(--color-text-subtle);
+  }
+
+  &:hover:not(:disabled):not([aria-invalid='true']) {
+    border-color: var(--color-text-subtle);
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: var(--shadow-focus);
+  }
+
+  &:disabled {
+    background-color: var(--color-surface-muted);
+    color: var(--color-text-muted);
+    cursor: not-allowed;
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--color-danger);
+    box-shadow: 0 0 0 4px var(--color-danger-soft);
+  }
+}
+
+.sg-input,
+.sg-textarea {
+  @extend %sg-control-base;
+}
+
+.sg-textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+
+.sg-select {
+  @extend %sg-control-base;
+
+  appearance: none;
+  padding-inline-end: var(--space-8);
+  cursor: pointer;
+}
+
+/// Espacio reservado para un icono a la izquierda del control.
+.sg-control--with-icon-start {
+  padding-inline-start: var(--space-8);
+}
+
+/// Ajustes numéricos: cifras tabulares para que las métricas no "bailen".
+.sg-numeric {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+// -----------------------------------------------------------------------------
+// Estructura de campo (etiqueta + control + ayuda + error)
+// -----------------------------------------------------------------------------
+// Definida globalmente porque la comparten todos los campos del design system
+// (texto, selección, color…). Los componentes sólo aportan comportamiento,
+// estado y accesibilidad.
+
+.sg-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.sg-field__label {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: baseline;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-strong);
+}
+
+.sg-field__optional {
+  font-weight: 400;
+  color: var(--color-text-subtle);
+}
+
+.sg-field__control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.sg-field__icon {
+  position: absolute;
+  inset-inline-start: var(--space-3);
+  color: var(--color-text-subtle);
+  pointer-events: none;
+}
+
+.sg-field__suffix {
+  position: absolute;
+  inset-inline-end: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  pointer-events: none;
+}
+
+.sg-field__indicator {
+  position: absolute;
+  inset-inline-end: var(--space-3);
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+.sg-field__control--with-suffix .sg-input,
+.sg-field__control--with-suffix .sg-select {
+  padding-inline-end: var(--space-10);
+  text-overflow: ellipsis;
+}
+
+.sg-field__hint {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.sg-field__error {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-danger);
+}
+
+.sg-field__success {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-success);
+}
+

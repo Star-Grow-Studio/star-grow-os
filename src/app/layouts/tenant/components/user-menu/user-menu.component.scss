@@ -1,0 +1,139 @@
+@use 'breakpoints' as bp;
+@use 'mixins' as m;
+@use 'typography' as type;
+
+:host {
+  display: inline-flex;
+}
+
+// --- Disparador ---------------------------------------------------------------
+
+.user-menu__trigger {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+
+  &:hover {
+    background-color: var(--color-surface-muted);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+.user-menu__identity {
+  display: none;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  line-height: 1.2;
+
+  @include bp.up('lg') {
+    display: flex;
+  }
+}
+
+.user-menu__name {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-strong);
+  @include m.truncate;
+}
+
+.user-menu__role {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  @include m.truncate;
+}
+
+.user-menu__chevron {
+  display: none;
+  color: var(--color-text-subtle);
+
+  @include bp.up('lg') {
+    display: inline-flex;
+  }
+}
+
+// --- Panel --------------------------------------------------------------------
+
+.user-menu__panel {
+  width: min(16rem, calc(100vw - var(--space-6)));
+}
+
+.user-menu__summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  align-items: flex-start;
+  padding: var(--space-3);
+}
+
+.user-menu__summary-name {
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  color: var(--color-text-strong);
+}
+
+.user-menu__summary-email {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  max-width: 100%;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.user-menu__divider {
+  @include m.menu-divider;
+  border: 0;
+}
+
+.user-menu__item {
+  @include m.menu-item;
+}
+
+.user-menu__item-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.user-menu__soon {
+  flex: 0 0 auto;
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+.user-menu__item--danger {
+  color: var(--color-danger);
+
+  &:hover {
+    background-color: var(--color-danger-soft);
+    color: var(--color-danger);
+  }
+}
+
+// --- Preferencias -------------------------------------------------------------
+
+.user-menu__appearance {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: flex-start;
+  padding: var(--space-2) var(--space-3);
+}
+
+.user-menu__section-label {
+  @include type.label;
+
+  color: var(--color-text-subtle);
+}

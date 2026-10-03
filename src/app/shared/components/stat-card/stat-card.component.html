@@ -1,0 +1,22 @@
+<span class="sg-stat__icon" aria-hidden="true">
+  <sg-icon [name]="icon()" [size]="24" [strokeWidth]="2" />
+</span>
+
+<div class="sg-stat__body">
+  <p class="sg-stat__label">{{ label() }}</p>
+  <p class="sg-stat__value sg-numeric">{{ value() }}</p>
+
+  <!-- @if (trend(); as movement) {
+    <p class="sg-stat__trend" [class]="'sg-stat__trend--' + movement.direction">
+      @if (trendIcon(); as symbol) {
+        <sg-icon [name]="symbol" [size]="13" />
+      }
+
+      {{ movement.label }}
+    </p>
+  }
+
+  @if (hint(); as description) {
+    <p class="sg-stat__hint">{{ description }}</p>
+  } -->
+</div>

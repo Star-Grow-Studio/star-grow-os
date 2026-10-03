@@ -1,0 +1,83 @@
+<section class="step">
+  <header class="step__head">
+    <h2 class="step__title">Configuración de la operación</h2>
+    <p class="step__description">
+      Define la capacidad inicial y el formato regional de la empresa. Los límites son el techo
+      del plan contratado.
+    </p>
+  </header>
+
+  <sg-card
+    title="Capacidad de la empresa"
+    [description]="'Máximos disponibles en el plan ' + planName() + '.'"
+    padding="lg"
+  >
+    <div class="limits">
+      <sg-range
+        label="Usuarios"
+        unit="personas"
+        [min]="5"
+        [max]="planLimits().users"
+        [step]="userStep"
+        [planLimit]="planLimits().users"
+        [formControl]="wizard.configurationForm.controls.users"
+      />
+
+      <sg-range
+        label="Proyectos activos"
+        unit="proyectos"
+        [min]="10"
+        [max]="planLimits().projects"
+        [step]="projectStep"
+        [planLimit]="planLimits().projects"
+        [formControl]="wizard.configurationForm.controls.projects"
+      />
+
+      <sg-range
+        label="Almacenamiento de evidencias"
+        unit="GB"
+        [min]="10"
+        [max]="planLimits().storageGb"
+        [step]="storageStep"
+        [planLimit]="planLimits().storageGb"
+        [formControl]="wizard.configurationForm.controls.storageGb"
+      />
+    </div>
+  </sg-card>
+
+  <sg-card
+    title="Formato regional"
+    description="Se aplica a fechas, importes y zona horaria en toda la plataforma."
+    padding="lg"
+  >
+    <div class="step__grid">
+      <sg-select
+        label="Idioma"
+        [required]="true"
+        [options]="localeOptions"
+        [formControl]="wizard.configurationForm.controls.locale"
+      />
+
+      <sg-select
+        label="Zona horaria"
+        [required]="true"
+        [options]="timezoneOptions"
+        [formControl]="wizard.configurationForm.controls.timezone"
+      />
+
+      <sg-select
+        label="Moneda"
+        [required]="true"
+        [options]="currencyOptions"
+        [formControl]="wizard.configurationForm.controls.currency"
+      />
+
+      <sg-select
+        label="Formato de fecha"
+        [required]="true"
+        [options]="dateFormatOptions"
+        [formControl]="wizard.configurationForm.controls.dateFormat"
+      />
+    </div>
+  </sg-card>
+</section>

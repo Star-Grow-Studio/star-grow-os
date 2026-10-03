@@ -1,0 +1,50 @@
+<section class="step">
+  <header class="step__head">
+    <h2 class="step__title">Funcionalidades</h2>
+    <p class="step__description">
+      Activa los módulos que usará la empresa. Los que no incluye su plan quedan bloqueados para
+      que la configuración sea siempre coherente con lo contratado.
+    </p>
+  </header>
+
+  <div class="step__cards">
+    @for (definition of catalog; track definition.key) {
+      <article class="module" [class.module--locked]="!isAvailable(definition.key)">
+        <header class="module__head">
+          <span class="module__icon" aria-hidden="true">
+            <sg-icon [name]="definition.icon" [size]="18" />
+          </span>
+
+          <span class="module__titles">
+            <span class="module__name">{{ definition.label }}</span>
+            <span class="module__description">{{ definition.description }}</span>
+          </span>
+
+          <sg-switch
+            [label]="definition.label"
+            [caption]="stateCaption(definition.key)"
+            [formControl]="controlFor(definition.key)"
+          />
+        </header>
+
+        <footer class="module__meta">
+          <sg-badge
+            [variant]="isAvailable(definition.key) ? 'success' : 'warning'"
+            [icon]="isAvailable(definition.key) ? 'check' : 'lock'"
+          >
+            {{ availabilityLabel(definition.key) }}
+          </sg-badge>
+        </footer>
+      </article>
+    }
+  </div>
+
+  <p class="step__note">
+    <sg-icon name="palette" [size]="18" />
+    <span>
+      <span class="step__note-title">Configuración por empresa.</span>
+      Cada módulo aparece en el área de la empresa según sus permisos: los colaboradores sólo ven
+      lo que les corresponde.
+    </span>
+  </p>
+</section>

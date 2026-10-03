@@ -1,0 +1,50 @@
+<sg-card title="Estado de proyectos">
+  <div class="chart">
+    <div class="chart__plot" role="img" [attr.aria-label]="'Estado de proyectos: ' + summary()">
+      <div class="chart__frame">
+        @for (tick of ticks(); track tick.value) {
+          <span class="chart__grid" [style.bottom.%]="tick.percent"></span>
+          <span class="chart__grid-value" [style.bottom.%]="tick.percent">{{ tick.label }}</span>
+        }
+
+        <div class="chart__bars">
+          @for (bar of bars(); track bar.key) {
+            <span class="chart__bar-column">
+              <span
+                class="chart__bar"
+                [style.height.%]="bar.percent"
+                [style.background-image]="bar.fill"
+                [style.animation-delay.ms]="$index * 70"
+              ></span>
+
+              @if (bar.value > 0) {
+                <span
+                  class="chart__value"
+                  [style.bottom.%]="bar.percent"
+                  [style.animation-delay.ms]="320 + $index * 70"
+                >
+                  {{ bar.value }}
+                </span>
+              }
+            </span>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="chart__axis chart__axis--bars">
+      @for (bar of bars(); track bar.key) {
+        <span class="chart__axis-label">{{ bar.label }}</span>
+      }
+    </div>
+
+    <ul class="chart__legend">
+      @for (bar of bars(); track bar.key) {
+        <li class="chart__legend-item">
+          <span class="chart__legend-dot" [style.background-color]="bar.tone"></span>
+          {{ bar.label }}
+        </li>
+      }
+    </ul>
+  </div>
+</sg-card>

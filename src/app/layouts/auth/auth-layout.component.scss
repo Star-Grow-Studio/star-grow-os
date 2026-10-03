@@ -1,0 +1,38 @@
+@use 'breakpoints' as bp;
+
+.auth-layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: 100vh;
+  padding: var(--space-6) var(--space-4);
+  background-color: var(--color-background);
+
+  @include bp.up('md') {
+    justify-content: center;
+  }
+}
+
+.auth-layout__brand {
+  display: flex;
+  justify-content: center;
+}
+
+.auth-layout__main {
+  width: 100%;
+  max-width: var(--layout-auth-card-max-width);
+}
+
+.auth-layout__card {
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.auth-layout__footer {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}

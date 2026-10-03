@@ -1,0 +1,143 @@
+// =============================================================================
+// Star Grow OS · Routing de la aplicación
+// -----------------------------------------------------------------------------
+// Estructura de áreas:
+//   /auth      → público (login, recuperación…)
+//   /platform  → operación del SaaS (equipo Star Grow Studio)
+//   /app       → área del tenant (todos los roles)
+//
+// Todas las features se cargan con lazy loading: el bundle inicial sólo
+// contiene el shell y la infraestructura.
+// =============================================================================
+
+import type { Routes } from '@angular/router';
+
+import { authGuard, guestGuard, homeGuard } from '@core/auth/guards/auth.guard';
+import { roleGuard } from '@core/permissions/guards/role.guard';
+import { UserRole } from '@core/permissions/models/role.model';
+import { tenantGuard } from '@core/tenant/guards/tenant.guard';
+import { tenantResolver } from '@core/tenant/resolvers/tenant.resolver';
+import { TenantLayoutComponent } from '@layouts/tenant/tenant-layout.component';
+import { StatusPageComponent } from '@shared/components/status-page/status-page.component';
+import { APP_URLS, ROUTE_PATHS } from '@shared/constants/route-paths';
+
+export const routes: Routes = [
+  {
+    // La raíz no pertenece a ninguna área: `homeGuard` decide el destino según
+    // la sesión (inicio del rol o login). Sin componente ni `redirectTo`, porque
+    // el destino depende del rol y el router no admite guards con `redirectTo`.
+    path: ROUTE_PATHS.root,
+    pathMatch: 'full',
+    canActivate: [homeGuard],
+    children: [],
+  },
+  {
+    path: ROUTE_PATHS.auth,
+    canActivate: [guestGuard],
+    // El resolver es opcional aquí: aporta la marca del tenant al login sin
+    // bloquear el acceso si no se puede cargar.
+    resolve: { tenantConfig: tenantResolver },
+    loadChildren: () => import('@features/auth/routes').then((module) => module.AUTH_ROUTES),
+  },
+  {
+    path: ROUTE_PATHS.platform,
+    canActivate: [authGuard, roleGuard([UserRole.PLATFORM_ADMIN])],
+    loadChildren: () => import('@features/platform/routes').then((module) => module.PLATFORM_ROUTES),
+  },
+  {
+    path: ROUTE_PATHS.app,
+    component: TenantLayoutComponent,
+    canActivate: [authGuard, tenantGuard],
+    children: [
+      {
+        path: ROUTE_PATHS.root,
+        pathMatch: 'full',
+        redirectTo: ROUTE_PATHS.dashboard,
+      },
+      {
+        path: ROUTE_PATHS.dashboard,
+        loadChildren: () =>
+          import('@features/dashboard/routes').then((module) => module.DASHBOARD_ROUTES),
+      },
+      {
+        path: ROUTE_PATHS.projects,
+        loadChildren: () =>
+          import('@features/projects/routes').then((module) => module.PROJECTS_ROUTES),
+      },
+      {
+        path: ROUTE_PATHS.assignments,
+        loadChildren: () =>
+          import('@features/assignments/routes').then((module) => module.ASSIGNMENTS_ROUTES),
+      },
+      {
+        path: ROUTE_PATHS.employees,
+        loadChildren: () =>
+          import('@features/employees/routes').then((module) => module.EMPLOYEES_ROUTES),
+      },
+      {
+        path: ROUTE_PATHS.evidence,
+        loadChildren: () =>
+          import('@features/evidence/routes').then((module) => module.EVIDENCE_ROUTES),
+      },
+      {
+        path: ROUTE_PATHS.reports,
+        loadChildren: () =>
+          import('@features/reports/routes').then((module) => module.REPORTS_ROUTES),
+      },
+      {
+        path: ROUTE_PATHS.feedback,
+        loadChildren: () =>
+          import('@features/feedback/routes').then((module) => module.FEEDBACK_ROUTES),
+      },
+      {
+        path: ROUTE_PATHS.notifications,
+        loadChildren: () =>
+          import('@features/notifications/routes').then((module) => module.NOTIFICATIONS_ROUTES),
+      },
+      {
+        path: ROUTE_PATHS.settings,
+        loadChildren: () =>
+          import('@features/settings/routes').then((module) => module.SETTINGS_ROUTES),
+      },
+    ],
+  },
+  {
+    path: ROUTE_PATHS.forbidden,
+    component: StatusPageComponent,
+    title: 'Acceso denegado',
+    data: {
+      code: '403',
+      title: 'No tienes acceso a esta sección',
+      description:
+        'Tu rol o tus permisos no permiten abrir esta vista. Si crees que es un error, contacta al administrador de tu empresa.',
+      actionLabel: 'Volver al panel',
+      actionRoute: APP_URLS.app.dashboard,
+    },
+  },
+  {
+    path: ROUTE_PATHS.tenantUnavailable,
+    component: StatusPageComponent,
+    title: 'Empresa no disponible',
+    data: {
+      code: 'Tenant',
+      title: 'No pudimos cargar la configuración de la empresa',
+      description:
+        'Comprueba la dirección desde la que accedes o inténtalo de nuevo en unos minutos.',
+      actionLabel: 'Reintentar',
+      actionRoute: APP_URLS.app.root,
+    },
+  },
+  {
+    path: ROUTE_PATHS.notFound,
+    component: StatusPageComponent,
+    title: 'Página no encontrada',
+    data: {
+      code: '404',
+      title: 'La página que buscas no existe',
+      description: 'Puede que el enlace esté desactualizado o que la sección haya cambiado.',
+      actionLabel: 'Ir al panel',
+      actionRoute: APP_URLS.app.dashboard,
+    },
+  },
+];
+

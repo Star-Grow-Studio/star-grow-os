@@ -1,0 +1,199 @@
+@if (wizard.submitted()) {
+  <section class="success">
+    <span class="success__icon" aria-hidden="true">
+      <sg-icon name="check-circle" [size]="30" />
+    </span>
+
+    <h1 class="success__title">
+      {{ wizard.isEditMode() ? 'Cambios guardados' : 'Empresa creada' }}
+    </h1>
+
+    <p class="success__text">
+      <strong>{{ wizard.result()?.name }}</strong> ya está configurada para utilizar Star Grow OS.
+    </p>
+
+    <sg-card class="success__card" variant="outlined" padding="lg">
+      <sg-tenant-brand-preview
+        [name]="wizard.result()?.name ?? wizard.displayName()"
+        [logoUrl]="wizard.result()?.branding?.logoUrl"
+        [accessUrl]="resultUrl()"
+        [colors]="wizard.result()?.branding?.colors ?? wizard.brandColors()"
+        [borderRadius]="wizard.result()?.branding?.borderRadius ?? wizard.brandRadius()"
+        [themeMode]="wizard.result()?.branding?.themeMode ?? wizard.brandThemeMode()"
+      />
+
+      <div class="success__details">
+        <div class="success__row">
+          <span class="success__label">Dirección</span>
+          <span class="step__link-value">{{ resultUrl() }}</span>
+        </div>
+
+        <div class="success__row">
+          <span class="success__label">Plan</span>
+
+          @if (resultPlan(); as plan) {
+            <sg-badge variant="primary" [icon]="'star'">{{ plan.name }}</sg-badge>
+          }
+        </div>
+
+        <div class="success__row success__row--stack">
+          <span class="success__label">Módulos activos</span>
+
+          <span class="step__chips">
+            @for (label of resultFeatureLabels(); track label) {
+              <sg-badge variant="success" [icon]="'check'">{{ label }}</sg-badge>
+            }
+          </span>
+        </div>
+      </div>
+
+      <div sgCardFooter class="success__actions">
+        <sg-button variant="primary" iconEnd="arrow-right" (click)="wizard.goToDetail()">
+          Ver ficha
+        </sg-button>
+        <sg-button variant="secondary" (click)="wizard.goToTenants()">Ir a empresas</sg-button>
+
+        @if (!wizard.isEditMode()) {
+          <sg-button variant="ghost" iconStart="plus" (click)="wizard.startAnother()">
+            Crear otra
+          </sg-button>
+        }
+      </div>
+    </sg-card>
+  </section>
+} @else {
+  <header class="wizard__bar">
+    <div class="wizard__heading">
+      <button type="button" class="wizard__back" (click)="wizard.goToTenants()">
+        <sg-icon name="chevron-left" [size]="16" />
+        Empresas
+      </button>
+
+      <h1 class="wizard__title">{{ heading() }}</h1>
+      <p class="wizard__subtitle">
+        {{ wizard.currentStep().label }} · {{ wizard.currentStep().description }}
+      </p>
+    </div>
+
+    <div class="wizard__actions">
+      <sg-button variant="ghost" (click)="wizard.goToTenants()">Cancelar</sg-button>
+
+      @if (!wizard.isLastStep()) {
+        <sg-button
+          variant="primary"
+          iconEnd="arrow-right"
+          [disabled]="!wizard.currentStepValid()"
+          (click)="wizard.next()"
+        >
+          Continuar
+        </sg-button>
+      }
+    </div>
+  </header>
+
+  <div class="wizard__progress">
+    <button
+      type="button"
+      class="wizard__progress-toggle"
+      [attr.aria-expanded]="stepsOpen()"
+      aria-controls="wizard-steps"
+      (click)="toggleSteps()"
+    >
+      <span class="wizard__progress-count">
+        Paso {{ wizard.stepIndex() + 1 }} de {{ wizard.steps.length }}
+      </span>
+      <span class="wizard__progress-current">{{ wizard.currentStep().label }}</span>
+      <sg-icon name="chevron-down" [size]="18" [class.wizard__progress-icon--open]="stepsOpen()" />
+    </button>
+
+    <span class="wizard__progress-bar" aria-hidden="true">
+      <span [style.width.%]="wizard.progressPercentage()"></span>
+    </span>
+
+    <div class="wizard__steps" [class.wizard__steps--open]="stepsOpen()" id="wizard-steps">
+      <sg-stepper
+        [steps]="wizard.steps"
+        [currentIndex]="wizard.stepIndex()"
+        [interactive]="true"
+        (stepSelected)="onStepSelected($event)"
+      />
+    </div>
+  </div>
+
+  <div class="wizard__layout">
+    <div class="wizard__content">
+      @switch (wizard.currentStep().id) {
+        @case ('information') {
+          <sg-tenant-step-information />
+        }
+        @case ('identity') {
+          <sg-tenant-step-identity />
+        }
+        @case ('plan') {
+          <sg-tenant-step-plan />
+        }
+        @case ('features') {
+          <sg-tenant-step-features />
+        }
+        @case ('configuration') {
+          <sg-tenant-step-configuration />
+        }
+        @case ('domain') {
+          <sg-tenant-step-domain />
+        }
+        @case ('review') {
+          <sg-tenant-step-review />
+        }
+      }
+
+      <footer class="wizard__footer">
+        @if (!wizard.isFirstStep()) {
+          <sg-button variant="secondary" iconStart="chevron-left" (click)="wizard.previous()">
+            Atrás
+          </sg-button>
+        }
+
+        <span class="sg-grow"></span>
+
+        @if (wizard.isLastStep()) {
+          <sg-button
+            variant="primary"
+            iconEnd="check"
+            [loading]="wizard.submitting()"
+            [disabled]="!wizard.allStepsValid()"
+            (click)="submit()"
+          >
+            {{ wizard.submitLabel() }}
+          </sg-button>
+        } @else {
+          <sg-button
+            variant="primary"
+            iconEnd="arrow-right"
+            [disabled]="!wizard.currentStepValid()"
+            (click)="wizard.next()"
+          >
+            Continuar
+          </sg-button>
+        }
+      </footer>
+    </div>
+
+    <aside class="wizard__aside" aria-label="Vista previa de la identidad">
+      <p class="wizard__aside-title">Vista previa</p>
+
+      <sg-tenant-brand-preview
+        [name]="wizard.displayName()"
+        [logoUrl]="wizard.brandLogoUrl()"
+        [accessUrl]="wizard.accessUrl()"
+        [colors]="wizard.brandColors()"
+        [borderRadius]="wizard.brandRadius()"
+        [themeMode]="wizard.brandThemeMode()"
+      />
+
+      <p class="wizard__aside-note">
+        La vista previa usa el mismo sistema de tokens que la aplicación: lo que ves aquí es lo
+        que verán los usuarios de la empresa.
+      </p>
+    </aside>
+  </div>
+}

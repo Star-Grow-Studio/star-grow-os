@@ -1,0 +1,25 @@
+// =============================================================================
+// Star Grow OS · Hoja de estilos global
+// -----------------------------------------------------------------------------
+// Punto de entrada declarado en angular.json. Orden de carga:
+//   1. reset             → normalización del navegador
+//   2. theme             → tokens en runtime (CSS variables)
+//   3. typography        → estilos base de texto
+//   4. forms             → controles nativos
+//   5. route-transitions → entrada de las vistas entre rutas
+//   6. motion            → entrada progresiva de bloques (directiva `sgReveal`)
+//   7. tooltip           → panel flotante de ayuda (fuera del componente)
+//   8. utilities         → clases de composición
+//
+// Los tokens se definen en src/styles/ y ThemeService sobrescribe en runtime
+// los correspondientes al tenant activo. Ver docs/theming.md
+// =============================================================================
+
+@use './styles/reset';
+@use './styles/theme';
+@use './styles/typography';
+@use './styles/forms';
+@use './styles/route-transitions';
+@use './styles/motion';
+@use './styles/tooltip';
+@use './styles/utilities';

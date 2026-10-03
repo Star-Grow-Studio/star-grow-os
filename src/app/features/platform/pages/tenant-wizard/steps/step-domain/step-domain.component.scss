@@ -1,0 +1,35 @@
+@use 'wizard' as wizard;
+
+@include wizard.tenant-step-layout;
+
+.domain__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 30rem;
+}
+
+.domain__suggestion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-warning-soft);
+}
+
+.domain__suggestion-text {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-strong);
+}
+
+.domain__preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}

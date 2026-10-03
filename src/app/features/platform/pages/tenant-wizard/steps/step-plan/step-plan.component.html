@@ -1,0 +1,68 @@
+<section class="step">
+  <header class="step__head">
+    <h2 class="step__title">Plan de la empresa</h2>
+    <p class="step__description">
+      El plan define la capacidad y los módulos disponibles. Podrás cambiarlo en cualquier
+      momento sin perder información.
+    </p>
+  </header>
+
+  <div class="step__cards step__cards--plans">
+    @for (plan of wizard.plans; track plan.id) {
+      <button
+        type="button"
+        class="plan"
+        [class.plan--active]="plan.id === wizard.plan()"
+        [attr.aria-pressed]="plan.id === wizard.plan()"
+        (click)="wizard.selectPlan(plan.id)"
+      >
+        <span class="plan__head">
+          <span class="plan__name">{{ plan.name }}</span>
+
+          @if (plan.recommended) {
+            <sg-badge variant="primary" [icon]="'star'">Recomendado</sg-badge>
+          }
+        </span>
+
+        <span class="plan__tagline">{{ plan.tagline }}</span>
+
+        <span class="plan__highlights">
+          @for (item of plan.highlights; track item) {
+            <span class="plan__highlight">
+              <sg-icon name="check" [size]="15" />
+              {{ item }}
+            </span>
+          }
+        </span>
+
+        <span class="plan__limits">
+          <span class="plan__limit">
+            <sg-icon name="users" [size]="14" />
+            {{ plan.limits.users }} usuarios
+          </span>
+          <span class="plan__limit">
+            <sg-icon name="folder" [size]="14" />
+            {{ plan.limits.projects }} proyectos
+          </span>
+          <span class="plan__limit">
+            <sg-icon name="database" [size]="14" />
+            {{ plan.limits.storageGb }} GB
+          </span>
+        </span>
+
+        <span class="plan__cta">
+          {{ plan.id === wizard.plan() ? 'Plan seleccionado' : 'Seleccionar plan' }}
+        </span>
+      </button>
+    }
+  </div>
+
+  <p class="step__note">
+    <sg-icon name="layers" [size]="18" />
+    <span>
+      <span class="step__note-title">Módulos incluidos:</span>
+      {{ wizard.planDetails().includedFeatures.length }} de 7. Podrás activar o desactivar cada
+      módulo en el siguiente paso.
+    </span>
+  </p>
+</section>

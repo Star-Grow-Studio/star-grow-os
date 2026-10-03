@@ -1,0 +1,37 @@
+<ng-template #content>
+  @if (loading()) {
+    <span class="sg-button__spinner" aria-hidden="true"></span>
+  } @else if (iconStart(); as startIcon) {
+    <sg-icon [name]="startIcon" [size]="18" />
+  }
+
+  <span class="sg-button__label"><ng-content /></span>
+
+  @if (!loading()) {
+    @if (iconEnd(); as endIcon) {
+      <sg-icon [name]="endIcon" [size]="18" />
+    }
+  }
+</ng-template>
+
+@if (routerLink(); as link) {
+  <a
+    class="sg-button__control"
+    [routerLink]="link"
+    [attr.aria-label]="ariaLabel()"
+    [attr.aria-busy]="loading() || null"
+    [attr.aria-disabled]="isDisabled() || null"
+  >
+    <ng-container [ngTemplateOutlet]="content" />
+  </a>
+} @else {
+  <button
+    class="sg-button__control"
+    [attr.type]="type()"
+    [disabled]="isDisabled()"
+    [attr.aria-label]="ariaLabel()"
+    [attr.aria-busy]="loading() || null"
+  >
+    <ng-container [ngTemplateOutlet]="content" />
+  </button>
+}

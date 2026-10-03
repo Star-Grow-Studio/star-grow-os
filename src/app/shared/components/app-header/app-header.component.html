@@ -1,0 +1,24 @@
+<header class="app-header">
+  <button
+    type="button"
+    class="app-header__menu"
+    [attr.aria-label]="menuLabel()"
+    (click)="menuToggled.emit()"
+  >
+    <sg-icon name="menu" [size]="20" />
+  </button>
+
+  <div class="app-header__titles">
+    <h1 class="app-header__title">{{ title() }}</h1>
+
+    @if (subtitle()) {
+      <p class="app-header__subtitle">{{ subtitle() }}</p>
+    }
+  </div>
+
+  <ng-content select="[sgHeaderSearch]" />
+
+  <div class="app-header__actions">
+    <ng-content select="[sgHeaderActions]" />
+  </div>
+</header>

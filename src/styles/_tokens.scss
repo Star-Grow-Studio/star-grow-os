@@ -1,0 +1,117 @@
+// =============================================================================
+// Star Grow OS · Design tokens primitivos
+// -----------------------------------------------------------------------------
+// Tokens de compilación (SCSS). NO contienen valores de negocio ni de tenant.
+// Los valores de marca en runtime se resuelven con CSS variables que
+// ThemeService sobrescribe según el branding del tenant activo.
+// Contrato de variables: src/styles/_theme.scss + core/theme/models/theme.model.ts
+//
+// Identidad: violeta-índigo elegante sobre neutros fríos, superficies blancas,
+// sombras difusas y radios generosos. Sin colores decorativos: cada color
+// comunica un estado o una acción.
+// =============================================================================
+
+// --- Paleta de marca por defecto de la plataforma ----------------------------
+$brand-50: #f3f2fe;
+$brand-100: #e9e7fd;
+$brand-200: #d6d3fb;
+$brand-300: #b9b3f8;
+$brand-400: #9b93f4;
+$brand-500: #7f74ee;
+$brand-600: #6155e5;
+$brand-700: #4d42c8;
+$brand-800: #3f369f;
+$brand-900: #332c7c;
+$brand-950: #1d1847;
+
+// --- Acento (usado en detalles, degradados suaves y datos destacados) -------
+$accent-300: #7fe4ef;
+$accent-400: #38d6e6;
+$accent-500: #12b8cc;
+$accent-600: #0695a8;
+
+// --- Neutros (fríos, con contraste suave para superficies y bordes) --------
+$neutral-0: #ffffff;
+$neutral-25: #fbfcfe;
+$neutral-50: #f6f8fc;
+$neutral-100: #eef1f7;
+$neutral-200: #e2e7f0;
+$neutral-300: #cfd6e4;
+$neutral-400: #9aa4b8;
+$neutral-500: #6c7689;
+$neutral-600: #4c5566;
+$neutral-700: #363f4f;
+$neutral-800: #232a38;
+$neutral-900: #141a24;
+$neutral-950: #0a0e15;
+
+// --- Colores semánticos de estado -------------------------------------------
+$success-100: #d9f5e3;
+$success-500: #12a150;
+$success-600: #0e8140;
+
+$warning-100: #fdefd6;
+$warning-500: #d98218;
+$warning-600: #b56709;
+
+$danger-100: #fde0e0;
+$danger-500: #e23d3d;
+$danger-600: #c22a2a;
+
+$info-100: #e3edfe;
+$info-500: #2e7cf6;
+$info-600: #1f60cc;
+
+// --- Radios ------------------------------------------------------------------
+$radius-xs: 0.375rem;
+$radius-sm: 0.5rem;
+$radius-md: 0.75rem;
+$radius-lg: 1rem;
+$radius-xl: 1.25rem;
+$radius-2xl: 1.5rem;
+$radius-full: 9999px;
+
+// --- Sombras (difusas, con tinte frío: nunca negro puro) --------------------
+$shadow-xs: 0 1px 2px rgb(13 20 33 / 5%);
+$shadow-sm: 0 1px 3px rgb(13 20 33 / 6%), 0 1px 2px rgb(13 20 33 / 4%);
+$shadow-md: 0 4px 10px -2px rgb(13 20 33 / 8%), 0 2px 6px -2px rgb(13 20 33 / 5%);
+$shadow-lg: 0 12px 28px -8px rgb(13 20 33 / 12%), 0 4px 12px -4px rgb(13 20 33 / 7%);
+$shadow-xl: 0 28px 60px -20px rgb(13 20 33 / 22%), 0 8px 20px -8px rgb(13 20 33 / 10%);
+
+// --- Z-index -----------------------------------------------------------------
+// Escala centralizada: evita números mágicos en los componentes.
+$z-base: 0;
+$z-dropdown: 1000;
+$z-sticky: 1020;
+$z-sidebar: 1030;
+$z-overlay: 1040;
+$z-modal: 1050;
+$z-toast: 1060;
+$z-tooltip: 1070;
+
+// --- Movimiento --------------------------------------------------------------
+// Duraciones cortas: la interfaz debe sentirse inmediata, no animada.
+$duration-instant: 100ms;
+$duration-fast: 140ms;
+$duration-base: 200ms;
+$duration-slow: 320ms;
+
+$easing-standard: cubic-bezier(0.4, 0, 0.2, 1);
+$easing-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
+$easing-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+
+// --- Dimensiones de layout ---------------------------------------------------
+$layout-sidebar-width: 17rem;
+$layout-sidebar-width-compact: 4.5rem;
+$layout-header-height: 4.25rem;
+$layout-content-max-width: 96rem;
+$layout-content-narrow: 46rem;
+$layout-auth-card-max-width: 26rem;
+$layout-preview-width: 21rem;
+/// Ancho máximo del buscador global del navbar.
+$layout-navbar-search-max-width: 30rem;
+
+// --- Controles ---------------------------------------------------------------
+$control-height-sm: 2.125rem;
+$control-height-md: 2.75rem;
+$control-height-lg: 3.25rem;

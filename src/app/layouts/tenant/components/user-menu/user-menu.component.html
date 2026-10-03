@@ -1,0 +1,87 @@
+<sg-dropdown panelLabel="Cuenta">
+  <button
+    sgDropdownTrigger
+    type="button"
+    class="user-menu__trigger"
+    [attr.aria-label]="triggerLabel()"
+  >
+    <sg-avatar [name]="userName()" [src]="avatarUrl()" size="sm" />
+
+    <span class="user-menu__identity">
+      <span class="user-menu__name">{{ userName() }}</span>
+
+      @if (roleName()) {
+        <span class="user-menu__role">{{ roleName() }}</span>
+      }
+    </span>
+
+    <sg-icon class="user-menu__chevron" name="chevron-down" [size]="16" />
+  </button>
+
+  <div sgDropdownPanel class="user-menu__panel">
+    <div class="user-menu__summary">
+      <p class="user-menu__summary-name">{{ userName() }}</p>
+
+      @if (email()) {
+        <p class="user-menu__summary-email">
+          <sg-icon name="mail" [size]="14" />
+          <span class="sg-truncate">{{ email() }}</span>
+        </p>
+      }
+
+      @if (roleName()) {
+        <sg-badge variant="primary">{{ roleName() }}</sg-badge>
+      }
+    </div>
+
+    <hr class="user-menu__divider" />
+
+    <button
+      type="button"
+      role="menuitem"
+      class="user-menu__item"
+      disabled
+      aria-disabled="true"
+    >
+      <sg-icon name="user" [size]="16" />
+      <span class="user-menu__item-label">Mi perfil</span>
+      <span class="user-menu__soon">Pronto</span>
+    </button>
+
+    <a role="menuitem" class="user-menu__item" [routerLink]="settingsUrl">
+      <sg-icon name="settings" [size]="16" />
+      <span class="user-menu__item-label">Configuración</span>
+    </a>
+
+    @if (isPlatformAdmin()) {
+      <a role="menuitem" class="user-menu__item" [routerLink]="platformUrl">
+        <sg-icon name="external-link" [size]="16" />
+        <span class="user-menu__item-label">Área de plataforma</span>
+      </a>
+    }
+
+    <hr class="user-menu__divider" />
+
+    <div class="user-menu__appearance">
+      <p class="user-menu__section-label">Tema</p>
+
+      <sg-segmented
+        ariaLabel="Tema de la interfaz"
+        [options]="themeOptions"
+        [formControl]="themeControl"
+      />
+    </div>
+
+    <hr class="user-menu__divider" />
+
+    <button
+      type="button"
+      role="menuitem"
+      class="user-menu__item user-menu__item--danger"
+      (click)="signOut()"
+    >
+      <sg-icon name="log-out" [size]="16" />
+      <span class="user-menu__item-label">Cerrar sesión</span>
+    </button>
+  </div>
+</sg-dropdown>

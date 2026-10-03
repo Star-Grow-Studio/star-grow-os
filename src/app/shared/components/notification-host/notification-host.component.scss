@@ -1,0 +1,82 @@
+@use 'breakpoints' as bp;
+
+.notification-host {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  pointer-events: none;
+}
+
+.notification-host__item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-inline-start-width: 4px;
+  border-radius: var(--radius-base);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  pointer-events: auto;
+}
+
+.notification-host__item--success {
+  border-inline-start-color: var(--color-success);
+}
+
+.notification-host__item--info {
+  border-inline-start-color: var(--color-accent);
+}
+
+.notification-host__item--warning {
+  border-inline-start-color: var(--color-warning);
+}
+
+.notification-host__item--error {
+  border-inline-start-color: var(--color-danger);
+}
+
+.notification-host__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.notification-host__title {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.notification-host__message {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.notification-host__close {
+  flex: 0 0 auto;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-lg);
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--color-surface-muted);
+    color: var(--color-text);
+  }
+}
+
+@include bp.up('md') {
+  .notification-host {
+    inset-inline: auto var(--space-4);
+    inset-block-end: var(--space-4);
+    width: 22rem;
+    padding: 0;
+  }
+}
