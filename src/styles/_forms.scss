@@ -1,3 +1,5 @@
+@use 'breakpoints' as bp;
+
 // =============================================================================
 // Star Grow OS · Controles de formulario globales
 // -----------------------------------------------------------------------------
@@ -164,5 +166,15 @@
   font-size: var(--font-size-sm);
   font-weight: 500;
   color: var(--color-success);
+}
+
+/// 16px en móvil: por debajo, el navegador amplía el campo al enfocarlo y
+/// desplaza el layout. En escritorio se mantiene la escala compacta.
+@include bp.down('md') {
+  .sg-input,
+  .sg-textarea,
+  .sg-select {
+    font-size: 1rem;
+  }
 }
 

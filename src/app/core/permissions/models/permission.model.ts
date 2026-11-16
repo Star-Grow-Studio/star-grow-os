@@ -21,6 +21,8 @@ export enum Permission {
   REPORT_MANAGE = 'report:manage',
   FEEDBACK_VIEW = 'feedback:view',
   FEEDBACK_MANAGE = 'feedback:manage',
+  REQUEST_VIEW = 'request:view',
+  REQUEST_MANAGE = 'request:manage',
   SETTINGS_VIEW = 'settings:view',
   SETTINGS_MANAGE = 'settings:manage',
 }

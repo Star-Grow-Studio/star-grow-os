@@ -1,1 +1,11 @@
 export { ASSIGNMENTS_ROUTES } from './routes';
+export * from './models/assignment.model';
+export * from './services/assignments.service';
+export * from './pages/assignments-list/assignments-list.page';
+export * from './pages/recurrent-tasks/recurrent-tasks.page';
+export * from './pages/assignment-detail/assignment-detail.page';
+export * from './components/assignment-form-modal/assignment-form-modal.component';
+export * from './components/recurrent-task-modal/recurrent-task-modal.component';
+export * from './components/camera-capture-modal/camera-capture-modal.component';
+export * from './components/non-compliance-modal/non-compliance-modal.component';
+export * from './components/reopen-modal/reopen-modal.component';

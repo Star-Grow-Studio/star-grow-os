@@ -1,0 +1,523 @@
+<div class="employees-page">
+  <!-- 1. Encabezado de la página -->
+  <header class="page-header">
+    <div class="page-header__info">
+      <h1 class="page-title">Colaboradores</h1>
+      <p class="page-description">
+        Gestión de personal operativo, roles en campo, especialidades técnicas y asignación de proyectos.
+      </p>
+    </div>
+
+    <div class="page-header__actions">
+      <button
+        type="button"
+        class="btn btn--primary"
+        (click)="openCreateModal()"
+      >
+        <sg-icon name="plus" [size]="16" />
+        <span>Nuevo colaborador</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 2. KPIs Operativos del Equipo -->
+  <section class="kpi-grid" aria-label="Indicadores del equipo de colaboradores">
+    <div class="kpi-card">
+      <div class="kpi-card__head">
+        <span class="kpi-card__icon kpi-card__icon--primary" aria-hidden="true">
+          <sg-icon name="users" [size]="18" />
+        </span>
+        <span class="kpi-card__label">Total equipo</span>
+      </div>
+      <div class="kpi-card__value">{{ kpis.total }}</div>
+      <span class="kpi-card__meta">Colaboradores registrados</span>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-card__head">
+        <span class="kpi-card__icon kpi-card__icon--info" aria-hidden="true">
+          <sg-icon name="map-pin" [size]="18" />
+        </span>
+        <span class="kpi-card__label">En campo hoy</span>
+      </div>
+      <div class="kpi-card__value">{{ kpis.inField }}</div>
+      <span class="kpi-card__meta">{{ kpis.totalAssignments }} asignaciones activas</span>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-card__head">
+        <span class="kpi-card__icon kpi-card__icon--success" aria-hidden="true">
+          <sg-icon name="check" [size]="18" />
+        </span>
+        <span class="kpi-card__label">Disponibles</span>
+      </div>
+      <div class="kpi-card__value">{{ kpis.available }}</div>
+      <span class="kpi-card__meta">Listos para nueva asignación</span>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-card__head">
+        <span class="kpi-card__icon kpi-card__icon--warning" aria-hidden="true">
+          <sg-icon name="trend-up" [size]="18" />
+        </span>
+        <span class="kpi-card__label">Efectividad global</span>
+      </div>
+      <div class="kpi-card__value">{{ kpis.avgPerformance }}%</div>
+      <span class="kpi-card__meta">Tasa media de cumplimiento</span>
+    </div>
+  </section>
+
+  <!-- 3. Barra de Búsqueda y Filtros -->
+  <section class="toolbar-card" aria-label="Filtros del listado de colaboradores">
+    <div class="search-box">
+      <sg-icon name="search" [size]="16" class="search-box__icon" />
+      <input
+        type="text"
+        class="search-box__input"
+        placeholder="Buscar por nombre, correo, cargo, teléfono o especialidad…"
+        [value]="filters.search"
+        (input)="onSearchInput($event)"
+        aria-label="Buscar colaboradores"
+      />
+      @if (filters.search) {
+        <button
+          type="button"
+          class="search-box__clear"
+          (click)="clearSearch()"
+          aria-label="Limpiar búsqueda"
+        >
+          <sg-icon name="x" [size]="14" />
+        </button>
+      }
+    </div>
+
+    <div class="filters-row">
+      <div class="filter-item filter-item--wide">
+        <sg-select
+          [options]="projectOptions"
+          [value]="filters.projectId"
+          (valueChange)="onFilterChange('projectId', $event)"
+          ariaLabel="Filtrar por proyecto"
+        />
+      </div>
+
+      <div class="filter-item">
+        <sg-select
+          [options]="statusOptions"
+          [value]="filters.status"
+          (valueChange)="onFilterChange('status', $event)"
+          ariaLabel="Filtrar por estado"
+        />
+      </div>
+
+      <div class="filter-item">
+        <sg-select
+          [options]="specialtyOptions"
+          [value]="filters.specialty"
+          (valueChange)="onFilterChange('specialty', $event)"
+          ariaLabel="Filtrar por especialidad"
+        />
+      </div>
+
+      @if (hasActiveFilters) {
+        <button
+          type="button"
+          class="btn-reset"
+          (click)="resetFilters()"
+          title="Limpiar todos los filtros"
+        >
+          <sg-icon name="x" [size]="14" />
+          <span>Limpiar</span>
+        </button>
+      }
+    </div>
+
+    <!-- Conmutador de vista -->
+    <div class="view-toggle-wrap">
+      <button
+        type="button"
+        class="btn-view-toggle"
+        [class.btn-view-toggle--active]="viewMode === 'grid'"
+        (click)="setViewMode('grid')"
+        title="Vista en cuadrícula de tarjetas"
+        aria-label="Vista en cuadrícula"
+      >
+        <sg-icon name="layout-grid" [size]="16" />
+        <span class="desktop-label">Tarjetas</span>
+      </button>
+
+      <button
+        type="button"
+        class="btn-view-toggle"
+        [class.btn-view-toggle--active]="viewMode === 'table'"
+        (click)="setViewMode('table')"
+        title="Vista en tabla detallada"
+        aria-label="Vista en tabla"
+      >
+        <sg-icon name="list-check" [size]="16" />
+        <span class="desktop-label">Tabla</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- 4. Contenido Principal: Cuadrícula de Tarjetas o Tabla -->
+  @if (filteredEmployees.length > 0) {
+    <!-- Vista A: Cuadrícula de Tarjetas -->
+    @if (viewMode === 'grid') {
+      <div class="employees-grid">
+        @for (emp of filteredEmployees; track emp.id) {
+          @let statusMeta = getStatusMeta(emp.status);
+
+          <article class="emp-card" (click)="openDetailModal(emp)">
+            <!-- Cabecera de la tarjeta -->
+            <header class="emp-card__header">
+              <div class="emp-card__user-block">
+                <div class="avatar-badge">
+                  {{ getInitials(emp.name) }}
+                  <span
+                    class="status-dot-subtle"
+                    [style.background-color]="statusMeta.dotColor"
+                    aria-hidden="true"
+                  ></span>
+                </div>
+                <div class="emp-card__titles">
+                  <h3 class="emp-card__name">{{ emp.name }}</h3>
+                  <span class="emp-card__role">{{ emp.roleTitle }}</span>
+                </div>
+              </div>
+
+              <sg-badge [variant]="statusMeta.variant">
+                {{ statusMeta.label }}
+              </sg-badge>
+            </header>
+
+            <!-- Cuerpo de la tarjeta -->
+            <div class="emp-card__body">
+              <div class="specialty-row">
+                <sg-icon name="layers" [size]="13" />
+                <span class="specialty-text">{{ emp.specialty }}</span>
+              </div>
+
+              <!-- Proyectos asignados (projects_tenant_users) -->
+              <div class="projects-pills-wrap">
+                @for (p of emp.assignedProjects; track p.id) {
+                  <span class="project-pill" [title]="p.name">
+                    {{ p.code }}
+                  </span>
+                }
+              </div>
+
+              <!-- Rendimiento y Carga de trabajo -->
+              <div class="performance-block">
+                <div class="perf-labels">
+                  <span class="perf-title">Cumplimiento</span>
+                  <strong class="perf-value">{{ emp.completionRate }}%</strong>
+                </div>
+                <div class="perf-progress-bar">
+                  <div
+                    class="perf-progress-fill"
+                    [style.width]="emp.completionRate + '%'"
+                  ></div>
+                </div>
+                <div class="assignments-count-hint">
+                  <sg-icon name="clipboard" [size]="12" />
+                  <span>{{ emp.activeAssignmentsCount }} asignaciones activas</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Acciones de contacto y gestión -->
+            <footer class="emp-card__footer" (click)="$event.stopPropagation()">
+              <a
+                [href]="'tel:' + emp.phone"
+                class="btn-icon-action"
+                title="Llamar al colaborador"
+                aria-label="Llamar"
+              >
+                <sg-icon name="phone" [size]="15" />
+              </a>
+
+              <a
+                [href]="'mailto:' + emp.email"
+                class="btn-icon-action"
+                title="Enviar correo electrónico"
+                aria-label="Enviar correo"
+              >
+                <sg-icon name="mail" [size]="15" />
+              </a>
+
+              <button
+                type="button"
+                class="btn-text-action"
+                (click)="openDetailModal(emp)"
+              >
+                <span>Ver perfil</span>
+              </button>
+
+              <button
+                type="button"
+                class="btn-icon-action"
+                (click)="openEditModal(emp)"
+                title="Editar colaborador"
+                aria-label="Editar"
+              >
+                <sg-icon name="pencil" [size]="14" />
+              </button>
+
+              <button
+                type="button"
+                class="btn-icon-action btn-icon-action--danger"
+                (click)="requestDelete(emp)"
+                title="Eliminar colaborador"
+                aria-label="Eliminar"
+              >
+                <sg-icon name="trash" [size]="14" />
+              </button>
+            </footer>
+          </article>
+        }
+      </div>
+    }
+
+    <!-- Vista B: Tabla detallada para escritorio -->
+    @if (viewMode === 'table') {
+      <div class="table-card desktop-only">
+        <table class="employees-table">
+          <thead>
+            <tr>
+              <th>Colaborador</th>
+              <th>Cargo & Especialidad</th>
+              <th>Proyectos Asignados</th>
+              <th>Asignaciones Activas</th>
+              <th>Efectividad</th>
+              <th>Estado</th>
+              <th class="col-actions">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (emp of filteredEmployees; track emp.id) {
+              @let statusMeta = getStatusMeta(emp.status);
+
+              <tr class="emp-table-row" (click)="openDetailModal(emp)">
+                <!-- Colaborador -->
+                <td class="col-user">
+                  <div class="user-cell">
+                    <div class="avatar-cell">
+                      {{ getInitials(emp.name) }}
+                    </div>
+                    <div class="user-cell-meta">
+                      <strong class="user-cell-name">{{ emp.name }}</strong>
+                      <span class="user-cell-email">{{ emp.email }}</span>
+                    </div>
+                  </div>
+                </td>
+
+                <!-- Cargo & Especialidad -->
+                <td class="col-role">
+                  <div class="role-cell">
+                    <span class="role-title">{{ emp.roleTitle }}</span>
+                    <span class="specialty-badge">{{ emp.specialty }}</span>
+                  </div>
+                </td>
+
+                <!-- Proyectos asignados -->
+                <td class="col-projects">
+                  <div class="projects-chips-cell">
+                    @for (p of emp.assignedProjects; track p.id) {
+                      <span class="project-pill" [title]="p.name">
+                        {{ p.code }}
+                      </span>
+                    }
+                  </div>
+                </td>
+
+                <!-- Asignaciones activas -->
+                <td class="col-assignments">
+                  <span class="assignments-pill">
+                    <sg-icon name="clipboard" [size]="13" />
+                    <strong>{{ emp.activeAssignmentsCount }}</strong> en curso
+                  </span>
+                </td>
+
+                <!-- Efectividad -->
+                <td class="col-perf">
+                  <div class="table-perf-wrap">
+                    <div class="perf-progress-bar perf-progress-bar--sm">
+                      <div
+                        class="perf-progress-fill"
+                        [style.width]="emp.completionRate + '%'"
+                      ></div>
+                    </div>
+                    <span class="perf-pct">{{ emp.completionRate }}%</span>
+                  </div>
+                </td>
+
+                <!-- Estado -->
+                <td class="col-status">
+                  <sg-badge [variant]="statusMeta.variant">
+                    {{ statusMeta.label }}
+                  </sg-badge>
+                </td>
+
+                <!-- Acciones -->
+                <td class="col-actions" (click)="$event.stopPropagation()">
+                  <div class="table-actions-row">
+                    <button
+                      type="button"
+                      class="btn-icon-subtle"
+                      (click)="openEditModal(emp)"
+                      title="Editar"
+                      aria-label="Editar"
+                    >
+                      <sg-icon name="pencil" [size]="14" />
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-icon-subtle btn-icon-subtle--danger"
+                      (click)="requestDelete(emp)"
+                      title="Eliminar"
+                      aria-label="Eliminar"
+                    >
+                      <sg-icon name="trash" [size]="14" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Tarjetas en móvil cuando está en modo tabla -->
+      <div class="mobile-only employees-grid">
+        @for (emp of filteredEmployees; track emp.id) {
+          @let statusMeta = getStatusMeta(emp.status);
+
+          <article class="emp-card" (click)="openDetailModal(emp)">
+            <header class="emp-card__header">
+              <div class="emp-card__user-block">
+                <div class="avatar-badge">
+                  {{ getInitials(emp.name) }}
+                </div>
+                <div class="emp-card__titles">
+                  <h3 class="emp-card__name">{{ emp.name }}</h3>
+                  <span class="emp-card__role">{{ emp.roleTitle }}</span>
+                </div>
+              </div>
+              <sg-badge [variant]="statusMeta.variant">
+                {{ statusMeta.label }}
+              </sg-badge>
+            </header>
+
+            <div class="emp-card__body">
+              <div class="specialty-row">
+                <sg-icon name="layers" [size]="13" />
+                <span class="specialty-text">{{ emp.specialty }}</span>
+              </div>
+              <div class="performance-block">
+                <div class="perf-labels">
+                  <span class="perf-title">Cumplimiento</span>
+                  <strong class="perf-value">{{ emp.completionRate }}%</strong>
+                </div>
+                <div class="perf-progress-bar">
+                  <div class="perf-progress-fill" [style.width]="emp.completionRate + '%'"></div>
+                </div>
+              </div>
+            </div>
+
+            <footer class="emp-card__footer" (click)="$event.stopPropagation()">
+              <a [href]="'tel:' + emp.phone" class="btn-icon-action" aria-label="Llamar">
+                <sg-icon name="phone" [size]="15" />
+              </a>
+              <button type="button" class="btn-text-action" (click)="openDetailModal(emp)">
+                <span>Ver perfil</span>
+              </button>
+              <button type="button" class="btn-icon-action" (click)="openEditModal(emp)" aria-label="Editar">
+                <sg-icon name="pencil" [size]="14" />
+              </button>
+            </footer>
+          </article>
+        }
+      </div>
+    }
+  } @else {
+    <!-- Estado vacío -->
+    <div class="empty-state">
+      <div class="empty-state__icon" aria-hidden="true">
+        <sg-icon name="users" [size]="28" />
+      </div>
+      <h2 class="empty-state__title">
+        {{ hasActiveFilters ? 'No se encontraron colaboradores con estos filtros' : 'No hay colaboradores registrados' }}
+      </h2>
+      <p class="empty-state__desc">
+        {{
+          hasActiveFilters
+            ? 'Prueba modificando tus términos de búsqueda o limpiando los filtros seleccionados.'
+            : 'Registra a los primeros integrantes del equipo operativo para asignar tareas y proyectos.'
+        }}
+      </p>
+      <div class="empty-state__actions">
+        @if (hasActiveFilters) {
+          <button type="button" class="btn btn--secondary" (click)="resetFilters()">
+            Restablecer filtros
+          </button>
+        } @else {
+          <button type="button" class="btn btn--primary" (click)="openCreateModal()">
+            <sg-icon name="plus" [size]="16" />
+            <span>Registrar colaborador</span>
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Modales -->
+  <sg-employee-form-modal
+    [isOpen]="isFormModalOpen()"
+    [employeeToEdit]="employeeToEdit()"
+    (close)="closeFormModal()"
+    (save)="handleSaveEmployee($event)"
+  />
+
+  <sg-employee-detail-modal
+    [isOpen]="isDetailModalOpen()"
+    [employee]="employeeToView()"
+    (close)="closeDetailModal()"
+    (edit)="closeDetailModal(); openEditModal($event)"
+    (toggleStatus)="handleToggleStatus($event)"
+  />
+
+  <!-- Modal confirmación de eliminación -->
+  @if (employeePendingDelete(); as target) {
+    <div class="modal-backdrop" (click)="cancelDelete()">
+      <div
+        class="confirm-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="confirm-delete-title"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="confirm-head">
+          <span class="confirm-icon" aria-hidden="true">
+            <sg-icon name="alert-circle" [size]="22" />
+          </span>
+          <div>
+            <h2 id="confirm-delete-title" class="confirm-title">¿Eliminar colaborador?</h2>
+            <p class="confirm-desc">
+              Se eliminará del equipo operativo a <strong>{{ target.name }}</strong> ({{ target.roleTitle }}). Sus asignaciones previas se conservarán en auditoría.
+            </p>
+          </div>
+        </div>
+
+        <footer class="confirm-actions">
+          <button type="button" class="btn btn--secondary" (click)="cancelDelete()">
+            Cancelar
+          </button>
+          <button type="button" class="btn btn--danger" (click)="confirmDelete()">
+            Eliminar colaborador
+          </button>
+        </footer>
+      </div>
+    </div>
+  }
+</div>

@@ -1,0 +1,251 @@
+@if (isOpen()) {
+  <div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="assignment-modal-title">
+    <div class="modal-dialog">
+      <!-- Encabezado de la modal -->
+      <div class="modal-header">
+        <div class="modal-header__info">
+          <h2 id="assignment-modal-title" class="modal-header__title">
+            {{ isEditMode() ? 'Editar asignación' : 'Nueva asignación' }}
+          </h2>
+          <p class="modal-header__subtitle">
+            {{ isEditMode() ? 'Modifica los parámetros de la asignación' : 'Planifica una labor del proyecto con su equipo y metas' }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="btn-close"
+          (click)="closeModal.emit()"
+          aria-label="Cerrar modal"
+        >
+          <sg-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      <!-- Formulario dividido en 4 secciones claras -->
+      <form class="modal-form" (ngSubmit)="onSubmit()">
+        <div class="modal-body">
+          @if (errorMessage(); as error) {
+          <div class="alert alert--danger" role="alert">
+            <sg-icon name="alert-circle" [size]="16" />
+            <span>{{ error }}</span>
+          </div>
+        }
+
+        <!-- SECCIÓN 1: INFORMACIÓN GENERAL -->
+        <fieldset class="form-section">
+          <legend class="form-section__legend">
+            <span class="form-section__number">1</span>
+            <span>Información general</span>
+          </legend>
+
+          <div class="form-row">
+            <div class="form-field">
+              <sg-select
+                label="Proyecto"
+                [options]="projectOptions"
+                [value]="projectId()"
+                (valueChange)="onProjectChange($event)"
+                [required]="true"
+              />
+            </div>
+
+            <div class="form-field">
+              <sg-select
+                label="Área"
+                [options]="areaOptions()"
+                [value]="areaId()"
+                (valueChange)="onAreaChange($event)"
+                [required]="true"
+              />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <sg-select
+              label="Subárea"
+              [options]="subareaOptions()"
+              [value]="subareaId()"
+              (valueChange)="subareaId.set($event)"
+            />
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="asg-title">
+              Título o actividad principal <span class="required">*</span>
+            </label>
+            <input
+              id="asg-title"
+              type="text"
+              class="form-input"
+              placeholder="Ej. Validar planos de instalaciones hidrosanitarias"
+              [value]="title()"
+              (input)="title.set($any($event.target).value)"
+              required
+            />
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="asg-desc">
+              Descripción e instrucciones de la tarea
+              <span class="optional">· opcional</span>
+            </label>
+            <textarea
+              id="asg-desc"
+              rows="2"
+              class="form-textarea"
+              placeholder="Instrucciones técnicas, precauciones de seguridad o detalles para el colaborador..."
+              [value]="description()"
+              (input)="description.set($any($event.target).value)"
+            ></textarea>
+          </div>
+        </fieldset>
+
+        <!-- SECCIÓN 2: RESPONSABLE -->
+        <fieldset class="form-section">
+          <legend class="form-section__legend">
+            <span class="form-section__number">2</span>
+            <span>Responsable asignado</span>
+          </legend>
+
+          <div class="form-field">
+            <sg-select
+              label="Colaborador de campo"
+              [options]="collaboratorOptions"
+              [value]="collaboratorId()"
+              (valueChange)="collaboratorId.set($event)"
+              [required]="true"
+            />
+          </div>
+        </fieldset>
+
+        <!-- SECCIÓN 3: PLANIFICACIÓN Y TIEMPO ESTIMADO -->
+        <fieldset class="form-section">
+          <legend class="form-section__legend">
+            <span class="form-section__number">3</span>
+            <span>Planificación y tiempo estimado</span>
+          </legend>
+
+          <div class="form-row">
+            <div class="form-field">
+              <label class="form-label" for="asg-start-date">
+                Fecha programada de inicio
+              </label>
+              <input
+                id="asg-start-date"
+                type="date"
+                class="form-input"
+                [value]="startDateIso()"
+                (input)="startDateIso.set($any($event.target).value)"
+              />
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="asg-due-date">
+                Fecha límite de cumplimiento <span class="required">*</span>
+              </label>
+              <input
+                id="asg-due-date"
+                type="date"
+                class="form-input"
+                [value]="dueDateIso()"
+                (input)="dueDateIso.set($any($event.target).value)"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-field">
+              <sg-select
+                label="Prioridad"
+                [options]="priorityOptions"
+                [value]="priority()"
+                (valueChange)="priority.set($any($event))"
+                [required]="true"
+              />
+            </div>
+
+            <!-- TIEMPO ESTIMADO (estimated_minutes) -->
+            <div class="form-field">
+              <label class="form-label">
+                Tiempo estimado de ejecución (minutos)
+              </label>
+              <div class="presets-row">
+                @for (min of minutePresets; track min) {
+                  <button
+                    type="button"
+                    class="btn-preset"
+                    [class.btn-preset--active]="estimatedMinutes() === min"
+                    (click)="setPresetMinutes(min)"
+                  >
+                    {{ min >= 60 ? (min / 60) + 'h' : min + 'm' }}
+                  </button>
+                }
+              </div>
+              <div class="custom-minutes-row">
+                <input
+                  type="number"
+                  class="form-input custom-minutes-input"
+                  min="15"
+                  step="15"
+                  [value]="estimatedMinutes()"
+                  (input)="estimatedMinutes.set($any($event.target).valueAsNumber || 60)"
+                />
+                <span class="custom-minutes-hint">minutos totales</span>
+              </div>
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- SECCIÓN 4: TAREAS ASOCIADAS INICIALES -->
+        @if (!isEditMode()) {
+          <fieldset class="form-section">
+            <legend class="form-section__legend">
+              <span class="form-section__number">4</span>
+              <span>Tareas asociadas requeridas</span>
+            </legend>
+
+            <div class="form-field">
+              <label class="form-label" for="asg-initial-tasks">
+                Lista de actividades (una por línea)
+                <span class="optional">· opcional</span>
+              </label>
+              <textarea
+                id="asg-initial-tasks"
+                rows="3"
+                class="form-textarea"
+                placeholder="Inspeccionar área&#10;Verificar cotas estructurales&#10;Tomar evidencia fotográfica"
+                [value]="initialTasksText()"
+                (input)="initialTasksText.set($any($event.target).value)"
+              ></textarea>
+              <p class="form-hint">
+                Cada línea se convertirá en una tarea asociada con checklist interactivo que el empleado completará.
+              </p>
+            </div>
+          </fieldset>
+        }
+      </div>
+
+      <!-- Botonera Sticky con fondo sólido -->
+      <footer class="modal-footer">
+        <button
+          type="button"
+          class="btn btn--secondary"
+          (click)="closeModal.emit()"
+        >
+          Cancelar
+        </button>
+
+        <button
+          type="submit"
+          class="btn btn--primary"
+        >
+          <sg-icon name="check" [size]="16" />
+          <span>{{ isEditMode() ? 'Guardar cambios' : 'Crear asignación' }}</span>
+        </button>
+      </footer>
+    </form>
+    </div>
+  </div>
+}

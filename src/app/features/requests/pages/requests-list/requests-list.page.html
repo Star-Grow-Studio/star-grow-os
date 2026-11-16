@@ -1,0 +1,345 @@
+<div class="requests-page">
+  <!-- Encabezado del módulo -->
+  <header class="page-header">
+    <div class="page-header__main">
+      <div class="page-header__title-row">
+        <h1 class="page-title">Novedades</h1>
+        <span class="page-badge">{{ allRequests().length }} radicadas</span>
+      </div>
+      <p class="page-subtitle">
+        Gestión centralizada de solicitudes, reportes de usuarios y novedades operativas.
+      </p>
+    </div>
+
+    <div class="page-header__actions">
+      <button
+        type="button"
+        class="btn btn--secondary"
+        (click)="openPortalDrawer()"
+        aria-label="Configurar portal público"
+      >
+        <sg-icon name="settings" [size]="16" />
+        <span>Configurar portal</span>
+      </button>
+
+      <a
+        [routerLink]="currentProjectPortalRoute()"
+        target="_blank"
+        class="btn btn--primary"
+        title="Abrir portal público en una pestaña nueva"
+      >
+        <sg-icon name="external-link" [size]="15" />
+        <span>Ver portal público</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Franja de resumen y métricas operativas (KPIs) -->
+  <section class="kpi-strip" aria-label="Resumen de novedades">
+    <div class="kpi-card">
+      <div class="kpi-card__top">
+        <span class="kpi-card__label">Total Novedades</span>
+        <span class="kpi-dot kpi-dot--neutral"></span>
+      </div>
+      <div class="kpi-card__value">{{ kpis().total }}</div>
+      <span class="kpi-card__meta">Histórico en cartera</span>
+    </div>
+
+    <div class="kpi-card kpi-card--highlight">
+      <div class="kpi-card__top">
+        <span class="kpi-card__label">Pendientes de revisión</span>
+        <span class="kpi-dot kpi-dot--primary"></span>
+      </div>
+      <div class="kpi-card__value">{{ kpis().pendingValidation }}</div>
+      <span class="kpi-card__meta">Por calificar o asignar</span>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-card__top">
+        <span class="kpi-card__label">En progreso / campo</span>
+        <span class="kpi-dot kpi-dot--warning"></span>
+      </div>
+      <div class="kpi-card__value">{{ kpis().inProgress }}</div>
+      <span class="kpi-card__meta">Con técnico asignado</span>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-card__top">
+        <span class="kpi-card__label">Resueltas</span>
+        <span class="kpi-dot kpi-dot--success"></span>
+      </div>
+      <div class="kpi-card__value">{{ kpis().resolved }}</div>
+      <span class="kpi-card__meta">Atención concluida</span>
+    </div>
+  </section>
+
+  <!-- Barra de búsqueda y filtros -->
+  <section class="toolbar-card" aria-label="Filtros de solicitudes">
+    <div class="search-box">
+      <sg-icon name="search" [size]="16" class="search-box__icon" />
+      <input
+        type="text"
+        class="search-box__input"
+        placeholder="Buscar por radicado, solicitante, local o descripción…"
+        [value]="searchTerm()"
+        (input)="onSearchInput($event)"
+        aria-label="Buscar solicitudes"
+      />
+      @if (searchTerm()) {
+        <button
+          type="button"
+          class="search-box__clear"
+          (click)="searchTerm.set('')"
+          aria-label="Limpiar búsqueda"
+        >
+          <sg-icon name="x" [size]="14" />
+        </button>
+      }
+    </div>
+
+    <div class="filters-row">
+      <div class="filter-item">
+        <sg-select
+          [options]="projectOptions()"
+          [value]="projectFilter()"
+          (valueChange)="projectFilter.set($event)"
+          ariaLabel="Filtrar por proyecto"
+        />
+      </div>
+
+      <div class="filter-item">
+        <sg-select
+          [options]="statusOptions"
+          [value]="statusFilter()"
+          (valueChange)="setStatusFilter($event)"
+          ariaLabel="Filtrar por estado"
+        />
+      </div>
+
+      <div class="filter-item">
+        <sg-select
+          [options]="categoryOptions"
+          [value]="categoryFilter()"
+          (valueChange)="setCategoryFilter($event)"
+          ariaLabel="Filtrar por categoría"
+        />
+      </div>
+
+      <div class="filter-item">
+        <sg-select
+          [options]="assigneeOptions()"
+          [value]="assigneeFilter()"
+          (valueChange)="assigneeFilter.set($event)"
+          ariaLabel="Filtrar por responsable"
+        />
+      </div>
+
+      @if (hasActiveFilters()) {
+        <button type="button" class="btn-reset" (click)="resetFilters()">
+          <sg-icon name="x" [size]="14" />
+          <span>Limpiar</span>
+        </button>
+      }
+    </div>
+  </section>
+
+  <!-- Listado de Novedades -->
+  @if (filteredRequests().length > 0) {
+    <!-- Tabla de escritorio -->
+    <div class="table-card desktop-only">
+      <table class="requests-table">
+        <thead>
+          <tr>
+            <th>Radicado</th>
+            <th>Solicitante y Espacio</th>
+            <th>Proyecto</th>
+            <th>Categoría</th>
+            <th>Estado</th>
+            <th>Responsable</th>
+            <th class="col-actions">Asignación</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (req of filteredRequests(); track req.id) {
+            @let meta = getStatusMeta(req.status);
+            @let priorityMeta = getPriorityMeta(req.priority);
+
+            <tr class="request-row" (click)="navigateToDetail(req.id)">
+              <!-- Radicado con Prioridad y Fecha integrada -->
+              <td class="col-radicado">
+                <div class="radicado-block">
+                  <div class="radicado-head">
+                    <a [routerLink]="['/app/novedades', req.id]" class="radicado-link" (click)="$event.stopPropagation()">
+                      {{ req.radicado }}
+                    </a>
+                    <span class="priority-pill" [class]="'priority-pill--' + priorityMeta.variant">
+                      {{ priorityMeta.label }}
+                    </span>
+                  </div>
+                  <span class="radicado-date" title="Fecha de recepción">
+                    <sg-icon name="calendar" [size]="12" />
+                    <span>{{ formatDate(req.createdAt) }}</span>
+                  </span>
+                </div>
+              </td>
+
+              <!-- Solicitante y Espacio reportado -->
+              <td class="col-requester">
+                <div class="requester-block">
+                  <span class="requester-name">{{ req.requesterName }}</span>
+                  <span class="space-badge">
+                    <sg-icon name="map-pin" [size]="12" />
+                    <span>{{ req.spaceLocation }}</span>
+                  </span>
+                  @if (req.requesterPhone || req.requesterEmail) {
+                    <span class="requester-contact">
+                      {{ req.requesterPhone || req.requesterEmail }}
+                    </span>
+                  }
+                </div>
+              </td>
+
+              <!-- Proyecto -->
+              <td class="col-project">
+                <span class="project-name">{{ req.projectName }}</span>
+              </td>
+
+              <!-- Categoría -->
+              <td class="col-category">
+                <span class="category-chip">
+                  {{ req.categoryLabel }}
+                </span>
+              </td>
+
+              <!-- Estado -->
+              <td class="col-status">
+                <sg-badge [variant]="meta.badgeVariant" [icon]="meta.icon">
+                  {{ meta.label }}
+                </sg-badge>
+              </td>
+
+              <!-- Responsable -->
+              <td class="col-assignee">
+                @if (req.assignedEmployeeName) {
+                  <div class="assignee-item">
+                    <span class="avatar-initials">{{ getInitials(req.assignedEmployeeName) }}</span>
+                    <span class="assignee-name">{{ req.assignedEmployeeName }}</span>
+                  </div>
+                } @else {
+                  <span class="unassigned-tag">Sin asignar</span>
+                }
+              </td>
+
+              <!-- Asignación vinculada -->
+              <td class="col-actions">
+                @if (req.associatedAssignmentCode) {
+                  <a
+                    [routerLink]="['/app/assignments', req.associatedAssignmentId]"
+                    class="btn-asg-link"
+                    title="Ver asignación operativa vinculada"
+                    (click)="$event.stopPropagation()"
+                  >
+                    <sg-icon name="clipboard" [size]="13" />
+                    <span>Ver asignación</span>
+                  </a>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Tarjetas adaptadas para vista móvil / tablet -->
+    <div class="mobile-cards mobile-only">
+      @for (req of filteredRequests(); track req.id) {
+        @let meta = getStatusMeta(req.status);
+        @let priorityMeta = getPriorityMeta(req.priority);
+
+        <article class="mobile-card" (click)="navigateToDetail(req.id)">
+          <header class="mobile-card__header">
+            <div class="mobile-card__radicado-row">
+              <span class="mobile-card__radicado">{{ req.radicado }}</span>
+              <span class="priority-pill" [class]="'priority-pill--' + priorityMeta.variant">
+                {{ priorityMeta.label }}
+              </span>
+            </div>
+
+            <sg-badge [variant]="meta.badgeVariant" [icon]="meta.icon">
+              {{ meta.label }}
+            </sg-badge>
+          </header>
+
+          <div class="mobile-card__body">
+            <h2 class="mobile-card__title">{{ req.requesterName }}</h2>
+            <div class="mobile-card__space">
+              <sg-icon name="map-pin" [size]="13" />
+              <span>{{ req.spaceLocation }}</span>
+            </div>
+            <p class="mobile-card__desc">{{ req.description }}</p>
+          </div>
+
+          <div class="mobile-card__meta">
+            <div class="mobile-meta-cell">
+              <span class="mobile-meta-cell__label">Proyecto</span>
+              <span class="mobile-meta-cell__val">{{ req.projectName }}</span>
+            </div>
+            <div class="mobile-meta-cell">
+              <span class="mobile-meta-cell__label">Categoría</span>
+              <span class="mobile-meta-cell__val">{{ req.categoryLabel }}</span>
+            </div>
+            <div class="mobile-meta-cell">
+              <span class="mobile-meta-cell__label">Responsable</span>
+              <span class="mobile-meta-cell__val">{{ req.assignedEmployeeName || 'Sin asignar' }}</span>
+            </div>
+            <div class="mobile-meta-cell">
+              <span class="mobile-meta-cell__label">Radicada</span>
+              <span class="mobile-meta-cell__val">{{ formatDate(req.createdAt) }}</span>
+            </div>
+          </div>
+
+          @if (req.associatedAssignmentCode) {
+            <footer class="mobile-card__footer" (click)="$event.stopPropagation()">
+              <a
+                [routerLink]="['/app/assignments', req.associatedAssignmentId]"
+                class="btn-asg-link"
+              >
+                <sg-icon name="clipboard" [size]="13" />
+                <span>Ver asignación</span>
+              </a>
+            </footer>
+          }
+        </article>
+      }
+    </div>
+  } @else {
+    <!-- Estado vacío -->
+    <div class="empty-card">
+      <div class="empty-card__icon" aria-hidden="true">
+        <sg-icon name="bell" [size]="24" />
+      </div>
+      <h2 class="empty-card__title">
+        {{ hasActiveFilters() ? 'Sin resultados para los filtros seleccionados' : 'No hay novedades registradas' }}
+      </h2>
+      <p class="empty-card__desc">
+        {{
+          hasActiveFilters()
+            ? 'Prueba modificando los criterios de búsqueda o restablece los filtros activos para ver todo el historial.'
+            : 'Los requerimientos e incidencias reportadas desde el portal público de solicitudes aparecerán centralizadas aquí.'
+        }}
+      </p>
+      @if (hasActiveFilters()) {
+        <button type="button" class="btn btn--secondary" (click)="resetFilters()">
+          Restablecer filtros
+        </button>
+      }
+    </div>
+  }
+
+  <!-- Drawer de Configuración del Portal por Proyecto -->
+  <sg-portal-config-drawer
+    [isOpen]="isPortalDrawerOpen()"
+    [projectId]="selectedConfigProject()"
+    (closed)="closePortalDrawer()"
+  />
+</div>

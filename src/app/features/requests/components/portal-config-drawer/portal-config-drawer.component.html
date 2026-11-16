@@ -1,0 +1,144 @@
+@if (isOpen()) {
+  <div class="drawer-backdrop" (click)="onClose()"></div>
+
+  <aside class="portal-drawer" role="dialog" aria-modal="true" aria-labelledby="portal-drawer-title">
+    <header class="portal-drawer__header">
+      <div>
+        <h2 id="portal-drawer-title" class="portal-drawer__title">Configuración del portal</h2>
+        <p class="portal-drawer__subtitle">
+          Administra la disponibilidad pública del portal y las categorías activas por proyecto.
+        </p>
+      </div>
+
+      <button type="button" class="btn-icon" (click)="onClose()" aria-label="Cerrar panel">
+        <sg-icon name="x" [size]="18" />
+      </button>
+    </header>
+
+    <!-- Selector dinámico de proyecto -->
+    <div class="portal-drawer__project-picker">
+      <label class="project-picker-label">Proyecto en configuración:</label>
+      <sg-select
+        [options]="projectOptions()"
+        [value]="internalProjectId()"
+        (valueChange)="selectProject($event)"
+        ariaLabel="Seleccionar proyecto para configurar portal"
+      />
+    </div>
+
+    @if (config(); as cfg) {
+      <div class="portal-drawer__body">
+        <!-- 1. Estado de publicación del portal -->
+        <section class="config-section">
+          <div class="config-toggle-card">
+            <div class="config-toggle-info">
+              <span class="config-toggle-title">Portal público del proyecto</span>
+              <span class="config-toggle-desc">
+                {{ cfg.isEnabled ? 'El portal público está publicado y accesible para este proyecto.' : 'Portal no publicado: los usuarios verán una pantalla de servicio inactivo.' }}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              role="switch"
+              class="switch-control"
+              [class.switch-control--on]="cfg.isEnabled"
+              [attr.aria-checked]="cfg.isEnabled"
+              (click)="togglePortalEnabled()"
+              aria-label="Publicar o deshabilitar portal público"
+            >
+              <span class="switch-control__thumb"></span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 2. Recepción de nuevas solicitudes -->
+        <section class="config-section">
+          <div class="config-toggle-card">
+            <div class="config-toggle-info">
+              <span class="config-toggle-title">Recepción de nuevas solicitudes</span>
+              <span class="config-toggle-desc">
+                {{ cfg.isReceptionEnabled !== false ? 'Recepción activa: los usuarios pueden radicar nuevas solicitudes.' : 'Recepción pausada: el formulario está bloqueado pero se permite consulta.' }}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              role="switch"
+              class="switch-control"
+              [class.switch-control--on]="cfg.isReceptionEnabled !== false"
+              [attr.aria-checked]="cfg.isReceptionEnabled !== false"
+              (click)="toggleReceptionEnabled()"
+              aria-label="Habilitar o pausar recepción de nuevas solicitudes"
+            >
+              <span class="switch-control__thumb"></span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Enlace público y copiado -->
+        <section class="config-section">
+          <h3 class="section-title">Enlace público de acceso</h3>
+          <p class="section-desc">Comparte este enlace independiente con los usuarios y reportantes del proyecto:</p>
+
+          <div class="link-card">
+            <div class="link-card__url" [title]="publicUrl()">
+              {{ publicUrl() }}
+            </div>
+            <div class="link-card__actions">
+              <button type="button" class="btn-copy" (click)="copyLink()">
+                <sg-icon [name]="copied() ? 'check' : 'copy'" [size]="15" />
+                <span>{{ copied() ? 'Copiado' : 'Copiar' }}</span>
+              </button>
+              <a [href]="publicUrl()" target="_blank" class="btn-open-link" title="Abrir portal en pestaña nueva">
+                <sg-icon name="external-link" [size]="15" />
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <!-- Categorías habilitadas -->
+        <section class="config-section">
+          <div class="section-header-row">
+            <h3 class="section-title">Categorías habilitadas</h3>
+            <span class="categories-count">
+              {{ getActiveCategoriesCount(cfg) }} activas
+            </span>
+          </div>
+          <p class="section-desc">
+            Define qué tipos de novedad pueden seleccionar los usuarios al radicar en este proyecto:
+          </p>
+
+          <div class="categories-list">
+            @for (cat of cfg.categories; track cat.id) {
+              <div class="category-item" [class.category-item--disabled]="!cat.isEnabled">
+                <div class="category-item__info">
+                  <span class="category-item__name">{{ cat.label }}</span>
+                  <span class="category-item__desc">{{ cat.description }}</span>
+                </div>
+
+                <button
+                  type="button"
+                  role="switch"
+                  class="switch-control switch-control--sm"
+                  [class.switch-control--on]="cat.isEnabled"
+                  [attr.aria-checked]="cat.isEnabled"
+                  (click)="toggleCategory(cat)"
+                  [attr.aria-label]="'Habilitar categoría ' + cat.label"
+                >
+                  <span class="switch-control__thumb"></span>
+                </button>
+              </div>
+            }
+          </div>
+        </section>
+      </div>
+
+      <footer class="portal-drawer__footer">
+        <button type="button" class="btn btn--secondary" (click)="onClose()">
+          Cerrar
+        </button>
+      </footer>
+    }
+  </aside>
+}

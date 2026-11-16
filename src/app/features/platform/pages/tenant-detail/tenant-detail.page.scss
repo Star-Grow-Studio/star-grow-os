@@ -54,7 +54,11 @@
   display: inline-flex;
   gap: var(--space-1);
   align-items: center;
+  min-height: 2.75rem;
   margin-block-end: var(--space-2);
+  margin-inline-start: calc(var(--space-2) * -1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
   font-weight: 500;
@@ -70,10 +74,15 @@
 }
 
 .detail__name {
-  font-size: var(--font-size-3xl);
+  font-size: var(--font-size-2xl);
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--color-text-strong);
+  overflow-wrap: anywhere;
+
+  @include bp.up('md') {
+    font-size: var(--font-size-3xl);
+  }
 }
 
 .detail__legal {
@@ -99,11 +108,19 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+
+  @include bp.down('sm') {
+    flex-direction: column;
+
+    sg-button {
+      align-self: stretch;
+    }
+  }
 }
 
 .detail__metrics {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
   gap: var(--space-3);
 }
 

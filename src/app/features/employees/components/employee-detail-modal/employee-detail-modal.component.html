@@ -1,0 +1,151 @@
+@if (isOpen() && employee(); as emp) {
+  @let statusMeta = getStatusMeta(emp.status);
+
+  <div class="modal-backdrop" (click)="onClose()">
+    <div
+      class="modal-container"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="detail-modal-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div class="user-header-info">
+          <div class="avatar-circle">
+            {{ getInitials(emp.name) }}
+          </div>
+          <div>
+            <h2 id="detail-modal-title" class="user-name">{{ emp.name }}</h2>
+            <p class="user-role">{{ emp.roleTitle }} · {{ emp.specialty }}</p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="btn-close"
+          (click)="onClose()"
+          aria-label="Cerrar ventana"
+        >
+          <sg-icon name="x" [size]="18" />
+        </button>
+      </header>
+
+      <div class="modal-body">
+        <!-- Barra de estado y métricas -->
+        <div class="status-kpis-card">
+          <div class="status-cell">
+            <span class="meta-label">Estado operativo</span>
+            <sg-badge [variant]="statusMeta.variant">
+              {{ statusMeta.label }}
+            </sg-badge>
+          </div>
+
+          <div class="metric-cell">
+            <span class="meta-label">Asignaciones en curso</span>
+            <strong class="metric-num">{{ emp.activeAssignmentsCount }}</strong>
+          </div>
+
+          <div class="metric-cell">
+            <span class="meta-label">Tareas completadas</span>
+            <strong class="metric-num">{{ emp.completedAssignmentsCount }}</strong>
+          </div>
+
+          <div class="metric-cell">
+            <span class="meta-label">Efectividad</span>
+            <strong class="metric-num text-success">{{ emp.completionRate }}%</strong>
+          </div>
+        </div>
+
+        <!-- Información de contacto -->
+        <div class="info-group">
+          <h3 class="section-title">Canales de contacto</h3>
+          <div class="contact-links-grid">
+            <a [href]="'mailto:' + emp.email" class="contact-item">
+              <sg-icon name="mail" [size]="16" class="contact-icon" />
+              <div>
+                <span class="contact-label">Correo institucional</span>
+                <strong class="contact-val">{{ emp.email }}</strong>
+              </div>
+            </a>
+
+            <a [href]="'tel:' + emp.phone" class="contact-item">
+              <sg-icon name="phone" [size]="16" class="contact-icon" />
+              <div>
+                <span class="contact-label">Teléfono / WhatsApp</span>
+                <strong class="contact-val">{{ emp.phone }}</strong>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        <!-- Proyectos asignados (projects_tenant_users) -->
+        <div class="info-group">
+          <h3 class="section-title">Proyectos asignados</h3>
+          <div class="projects-tag-list">
+            @for (p of emp.assignedProjects; track p.id) {
+              <div class="project-tag-pill">
+                <sg-icon name="building" [size]="14" />
+                <span class="project-tag-code">{{ p.code }}</span>
+                <span class="project-tag-name">{{ p.name }}</span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Cambio rápido de estado -->
+        <div class="info-group">
+          <h3 class="section-title">Actualizar disponibilidad</h3>
+          <div class="status-actions-row">
+            <button
+              type="button"
+              class="btn-status-toggle"
+              [class.btn-status-toggle--active]="emp.status === 'active'"
+              (click)="onChangeStatus('active')"
+            >
+              <span class="status-dot status-dot--success"></span>
+              <span>Marcar Disponible</span>
+            </button>
+
+            <button
+              type="button"
+              class="btn-status-toggle"
+              [class.btn-status-toggle--active]="emp.status === 'in_field'"
+              (click)="onChangeStatus('in_field')"
+            >
+              <span class="status-dot status-dot--info"></span>
+              <span>Marcar En campo</span>
+            </button>
+
+            <button
+              type="button"
+              class="btn-status-toggle"
+              [class.btn-status-toggle--active]="emp.status === 'inactive'"
+              (click)="onChangeStatus('inactive')"
+            >
+              <span class="status-dot status-dot--neutral"></span>
+              <span>Marcar Inactivo / Licencia</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <footer class="modal-footer">
+        <button
+          type="button"
+          class="btn btn--secondary"
+          (click)="onClose()"
+        >
+          Cerrar
+        </button>
+        <button
+          type="button"
+          class="btn btn--primary"
+          (click)="onEdit()"
+        >
+          <sg-icon name="pencil" [size]="15" />
+          <span>Editar datos</span>
+        </button>
+      </footer>
+    </div>
+  </div>
+}

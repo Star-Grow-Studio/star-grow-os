@@ -1,0 +1,70 @@
+@if (project(); as p) {
+  <section class="project-overview-card">
+    <div class="project-overview-card__info-section">
+      @if (p.description) {
+        <p class="project-overview-card__desc">{{ p.description }}</p>
+      }
+
+      <div class="project-overview-card__meta-row">
+        <div class="project-overview-card__meta-item">
+          <sg-icon name="user" [size]="16" class="project-overview-card__meta-icon" />
+          <div class="project-overview-card__meta-text">
+            <span class="project-overview-card__meta-label">Dueño del proyecto</span>
+            <span class="project-overview-card__meta-val">{{ p.owner }}</span>
+          </div>
+        </div>
+
+        <div class="project-overview-card__meta-item">
+          <sg-icon name="calendar" [size]="16" class="project-overview-card__meta-icon" />
+          <div class="project-overview-card__meta-text">
+            <span class="project-overview-card__meta-label">Fecha de inicio</span>
+            <span class="project-overview-card__meta-val">{{ p.startDate }}</span>
+          </div>
+        </div>
+
+        <div class="project-overview-card__meta-item">
+          <sg-icon name="calendar" [size]="16" class="project-overview-card__meta-icon" />
+          <div class="project-overview-card__meta-text">
+            <span class="project-overview-card__meta-label">Fecha de fin</span>
+            <span class="project-overview-card__meta-val">{{ p.endDate }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="project-overview-card__divider"></div>
+
+    <div class="project-overview-card__progress-section">
+      <div class="project-overview-card__progress-header">
+        <span class="project-overview-card__progress-title">Avance del proyecto</span>
+        <span class="project-overview-card__progress-num">{{ p.progress }}%</span>
+      </div>
+
+      <div class="project-overview-card__progress-bar">
+        <div
+          class="project-overview-card__progress-fill"
+          [style.width.%]="p.progress"
+        ></div>
+      </div>
+
+      @if ((p.tasksTotal ?? 0) === 0 && (!p.tasks || p.tasks.length === 0)) {
+        <p class="project-overview-card__tasks-summary">
+          0 tareas asignadas
+        </p>
+        <span class="project-overview-card__hint">
+          Crea tareas para registrar el avance del proyecto.
+        </span>
+      } @else {
+        <p class="project-overview-card__tasks-summary">
+          {{ p.tasksTotal || (p.tasks?.length ?? 0) }} tareas:
+          {{ p.tasksCompleted || 0 }} completadas ·
+          {{ p.tasksInProgress || 0 }} en curso ·
+          {{ p.tasksPending || 0 }} pendientes
+        </p>
+        <span class="project-overview-card__hint">
+          Avance ponderado por tarea, no por cantidad.
+        </span>
+      }
+    </div>
+  </section>
+}

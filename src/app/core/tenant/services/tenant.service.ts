@@ -3,6 +3,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { userMessageFor } from '@core/http/handlers/error-normalizer';
 import { ThemeService } from '@core/theme/services/theme.service';
+import { StorageService } from '@core/storage/services/storage.service';
 import type { TenantBranding } from '@core/tenant/models/tenant-branding.model';
 import type { TenantConfig } from '@core/tenant/models/tenant-config.model';
 import type { TenantFeatureKey, TenantFeatures } from '@core/tenant/models/tenant-features.model';
@@ -33,6 +34,9 @@ const INITIAL_STATE: TenantState = {
   error: null,
 };
 
+/** Clave de persistencia de datos corporativos de la organización */
+const STORAGE_ORG_KEY = 'opera_settings_org_v1';
+
 /** Opciones de carga del tenant. */
 export interface LoadTenantOptions {
   /** Fuerza una recarga aunque el tenant ya esté cargado. */
@@ -55,6 +59,7 @@ export class TenantService {
   private readonly gateway = inject(TenantGateway);
   private readonly resolver = inject(TenantResolver);
   private readonly theme = inject(ThemeService);
+  private readonly storage = inject(StorageService, { optional: true });
 
   private readonly state = signal<TenantState>(INITIAL_STATE);
   private inFlight: Promise<Tenant> | null = null;
@@ -131,15 +136,97 @@ export class TenantService {
 
   /** Aplica una configuración completa y sincroniza el tema. */
   setConfig(config: TenantConfig): void {
+    let tenant = config.tenant;
+    let branding = config.branding;
+
+    // Si existen datos de organización persistidos (logoUrl, razón social), incorporarlos
+    if (this.storage) {
+      try {
+        const savedOrg = this.storage.read<{ name?: string; logoUrl?: string }>(STORAGE_ORG_KEY);
+        if (savedOrg) {
+          if (savedOrg.name) {
+            tenant = { ...tenant, name: savedOrg.name };
+          }
+          if (savedOrg.logoUrl) {
+            branding = { ...branding, logoUrl: savedOrg.logoUrl };
+          }
+        }
+      } catch {
+        // noop
+      }
+    }
+
     this.state.set({
       loadStatus: 'loaded',
-      tenant: config.tenant,
-      branding: config.branding,
+      tenant,
+      branding,
       features: config.features,
       settings: config.settings,
       error: null,
     });
-    this.theme.applyBranding(config.branding);
+    this.theme.applyBranding(branding);
+  }
+
+  /** Actualiza reactivamente el logotipo del branding */
+  updateBrandingLogo(logoUrl: string): void {
+    this.state.update((state) => {
+      const currentBranding = state.branding ?? {
+        colors: {
+          primary: '#1877F2',
+          secondary: '#0F172A',
+          accent: '#0EA5E9',
+          success: '#16A34A',
+          warning: '#D97706',
+          danger: '#DC2626',
+        },
+        borderRadius: '0.5rem',
+        themeMode: 'system',
+      };
+
+      return {
+        ...state,
+        branding: {
+          ...currentBranding,
+          logoUrl,
+        },
+      };
+    });
+  }
+
+  /** Actualiza reactivamente el nombre / razón social del tenant */
+  updateTenantName(name: string): void {
+    this.state.update((state) => {
+      if (!state.tenant) {
+        return {
+          ...state,
+          tenant: {
+            id: 'tenant-opera-01',
+            slug: 'opera',
+            name,
+            status: 'active',
+            locale: 'es-CO',
+            timezone: 'America/Bogota',
+            domain: 'opera.stargrowos.com',
+          },
+        };
+      }
+
+      return {
+        ...state,
+        tenant: {
+          ...state.tenant,
+          name,
+        },
+      };
+    });
+  }
+
+  /** Actualiza simultáneamente el nombre de la empresa y el logotipo en el branding */
+  updateTenantIdentity(name: string, logoUrl?: string): void {
+    this.updateTenantName(name);
+    if (logoUrl !== undefined) {
+      this.updateBrandingLogo(logoUrl);
+    }
   }
 
   /** Vacía el contexto del tenant y restablece el tema por defecto. */

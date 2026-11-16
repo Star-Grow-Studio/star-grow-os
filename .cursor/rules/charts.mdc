@@ -1,0 +1,14 @@
+---
+description: Chart.js es el estándar de gráficas de Star Grow OS
+globs: src/**/*chart*
+alwaysApply: true
+---
+
+# Gráficas
+
+Chart.js, vía `sg-chart` (`src/app/shared/charts`), es la única forma de dibujar visualizaciones.
+
+- No implementes gráficas con SVG, CSS o divs, ni añadas otra librería de charts.
+- Pasa datos reales (`labels` y `datasets`). Elige `line` para series temporales, `bar` para comparaciones (`indexAxis: 'y'` si las etiquetas son largas) y `doughnut` para repartos.
+- Reutiliza colores de token (`var(--color-*)`), la configuración de `chart-options.ts` y los estados de carga y vacío de `sg-chart`.
+- El marco responsive está en `src/styles/_charts.scss`. Las tablas anchas usan el mixin `record-table` de `src/styles/_tables.scss`.

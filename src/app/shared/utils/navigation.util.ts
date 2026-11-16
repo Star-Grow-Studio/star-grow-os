@@ -17,13 +17,41 @@ export function normalizeUrl(url: string): string {
  * también queda resaltada.
  */
 export function isNavItemActive(item: NavItem, url: string): boolean {
+  const [, queryString = ''] = url.split('?');
+  const params = new URLSearchParams(queryString);
   const current = normalizeUrl(url);
+
+  if (item.id === 'projects-areas') {
+    return /\/app\/projects\/[^/?#]+\/areas\/?$/.test(current) && params.get('action') !== 'new-area';
+  }
+
+  if (item.id === 'projects-add-area') {
+    return /\/app\/projects\/[^/?#]+\/areas\/?$/.test(current) && params.get('action') === 'new-area';
+  }
+
+  if (item.id === 'assignments-portfolio') {
+    return (
+      current === '/app/assignments' ||
+      (current.startsWith('/app/assignments/') && current !== '/app/assignments/recurrent')
+    );
+  }
+
+  if (item.queryParams && Object.keys(item.queryParams).length > 0) {
+    const matchesParams = Object.entries(item.queryParams).every(([k, v]) => params.get(k) === v);
+    if (!matchesParams) {
+      return false;
+    }
+  } else if (params.has('action') && item.children === undefined) {
+    // Si la URL actual tiene una acción rápida específica (?action=...) y este ítem terminal no define queryParams,
+    // evitamos marcarlo como activo para que se resalte el ítem de la acción rápida.
+    return false;
+  }
 
   if (matchesRoute(item, current)) {
     return true;
   }
 
-  return (item.children ?? []).some((child) => isNavItemActive(child, current));
+  return (item.children ?? []).some((child) => isNavItemActive(child, url));
 }
 
 /** `true` si la URL activa es la del ítem (o una vista hija suya). */

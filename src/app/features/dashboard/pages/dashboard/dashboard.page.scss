@@ -3,114 +3,175 @@
 :host {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+
+  @include bp.up('md') {
+    gap: 24px;
+  }
 }
 
-// --- Cabecera -----------------------------------------------------------------
+// --- Header Toolbar & Welcome -------------------------------------------------
 
 .dashboard__header {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
 
   @include bp.up('md') {
     flex-direction: row;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
   }
 }
 
 .dashboard__heading {
-  max-width: 46rem;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
 }
 
 .dashboard__greeting {
-  font-size: var(--font-size-3xl);
+  margin: 0;
+  font-size: 24px;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.52px;
   color: var(--color-text-strong);
+  line-height: 1.2;
 
-  // @include bp.up('md') {
-  //   font-size: var(--font-size-3xl);
-  // }
+  @include bp.up('md') {
+    font-size: 26px;
+  }
 }
 
 .dashboard__subtitle {
-  margin-block-start: var(--space-2);
+  margin: 0;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: -0.32px;
   color: var(--color-text-muted);
-  font-size: var(--font-size-lg);
-}
-
-.dashboard__meta {
-  flex: 0 0 auto;
-  text-align: start;
+  line-height: 1.35;
 
   @include bp.up('md') {
-    text-align: end;
+    font-size: 16px;
   }
 }
 
-.dashboard__date {
-  font-size: var(--font-size-md);
-  font-weight: 600;
+.dashboard__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.dashboard__date-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 14px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  box-sizing: border-box;
+}
+
+.dashboard__filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  cursor: pointer;
+  box-sizing: border-box;
+  font-family: inherit;
+  transition: all 0.15s ease;
+
+  &:hover {
+    border-color: var(--color-primary);
+    background-color: var(--color-surface-muted);
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+}
+
+.dashboard__pill-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-muted);
+}
+
+.dashboard__pill-text {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.28px;
   color: var(--color-text-strong);
+  white-space: nowrap;
 }
 
-.dashboard__updated {
-  margin-block-start: var(--space-1);
-  color: var(--color-text-subtle);
-  font-size: var(--font-size-xs);
-}
-
-// --- Contenido ----------------------------------------------------------------
+// --- Metrics Grid -------------------------------------------------------------
 
 .dashboard__metrics {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-  gap: var(--space-3);
-}
+  grid-template-columns: 1fr;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
 
-// Entrada escalonada de los indicadores (directiva `sgReveal`).
-@for $index from 1 through 5 {
-  .dashboard__metrics > :nth-child(#{$index}) {
-    --sg-reveal-delay: #{($index - 1) * 60}ms;
+  @include bp.up('sm') {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @include bp.up('lg') {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
   }
 }
 
-// --- Sección analítica ---------------------------------------------------------
-// Tres bloques arriba (productividad, estado del portafolio y proyectos
-// recientes) y dos abajo (asignaciones y avisos), con el reparto de la
-// referencia. Al estrecharse, las columnas se pliegan hasta una sola.
+// --- Analytics Grid -----------------------------------------------------------
 
 .dashboard__analytics {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 18px;
+  width: 100%;
+  min-width: 0;
 }
 
 .dashboard__analytics-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
+  grid-template-columns: 1fr;
+  gap: 18px;
+  width: 100%;
+  min-width: 0;
+
+  > * {
+    min-width: 0;
+    max-width: 100%;
+  }
 
   @include bp.up('md') {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   @include bp.up('lg') {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: 1.25fr 1fr 1fr;
   }
 }
 
 .dashboard__analytics-row--split {
   @include bp.up('lg') {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-// Entrada escalonada: cada bloque entra un poco después que el anterior.
-@for $index from 1 through 3 {
-  .dashboard__analytics-row > :nth-child(#{$index}) {
-    --sg-reveal-delay: #{($index - 1) * 70}ms;
+    grid-template-columns: 1.6fr 1fr;
   }
 }

@@ -1,0 +1,574 @@
+<div class="portal-container">
+  @if (config(); as cfg) {
+    <!-- Contenedor central de tarjeta -->
+    <div class="portal-card">
+      <!-- Encabezado del Portal Dinámico por Proyecto -->
+      <header class="portal-header">
+        <div class="portal-brand">
+          <div class="brand-avatar">
+            <sg-icon name="building" [size]="24" />
+          </div>
+          <div class="brand-text">
+            <span class="project-tag">Portal de Atención</span>
+            <h1 class="project-name">{{ cfg.projectName }}</h1>
+          </div>
+        </div>
+
+        @if (cfg.isEnabled) {
+          <p class="portal-intro">
+            {{ cfg.welcomeDescription || 'Registra novedades de mantenimiento, requerimientos o reportes de tu espacio. Nuestro equipo operativo dará seguimiento continuo.' }}
+          </p>
+
+          <!-- Pestañas de modo -->
+          <nav class="mode-tabs" role="tablist" aria-label="Secciones del portal público">
+            <button
+              type="button"
+              role="tab"
+              class="mode-tab"
+              [class.mode-tab--active]="activeTab() === 'create'"
+              [attr.aria-selected]="activeTab() === 'create'"
+              (click)="setTab('create')"
+            >
+              <sg-icon name="pencil" [size]="14" />
+              <span>Radicar novedad</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="mode-tab"
+              [class.mode-tab--active]="activeTab() === 'my_requests'"
+              [attr.aria-selected]="activeTab() === 'my_requests'"
+              (click)="setTab('my_requests')"
+            >
+              <sg-icon name="list-check" [size]="14" />
+              <span>Consultar mis solicitudes</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="mode-tab"
+              [class.mode-tab--active]="activeTab() === 'direct_radicado'"
+              [attr.aria-selected]="activeTab() === 'direct_radicado'"
+              (click)="setTab('direct_radicado')"
+            >
+              <sg-icon name="search" [size]="14" />
+              <span>Buscar por radicado</span>
+            </button>
+          </nav>
+        }
+      </header>
+
+      <!-- Caso: Portal completamente Deshabilitado -->
+      @if (!cfg.isEnabled) {
+        <div class="paused-box">
+          <div class="paused-icon" aria-hidden="true">
+            <sg-icon name="clock" [size]="32" />
+          </div>
+          <h2 class="paused-title">Portal temporalmente inactivo</h2>
+          <p class="paused-desc">
+            En este momento el portal público de <strong>{{ cfg.projectName }}</strong> no se encuentra disponible.
+            Para requerimientos urgentes, por favor comunícate directamente con la administración del proyecto.
+          </p>
+        </div>
+      }
+
+      <!-- PESTAÑA 1: Radicar Novedad -->
+      @else if (activeTab() === 'create') {
+        @if (cfg.isReceptionEnabled === false) {
+          <!-- Recepción pausada para este proyecto -->
+          <div class="paused-box">
+            <div class="paused-icon" aria-hidden="true">
+              <sg-icon name="clock" [size]="32" />
+            </div>
+            <h2 class="paused-title">Recepción de nuevas solicitudes en pausa</h2>
+            <p class="paused-desc">
+              La recepción de nuevos requerimientos para <strong>{{ cfg.projectName }}</strong> se encuentra temporalmente suspendida por mantenimiento operativo.
+              Puedes consultar el avance de tus solicitudes previamente radicadas en la pestaña «Consultar mis solicitudes».
+            </p>
+            <div class="paused-actions">
+              <button type="button" class="btn btn--primary" (click)="setTab('my_requests')">
+                <sg-icon name="list-check" [size]="15" />
+                <span>Consultar mis solicitudes</span>
+              </button>
+            </div>
+          </div>
+        } @else if (formViewMode() === 'form') {
+          <form class="portal-form" (ngSubmit)="onSubmit()">
+            <!-- 1. Nombre completo -->
+            <div class="form-group">
+              <label for="req-name" class="form-label">
+                Tu nombre completo <span class="required">*</span>
+              </label>
+              <input
+                id="req-name"
+                type="text"
+                class="form-input"
+                placeholder="Ej. Mariana Duarte"
+                [value]="requesterName()"
+                (input)="requesterName.set($any($event.target).value)"
+                autocomplete="name"
+              />
+            </div>
+
+            <!-- 2. Contacto (Teléfono y Correo) -->
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="req-phone" class="form-label">Teléfono o WhatsApp</label>
+                <input
+                  id="req-phone"
+                  type="tel"
+                  class="form-input"
+                  placeholder="Ej. 315 889 4421"
+                  [value]="requesterPhone()"
+                  (input)="requesterPhone.set($any($event.target).value)"
+                  autocomplete="tel"
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="req-email" class="form-label">Correo electrónico</label>
+                <input
+                  id="req-email"
+                  type="email"
+                  class="form-input"
+                  placeholder="Ej. usuario@correo.com"
+                  [value]="requesterEmail()"
+                  (input)="requesterEmail.set($any($event.target).value)"
+                  autocomplete="email"
+                />
+              </div>
+            </div>
+            <span class="field-hint">Al menos uno de los dos medios de contacto es requerido para darte respuesta.</span>
+
+            <!-- 3. Local / Espacio -->
+            <div class="form-group">
+              <label for="req-space" class="form-label">
+                Local, oficina o espacio reportado <span class="required">*</span>
+              </label>
+              <input
+                id="req-space"
+                type="text"
+                class="form-input"
+                placeholder="Ej. Local 104, Oficina 302, Bahía Sótano 1"
+                [value]="spaceLocation()"
+                (input)="spaceLocation.set($any($event.target).value)"
+              />
+            </div>
+
+            <!-- 4. Categoría (COMPONENTE UI ESTANDARIZADO sg-select) -->
+            <div class="form-group">
+              <label id="lbl-req-category" class="form-label">
+                Tipo de requerimiento <span class="required">*</span>
+              </label>
+              <sg-select
+                id="req-category"
+                [options]="categoryOptions()"
+                [value]="category()"
+                (valueChange)="setCategory($event)"
+                ariaLabel="Tipo de requerimiento"
+              />
+            </div>
+
+            <!-- 5. Descripción -->
+            <div class="form-group">
+              <label for="req-desc" class="form-label">
+                Describe lo sucedido con el mayor detalle posible <span class="required">*</span>
+              </label>
+              <textarea
+                id="req-desc"
+                class="form-textarea"
+                rows="4"
+                placeholder="Explica qué ocurrió, desde cuándo se presenta y cualquier referencia que ayude a la pronta solución…"
+                [value]="description()"
+                (input)="description.set($any($event.target).value)"
+              ></textarea>
+            </div>
+
+            <!-- 6. Archivos y fotografías -->
+            <div class="form-group">
+              <label class="form-label">Fotografías o documentos de soporte (opcional)</label>
+              
+              <div class="file-uploader">
+                <input
+                  #fileInput
+                  type="file"
+                  multiple
+                  accept="image/*,.pdf,.doc,.docx"
+                  class="file-hidden-input"
+                  (change)="onFileSelected($event)"
+                />
+                <button
+                  type="button"
+                  class="btn-file-trigger"
+                  (click)="fileInput.click()"
+                >
+                  <sg-icon name="photo-plus" [size]="16" />
+                  <span>Adjuntar fotos o archivos</span>
+                </button>
+                <span class="uploader-hint">Formatos soportados: JPG, PNG, PDF (máx. 10MB c/u)</span>
+              </div>
+
+              @if (selectedFiles().length > 0) {
+                <div class="selected-files-list">
+                  @for (file of selectedFiles(); track $index) {
+                    <div class="selected-file-chip">
+                      <sg-icon name="paperclip" [size]="13" />
+                      <span class="file-chip-name" [title]="file.name">{{ file.name }}</span>
+                      <span class="file-chip-size">({{ formatFileSize(file.sizeBytes) }})</span>
+                      <button
+                        type="button"
+                        class="file-chip-remove"
+                        (click)="removeFile($index)"
+                        aria-label="Eliminar archivo"
+                      >
+                        <sg-icon name="x" [size]="12" />
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+
+            <!-- Mensaje de error si aplica -->
+            @if (errorMessage()) {
+              <div class="error-banner">
+                <sg-icon name="alert-circle" [size]="16" />
+                <span>{{ errorMessage() }}</span>
+              </div>
+            }
+
+            <!-- Botón de radicación -->
+            <div class="form-actions">
+              <button
+                type="submit"
+                class="btn btn--primary btn--submit"
+                [disabled]="isSubmitting()"
+              >
+                @if (isSubmitting()) {
+                  <sg-icon name="refresh" [size]="16" class="spin-icon" />
+                  <span>Radicando solicitud…</span>
+                } @else {
+                  <sg-icon name="send" [size]="16" />
+                  <span>Enviar solicitud</span>
+                }
+              </button>
+            </div>
+          </form>
+        } @else if (formViewMode() === 'success') {
+          <!-- Confirmación exitosa de radicación -->
+          <div class="success-screen">
+            <div class="success-icon-wrap" aria-hidden="true">
+              <sg-icon name="check" [size]="32" />
+            </div>
+
+            <h2 class="success-title">Solicitud radicada con éxito</h2>
+            <p class="success-subtitle">
+              Hemos recibido tu requerimiento para <strong>{{ cfg.projectName }}</strong> y el equipo operativo ya fue notificado.
+            </p>
+
+            <!-- Radicado destacado -->
+            <div class="radicado-highlight-card">
+              <span class="radicado-label">Número de radicado</span>
+              <div class="radicado-val-row">
+                <span class="radicado-number">{{ generatedRadicado() }}</span>
+                <button type="button" class="btn-copy-rad" (click)="copyRadicado()">
+                  <sg-icon [name]="isCopied() ? 'check' : 'copy'" [size]="15" />
+                  <span>{{ isCopied() ? 'Copiado' : 'Copiar radicado' }}</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Enlace privado de seguimiento -->
+            <div class="tracking-link-card">
+              <span class="tracking-label">Enlace privado de seguimiento:</span>
+              <p class="tracking-desc">
+                Guarda este enlace o cópialo en tu navegador para consultar respuestas y el estado de atención en tiempo real:
+              </p>
+              <div class="tracking-url-box">
+                <span class="tracking-url">{{ publicTrackingUrl() }}</span>
+                <button type="button" class="btn-copy-link" (click)="copyTrackingLink()">
+                  <sg-icon [name]="isCopied() ? 'check' : 'copy'" [size]="15" />
+                  <span>{{ isCopied() ? 'Copiado' : 'Copiar enlace' }}</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="success-actions">
+              <a
+                [routerLink]="['/solicitudes/seguimiento', generatedToken()]"
+                class="btn btn--primary btn--full"
+              >
+                <span>Ver estado de mi solicitud ahora</span>
+                <sg-icon name="arrow-right" [size]="15" />
+              </a>
+
+              <button type="button" class="btn btn--secondary" (click)="resetForm()">
+                Radicar otra novedad
+              </button>
+            </div>
+          </div>
+        }
+      }
+
+      <!-- PESTAÑA 2: Consultar mis solicitudes (Requerimiento 3.4) -->
+      @else if (activeTab() === 'my_requests') {
+        <div class="lookup-section">
+          <div class="lookup-header">
+            <h2 class="lookup-title">Consultar mis solicitudes</h2>
+            <p class="lookup-subtitle">
+              Ingresa el correo electrónico o número telefónico con el que radicaste tus requerimientos en <strong>{{ cfg.projectName }}</strong> para verificar tu identidad y consultar su estado.
+            </p>
+          </div>
+
+          <!-- Paso 1: Selección de canal e ingreso de contacto -->
+          @if (lookupStep() === 'input' || lookupStep() === 'otp') {
+            <div class="lookup-form-card">
+              <!-- Selector de medio de contacto -->
+              <div class="contact-type-selector">
+                <button
+                  type="button"
+                  class="contact-type-btn"
+                  [class.contact-type-btn--active]="lookupContactType() === 'email'"
+                  (click)="setLookupContactType('email')"
+                  [disabled]="lookupStep() === 'otp'"
+                >
+                  <sg-icon name="mail" [size]="15" />
+                  <span>Por correo electrónico</span>
+                </button>
+                <button
+                  type="button"
+                  class="contact-type-btn"
+                  [class.contact-type-btn--active]="lookupContactType() === 'phone'"
+                  (click)="setLookupContactType('phone')"
+                  [disabled]="lookupStep() === 'otp'"
+                >
+                  <sg-icon name="message-circle" [size]="15" />
+                  <span>Por número de teléfono</span>
+                </button>
+              </div>
+
+              <!-- Input de contacto -->
+              <div class="form-group">
+                <label for="lookup-val" class="form-label">
+                  {{ lookupContactType() === 'email' ? 'Correo electrónico registrado' : 'Número telefónico registrado' }}
+                </label>
+                <input
+                  id="lookup-val"
+                  [type]="lookupContactType() === 'email' ? 'email' : 'tel'"
+                  class="form-input"
+                  [placeholder]="lookupContactType() === 'email' ? 'ejemplo@correo.com' : 'Ej. 315 889 4421'"
+                  [value]="lookupContactValue()"
+                  (input)="lookupContactValue.set($any($event.target).value)"
+                  [disabled]="lookupStep() === 'otp'"
+                  (keydown.enter)="lookupStep() === 'input' ? onRequestVerificationCode() : null"
+                />
+              </div>
+
+              @if (lookupStep() === 'input') {
+                <div class="lookup-actions">
+                  <button
+                    type="button"
+                    class="btn btn--primary"
+                    [disabled]="isRequestingCode() || !lookupContactValue().trim()"
+                    (click)="onRequestVerificationCode()"
+                  >
+                    @if (isRequestingCode()) {
+                      <sg-icon name="refresh" [size]="15" class="spin-icon" />
+                      <span>Validando contacto…</span>
+                    } @else {
+                      <sg-icon name="shield" [size]="15" />
+                      <span>Solicitar código de verificación</span>
+                    }
+                  </button>
+                </div>
+              }
+
+              <!-- Paso 2: Validación OTP de 6 dígitos -->
+              @if (lookupStep() === 'otp') {
+                <div class="otp-verification-box">
+                  @if (simulatedOtpBanner(); as otpCode) {
+                    <div class="otp-simulated-banner">
+                      <sg-icon name="info-circle" [size]="16" />
+                      <div class="otp-banner-content">
+                        <span class="otp-banner-title">Código de verificación para demostración:</span>
+                        <strong class="otp-banner-code">{{ otpCode }}</strong>
+                        <span class="otp-banner-hint">(Válido durante 10 minutos para proteger tu información)</span>
+                      </div>
+                    </div>
+                  }
+
+                  <div class="form-group">
+                    <label for="lookup-otp" class="form-label">
+                      Código de 6 dígitos recibido
+                    </label>
+                    <input
+                      id="lookup-otp"
+                      type="text"
+                      maxlength="6"
+                      class="form-input otp-input"
+                      placeholder="· · · · · ·"
+                      [value]="lookupOtpCode()"
+                      (input)="lookupOtpCode.set($any($event.target).value)"
+                      (keydown.enter)="onVerifyAndLookup()"
+                      autocomplete="one-time-code"
+                    />
+                  </div>
+
+                  <div class="otp-actions-row">
+                    <button
+                      type="button"
+                      class="btn btn--primary"
+                      [disabled]="isVerifyingCode() || lookupOtpCode().trim().length < 6"
+                      (click)="onVerifyAndLookup()"
+                    >
+                      @if (isVerifyingCode()) {
+                        <sg-icon name="refresh" [size]="15" class="spin-icon" />
+                        <span>Verificando…</span>
+                      } @else {
+                        <sg-icon name="check" [size]="15" />
+                        <span>Verificar y consultar</span>
+                      }
+                    </button>
+
+                    <button type="button" class="btn btn--secondary" (click)="resetLookup()">
+                      Cambiar dato de contacto
+                    </button>
+                  </div>
+                </div>
+              }
+
+              @if (lookupError()) {
+                <div class="error-banner">
+                  <sg-icon name="alert-circle" [size]="16" />
+                  <span>{{ lookupError() }}</span>
+                </div>
+              }
+            </div>
+          }
+
+          <!-- Paso 3: Resultados de las solicitudes del reportante -->
+          @else if (lookupStep() === 'results') {
+            <div class="lookup-results-wrap">
+              <div class="results-header-bar">
+                <div>
+                  <h3 class="results-title">
+                    {{ lookupResults().length }} {{ lookupResults().length === 1 ? 'solicitud encontrada' : 'solicitudes encontradas' }}
+                  </h3>
+                  <span class="results-contact-tag">
+                    {{ lookupContactValue() }} · {{ cfg.projectName }}
+                  </span>
+                </div>
+
+                <button type="button" class="btn btn--secondary btn--sm" (click)="resetLookup()">
+                  <sg-icon name="search" [size]="14" />
+                  <span>Nueva consulta</span>
+                </button>
+              </div>
+
+              @if (lookupResults().length === 0) {
+                <div class="no-results-card">
+                  <sg-icon name="folder" [size]="32" />
+                  <h4>No se encontraron solicitudes</h4>
+                  <p>
+                    No hay solicitudes registradas con el contacto <strong>{{ lookupContactValue() }}</strong> para el proyecto <strong>{{ cfg.projectName }}</strong>.
+                  </p>
+                  <button type="button" class="btn btn--primary" (click)="setTab('create')">
+                    Radicar una nueva solicitud
+                  </button>
+                </div>
+              } @else {
+                <div class="results-grid">
+                  @for (req of lookupResults(); track req.id) {
+                    @let meta = getStatusMeta(req.status);
+                    <article class="report-result-card">
+                      <header class="report-result-card__header">
+                        <div class="rad-tag-box">
+                          <strong class="rad-code">{{ req.radicado }}</strong>
+                          <span class="space-tag">{{ req.spaceLocation }}</span>
+                        </div>
+
+                        <sg-badge [variant]="meta.badgeVariant" [icon]="meta.icon">
+                          {{ meta.label }}
+                        </sg-badge>
+                      </header>
+
+                      <div class="report-result-card__body">
+                        <span class="cat-pill">{{ req.categoryLabel }}</span>
+                        <p class="report-desc">{{ req.description }}</p>
+
+                        @if (req.latestPublicReply) {
+                          <div class="public-reply-box">
+                            <span class="reply-badge">Última actualización operativa:</span>
+                            <p class="reply-text">«{{ req.latestPublicReply }}»</p>
+                          </div>
+                        }
+                      </div>
+
+                      <footer class="report-result-card__footer">
+                        <span class="date-text">Radicada: {{ formatDate(req.createdAt) }}</span>
+                        <a
+                          [routerLink]="['/solicitudes/seguimiento', req.privateTrackingToken]"
+                          class="btn-detail-link"
+                        >
+                          <span>Ver trazabilidad</span>
+                          <sg-icon name="arrow-right" [size]="14" />
+                        </a>
+                      </footer>
+                    </article>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      <!-- PESTAÑA 3: Búsqueda directa por radicado -->
+      @else if (activeTab() === 'direct_radicado') {
+        <div class="query-screen">
+          <h2 class="query-title">Buscar solicitud por radicado</h2>
+          <p class="query-subtitle">
+            Ingresa tu número de radicado (ej. <code>NOV-1042-01</code>) o tu código de seguimiento privado:
+          </p>
+
+          <form class="query-form" (ngSubmit)="consultDirectRadicado()">
+            <div class="form-group">
+              <input
+                type="text"
+                class="form-input query-input"
+                placeholder="Ej. NOV-1042-01 o trk-mduarte-789a"
+                [value]="directQueryInput()"
+                (input)="directQueryInput.set($any($event.target).value)"
+              />
+            </div>
+
+            @if (directQueryError()) {
+              <p class="form-error">
+                <sg-icon name="alert-circle" [size]="14" />
+                <span>{{ directQueryError() }}</span>
+              </p>
+            }
+
+            <div class="query-actions">
+              <button type="submit" class="btn btn--primary">
+                <sg-icon name="search" [size]="15" />
+                <span>Consultar</span>
+              </button>
+
+              <button type="button" class="btn btn--secondary" (click)="setTab('create')">
+                Volver a radicación
+              </button>
+            </div>
+          </form>
+        </div>
+      }
+    </div>
+  } @else {
+    <!-- Proyecto no encontrado -->
+    <div class="portal-card not-found-portal">
+      <sg-icon name="alert-circle" [size]="36" />
+      <h2>Proyecto no encontrado</h2>
+      <p>La dirección ingresada no corresponde a ningún portal de proyecto activo en OPERA.</p>
+    </div>
+  }
+</div>

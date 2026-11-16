@@ -1,13 +1,16 @@
 import type { Routes } from '@angular/router';
 
-import { createPlaceholderRoutes } from '@shared/utils/placeholder-routes.util';
+import { SettingsPage } from './pages/settings/settings.page';
 
 /**
  * Rutas de configuración del tenant.
- * Pendiente de desarrollo: hoy expone la vista marcador compartida.
+ * Expone la vista completa de configuración (Perfil, Seguridad, Preferencias,
+ * Organización, Roles y permisos) según la especificación de Figma 07.
  */
-export const SETTINGS_ROUTES: Routes = createPlaceholderRoutes({
-  title: 'Configuración',
-  description:
-    'Aquí vivirá la configuración del tenant: branding, preferencias regionales, módulos contratados y usuarios.',
-});
+export const SETTINGS_ROUTES: Routes = [
+  {
+    path: '',
+    component: SettingsPage,
+    title: 'Configuración',
+  },
+];

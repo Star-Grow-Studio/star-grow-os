@@ -1,5 +1,7 @@
 :host {
   display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
 }
 
 :host(.sg-button--full) {
@@ -105,7 +107,7 @@
 
 :host(.sg-button--danger) .sg-button__control {
   background-color: var(--color-danger);
-  color: #ffffff;
+  color: var(--color-on-primary);
 
   &:hover:not(:disabled):not([aria-disabled='true']) {
     background-color: color-mix(in srgb, var(--color-danger) 88%, black);

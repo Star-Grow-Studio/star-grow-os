@@ -1,5 +1,6 @@
-import { signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import '@angular/compiler';
+import { signal, Injector, runInInjectionContext } from '@angular/core';
+import { describe, it, expect } from 'vitest';
 
 import { Permission } from '@core/permissions/models/permission.model';
 import { UserRole } from '@core/permissions/models/role.model';
@@ -43,16 +44,18 @@ function setup(
 
   permissionStub.setPermissions(permissions);
 
-  TestBed.configureTestingModule({
+  const customInjector = Injector.create({
     providers: [
-      TenantNavigationService,
       { provide: PermissionService, useValue: permissionStub },
       { provide: TenantService, useValue: tenantStub },
+      { provide: TenantNavigationService, useClass: TenantNavigationService },
     ],
   });
 
+  const service = runInInjectionContext(customInjector, () => customInjector.get(TenantNavigationService));
+
   return {
-    service: TestBed.inject(TenantNavigationService),
+    service,
     permissionStub,
     tenantStub,
   };
@@ -65,13 +68,13 @@ describe('TenantNavigationService', () => {
       [
         Permission.PROJECT_VIEW,
         Permission.ASSIGNMENT_VIEW,
+        Permission.ASSIGNMENT_MANAGE,
         Permission.EVIDENCE_VIEW,
         Permission.EMPLOYEE_VIEW,
         Permission.REPORT_VIEW,
-        Permission.FEEDBACK_VIEW,
         Permission.SETTINGS_VIEW,
       ],
-      ['projects', 'assignments', 'evidence', 'employees', 'reports', 'feedback'],
+      ['projects', 'assignments', 'evidence', 'employees', 'reports'],
     );
 
     expect(service.items().map((item) => item.id)).toEqual([
@@ -81,30 +84,51 @@ describe('TenantNavigationService', () => {
       'evidence',
       'employees',
       'reports',
-      'feedback',
       'settings',
+    ]);
+    const assignmentsItem = service.items().find((i) => i.id === 'assignments');
+    expect(assignmentsItem?.children?.map((c) => c.id)).toEqual([
+      'assignments-portfolio',
+      'assignments-recurrent',
     ]);
     expect(service.items().every((item) => item.icon.length > 0)).toBe(true);
   });
 
-  it('el colaborador no ve los módulos de gestión', () => {
+  it('el propietario (Dueño) y el colaborador no ven la pestaña de Tareas Recurrentes', () => {
+    const owner = setup(
+      UserRole.OWNER,
+      [Permission.PROJECT_VIEW, Permission.ASSIGNMENT_VIEW, Permission.REPORT_VIEW],
+      ['projects', 'assignments', 'reports'],
+    );
+    const ownerAssignments = owner.service.items().find((i) => i.id === 'assignments');
+    expect(ownerAssignments).toBeDefined();
+    expect(ownerAssignments?.children).toBeUndefined();
+
+    const employee = setup(
+      UserRole.EMPLOYEE,
+      [Permission.ASSIGNMENT_VIEW, Permission.EVIDENCE_VIEW],
+      ['assignments', 'evidence'],
+    );
+    const employeeAssignments = employee.service.items().find((i) => i.id === 'assignments');
+    expect(employeeAssignments).toBeDefined();
+    expect(employeeAssignments?.children).toBeUndefined();
+  });
+
+  it('el colaborador no ve los módulos de gestión ni proyectos', () => {
     const { service } = setup(
       UserRole.EMPLOYEE,
       [
         Permission.PROJECT_VIEW,
         Permission.ASSIGNMENT_VIEW,
         Permission.EVIDENCE_VIEW,
-        Permission.FEEDBACK_VIEW,
       ],
-      ['projects', 'assignments', 'evidence', 'employees', 'reports', 'feedback'],
+      ['projects', 'assignments', 'evidence', 'employees', 'reports'],
     );
 
     expect(service.items().map((item) => item.id)).toEqual([
       'dashboard',
-      'projects',
       'assignments',
       'evidence',
-      'feedback',
     ]);
   });
 
@@ -151,7 +175,6 @@ describe('TenantNavigationService', () => {
 
     expect(service.items().map((item) => item.id)).toEqual([
       'dashboard',
-      'projects',
       'assignments',
       'evidence',
     ]);

@@ -1,13 +1,3 @@
-<div class="auth-layout">
-  <header class="auth-layout__brand">
-    <sg-brand-logo [name]="brandName()" [logoUrl]="logoUrl()" />
-  </header>
-
-  <main class="auth-layout__main">
-    <div class="auth-layout__card">
-      <router-outlet />
-    </div>
-  </main>
-
-  <footer class="auth-layout__footer">{{ appName }} · {{ version() }}</footer>
+<div class="auth-layout auth-layout--fullscreen">
+  <router-outlet />
 </div>

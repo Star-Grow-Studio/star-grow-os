@@ -1,0 +1,185 @@
+@if (isOpen()) {
+  <div class="modal-backdrop" (click)="onClose()">
+    <div
+      class="modal-container"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="emp-modal-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div class="modal-title-wrap">
+          <h2 id="emp-modal-title" class="modal-title">
+            {{ employeeToEdit() ? 'Editar colaborador' : 'Registrar nuevo colaborador' }}
+          </h2>
+          <p class="modal-subtitle">
+            Gestiona la información de perfil, especialidad técnica y proyectos asignados.
+          </p>
+        </div>
+        <button
+          type="button"
+          class="btn-close"
+          (click)="onClose()"
+          aria-label="Cerrar modal"
+        >
+          <sg-icon name="x" [size]="18" />
+        </button>
+      </header>
+
+      <form class="modal-form" (submit)="$event.preventDefault(); onSubmit()">
+        <div class="modal-body">
+          @if (errorMessage()) {
+            <div class="alert-error" role="alert">
+              <sg-icon name="alert-circle" [size]="16" />
+              <span>{{ errorMessage() }}</span>
+            </div>
+          }
+
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label for="emp-name" class="form-label">
+                Nombre completo
+                <span class="required-star">*</span>
+              </label>
+              <input
+                id="emp-name"
+                type="text"
+                class="form-input"
+                placeholder="Ej. Carlos Alberto Gómez"
+                [value]="name()"
+                (input)="name.set($any($event.target).value)"
+                required
+              />
+            </div>
+
+            <div class="form-group flex-1">
+              <label for="emp-email" class="form-label">
+                Correo corporativo
+                <span class="required-star">*</span>
+              </label>
+              <input
+                id="emp-email"
+                type="email"
+                class="form-input"
+                placeholder="ejemplo@empresa.com"
+                [value]="email()"
+                (input)="email.set($any($event.target).value)"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label for="emp-phone" class="form-label">
+                Teléfono de contacto
+                <span class="required-star">*</span>
+              </label>
+              <input
+                id="emp-phone"
+                type="tel"
+                class="form-input"
+                placeholder="+57 300 000 0000"
+                [value]="phone()"
+                (input)="phone.set($any($event.target).value)"
+                required
+              />
+            </div>
+
+            <div class="form-group flex-1">
+              <label for="emp-role" class="form-label">
+                Cargo / Puesto
+                <span class="required-star">*</span>
+              </label>
+              <input
+                id="emp-role"
+                type="text"
+                class="form-input"
+                placeholder="Ej. Supervisor de operaciones, Especialista técnico"
+                [value]="roleTitle()"
+                (input)="roleTitle.set($any($event.target).value)"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label for="emp-spec" class="form-label">
+                Especialidad técnica principal
+              </label>
+              <input
+                id="emp-spec"
+                type="text"
+                class="form-input"
+                placeholder="Ej. Estructuras, Acabados, Seguridad SST"
+                [value]="specialty()"
+                (input)="specialty.set($any($event.target).value)"
+              />
+            </div>
+
+            <div class="form-group flex-1">
+              <label class="form-label">Estado operativo inicial</label>
+              <sg-select
+                [options]="statusOptions"
+                [value]="status()"
+                (valueChange)="status.set($any($event))"
+                ariaLabel="Seleccionar estado"
+              />
+            </div>
+          </div>
+
+          <!-- Proyectos asignados (projects_tenant_users) -->
+          <div class="form-group">
+            <label class="form-label">
+              Proyectos asignados
+              <span class="required-star">*</span>
+              <span class="form-hint">(Selecciona uno o varios frentes de trabajo)</span>
+            </label>
+            <div class="projects-checkbox-grid">
+              @for (p of availableProjects; track p.id) {
+                <label
+                  class="project-check-card"
+                  [class.project-check-card--selected]="isProjectSelected(p.id)"
+                >
+                  <input
+                    type="checkbox"
+                    class="sr-only"
+                    [checked]="isProjectSelected(p.id)"
+                    (change)="toggleProject(p.id)"
+                  />
+                  <span class="custom-checkbox" aria-hidden="true">
+                    @if (isProjectSelected(p.id)) {
+                      <sg-icon name="check" [size]="13" />
+                    }
+                  </span>
+                  <div class="project-check-info">
+                    <span class="project-check-code">{{ p.code }}</span>
+                    <strong class="project-check-name">{{ p.name }}</strong>
+                  </div>
+                </label>
+              }
+            </div>
+          </div>
+        </div>
+
+        <footer class="modal-footer">
+          <button
+            type="button"
+            class="btn btn--secondary"
+            (click)="onClose()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="btn btn--primary"
+          >
+            <sg-icon name="check" [size]="16" />
+            <span>{{ employeeToEdit() ? 'Guardar cambios' : 'Registrar colaborador' }}</span>
+          </button>
+        </footer>
+      </form>
+    </div>
+  </div>
+}

@@ -1,0 +1,229 @@
+<div
+  class="dashboard-filter-drawer__backdrop"
+  [class.dashboard-filter-drawer__backdrop--open]="isOpen()"
+  (click)="close()"
+  aria-hidden="true"
+></div>
+
+<aside
+  class="dashboard-filter-drawer"
+  [class.dashboard-filter-drawer--open]="isOpen()"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Aplicar filtros"
+>
+  <div class="dashboard-filter-drawer__header">
+    <h2 class="dashboard-filter-drawer__title">Aplicar filtros</h2>
+    <button
+      type="button"
+      class="dashboard-filter-drawer__close"
+      (click)="close()"
+      aria-label="Cerrar filtros"
+    >
+      <sg-icon name="x" [size]="18" />
+    </button>
+  </div>
+
+  <div class="dashboard-filter-drawer__content">
+    <!-- Periodo -->
+    <div class="dashboard-filter-drawer__group">
+      <label class="dashboard-filter-drawer__group-title">Periodo</label>
+      <div class="dashboard-filter-drawer__field-box">
+        <span class="dashboard-filter-drawer__field-text">{{ selectedDateRangeLabel() }}</span>
+        <sg-icon name="calendar" [size]="18" class="dashboard-filter-drawer__field-icon" />
+      </div>
+    </div>
+
+    <!-- Proyectos -->
+    <div class="dashboard-filter-drawer__group">
+      <label class="dashboard-filter-drawer__group-title">Proyectos</label>
+      <button
+        type="button"
+        class="dashboard-filter-drawer__field-box dashboard-filter-drawer__field-box--interactive"
+        (click)="toggleSection('projects')"
+      >
+        <span class="dashboard-filter-drawer__field-text">Selecciona uno o varios proyectos</span>
+        <sg-icon
+          name="chevron-down"
+          [size]="18"
+          class="dashboard-filter-drawer__field-icon"
+          [class.dashboard-filter-drawer__field-icon--rotated]="isSectionOpen('projects')"
+        />
+      </button>
+
+      @if (isSectionOpen('projects')) {
+        <div class="dashboard-filter-drawer__options-list">
+          @for (option of projectOptions; track option.id) {
+            <div
+              class="dashboard-filter-drawer__option-item"
+              [class.dashboard-filter-drawer__option-item--selected]="isOptionSelected('projects', option.id)"
+              (click)="toggleOption('projects', option.id)"
+              role="checkbox"
+              [attr.aria-checked]="isOptionSelected('projects', option.id)"
+              tabindex="0"
+            >
+              <div class="dashboard-filter-drawer__checkbox">
+                @if (isOptionSelected('projects', option.id)) {
+                  <sg-icon name="check" [size]="12" />
+                }
+              </div>
+              <span class="dashboard-filter-drawer__option-label">{{ option.label }}</span>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Empleados -->
+    <div class="dashboard-filter-drawer__group">
+      <label class="dashboard-filter-drawer__group-title">Empleados</label>
+      <button
+        type="button"
+        class="dashboard-filter-drawer__field-box dashboard-filter-drawer__field-box--interactive"
+        (click)="toggleSection('employees')"
+      >
+        <span class="dashboard-filter-drawer__field-text">Selecciona uno o varios empleados</span>
+        <sg-icon
+          name="chevron-down"
+          [size]="18"
+          class="dashboard-filter-drawer__field-icon"
+          [class.dashboard-filter-drawer__field-icon--rotated]="isSectionOpen('employees')"
+        />
+      </button>
+
+      @if (isSectionOpen('employees')) {
+        <div class="dashboard-filter-drawer__options-list">
+          @for (option of employeeOptions; track option.id) {
+            <div
+              class="dashboard-filter-drawer__option-item"
+              [class.dashboard-filter-drawer__option-item--selected]="isOptionSelected('employees', option.id)"
+              (click)="toggleOption('employees', option.id)"
+              role="checkbox"
+              [attr.aria-checked]="isOptionSelected('employees', option.id)"
+              tabindex="0"
+            >
+              <div class="dashboard-filter-drawer__checkbox">
+                @if (isOptionSelected('employees', option.id)) {
+                  <sg-icon name="check" [size]="12" />
+                }
+              </div>
+              <span class="dashboard-filter-drawer__option-label">{{ option.label }}</span>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Actividades -->
+    <div class="dashboard-filter-drawer__group">
+      <label class="dashboard-filter-drawer__group-title">Actividades</label>
+      <button
+        type="button"
+        class="dashboard-filter-drawer__field-box dashboard-filter-drawer__field-box--interactive"
+        (click)="toggleSection('activities')"
+      >
+        <span class="dashboard-filter-drawer__field-text">Selecciona una o varias actividades</span>
+        <sg-icon
+          name="chevron-down"
+          [size]="18"
+          class="dashboard-filter-drawer__field-icon"
+          [class.dashboard-filter-drawer__field-icon--rotated]="isSectionOpen('activities')"
+        />
+      </button>
+
+      @if (isSectionOpen('activities')) {
+        <div class="dashboard-filter-drawer__options-list">
+          @for (option of activityOptions; track option.id) {
+            <div
+              class="dashboard-filter-drawer__option-item"
+              [class.dashboard-filter-drawer__option-item--selected]="isOptionSelected('activities', option.id)"
+              (click)="toggleOption('activities', option.id)"
+              role="checkbox"
+              [attr.aria-checked]="isOptionSelected('activities', option.id)"
+              tabindex="0"
+            >
+              <div class="dashboard-filter-drawer__checkbox">
+                @if (isOptionSelected('activities', option.id)) {
+                  <sg-icon name="check" [size]="12" />
+                }
+              </div>
+              <span class="dashboard-filter-drawer__option-label">{{ option.label }}</span>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Estado del proyecto -->
+    <div class="dashboard-filter-drawer__group">
+      <label class="dashboard-filter-drawer__group-title">Estado del proyecto</label>
+      <div class="dashboard-filter-drawer__options-list">
+        @for (option of projectStatusOptions; track option.id) {
+          <div
+            class="dashboard-filter-drawer__option-item"
+            [class.dashboard-filter-drawer__option-item--selected]="isOptionSelected('projectStatuses', option.id)"
+            (click)="toggleOption('projectStatuses', option.id)"
+            role="checkbox"
+            [attr.aria-checked]="isOptionSelected('projectStatuses', option.id)"
+            tabindex="0"
+          >
+            <div class="dashboard-filter-drawer__checkbox">
+              @if (isOptionSelected('projectStatuses', option.id)) {
+                <sg-icon name="check" [size]="12" />
+              }
+            </div>
+            <span class="dashboard-filter-drawer__option-label">{{ option.label }}</span>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Estado de asignación -->
+    <div class="dashboard-filter-drawer__group">
+      <label class="dashboard-filter-drawer__group-title">Estado de asignación</label>
+      <div class="dashboard-filter-drawer__options-list">
+        @for (option of assignmentStatusOptions; track option.id) {
+          <div
+            class="dashboard-filter-drawer__option-item"
+            [class.dashboard-filter-drawer__option-item--selected]="isOptionSelected('assignmentStatuses', option.id)"
+            (click)="toggleOption('assignmentStatuses', option.id)"
+            role="checkbox"
+            [attr.aria-checked]="isOptionSelected('assignmentStatuses', option.id)"
+            tabindex="0"
+          >
+            <div class="dashboard-filter-drawer__checkbox">
+              @if (isOptionSelected('assignmentStatuses', option.id)) {
+                <sg-icon name="check" [size]="12" />
+              }
+            </div>
+            <span class="dashboard-filter-drawer__option-label">{{ option.label }}</span>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="dashboard-filter-drawer__footer">
+    <p class="dashboard-filter-drawer__disclaimer">
+      Los filtros se aplicarán a proyectos, empleados, actividades y estados visibles en el dashboard.
+    </p>
+
+    <div class="dashboard-filter-drawer__actions">
+      <button
+        type="button"
+        class="dashboard-filter-drawer__btn dashboard-filter-drawer__btn--secondary"
+        (click)="clearFilters()"
+      >
+        Limpiar filtros
+      </button>
+
+      <button
+        type="button"
+        class="dashboard-filter-drawer__btn dashboard-filter-drawer__btn--primary"
+        (click)="applyFilters()"
+      >
+        Aplicar filtros
+      </button>
+    </div>
+  </div>
+</aside>

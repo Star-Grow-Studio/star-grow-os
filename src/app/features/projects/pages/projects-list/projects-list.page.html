@@ -1,0 +1,259 @@
+<div class="projects-page" (click)="closeActionMenu()">
+  <!-- Page Header -->
+  <header class="projects-page__header">
+    <div class="projects-page__heading">
+      <h1 class="projects-page__title">Proyectos</h1>
+      <p class="projects-page__subtitle">
+        Gestiona el portafolio, asignaciones y entregables de proyectos
+      </p>
+    </div>
+
+    <div class="projects-page__actions">
+      <button
+        type="button"
+        class="projects-page__btn projects-page__btn--secondary"
+        (click)="openFilterDrawer()"
+      >
+        <sg-icon name="filter" [size]="18" />
+        <span>Filtrar</span>
+      </button>
+
+      <a
+        routerLink="/app/projects/new"
+        class="projects-page__btn projects-page__btn--primary"
+      >
+        <sg-icon name="plus" [size]="18" />
+        <span>Nuevo proyecto</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- KPI Summary Cards (Identical Opera Metric Cards from Dashboard) -->
+  <section class="projects-page__kpis">
+    <sg-opera-metric-card
+      label="Total proyectos"
+      [value]="kpis().totalProjects"
+      hint="Nivel de cartera"
+      icon="folders"
+      [isPrimary]="true"
+    />
+
+    <sg-opera-metric-card
+      label="En curso"
+      [value]="filteredProjects().length"
+      hint="En ejecución"
+      icon="clock"
+    />
+
+    <sg-opera-metric-card
+      label="Completados"
+      [value]="kpis().completedCount"
+      [hint]="kpis().completedPercentage + '% del total'"
+      icon="check-circle"
+    />
+
+    <sg-opera-metric-card
+      label="Atención"
+      [value]="kpis().attentionCount"
+      [hint]="kpis().attentionDetail"
+      icon="alert"
+    />
+  </section>
+
+  <!-- Toolbar: Search & Quick Filters -->
+  <div class="projects-toolbar">
+    <div class="projects-toolbar__search">
+      <sg-icon name="search" [size]="18" class="projects-toolbar__search-icon" />
+      <input
+        type="text"
+        class="projects-toolbar__search-input"
+        placeholder="Buscar proyectos..."
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+      />
+    </div>
+
+    <div class="projects-toolbar__filters">
+      <div class="projects-toolbar__select-wrapper">
+        <label class="projects-toolbar__select-label" for="projects-filter-client">Cliente</label>
+        <sg-select
+          size="sm"
+          [fullWidth]="false"
+          [options]="clientSelectOptions()"
+          [value]="selectedClient()"
+          (valueChange)="selectedClient.set($event)"
+        />
+      </div>
+
+      <div class="projects-toolbar__select-wrapper">
+        <label class="projects-toolbar__select-label" for="projects-filter-owner">Responsable</label>
+        <sg-select
+          size="sm"
+          [fullWidth]="false"
+          [options]="ownerSelectOptions()"
+          [value]="selectedOwner()"
+          (valueChange)="selectedOwner.set($event)"
+        />
+      </div>
+
+      <div class="projects-toolbar__select-wrapper">
+        <label class="projects-toolbar__select-label" for="projects-filter-status">Estado</label>
+        <sg-select
+          size="sm"
+          [fullWidth]="false"
+          [options]="statusSelectOptions"
+          [value]="selectedStatus()"
+          (valueChange)="selectedStatus.set($event)"
+        />
+      </div>
+    </div>
+  </div>
+
+  <!-- Projects View: Table -->
+  <div class="projects-table-view">
+    <div class="projects-table-card">
+      <div class="projects-table-container">
+        <table class="projects-table">
+          <thead>
+            <tr>
+              <th>Proyecto</th>
+              <th>Cliente</th>
+              <th>Responsable</th>
+              <th>Estado</th>
+              <th>Avance</th>
+              <th>Inicio</th>
+              <th>Fin</th>
+              <th class="projects-table__th--actions">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (project of filteredProjects(); track project.id; let idx = $index) {
+              <tr class="projects-table__row" (click)="navigateToDetail(project.id)">
+                <td class="projects-table__cell--project">
+                  <span class="projects-table__name">{{ project.name }}</span>
+                  <span class="projects-table__sub">
+                    {{ project.code }} · {{ project.tasksTotal || 0 }} tareas
+                  </span>
+                </td>
+                <td>
+                  <span class="projects-table__client">{{ project.client }}</span>
+                </td>
+                <td>
+                  <span class="projects-table__owner">{{ project.owner }}</span>
+                </td>
+                <td>
+                  <span class="status-badge" [ngClass]="getStatusClass(project.status)">
+                    {{ getStatusLabel(project.status) }}
+                  </span>
+                </td>
+                <td class="projects-table__cell--progress">
+                  <div class="projects-progress">
+                    <div class="projects-progress__bar">
+                      <div
+                        class="projects-progress__fill"
+                        [style.width.%]="project.progress"
+                      ></div>
+                    </div>
+                    <span class="projects-progress__text">{{ project.progress }}%</span>
+                  </div>
+                </td>
+                <td>
+                  <span class="projects-table__date">{{ project.startDate }}</span>
+                </td>
+                <td>
+                  <span class="projects-table__date">{{ project.endDate }}</span>
+                </td>
+                <td class="projects-table__cell--actions" (click)="$event.stopPropagation()">
+                  <div class="projects-actions-wrapper">
+                    <button
+                      type="button"
+                      class="projects-table__action-btn"
+                      (click)="toggleActionMenu(project.id, $event)"
+                      aria-label="Acciones del proyecto"
+                    >
+                      <sg-icon name="dots" [size]="18" />
+                    </button>
+
+                    @if (activeMenuProjectId() === project.id) {
+                      <div
+                        class="projects-action-menu"
+                        [class.projects-action-menu--upward]="idx >= filteredProjects().length - 2 && filteredProjects().length > 2"
+                      >
+                        <button
+                          type="button"
+                          class="projects-action-menu__item"
+                          (click)="navigateToDetail(project.id)"
+                        >
+                          <sg-icon name="external-link" [size]="15" />
+                          <span>Ver detalle</span>
+                        </button>
+                        <button
+                          type="button"
+                          class="projects-action-menu__item"
+                          (click)="navigateToAreas(project.id, $event)"
+                        >
+                          <sg-icon name="layers" [size]="15" />
+                          <span>Áreas y subáreas</span>
+                        </button>
+                        <button
+                          type="button"
+                          class="projects-action-menu__item"
+                          (click)="triggerEdit(project.id, $event)"
+                        >
+                          <sg-icon name="pencil" [size]="15" />
+                          <span>Editar proyecto</span>
+                        </button>
+                        <button
+                          type="button"
+                          class="projects-action-menu__item"
+                          (click)="triggerAssign(project.id, $event)"
+                        >
+                          <sg-icon name="clipboard" [size]="15" />
+                          <span>Asignar actividad</span>
+                        </button>
+                        <div class="projects-action-menu__sep"></div>
+                        <button
+                          type="button"
+                          class="projects-action-menu__item projects-action-menu__item--danger"
+                          (click)="triggerArchive(project.id, $event)"
+                        >
+                          <sg-icon name="x" [size]="15" />
+                          <span>Archivar proyecto</span>
+                        </button>
+                      </div>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="8" class="projects-table__empty">
+                  <sg-icon name="folders" [size]="32" />
+                  <p>No se encontraron proyectos con los filtros seleccionados.</p>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Table Footer -->
+      <div class="projects-table-card__footer">
+        <span class="projects-table-card__total">
+          Mostrando {{ filteredProjects().length }} de {{ allProjects().length }} proyectos
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reusable Filter Drawer Component (z-index: 9999) -->
+  <sg-filter-drawer
+    [isOpen]="isFilterDrawerOpen()"
+    title="Filtrar proyectos"
+    disclaimer="Los filtros seleccionados se aplicarán al listado de proyectos actual."
+    [groups]="filterGroups"
+    [initialState]="activeFilters()"
+    (closed)="closeFilterDrawer()"
+    (filterApplied)="handleFilterApplied($event)"
+  />
+</div>

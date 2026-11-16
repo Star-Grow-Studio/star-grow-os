@@ -8,12 +8,30 @@
     <sg-icon name="menu" [size]="20" />
   </button>
 
-  <div class="app-header__titles">
-    <h1 class="app-header__title">{{ title() }}</h1>
-
-    @if (subtitle()) {
-      <p class="app-header__subtitle">{{ subtitle() }}</p>
+  <div class="app-header__brand">
+    @if (icon(); as iconName) {
+      <span class="app-header__module-badge" aria-hidden="true">
+        <sg-icon [name]="iconName" [size]="16" />
+      </span>
     }
+
+    <div class="app-header__titles">
+      @if (parentLabel() && parentRoute()) {
+        <nav class="app-header__trail" aria-label="Ruta actual">
+          <a class="app-header__crumb" [routerLink]="parentRoute()!">
+            {{ parentLabel() }}
+          </a>
+          <sg-icon class="app-header__crumb-sep" name="chevron-right" [size]="13" />
+          <h1 class="app-header__title">{{ title() }}</h1>
+        </nav>
+      } @else {
+        <h1 class="app-header__title">{{ title() }}</h1>
+      }
+
+      @if (subtitle()) {
+        <p class="app-header__subtitle">{{ subtitle() }}</p>
+      }
+    </div>
   </div>
 
   <ng-content select="[sgHeaderSearch]" />

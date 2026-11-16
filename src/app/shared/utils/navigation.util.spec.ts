@@ -58,6 +58,50 @@ describe('isNavItemActive', () => {
     expect(isNavItemActive(SETTINGS, '/app/settings')).toBe(true);
     expect(isNavItemActive(SETTINGS, '/app/reports')).toBe(false);
   });
+
+  it('soporta activación con queryParams específicos', () => {
+    const ADD_AREA: NavItem = {
+      id: 'projects-add-area',
+      label: 'Agregar área',
+      route: '/app/projects/p-1/areas',
+      queryParams: { action: 'new-area' },
+      icon: 'plus',
+    };
+    const AREAS: NavItem = {
+      id: 'projects-areas',
+      label: 'Áreas y subáreas',
+      route: '/app/projects/p-1/areas',
+      icon: 'layers',
+    };
+
+    expect(isNavItemActive(ADD_AREA, '/app/projects/p-1/areas?action=new-area')).toBe(true);
+    expect(isNavItemActive(ADD_AREA, '/app/projects/p-1/areas')).toBe(false);
+    expect(isNavItemActive(AREAS, '/app/projects/p-1/areas')).toBe(true);
+    expect(isNavItemActive(AREAS, '/app/projects/p-1/areas?action=new-area')).toBe(false);
+  });
+
+  it('separa correctamente Asignaciones de Cartera de Tareas Recurrentes', () => {
+    const PORTFOLIO: NavItem = {
+      id: 'assignments-portfolio',
+      label: 'Asignaciones de Cartera',
+      route: '/app/assignments',
+      icon: 'clipboard',
+      exact: true,
+    };
+    const RECURRENT: NavItem = {
+      id: 'assignments-recurrent',
+      label: 'Tareas Recurrentes',
+      route: '/app/assignments/recurrent',
+      icon: 'repeat',
+      exact: true,
+    };
+
+    expect(isNavItemActive(PORTFOLIO, '/app/assignments')).toBe(true);
+    expect(isNavItemActive(PORTFOLIO, '/app/assignments/asg-204')).toBe(true);
+    expect(isNavItemActive(PORTFOLIO, '/app/assignments/recurrent')).toBe(false);
+    expect(isNavItemActive(RECURRENT, '/app/assignments/recurrent')).toBe(true);
+    expect(isNavItemActive(RECURRENT, '/app/assignments')).toBe(false);
+  });
 });
 
 describe('flattenNavItems', () => {

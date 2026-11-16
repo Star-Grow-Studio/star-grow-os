@@ -1,0 +1,415 @@
+@if (evidence(); as ev) {
+  @let statusMeta = getStatusMeta(ev.status);
+
+  <div class="evidence-detail-page">
+    <!-- 1. Barra de navegación secundaria y migas de pan -->
+    <nav class="detail-nav" aria-label="Navegación secundaria">
+      <a routerLink="/app/evidence" class="nav-back-link">
+        <sg-icon name="arrow-left" [size]="16" />
+        <span>Volver a Evidencias</span>
+      </a>
+
+      <div class="breadcrumb-trail">
+        <a routerLink="/app/evidence" class="crumb-parent">Evidencias</a>
+        <sg-icon name="chevron-right" [size]="12" />
+        <span class="crumb-current">{{ ev.code }}</span>
+      </div>
+
+      <div class="nav-actions">
+        @if (ev.status !== 'rejected') {
+          <button
+            type="button"
+            class="btn btn--secondary btn--sm"
+            (click)="openCorrectionsModal()"
+          >
+            <sg-icon name="alert-circle" [size]="15" />
+            <span>Solicitar correcciones</span>
+          </button>
+        }
+
+        @if (ev.status !== 'approved') {
+          <button
+            type="button"
+            class="btn btn--primary btn--sm"
+            (click)="handleApprove()"
+          >
+            <sg-icon name="check" [size]="15" />
+            <span>Aprobar evidencia</span>
+          </button>
+        }
+      </div>
+    </nav>
+
+    <!-- 2. Encabezado principal de la pantalla completa -->
+    <header class="detail-header">
+      <div class="detail-header__main">
+        <div class="header-title-row">
+          <h1 class="header-title">
+            {{ ev.code }} · {{ ev.title }}
+          </h1>
+          <sg-badge [variant]="statusMeta.variant">
+            <sg-icon [name]="statusMeta.icon" [size]="13" />
+            <span>{{ statusMeta.badgeText }}</span>
+          </sg-badge>
+        </div>
+
+        <p class="header-subtitle">
+          <span>Capturada por <strong>{{ ev.authorName }}</strong></span>
+          <span class="sep">·</span>
+          <span>{{ ev.capturedAt | date:'dd MMM yyyy, HH:mm' }}</span>
+          <span class="sep">·</span>
+          <span>Proyecto: {{ ev.projectName }}</span>
+        </p>
+      </div>
+    </header>
+
+    <!-- 3. Contenedor principal a 2 columnas (Figma 03.2 a pantalla completa) -->
+    <main class="detail-body">
+      <!-- Columna Izquierda: Visor técnico documental -->
+      <section class="viewer-section" aria-label="Visor técnico de evidencia">
+        <!-- Toolbar del visor -->
+        <div class="viewer-toolbar">
+
+          <div class="zoom-controls">
+            <button
+              type="button"
+              class="btn-zoom"
+              (click)="zoomOut()"
+              title="Alejar fotografía"
+              aria-label="Alejar"
+            >
+              −
+            </button>
+            <button
+              type="button"
+              class="btn-zoom-val"
+              (click)="resetZoom()"
+              title="Restablecer al 100%"
+            >
+              {{ zoomLevel() }}%
+            </button>
+            <button
+              type="button"
+              class="btn-zoom"
+              (click)="zoomIn()"
+              title="Acercar fotografía"
+              aria-label="Acercar"
+            >
+              +
+            </button>
+          </div>
+        </div>
+
+        <!-- Canvas de fotografía con Carrusel Interactivo -->
+        <div
+          class="viewer-canvas"
+          (touchstart)="onTouchStart($event)"
+          (touchend)="onTouchEnd($event)"
+        >
+          <div
+            class="photo-stage"
+            [style.transform]="'scale(' + zoomLevel() / 100 + ')'"
+          >
+            <img
+              [src]="currentPhoto()"
+              [alt]="ev.title + ' (foto ' + (currentPhotoIndex() + 1) + ')'"
+              class="photo-img"
+              loading="eager"
+            />
+          </div>
+
+          @if (photos().length > 1) {
+            <!-- Controles de navegación de carrusel -->
+            <button
+              type="button"
+              class="carousel-nav-btn carousel-nav-btn--prev"
+              (click)="prevPhoto()"
+              title="Fotografía anterior (deslizar izquierda)"
+              aria-label="Fotografía anterior"
+            >
+              <sg-icon name="chevron-left" [size]="22" />
+            </button>
+
+            <button
+              type="button"
+              class="carousel-nav-btn carousel-nav-btn--next"
+              (click)="nextPhoto()"
+              title="Siguiente fotografía (deslizar derecha)"
+              aria-label="Siguiente fotografía"
+            >
+              <sg-icon name="chevron-right" [size]="22" />
+            </button>
+
+            <!-- Indicador flotante en visor -->
+            <div class="carousel-floating-badge" aria-live="polite">
+              <sg-icon name="image" [size]="13" />
+              <span>{{ currentPhotoIndex() + 1 }} / {{ photos().length }}</span>
+            </div>
+          }
+        </div>
+
+        <!-- Tira interactiva de miniaturas (Filmstrip) si hay múltiples fotos -->
+        @if (photos().length > 1) {
+          <div class="carousel-filmstrip" role="tablist" aria-label="Miniaturas de fotografías de la evidencia">
+            @for (photo of photos(); track $index; let idx = $index) {
+              <button
+                type="button"
+                role="tab"
+                class="filmstrip-thumb"
+                [class.filmstrip-thumb--active]="idx === currentPhotoIndex()"
+                [attr.aria-selected]="idx === currentPhotoIndex()"
+                (click)="setPhoto(idx)"
+                title="Ver fotografía {{ idx + 1 }}"
+              >
+                <img
+                  [src]="photo"
+                  [alt]="ev.title + ' miniatura ' + (idx + 1)"
+                  class="filmstrip-img"
+                  loading="lazy"
+                />
+                <span class="filmstrip-idx">{{ idx + 1 }}</span>
+              </button>
+            }
+          </div>
+        }
+
+        <!-- Cajetín Documental Técnico (conforme a Figma 03.2) -->
+        <div class="viewer-cajetin">
+          <div class="cajetin-cell">
+            <span class="cajetin-label">Autor de captura</span>
+            <strong class="cajetin-val">{{ ev.authorName }}</strong>
+          </div>
+
+          <div class="cajetin-cell">
+            <span class="cajetin-label">Fecha y hora</span>
+            <strong class="cajetin-val">{{ ev.capturedAt | date:'dd MMM yyyy, HH:mm' }}</strong>
+          </div>
+
+          <div class="cajetin-cell flex-link">
+            <span class="cajetin-label">Tarea vinculada</span>
+            <a
+              [routerLink]="['/app/assignments', ev.assignmentId]"
+              class="cajetin-link"
+              title="Ir al detalle de la asignación"
+            >
+              <sg-icon name="clipboard" [size]="13" />
+              <span>{{ ev.assignmentCode }} · {{ ev.assignmentTitle }}</span>
+            </a>
+          </div>
+
+          <div class="cajetin-cell flex-wide">
+            <span class="cajetin-label">Ubicación física</span>
+            <strong class="cajetin-val">
+              {{ ev.projectName }} ({{ ev.projectCode }}) — {{ ev.areaName }}
+              @if (ev.subareaName) {
+                <span> → {{ ev.subareaName }}</span>
+              }
+            </strong>
+          </div>
+
+          @if (ev.latitude && ev.longitude) {
+            <div class="cajetin-cell">
+              <span class="cajetin-label">Geolocalización GPS</span>
+              <span class="cajetin-gps">
+                <sg-icon name="map-pin" [size]="13" />
+                <span>{{ ev.latitude | number:'1.4-4' }}°, {{ ev.longitude | number:'1.4-4' }}°</span>
+              </span>
+            </div>
+          }
+
+          <div class="cajetin-cell flex-full">
+            <span class="cajetin-label">Descripción técnica</span>
+            <p class="cajetin-desc">{{ ev.description }}</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Columna Derecha: Tarjetas de contexto, revisión y observaciones -->
+      <aside class="sidebar-section" aria-label="Detalles de revisión y comentarios">
+        <!-- Tarjeta 1: Contexto de obra y revisión -->
+        <div class="info-card">
+          <h2 class="card-title">Contexto de la evidencia</h2>
+
+          <div class="meta-row">
+            <span class="meta-label">Estado de validación</span>
+            <div class="meta-badge-wrap">
+              <sg-badge [variant]="statusMeta.variant">
+                <sg-icon [name]="statusMeta.icon" [size]="13" />
+                <span>{{ statusMeta.badgeText }}</span>
+              </sg-badge>
+            </div>
+          </div>
+
+          <!-- Si ya fue revisada, mostrar resultado -->
+          @if (ev.review; as rev) {
+            <div
+              class="review-banner"
+              [class.review-banner--approved]="rev.status === 'approved'"
+              [class.review-banner--rejected]="rev.status === 'rejected'"
+            >
+              <sg-icon
+                [name]="rev.status === 'approved' ? 'check' : 'alert-circle'"
+                [size]="16"
+              />
+              <div class="review-banner__content">
+                <strong>
+                  {{ rev.status === 'approved' ? 'Aprobada por' : 'Correcciones solicitadas por' }}
+                  {{ rev.reviewedBy }}
+                </strong>
+                <span class="review-date">
+                  {{ rev.reviewedAt | date:'dd MMM yyyy, HH:mm' }}
+                </span>
+                @if (rev.note) {
+                  <p class="review-note">{{ rev.note }}</p>
+                }
+                @if (rev.requestedChanges) {
+                  <p class="review-note"><strong>Motivo:</strong> {{ rev.requestedChanges }}</p>
+                }
+                @if (rev.deadline) {
+                  <p class="review-deadline"><strong>Plazo límite:</strong> {{ rev.deadline }}</p>
+                }
+              </div>
+            </div>
+          }
+
+          <div class="meta-item">
+            <span class="meta-label">Proyecto</span>
+            <strong class="meta-val text-primary">
+              {{ ev.projectName }} · {{ ev.projectCode }}
+            </strong>
+          </div>
+
+          <div class="meta-item">
+            <span class="meta-label">Asignación asociada</span>
+            <a
+              [routerLink]="['/app/assignments', ev.assignmentId]"
+              class="meta-link"
+            >
+              {{ ev.assignmentCode }} · {{ ev.assignmentTitle }}
+            </a>
+          </div>
+
+          <div class="meta-item">
+            <span class="meta-label">Área operativa</span>
+            <strong class="meta-val">
+              {{ ev.areaName }} @if (ev.subareaName) { → {{ ev.subareaName }} }
+            </strong>
+          </div>
+        </div>
+
+        <!-- Tarjeta 2: Observaciones y conversación del equipo -->
+        <div class="info-card flex-grow">
+          <div class="card-head-row">
+            <h2 class="card-title">Observaciones del equipo</h2>
+            <span class="comments-counter">{{ ev.comments.length }}</span>
+          </div>
+
+          <div class="comments-list">
+            @for (comment of ev.comments; track comment.id) {
+              <div class="comment-bubble">
+                <div class="avatar-badge">
+                  {{ comment.authorInitials }}
+                </div>
+                <div class="comment-content">
+                  <div class="comment-header">
+                    <span class="author-name">{{ comment.authorName }}</span>
+                    @if (comment.authorRole) {
+                      <span class="author-role">({{ comment.authorRole }})</span>
+                    }
+                    <span class="comment-date">· {{ comment.createdAt | date:'HH:mm' }}</span>
+                  </div>
+                  <p class="comment-text">{{ comment.content }}</p>
+                </div>
+              </div>
+            } @empty {
+              <div class="empty-comments">
+                <sg-icon name="message" [size]="24" />
+                <p>Sin observaciones registradas todavía.</p>
+                <span>Usa el campo inferior para dejar comentarios o notas técnicas.</span>
+              </div>
+            }
+          </div>
+
+          <!-- Formulario para agregar observación -->
+          <div class="add-comment-box">
+            <label for="new-comment-input" class="sr-only">Añadir observación</label>
+            <textarea
+              id="new-comment-input"
+              class="comment-textarea"
+              rows="3"
+              placeholder="Escribe una observación técnica sobre esta fotografía..."
+              [value]="newCommentText()"
+              (input)="newCommentText.set($any($event.target).value)"
+              (keydown.enter)="$event.preventDefault(); handleAddComment()"
+            ></textarea>
+            <div class="comment-actions">
+              <button
+                type="button"
+                class="btn btn--primary btn--sm"
+                [disabled]="!newCommentText().trim()"
+                (click)="handleAddComment()"
+              >
+                <sg-icon name="send" [size]="14" />
+                <span>Comentar</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tarjeta 3: Acciones operativas de supervisión -->
+        <div class="info-card actions-card">
+          <div class="review-buttons">
+            @if (ev.status !== 'rejected') {
+              <button
+                type="button"
+                class="btn btn--secondary btn--full"
+                (click)="openCorrectionsModal()"
+              >
+                <sg-icon name="alert-circle" [size]="16" />
+                <span>Solicitar correcciones</span>
+              </button>
+            }
+
+            @if (ev.status !== 'approved') {
+              <button
+                type="button"
+                class="btn btn--primary btn--full"
+                (click)="handleApprove()"
+              >
+                <sg-icon name="check" [size]="16" />
+                <span>Aprobar evidencia</span>
+              </button>
+            }
+          </div>
+
+          <p class="role-disclaimer">
+            Solo administradores y supervisores técnicos pueden aprobar o rechazar evidencias del proyecto.
+          </p>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Modal para Solicitar Correcciones (Figma 03.3) -->
+    <sg-request-corrections-modal
+      [isOpen]="isCorrectionsOpen()"
+      [evidence]="ev"
+      (close)="closeCorrectionsModal()"
+      (submitCorrections)="handleSubmitCorrections($event)"
+    />
+  </div>
+} @else {
+  <!-- Estado de evidencia no encontrada -->
+  <div class="not-found-page">
+    <div class="not-found-card">
+      <sg-icon name="image" [size]="48" class="not-found-icon" />
+      <h1 class="not-found-title">Evidencia no encontrada</h1>
+      <p class="not-found-desc">
+        La evidencia solicitada no existe o fue eliminada del registro.
+      </p>
+      <a routerLink="/app/evidence" class="btn btn--primary">
+        <sg-icon name="arrow-left" [size]="16" />
+        <span>Volver a Evidencias</span>
+      </a>
+    </div>
+  </div>
+}

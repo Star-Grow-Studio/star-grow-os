@@ -42,9 +42,12 @@ export type DashboardAssignmentStatus = 'pending' | 'in_progress' | 'completed' 
 export interface DashboardAssignment {
   readonly id: string;
   readonly projectName: string;
+  readonly projectCode?: string;
+  readonly taskCount?: number;
   readonly activity: string;
   readonly employee: string;
   readonly status: DashboardAssignmentStatus;
+  readonly progress?: number;
   /** ISO 8601 del momento de ejecución (o de inicio previsto). */
   readonly scheduledAt: string;
 }

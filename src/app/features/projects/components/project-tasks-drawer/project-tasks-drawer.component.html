@@ -1,0 +1,290 @@
+@if (isOpen()) {
+  <div class="task-drawer-backdrop" (click)="onClose()">
+    <aside
+      class="task-drawer"
+      (click)="$event.stopPropagation()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="task-drawer-title"
+    >
+      <!-- Mobile Bottom Sheet Drag Handle -->
+      <div class="task-drawer__handle-bar" aria-hidden="true">
+        <span class="task-drawer__handle"></span>
+      </div>
+
+      <!-- Header -->
+      <header class="task-drawer__header">
+        <div class="task-drawer__header-main">
+          <div class="task-drawer__icon-badge" aria-hidden="true">
+            <sg-icon name="clipboard" [size]="20" />
+          </div>
+          <div class="task-drawer__title-group">
+            <h2 id="task-drawer-title" class="task-drawer__title">
+              Crear tareas para el proyecto
+            </h2>
+            <p class="task-drawer__subtitle">
+              {{ project().code }} · {{ project().name }}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="task-drawer__close-btn"
+          (click)="onClose()"
+          aria-label="Cerrar panel de tareas"
+        >
+          <sg-icon name="x" [size]="18" />
+        </button>
+      </header>
+
+      <!-- Scrollable Body -->
+      <form id="project-tasks-form" class="task-drawer__body" (ngSubmit)="onSubmit()">
+        @if (errorMessage(); as error) {
+          <div class="task-drawer__alert" role="alert">
+            <sg-icon name="alert-circle" [size]="16" />
+            <span>{{ error }}</span>
+          </div>
+        }
+
+        <!-- Queued Tasks List (if user added multiple) -->
+        @if (draftTasks().length > 0) {
+          <section class="task-queue" aria-label="Tareas listas para crear">
+            <div class="task-queue__header">
+              <span class="task-queue__title">
+                Tareas por guardar
+              </span>
+              <span class="task-queue__count">{{ draftTasks().length }}</span>
+            </div>
+
+            <div class="task-queue__list">
+              @for (item of draftTasks(); track item.id) {
+                <div class="task-queue-item">
+                  <div class="task-queue-item__main">
+                    <span class="task-queue-item__name">{{ item.dto.name }}</span>
+                    <div class="task-queue-item__meta">
+                      <span>{{ item.dto.assignee }}</span>
+                      <span>·</span>
+                      <span>{{ item.dueDateLabel }}</span>
+                      @if (item.dto.areaName) {
+                        <span>·</span>
+                        <span class="task-queue-item__area">{{ item.dto.areaName }}</span>
+                      }
+                      <span
+                        class="task-queue-item__status"
+                        [class.task-queue-item__status--completed]="item.dto.status === 'completed'"
+                        [class.task-queue-item__status--progress]="item.dto.status === 'in_progress'"
+                      >
+                        {{ getStatusLabel(item.dto.status) }}
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="task-queue-item__remove"
+                    (click)="removeDraft(item.id)"
+                    [attr.aria-label]="'Quitar tarea ' + item.dto.name"
+                  >
+                    <sg-icon name="trash" [size]="15" />
+                  </button>
+                </div>
+              }
+            </div>
+          </section>
+        }
+
+        <!-- Composer Card -->
+        <section class="task-composer">
+          <div class="task-composer__field">
+            <label for="project-task-name" class="task-composer__label">
+              Nombre de la tarea <span class="task-composer__required">*</span>
+            </label>
+            <input
+              #taskNameInput
+              id="project-task-name"
+              type="text"
+              class="task-composer__input"
+              [class.task-composer__input--error]="errorMessage()"
+              placeholder="Ej. Inspeccionar armado de acero en losa"
+              [ngModel]="taskName()"
+              (ngModelChange)="taskName.set($event); errorMessage.set(null)"
+              name="taskName"
+              maxlength="180"
+            />
+          </div>
+
+          <!-- Starter Suggestions (visible when empty) -->
+          @if (taskName().trim().length === 0 && draftTasks().length === 0) {
+            <div class="task-suggestions">
+              <span class="task-suggestions__label">Sugerencias rápidas:</span>
+              <div class="task-suggestions__chips">
+                @for (suggestion of suggestions; track suggestion) {
+                  <button
+                    type="button"
+                    class="task-suggestion-chip"
+                    (click)="applySuggestion(suggestion)"
+                  >
+                    <sg-icon name="plus" [size]="12" />
+                    <span>{{ suggestion }}</span>
+                  </button>
+                }
+              </div>
+            </div>
+          }
+
+          <!-- Responsable & Área -->
+          <div class="task-composer__grid">
+            <div class="task-composer__field">
+              <sg-select
+                label="Responsable"
+                [options]="assigneeOptions()"
+                [value]="assignee()"
+                (valueChange)="assignee.set($event)"
+              />
+            </div>
+
+            <div class="task-composer__field">
+              <sg-select
+                label="Área del proyecto"
+                [options]="areaOptions()"
+                [value]="areaValue()"
+                (valueChange)="areaValue.set($event)"
+                [hint]="hasProjectAreas() ? undefined : 'Sin áreas creadas; se asignará al proyecto general.'"
+              />
+            </div>
+          </div>
+
+          <!-- Fecha límite & Prioridad -->
+          <div class="task-composer__grid">
+            <div class="task-composer__field">
+              <label for="project-task-due" class="task-composer__label">
+                Fecha límite
+              </label>
+              <input
+                id="project-task-due"
+                type="date"
+                class="task-composer__input"
+                [ngModel]="dueDateIso()"
+                (ngModelChange)="dueDateIso.set($event)"
+                name="taskDueDate"
+              />
+              <div class="quick-pills" role="group" aria-label="Atajos de fecha">
+                @for (preset of quickDatePresets; track preset.label) {
+                  <button
+                    type="button"
+                    class="quick-pill"
+                    [class.quick-pill--active]="dueDateIso() === preset.iso"
+                    (click)="setQuickDate(preset.iso)"
+                  >
+                    {{ preset.label }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="task-composer__field">
+              <span class="task-composer__label">Prioridad</span>
+              <div class="segmented-pills" role="radiogroup" aria-label="Prioridad de la tarea">
+                @for (opt of priorityOptions; track opt.value) {
+                  <button
+                    type="button"
+                    class="segmented-pill"
+                    [class.segmented-pill--active]="priority() === opt.value"
+                    [class.segmented-pill--high]="opt.value === 'high' && priority() === opt.value"
+                    (click)="priority.set(opt.value)"
+                  >
+                    {{ opt.label }}
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- Estado inicial -->
+          <div class="task-composer__field">
+            <span class="task-composer__label">Estado inicial</span>
+            <div class="segmented-pills" role="radiogroup" aria-label="Estado inicial de la tarea">
+              @for (opt of statusOptions; track opt.value) {
+                <button
+                  type="button"
+                  class="segmented-pill"
+                  [class.segmented-pill--active]="status() === opt.value"
+                  (click)="status.set(opt.value)"
+                >
+                  {{ opt.label }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <!-- Optional Notes Toggle -->
+          @if (!showNotes()) {
+            <button
+              type="button"
+              class="task-composer__notes-toggle"
+              (click)="toggleNotes()"
+            >
+              <sg-icon name="plus" [size]="14" />
+              <span>Agregar notas o instrucciones técnicas</span>
+            </button>
+          } @else {
+            <div class="task-composer__field">
+              <div class="task-composer__label-row">
+                <label for="project-task-desc" class="task-composer__label">
+                  Notas técnicas <span class="task-composer__optional">(opcional)</span>
+                </label>
+                <button
+                  type="button"
+                  class="task-composer__hide-notes"
+                  (click)="toggleNotes()"
+                >
+                  Ocultar
+                </button>
+              </div>
+              <textarea
+                id="project-task-desc"
+                rows="2"
+                class="task-composer__textarea"
+                placeholder="Detalles de ejecución, materiales o criterios de aceptación..."
+                [ngModel]="description()"
+                (ngModelChange)="description.set($event)"
+                name="taskDescription"
+              ></textarea>
+            </div>
+          }
+
+          <!-- Batch Add Action -->
+          <button
+            type="button"
+            class="task-composer__add-another"
+            (click)="addAnotherToQueue()"
+          >
+            <sg-icon name="plus" [size]="15" />
+            <span>Agregar otra tarea a la lista</span>
+          </button>
+        </section>
+      </form>
+
+      <!-- Sticky Footer -->
+      <footer class="task-drawer__footer">
+        <button
+          type="button"
+          class="task-drawer__btn task-drawer__btn--secondary"
+          (click)="onClose()"
+        >
+          Cancelar
+        </button>
+
+        <button
+          type="submit"
+          form="project-tasks-form"
+          class="task-drawer__btn task-drawer__btn--primary"
+        >
+          <sg-icon name="check" [size]="16" />
+          <span>{{ primaryButtonLabel() }}</span>
+        </button>
+      </footer>
+    </aside>
+  </div>
+}

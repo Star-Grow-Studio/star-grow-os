@@ -1,22 +1,21 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { IconComponent } from '@shared/components/icon/icon.component';
+import type { IconName } from '@shared/components/icon/icon-registry';
 
 /**
  * Cabecera del shell de aplicación.
  *
- * Contiene el disparador del drawer (móvil), el título de la página activa y dos
- * huecos que rellena cada layout:
- * - `[sgHeaderSearch]`: buscador global. Si el layout no lo proyecta, no ocupa
- *   espacio (la cabecera se adapta sola).
+ * Contiene el disparador del drawer (móvil), el contexto/título de la página
+ * activa (con enlace padre opcional en vistas anidadas) y dos huecos que
+ * rellena cada layout:
+ * - `[sgHeaderSearch]`: buscador global.
  * - `[sgHeaderActions]`: acciones de contexto (notificaciones, usuario…).
- *
- * El título lo aporta el layout a partir de la ruta activa, así que la cabecera
- * es idéntica en todas las páginas sin repetirse en cada feature.
  */
 @Component({
   selector: 'sg-app-header',
-  imports: [IconComponent],
+  imports: [IconComponent, RouterLink],
   templateUrl: './app-header.component.html',
   styleUrl: './app-header.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,6 +23,9 @@ import { IconComponent } from '@shared/components/icon/icon.component';
 export class AppHeaderComponent {
   readonly title = input.required<string>();
   readonly subtitle = input<string | undefined>();
+  readonly parentLabel = input<string | undefined>();
+  readonly parentRoute = input<string | undefined>();
+  readonly icon = input<IconName | undefined>();
   readonly menuLabel = input('Abrir navegación');
 
   /** Se emite al pulsar el disparador del drawer. */

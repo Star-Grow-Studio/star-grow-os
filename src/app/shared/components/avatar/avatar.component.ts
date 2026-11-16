@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { initialsFrom } from '@shared/utils/text.util';
 
 /** Tamaños soportados por el avatar. */
-export type AvatarSize = 'sm' | 'md' | 'lg';
+export type AvatarSize = 'sm' | 'md' | 'lg' | 'xl';
 
 /**
  * Avatar de usuario.
@@ -54,6 +54,13 @@ export type AvatarSize = 'sm' | 'md' | 'lg';
       width: 2.75rem;
       height: 2.75rem;
       font-size: var(--font-size-lg);
+    }
+
+    :host(.sg-avatar--xl) {
+      width: 4.375rem;
+      height: 4.375rem;
+      font-size: var(--font-size-xl);
+      border-radius: var(--radius-lg);
     }
 
     .avatar__image {

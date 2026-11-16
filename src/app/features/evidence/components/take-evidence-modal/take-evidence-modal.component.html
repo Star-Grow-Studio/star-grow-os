@@ -1,0 +1,210 @@
+@if (isOpen()) {
+  <div class="modal-backdrop" (click)="onClose()">
+    <div
+      class="modal-container"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="take-title"
+      (click)="$event.stopPropagation()"
+    >
+      <!-- Encabezado del modal -->
+      <header class="modal-header">
+        <div class="modal-title-wrap">
+          <h2 id="take-title" class="modal-title">Tomar / Cargar fotografía de evidencia</h2>
+          <p class="modal-subtitle">
+            Registra una nueva evidencia fotográfica para inspección técnica y trazabilidad de campo.
+          </p>
+        </div>
+        <button
+          type="button"
+          class="btn-close"
+          (click)="onClose()"
+          aria-label="Cerrar modal"
+        >
+          <sg-icon name="x" [size]="18" />
+        </button>
+      </header>
+
+      <form class="modal-form" (submit)="$event.preventDefault(); onSubmit()">
+        <div class="modal-body">
+          <!-- Selector o vista previa de fotografía -->
+        <div class="photo-selector-box">
+          @if (previewDataUrl(); as img) {
+            <div class="preview-wrap">
+              <img [src]="img" alt="Vista previa de evidencia" class="preview-img" />
+              <button
+                type="button"
+                class="btn-remove-photo"
+                (click)="previewDataUrl.set(null)"
+                title="Quitar foto"
+              >
+                <sg-icon name="x" [size]="14" />
+                <span>Cambiar fotografía</span>
+              </button>
+            </div>
+          } @else {
+            <div class="upload-dropzone" [class.upload-dropzone--employee]="isEmployee()">
+              @if (isEmployee()) {
+                <div class="employee-shield-banner">
+                  <sg-icon name="shield" [size]="18" />
+                  <div class="employee-shield-text">
+                    <strong>Captura exclusiva en vivo</strong>
+                    <span>Como colaborador operativo, la galería está bloqueada. Debes fotografiar la evidencia directamente en el lugar de trabajo.</span>
+                  </div>
+                </div>
+              }
+
+              <sg-icon name="camera" [size]="36" class="camera-icon" />
+              <div class="dropzone-text">
+                <strong>{{ isEmployee() ? 'Tomar fotografía en sitio con tu cámara' : 'Toma una foto con tu dispositivo o selecciona un archivo' }}</strong>
+                <span>{{ isEmployee() ? 'Acceso directo a cámara móvil activado (sin acceso a galería)' : 'Formatos admitidos: JPG, PNG, WEBP (hasta 10MB)' }}</span>
+              </div>
+
+              @if (isEmployee()) {
+                <label class="btn-file-select btn-file-select--camera">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    (change)="onFileSelected($event)"
+                    class="sr-only"
+                  />
+                  <sg-icon name="camera" [size]="18" />
+                  <span>Abrir cámara para fotografiar</span>
+                </label>
+              } @else {
+                <label class="btn-file-select">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    (change)="onFileSelected($event)"
+                    class="sr-only"
+                  />
+                  <sg-icon name="upload" [size]="16" />
+                  <span>Explorar archivos / Galería</span>
+                </label>
+
+                <!-- Fotos de ejemplo de obra para pruebas rápidas -->
+                <div class="sample-photos-row">
+                  <span class="sample-label">O usa una foto de demostración:</span>
+                  <div class="samples-buttons">
+                    <button
+                      type="button"
+                      class="btn-sample"
+                      (click)="useSamplePhoto('/assets/images/evidence/evidence-1.png')"
+                    >
+                      Ducto N2
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-sample"
+                      (click)="useSamplePhoto('/assets/images/evidence/evidence-2.png')"
+                    >
+                      Muro Norte
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-sample"
+                      (click)="useSamplePhoto('/assets/images/evidence/evidence-4.png')"
+                    >
+                      Cimentación
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Campos de información -->
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label class="form-label">
+              Proyecto asignado
+              <span class="required-star">*</span>
+            </label>
+            <sg-select
+              [options]="validProjectOptions()"
+              [value]="selectedProjectId()"
+              (valueChange)="selectedProjectId.set($event)"
+              ariaLabel="Seleccionar proyecto"
+            />
+          </div>
+
+          <div class="form-group flex-1">
+            <label class="form-label">
+              Asignación vinculada
+              <span class="required-star">*</span>
+            </label>
+            <sg-select
+              [options]="validAssignmentOptions()"
+              [value]="selectedAssignmentId()"
+              (valueChange)="selectedAssignmentId.set($event)"
+              ariaLabel="Seleccionar asignación"
+            />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="take-title-input" class="form-label">
+            Título de la evidencia
+            <span class="required-star">*</span>
+          </label>
+          <input
+            id="take-title-input"
+            type="text"
+            class="form-input"
+            placeholder="Ej. Cruce de tuberías · Corredor Nivel 2..."
+            [value]="title()"
+            (input)="title.set($any($event.target).value)"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="take-desc-input" class="form-label">
+            Descripción técnica y observaciones de campo
+          </label>
+          <textarea
+            id="take-desc-input"
+            class="form-textarea"
+            rows="3"
+            placeholder="Añade detalles sobre el elemento fotografiado, ubicación exacta o hallazgos..."
+            [value]="description()"
+            (input)="description.set($any($event.target).value)"
+          ></textarea>
+        </div>
+
+        @if (errorMessage()) {
+          <div class="error-banner">
+            <sg-icon name="alert-circle" [size]="16" />
+            <span>{{ errorMessage() }}</span>
+          </div>
+        }
+
+        </div>
+
+        <!-- Acciones del modal -->
+        <footer class="modal-footer">
+          <button
+            type="button"
+            class="btn btn--secondary"
+            (click)="onClose()"
+            [disabled]="isSubmitting()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="btn btn--primary"
+            [disabled]="isSubmitting() || !title().trim()"
+          >
+            <sg-icon name="check" [size]="16" />
+            <span>Guardar en biblioteca</span>
+          </button>
+        </footer>
+      </form>
+    </div>
+  </div>
+}

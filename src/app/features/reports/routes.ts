@@ -1,13 +1,14 @@
 import type { Routes } from '@angular/router';
 
-import { createPlaceholderRoutes } from '@shared/utils/placeholder-routes.util';
-
 /**
- * Rutas del módulo de informes.
- * Pendiente de desarrollo: hoy expone la vista marcador compartida.
+ * Rutas del módulo de Informes y Reportes Técnicos (OPERA).
+ * Conforme al esquema BDD `reports` y requerimientos de gestión operativa.
  */
-export const REPORTS_ROUTES: Routes = createPlaceholderRoutes({
-  title: 'Informes',
-  description:
-    'Aquí vivirán los informes y tableros de seguimiento del tenant, con exportación a PDF/Excel.',
-});
+export const REPORTS_ROUTES: Routes = [
+  {
+    path: '',
+    loadComponent: () =>
+      import('./pages/reports-list/reports-list.page').then((m) => m.ReportsListPage),
+    title: 'Informes',
+  },
+];

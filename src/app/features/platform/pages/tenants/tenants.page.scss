@@ -11,6 +11,12 @@
   flex-direction: column;
   gap: var(--space-4);
 
+  @include bp.down('sm') {
+    sg-button {
+      align-self: stretch;
+    }
+  }
+
   @include bp.up('md') {
     flex-direction: row;
     gap: var(--space-6);
@@ -24,10 +30,11 @@
 }
 
 .tenants__title {
-  font-size: var(--font-size-3xl);
+  font-size: var(--font-size-2xl);
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--color-text-strong);
+  overflow-wrap: anywhere;
 
   @include bp.up('md') {
     font-size: var(--font-size-4xl);
@@ -42,7 +49,7 @@
 
 .tenants__metrics {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
   gap: var(--space-3);
 }
 
@@ -60,6 +67,7 @@
 
 .tenants__search {
   width: 100%;
+  min-width: 0;
   max-width: 26rem;
 }
 

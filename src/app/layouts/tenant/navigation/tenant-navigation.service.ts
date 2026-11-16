@@ -25,8 +25,8 @@ const NAVIGATION_BY_ROLE: Readonly<Record<UserRole, readonly TenantNavEntry[]>> 
  * Construye la navegación del área de tenant.
  *
  * Combina dos fuentes: el rol del usuario (qué secciones le corresponden) y la
- * configuración del tenant (qué módulos tiene contratados). Así el mismo layout
- * sirve a todos los roles y a todos los clientes sin duplicar vistas.
+ * configuración del tenant (qué módulos tiene contratados). También filtra
+ * subsecciones anidadas por rol y permisos para garantizar segregación estricta.
  */
 @Injectable()
 export class TenantNavigationService {
@@ -37,10 +37,31 @@ export class TenantNavigationService {
   readonly items = computed<readonly NavItem[]>(() => {
     const role = this.permissionService.primaryRole() ?? FALLBACK_ROLE;
 
-    return NAVIGATION_BY_ROLE[role].filter((entry) => this.isVisible(entry));
+    return NAVIGATION_BY_ROLE[role]
+      .filter((entry) => this.isVisible(entry))
+      .map((entry) => this.filterChildren(entry));
   });
 
+  private filterChildren(entry: TenantNavEntry): NavItem {
+    if (!entry.children || entry.children.length === 0) {
+      return entry;
+    }
+
+    const visibleChildren = entry.children
+      .filter((child) => this.isVisible(child))
+      .map((child) => this.filterChildren(child));
+
+    return {
+      ...entry,
+      children: visibleChildren.length > 0 ? visibleChildren : undefined,
+    };
+  }
+
   private isVisible(entry: TenantNavEntry): boolean {
+    if (entry.roles && !this.hasAnyRole(entry.roles)) {
+      return false;
+    }
+
     if (entry.feature && !this.tenantService.isFeatureEnabled(entry.feature)) {
       return false;
     }
@@ -50,5 +71,14 @@ export class TenantNavigationService {
     }
 
     return true;
+  }
+
+  private hasAnyRole(roles: readonly UserRole[]): boolean {
+    if (typeof this.permissionService.hasAnyRole === 'function') {
+      return this.permissionService.hasAnyRole(roles);
+    }
+
+    const currentRole = this.permissionService.primaryRole();
+    return currentRole !== null && roles.includes(currentRole);
   }
 }

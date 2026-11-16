@@ -1,0 +1,98 @@
+<div
+  class="sg-date-range-picker"
+  [class.sg-date-range-picker--full-width]="fullWidth()"
+  [class.sg-date-range-picker--open]="isOpen()"
+  #containerRef
+>
+  <!-- Trigger Button / Pill -->
+  <button
+    type="button"
+    class="sg-date-range-picker__trigger"
+    [class.sg-date-range-picker__trigger--open]="isOpen()"
+    (click)="toggleOpen($event)"
+    [attr.aria-expanded]="isOpen()"
+    aria-haspopup="dialog"
+  >
+    <sg-icon name="calendar" [size]="18" class="sg-date-range-picker__trigger-icon" />
+    <span class="sg-date-range-picker__trigger-text">{{ formattedRangeLabel() }}</span>
+  </button>
+
+  <!-- Calendar Popup / Dropdown -->
+  @if (isOpen()) {
+    <div
+      class="sg-date-range-picker__dropdown"
+      [class.sg-date-range-picker__dropdown--align-right]="align() === 'right'"
+      role="dialog"
+      aria-label="Selector de rango de fechas"
+      (click)="$event.stopPropagation()"
+    >
+      <!-- Month Navigation -->
+      <div class="sg-date-range-picker__calendar-header">
+        <button
+          type="button"
+          class="sg-date-range-picker__nav-btn"
+          (click)="previousMonth()"
+          aria-label="Mes anterior"
+        >
+          <sg-icon name="chevron-left" [size]="16" />
+        </button>
+
+        <span class="sg-date-range-picker__month-label">
+          {{ currentMonthLabel() }}
+        </span>
+
+        <button
+          type="button"
+          class="sg-date-range-picker__nav-btn"
+          (click)="nextMonth()"
+          aria-label="Mes siguiente"
+        >
+          <sg-icon name="chevron-right" [size]="16" />
+        </button>
+      </div>
+
+      <!-- Days of week -->
+      <div class="sg-date-range-picker__weekdays">
+        @for (dayName of weekDays; track dayName) {
+          <span class="sg-date-range-picker__weekday">{{ dayName }}</span>
+        }
+      </div>
+
+      <!-- Calendar Days Grid -->
+      <div class="sg-date-range-picker__days-grid">
+        @for (day of calendarDays(); track day.date.toISOString()) {
+          <button
+            type="button"
+            class="sg-date-range-picker__day"
+            [class.sg-date-range-picker__day--other-month]="!day.isCurrentMonth"
+            [class.sg-date-range-picker__day--today]="day.isToday"
+            [class.sg-date-range-picker__day--range-start]="day.isRangeStart"
+            [class.sg-date-range-picker__day--range-end]="day.isRangeEnd"
+            [class.sg-date-range-picker__day--in-range]="day.isInRange"
+            [class.sg-date-range-picker__day--selected]="day.isSelected"
+            (click)="selectDate(day.date)"
+          >
+            <span class="sg-date-range-picker__day-number">{{ day.dayNumber }}</span>
+          </button>
+        }
+      </div>
+
+      <!-- Quick Preset Buttons (Hace 1 semana, Hace 1 mes, Hace 5 meses) -->
+      <div class="sg-date-range-picker__presets">
+        <span class="sg-date-range-picker__presets-title">Periodos predefinidos:</span>
+        <div class="sg-date-range-picker__presets-grid">
+          @for (preset of presets; track preset.id) {
+            <button
+              type="button"
+              class="sg-date-range-picker__preset-btn"
+              [class.sg-date-range-picker__preset-btn--active]="activePresetId() === preset.id"
+              (click)="applyPreset(preset)"
+            >
+              {{ preset.label }}
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>

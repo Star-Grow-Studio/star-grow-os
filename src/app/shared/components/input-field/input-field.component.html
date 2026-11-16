@@ -1,0 +1,45 @@
+<div class="sg-input-field" [class.sg-input-field--error]="showError()">
+  <label class="sg-input-field__label" [attr.for]="controlId">
+    {{ label() }}
+  </label>
+
+  <div class="sg-input-field__control">
+    @if (icon(); as iconName) {
+      <span class="sg-input-field__icon" aria-hidden="true">
+        <sg-icon [name]="iconName" [size]="20" />
+      </span>
+    }
+
+    <input
+      [id]="controlId"
+      class="sg-input-field__input"
+      [class.sg-input-field__input--with-icon]="hasIcon()"
+      [class.sg-input-field__input--with-action]="isPasswordType()"
+      [attr.type]="effectiveType()"
+      [value]="value()"
+      [attr.placeholder]="placeholder()"
+      [attr.autocomplete]="autocomplete()"
+      [disabled]="isDisabled()"
+      (input)="handleInput($event)"
+      (blur)="handleBlur()"
+    />
+
+    @if (isPasswordType()) {
+      <button
+        type="button"
+        class="sg-input-field__toggle"
+        (click)="togglePasswordVisibility()"
+        [attr.aria-label]="passwordVisible() ? 'Ocultar contraseña' : 'Ver contraseña'"
+        tabindex="-1"
+      >
+        <sg-icon [name]="passwordVisible() ? 'eye-off' : 'eye'" [size]="20" />
+      </button>
+    }
+  </div>
+
+  @if (showError()) {
+    <p class="sg-input-field__error" role="alert">
+      {{ error() }}
+    </p>
+  }
+</div>

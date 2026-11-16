@@ -17,7 +17,7 @@ sg-card {
 .recent-projects {
   display: flex;
   flex-direction: column;
-  padding-left: 10px;
+  min-width: 0;
 }
 
 .recent-projects__item {

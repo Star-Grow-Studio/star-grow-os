@@ -22,6 +22,36 @@ export const BASE_TENANT_NAVIGATION: readonly TenantNavEntry[] = [
     icon: 'folder',
     feature: 'projects',
     permissions: [Permission.PROJECT_VIEW],
+    children: [
+      {
+        id: 'projects-all',
+        label: 'Todos los proyectos',
+        route: APP_URLS.app.projects,
+        icon: 'folders',
+        exact: true,
+      },
+      {
+        id: 'projects-new',
+        label: 'Agregar proyecto',
+        route: `${APP_URLS.app.projects}/new`,
+        icon: 'plus',
+        exact: true,
+      },
+      {
+        id: 'projects-areas',
+        label: 'Áreas y subáreas',
+        route: `${APP_URLS.app.projects}/areas`,
+        action: 'projects-areas',
+        icon: 'layers',
+      },
+      {
+        id: 'projects-add-area',
+        label: 'Agregar área',
+        route: `${APP_URLS.app.projects}/areas`,
+        action: 'projects-add-area',
+        icon: 'plus',
+      },
+    ],
   },
   {
     id: 'assignments',
@@ -30,6 +60,14 @@ export const BASE_TENANT_NAVIGATION: readonly TenantNavEntry[] = [
     icon: 'clipboard',
     feature: 'assignments',
     permissions: [Permission.ASSIGNMENT_VIEW],
+  },
+  {
+    id: 'requests',
+    label: 'Novedades',
+    route: APP_URLS.app.requests,
+    icon: 'bell',
+    feature: 'requests',
+    permissions: [Permission.REQUEST_VIEW],
   },
   {
     id: 'evidence',

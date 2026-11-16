@@ -98,24 +98,22 @@ No existe un componente por tema: toda la interfaz responde a `var(--color-*)`.
 
 ## Gráficas
 
-Las gráficas del panel (`features/dashboard/components/*-chart`) **no usan
-librerías**: son HTML/CSS más un `<svg>` mínimo para la línea y el área, con las
-coordenadas calculadas en `features/dashboard/models/chart.util.ts` (lógica pura,
-probada en `chart.util.spec.ts`).
+**Chart.js es la librería estándar** de todas las visualizaciones, actuales y
+futuras. No se dibujan series a mano (SVG/CSS) ni se incorpora otra librería
+sin una razón técnica documentada.
 
-- El área de dibujo es el marco (`chart__frame`), dentro del recuadro
-  (`chart__plot`): alto fijo y coordenadas en `%`, así que la gráfica se adapta
-  al ancho sin JavaScript. El recuadro reserva además un margen superior para las
-  etiquetas que se pintan por encima de su ancla: el valor más alto de la escala
-  nunca invade el encabezado de la tarjeta, donde va el título.
-- La retícula, los ejes, los puntos, las etiquetas y la leyenda son HTML: el
-  texto mantiene el tamaño real de la escala tipográfica.
-- Los colores salen de tokens: `--color-chart-grid`, `--color-chart-axis`,
-  `--color-chart-value`, `--color-chart-neutral`, `--color-chart-area` y los
-  colores semánticos de cada serie (`--color-success`, `--color-info`…). Al ser
-  tokens, el modo oscuro y el branding se aplican sin tocar las gráficas.
-- La estructura común se comparte con `@include chart.chart-layout`
-  (`src/styles/_charts.scss`).
+- El componente reutilizable es `sg-chart` (`src/app/shared/charts`). Cada
+  módulo le pasa datos reales (`labels` + `datasets`) y elige el tipo:
+  `line` para series temporales, `bar` para comparaciones (eje `y` si las
+  etiquetas son largas) y `doughnut` para repartos.
+- Tooltips, leyenda, escalas, animación y adaptación al contenedor los resuelve
+  Chart.js con la configuración común de `chart-options.ts`.
+- Los colores salen de tokens (`--color-chart-*`, `--color-primary` y los
+  semánticos). `chart-theme.ts` los resuelve en runtime, así que el modo oscuro
+  y el branding llegan al lienzo sin colores literales.
+- Toda gráfica cubre estado de carga, estado vacío y un resumen accesible.
+- El marco responsive (alto del lienzo, ancho del contenedor) está en
+  `src/styles/_charts.scss` (`chart-frame`).
 
 ## Responsive y mobile first
 
@@ -136,7 +134,7 @@ probada en `chart.util.spec.ts`).
 | `m.menu-item` | Acción de un menú desplegable (`role="menuitem"`) |
 | `m.menu-divider` | Separador interno de un menú |
 | `m.card-link` | Enlace de acción del encabezado de una card («Ver todos») |
-| `chart.chart-layout` | Estructura base de una gráfica (`chart__*`) |
+| `chart.chart-frame` | Marco responsive de `sg-chart` (Chart.js) |
 | `shell.app-shell-layout` | Estructura completa del shell |
 | `bp.up('lg')`, `bp.down('sm')`, `bp.between('sm','lg')` | Media queries |
 

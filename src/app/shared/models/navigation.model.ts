@@ -25,10 +25,13 @@ export interface NavItem {
   readonly badge?: string;
   /** Descripción breve: refuerza el significado cuando no hay etiqueta. */
   readonly description?: string;
+  /** Parámetros de consulta opcionales para la navegación. */
+  readonly queryParams?: Record<string, string>;
+  /** Acción especial que intercepta la navegación automática estándar. */
+  readonly action?: string;
   /**
    * Subsecciones del ítem. Cuando existen, el ítem se comporta como carpeta y
    * `route` pasa a ser el destino de su primer hijo.
    */
   readonly children?: readonly NavItem[];
 }
-

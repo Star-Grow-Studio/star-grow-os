@@ -15,7 +15,9 @@
   .app-shell {
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
     background-color: var(--color-background);
 
     @include bp.up('lg') {
@@ -25,14 +27,29 @@
 
   .app-shell__main {
     display: flex;
-    flex: 1 1 auto;
+    flex: 1 1 0%;
     flex-direction: column;
     min-width: 0;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
   }
 
+  /// El contenido es el único scroll. La cabecera queda fija encima y no tapa
+  /// lo que se desplaza.
   .app-shell__content {
     flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: clip;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: var(--space-4);
     @include m.content-area;
+    padding-bottom: 30px !important;
+  }
+
+  .app-shell--nav-open .app-shell__content {
+    overflow: hidden;
   }
 
   .app-shell__actions {
@@ -45,7 +62,7 @@
     display: inline-flex;
     gap: var(--space-1);
     align-items: center;
-    min-height: var(--control-height-sm);
+    min-height: 2.75rem;
     padding-inline: var(--space-3);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-base);

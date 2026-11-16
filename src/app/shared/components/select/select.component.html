@@ -1,42 +1,236 @@
-<div class="sg-field">
-  <label class="sg-field__label" [attr.for]="controlId">
-    {{ label() }}
+@if (label(); as fieldLabel) {
+  <div class="sg-field" [class.sg-field--full-width]="fullWidth()">
+    <label class="sg-field__label" [attr.for]="controlId">
+      {{ fieldLabel }}
 
-    @if (!required()) {
-      <span class="sg-field__optional">· opcional</span>
+      @if (required()) {
+        <span class="sg-field__required">*</span>
+      } @else {
+        <span class="sg-field__optional">· opcional</span>
+      }
+    </label>
+
+    <div class="sg-select-wrapper" [class.sg-select-wrapper--full-width]="fullWidth()">
+      <!-- Trigger Button -->
+      <button
+        type="button"
+        class="sg-select-trigger"
+        [id]="controlId"
+        [class.sg-select-trigger--open]="isOpen()"
+        [class.sg-select-trigger--sm]="size() === 'sm'"
+        [class.sg-select-trigger--error]="showError()"
+        [class.sg-select-trigger--disabled]="effectiveDisabled()"
+        [disabled]="effectiveDisabled()"
+        [attr.aria-expanded]="isOpen()"
+        [attr.aria-haspopup]="'listbox'"
+        [attr.aria-controls]="listboxId"
+        [attr.aria-describedby]="describedBy()"
+        (click)="toggleOpen($event)"
+      >
+        <span
+          class="sg-select-trigger__text"
+          [class.sg-select-trigger__text--placeholder]="isPlaceholder()"
+          [title]="displayedLabel()"
+        >
+          {{ displayedLabel() }}
+        </span>
+
+        <sg-icon
+          name="chevron-down"
+          [size]="size() === 'sm' ? 14 : 16"
+          class="sg-select-trigger__chevron"
+          [class.sg-select-trigger__chevron--open]="isOpen()"
+        />
+      </button>
+
+      <!-- Dropdown Panel -->
+      @if (isOpen()) {
+        <div
+          class="sg-select-dropdown"
+          [class.sg-select-dropdown--align-right]="placementX() === 'right'"
+          [class.sg-select-dropdown--placement-top]="placementY() === 'top'"
+          role="dialog"
+          aria-modal="false"
+          (click)="$event.stopPropagation()"
+        >
+          <!-- Buscador inteligente si hay 16 o más opciones -->
+          @if (hasSearch()) {
+            <div class="sg-select-dropdown__search-container">
+              <div class="sg-select-dropdown__search-box">
+                <sg-icon name="search" [size]="14" class="sg-select-dropdown__search-icon" />
+                <input
+                  #searchInputRef
+                  type="text"
+                  class="sg-select-dropdown__search-input"
+                  placeholder="Buscar opción..."
+                  [value]="searchTerm()"
+                  (input)="onSearchInput($event)"
+                  (keydown.enter)="$event.preventDefault()"
+                />
+                @if (searchTerm()) {
+                  <button
+                    type="button"
+                    class="sg-select-dropdown__search-clear"
+                    (click)="clearSearch($event)"
+                    aria-label="Limpiar búsqueda"
+                  >
+                    <sg-icon name="x" [size]="13" />
+                  </button>
+                }
+              </div>
+            </div>
+          }
+
+          <!-- Lista de opciones -->
+          <ul
+            #optionsListRef
+            class="sg-select-dropdown__list"
+            role="listbox"
+            [id]="listboxId"
+            [style.max-height.px]="maxListHeight()"
+          >
+            @for (opt of filteredOptions(); track opt.value; let idx = $index) {
+              <li
+                role="option"
+                class="sg-select-dropdown__item"
+                [class.sg-select-dropdown__item--selected]="opt.value === value()"
+                [class.sg-select-dropdown__item--highlighted]="idx === highlightedIndex()"
+                [class.sg-select-dropdown__item--disabled]="opt.disabled"
+                [attr.aria-selected]="opt.value === value()"
+                (click)="selectOption(opt, $event)"
+              >
+                <span class="sg-select-dropdown__item-label" [title]="opt.label">{{ opt.label }}</span>
+                @if (opt.value === value()) {
+                  <sg-icon name="check" [size]="15" class="sg-select-dropdown__check-icon" />
+                }
+              </li>
+            }
+
+            @if (filteredOptions().length === 0) {
+              <li class="sg-select-dropdown__empty" role="presentation">
+                <sg-icon name="search" [size]="18" class="sg-select-dropdown__empty-icon" />
+                <span>No se encontraron resultados</span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+
+    @if (showError()) {
+      <p class="sg-field__error" [id]="errorId">
+        <sg-icon name="alert" [size]="14" />
+        {{ error() }}
+      </p>
+    } @else if (hint(); as help) {
+      <p class="sg-field__hint" [id]="hintId">{{ help }}</p>
     }
-  </label>
-
-  <div class="sg-field__control">
-    <select
-      class="sg-select"
-      [id]="controlId"
-      [value]="value()"
-      [attr.aria-describedby]="describedBy()"
-      [attr.aria-invalid]="showError() ? 'true' : null"
-      [attr.aria-required]="required() ? 'true' : null"
-      [disabled]="disabled()"
-      (change)="handleChange($event)"
-      (blur)="handleBlur()"
-    >
-      @if (placeholder(); as emptyLabel) {
-        <option value="" disabled>{{ emptyLabel }}</option>
-      }
-
-      @for (option of options(); track option.value) {
-        <option [value]="option.value">{{ option.label }}</option>
-      }
-    </select>
-
-    <sg-icon class="sg-field__indicator" name="chevron-down" [size]="18" />
   </div>
+} @else {
+  <!-- Modo standalone (sin etiqueta externa, para toolbars, filtros y tablas) -->
+  <div
+    class="sg-select-wrapper"
+    [class.sg-select-wrapper--full-width]="fullWidth()"
+    [class.sg-select-wrapper--open]="isOpen()"
+  >
+    <button
+      type="button"
+      class="sg-select-trigger"
+      [id]="controlId"
+      [class.sg-select-trigger--open]="isOpen()"
+      [class.sg-select-trigger--sm]="size() === 'sm'"
+      [class.sg-select-trigger--error]="showError()"
+      [class.sg-select-trigger--disabled]="effectiveDisabled()"
+      [disabled]="effectiveDisabled()"
+      [attr.aria-expanded]="isOpen()"
+      [attr.aria-haspopup]="'listbox'"
+      [attr.aria-controls]="listboxId"
+      (click)="toggleOpen($event)"
+    >
+      <span
+        class="sg-select-trigger__text"
+        [class.sg-select-trigger__text--placeholder]="isPlaceholder()"
+        [title]="displayedLabel()"
+      >
+        {{ displayedLabel() }}
+      </span>
 
-  @if (showError()) {
-    <p class="sg-field__error" [id]="errorId">
-      <sg-icon name="alert" [size]="14" />
-      {{ error() }}
-    </p>
-  } @else if (hint(); as help) {
-    <p class="sg-field__hint" [id]="hintId">{{ help }}</p>
-  }
-</div>
+      <sg-icon
+        name="chevron-down"
+        [size]="size() === 'sm' ? 14 : 16"
+        class="sg-select-trigger__chevron"
+        [class.sg-select-trigger__chevron--open]="isOpen()"
+      />
+    </button>
+
+    @if (isOpen()) {
+      <div
+        class="sg-select-dropdown"
+        [class.sg-select-dropdown--align-right]="placementX() === 'right'"
+        [class.sg-select-dropdown--placement-top]="placementY() === 'top'"
+        role="dialog"
+        aria-modal="false"
+        (click)="$event.stopPropagation()"
+      >
+        @if (hasSearch()) {
+          <div class="sg-select-dropdown__search-container">
+            <div class="sg-select-dropdown__search-box">
+              <sg-icon name="search" [size]="14" class="sg-select-dropdown__search-icon" />
+              <input
+                #searchInputRef
+                type="text"
+                class="sg-select-dropdown__search-input"
+                placeholder="Buscar opción..."
+                [value]="searchTerm()"
+                (input)="onSearchInput($event)"
+                (keydown.enter)="$event.preventDefault()"
+              />
+              @if (searchTerm()) {
+                <button
+                  type="button"
+                  class="sg-select-dropdown__search-clear"
+                  (click)="clearSearch($event)"
+                  aria-label="Limpiar búsqueda"
+                >
+                  <sg-icon name="x" [size]="13" />
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        <ul
+          #optionsListRef
+          class="sg-select-dropdown__list"
+          role="listbox"
+          [id]="listboxId"
+          [style.max-height.px]="maxListHeight()"
+        >
+          @for (opt of filteredOptions(); track opt.value; let idx = $index) {
+            <li
+              role="option"
+              class="sg-select-dropdown__item"
+              [class.sg-select-dropdown__item--selected]="opt.value === value()"
+              [class.sg-select-dropdown__item--highlighted]="idx === highlightedIndex()"
+              [class.sg-select-dropdown__item--disabled]="opt.disabled"
+              [attr.aria-selected]="opt.value === value()"
+              (click)="selectOption(opt, $event)"
+            >
+              <span class="sg-select-dropdown__item-label" [title]="opt.label">{{ opt.label }}</span>
+              @if (opt.value === value()) {
+                <sg-icon name="check" [size]="15" class="sg-select-dropdown__check-icon" />
+              }
+            </li>
+          }
+
+          @if (filteredOptions().length === 0) {
+            <li class="sg-select-dropdown__empty" role="presentation">
+              <sg-icon name="search" [size]="18" class="sg-select-dropdown__empty-icon" />
+              <span>No se encontraron resultados</span>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </div>
+}

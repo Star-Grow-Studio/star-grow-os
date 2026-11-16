@@ -159,9 +159,15 @@
 /// Área de contenido del layout con padding responsive y ancho máximo.
 @mixin content-area {
   width: 100%;
-  max-width: var(--layout-content-max-width);
-  margin-inline: auto;
-  padding: var(--space-5);
+  // max-width: var(--layout-content-max-width);
+  // margin-inline: auto;
+  padding: var(--space-4);
+  padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
+
+  @include bp.up('sm') {
+    padding: var(--space-5);
+    padding-bottom: max(var(--space-5), env(safe-area-inset-bottom));
+  }
 
   @include bp.up('lg') {
     padding: var(--space-8) var(--space-10);

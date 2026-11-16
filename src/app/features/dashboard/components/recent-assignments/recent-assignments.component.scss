@@ -1,157 +1,491 @@
-@use 'breakpoints' as bp;
-@use 'mixins' as m;
-
 :host {
-  display: block;
-}
-
-// La tarjeta ocupa el alto de su celda: las dos tarjetas de la fila quedan
-// alineadas aunque su contenido no mida lo mismo.
-sg-card {
-  height: 100%;
-}
-
-.assignments__link {
-  @include m.card-link;
-}
-
-// --- Tabla ---------------------------------------------------------------------
-// `table-layout: fixed` con anchos por columna: nada se sale de su celda y no
-// aparece scroll horizontal por un nombre largo.
-
-.assignments {
+  display: flex;
+  flex-direction: column;
   width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
+  height: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
-.assignments__head {
-  padding-block-end: var(--space-2);
-  border-block-end: 1px solid var(--color-border);
-  color: var(--color-text-subtle);
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  text-align: start;
-}
+.assignments-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  flex: 1;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  padding: 20px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
 
-.assignments__head--project {
-  width: 24%;
-}
-
-.assignments__head--activity {
-  width: 22%;
-}
-
-.assignments__head--employee {
-  width: 18%;
-}
-
-.assignments__head--status {
-  width: 16%;
-}
-
-.assignments__head--date {
-  width: 20%;
-}
-
-.assignments__cell {
-  padding-block: var(--space-3);
-  padding-inline-end: var(--space-3);
-  color: var(--color-text);
-  font-size: var(--font-size-sm);
-  overflow-wrap: anywhere;
-  vertical-align: middle;
-
-  &:last-child {
-    padding-inline-end: 0;
-  }
-}
-
-.assignments__row:not(:last-child) .assignments__cell {
-  border-block-end: 1px solid var(--color-border-soft);
-}
-
-.assignments__empty {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-// --- Entrada -------------------------------------------------------------------
-// Filas con un escalonado mínimo, dentro de la entrada de la tarjeta
-// (directiva `sgReveal`). Sólo opacidad: un `transform` en una fila de tabla no
-// está garantizado por la especificación.
-
-:host(.sg-reveal--in) .assignments__row {
-  animation: assignments-enter 260ms var(--easing-emphasized) both;
-}
-
-@for $index from 1 through 4 {
-  :host(.sg-reveal--in) .assignments__row:nth-child(#{$index}) {
-    animation-delay: #{($index - 1) * 50}ms;
-  }
-}
-
-@keyframes assignments-enter {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-// --- Móvil ---------------------------------------------------------------------
-// Por debajo de `md` la tabla se convierte en una lista apilada: cada celda
-// muestra su etiqueta, así que la información sigue completa sin scroll.
-
-@include bp.down('md') {
-  .assignments,
-  .assignments tbody,
-  .assignments tr,
-  .assignments td {
-    display: block;
-  }
-
-  .assignments thead {
-    display: none;
-  }
-
-  .assignments__row {
-    padding-block: var(--space-3);
-
-    &:not(:last-child) {
-      border-block-end: 1px solid var(--color-border-soft);
-    }
-
-    &:first-child {
-      padding-block-start: 0;
-    }
-
-    &:last-child {
-      padding-block-end: 0;
-    }
-  }
-
-  .assignments__row:not(:last-child) .assignments__cell {
-    border-block-end: 0;
-  }
-
-  .assignments__cell {
+  &__header {
     display: flex;
-    gap: var(--space-3);
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
-    padding-block: var(--space-1);
-    padding-inline-end: 0;
-    text-align: end;
+    margin-bottom: 16px;
+    flex-shrink: 0;
 
-    &::before {
-      content: attr(data-label);
-      flex: 0 0 auto;
-      color: var(--color-text-subtle);
-      font-size: var(--font-size-xs);
-      font-weight: 600;
+    &-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: -0.32px;
+    color: var(--color-text-strong);
+  }
+
+  &__mobile-counter {
+    display: none;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-primary);
+    background: var(--color-primary-soft);
+    padding: 2px 8px;
+    border-radius: 999px;
+
+    @media (max-width: 768px) {
+      display: inline-block;
+    }
+  }
+
+  &__link {
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: -0.28px;
+    color: var(--color-primary);
+    text-decoration: none;
+    transition: opacity 0.15s ease;
+
+    &:hover {
+      text-decoration: underline;
+      opacity: 0.85;
+    }
+  }
+
+  /* Desktop Table */
+  &__desktop {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+
+    @media (max-width: 768px) {
+      display: none;
+    }
+  }
+
+  &__cell {
+    padding: 14px 12px;
+    vertical-align: middle;
+    box-sizing: border-box;
+
+    &--project {
+      width: 38%;
+      max-width: 0;
+      overflow: hidden;
+    }
+
+    &--employee {
+      width: 28%;
+      max-width: 0;
+      overflow: hidden;
+    }
+
+    &--progress {
+      width: 18%;
+    }
+
+    &--status {
+      width: 16%;
+      text-align: right;
+    }
+  }
+
+  &__project {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  &__project-name {
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+    color: var(--color-text-strong);
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__project-meta {
+    font-size: 11.5px;
+    font-weight: 400;
+    letter-spacing: -0.2px;
+    color: var(--color-text-muted);
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__employee-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  &__employee-name {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: -0.2px;
+    color: var(--color-text);
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__employee-date {
+    font-size: 11.5px;
+    font-weight: 400;
+    color: var(--color-text-muted);
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__status-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 10px;
+    border-radius: 100px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+    line-height: 1;
+    white-space: nowrap;
+
+    &--in-progress {
+      background-color: var(--color-badge-in-progress-bg);
+      color: var(--color-badge-in-progress-text);
+    }
+
+    &--completed {
+      background-color: var(--color-badge-completed-bg);
+      color: var(--color-badge-completed-text);
+    }
+
+    &--pending {
+      background-color: var(--color-badge-pending-bg);
+      color: var(--color-badge-pending-text);
+    }
+  }
+
+  &__progress {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    max-width: 100px;
+  }
+
+  &__progress-text {
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+    color: var(--color-text-strong);
+    line-height: 1;
+  }
+
+  &__progress-bar {
+    width: 100%;
+    height: 5px;
+    background-color: var(--color-surface-sunken);
+    border-radius: 100px;
+    overflow: hidden;
+  }
+
+  &__progress-fill {
+    height: 100%;
+    background-color: var(--color-primary);
+    border-radius: 100px;
+    transition: width 0.3s ease;
+  }
+
+  &__empty {
+    margin: 0;
+    padding: 24px 0;
+    color: var(--color-text-muted);
+    font-size: 14px;
+    text-align: center;
+  }
+
+  /* Mobile Deck Section */
+  &__mobile {
+    display: none;
+    width: 100%;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 10px;
+
+    @media (max-width: 768px) {
+      display: flex;
+    }
+  }
+}
+
+/* Card Deck CSS for Mobile */
+.card-deck {
+  position: relative;
+  width: 100%;
+  max-width: 320px;
+  height: 380px;
+  margin: 0 auto;
+  perspective: 1000px;
+  cursor: pointer;
+
+  &__item {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 20px;
+    padding: 24px 20px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow-md);
+    transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1),
+                opacity 0.4s ease,
+                box-shadow 0.4s ease;
+    user-select: none;
+    will-change: transform, opacity;
+
+    &--active {
+      transform: translateY(0) scale(1);
+      z-index: 3;
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    &--second {
+      transform: translateY(14px) scale(0.95);
+      z-index: 2;
+      opacity: 0.85;
+      pointer-events: none;
+    }
+
+    &--third {
+      transform: translateY(28px) scale(0.90);
+      z-index: 1;
+      opacity: 0.65;
+      pointer-events: none;
+    }
+
+    &--hidden {
+      transform: translateY(40px) scale(0.85);
+      z-index: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+
+  &__badges {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-bottom: 12px;
+  }
+
+  &__priority-pill {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--color-danger);
+    background-color: var(--color-danger-soft);
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+
+  &__code {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    margin-bottom: 4px;
+  }
+
+  &__title {
+    margin: 0 0 10px 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--color-text-strong);
+    line-height: 1.3;
+  }
+
+  &__project-info {
+    margin-bottom: 16px;
+  }
+
+  &__project-name {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-primary);
+  }
+
+  &__project-sub {
+    margin: 2px 0 0 0;
+    font-size: 12px;
+    color: var(--color-text-muted);
+  }
+
+  &__meta-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px dashed var(--color-border-soft);
+    border-bottom: 1px dashed var(--color-border-soft);
+    margin-bottom: 16px;
+  }
+
+  &__meta-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  &__meta-label {
+    font-size: 11px;
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  &__meta-val {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-text-strong);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__progress-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 20px;
+  }
+
+  &__progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  &__progress-label {
+    font-size: 12px;
+    color: var(--color-text-muted);
+  }
+
+  &__progress-val {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-strong);
+  }
+
+  &__progress-track {
+    width: 100%;
+    height: 6px;
+    background-color: var(--color-surface-sunken);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  &__progress-fill {
+    height: 100%;
+    background-color: var(--color-primary);
+    border-radius: 999px;
+    transition: width 0.3s ease;
+  }
+
+  &__open-btn {
+    margin-top: auto;
+    width: 100%;
+    height: 40px;
+    background-color: var(--color-surface-muted);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    color: var(--color-text-strong);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+
+    &:hover {
+      background-color: var(--color-primary);
+      color: var(--color-on-primary);
+      border-color: var(--color-primary);
+    }
+  }
+
+  &__footer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin-top: 20px;
+    width: 100%;
+  }
+
+  &__tap-hint {
+    font-size: 12px;
+    color: var(--color-text-muted);
+  }
+
+  &__nav-buttons {
+    display: flex;
+    gap: 12px;
+  }
+
+  &__nav-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--color-text-strong);
+    box-shadow: var(--shadow-sm);
+    transition: all 0.15s ease;
+
+    &:hover {
+      background: var(--color-surface-muted);
+      border-color: var(--color-primary);
     }
   }
 }

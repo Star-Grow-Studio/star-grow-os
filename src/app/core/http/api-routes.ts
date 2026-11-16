@@ -25,6 +25,20 @@ export const API_ROUTES = {
     /** Contenido completo del panel del tenant activo. */
     overview: '/dashboard',
   },
+  requests: {
+    /** Gestión interna de novedades / solicitudes */
+    list: '/requests',
+    detail: (id: string): string => `/requests/${encodeURIComponent(id)}`,
+    assign: (id: string): string => `/requests/${encodeURIComponent(id)}/assign`,
+    status: (id: string): string => `/requests/${encodeURIComponent(id)}/status`,
+    activity: (id: string): string => `/requests/${encodeURIComponent(id)}/activity`,
+    convertToAssignment: (id: string): string => `/requests/${encodeURIComponent(id)}/convert-assignment`,
+    portalConfig: (projectId: string): string => `/projects/${encodeURIComponent(projectId)}/requests-portal-config`,
+    /** Endpoints públicos para el portal de solicitudes y novedades */
+    publicPortal: (slug: string): string => `/public/requests-portal/${encodeURIComponent(slug)}`,
+    publicSubmit: (slug: string): string => `/public/requests-portal/${encodeURIComponent(slug)}/submit`,
+    publicTracking: (token: string): string => `/public/requests-tracking/${encodeURIComponent(token)}`,
+  },
   platform: {
     /** Listado y alta de empresas (área de plataforma). */
     tenants: '/platform/tenants',

@@ -6,54 +6,67 @@
     <sg-button variant="primary" (click)="reload()">Reintentar</sg-button>
   </sg-empty-state>
 } @else {
+  <!-- Header with Welcome & Filter Bar -->
   <header class="dashboard__header">
     <div class="dashboard__heading">
       <h1 class="dashboard__greeting">{{ greeting() }}</h1>
       <p class="dashboard__subtitle">{{ subtitle() }}</p>
     </div>
 
-    <div class="dashboard__meta">
-      <p class="dashboard__date">{{ todayLabel() }}</p>
+    <div class="dashboard__toolbar">
+      <!-- Reusable Date Range Picker with Calendar & Presets -->
+      <sg-date-range-picker
+        (rangeChange)="onDateRangeChanged($event)"
+      />
 
-      @if (updatedLabel()) {
-        <p class="dashboard__updated">Última actualización {{ updatedLabel() }}</p>
-      }
+      <!-- Filter action trigger -->
+      <button
+        type="button"
+        class="dashboard__filter-btn"
+        (click)="openFilterDrawer()"
+        aria-label="Abrir panel de filtros"
+      >
+        <sg-icon name="filter" [size]="16" class="dashboard__pill-icon" />
+        <span class="dashboard__pill-text">Filtrar</span>
+      </button>
     </div>
   </header>
 
   @if (loading()) {
     <section class="dashboard__metrics" aria-busy="true" aria-live="polite">
       @for (row of skeletonMetrics; track row) {
-        <sg-skeleton height="7rem" radius="var(--radius-lg)" />
+        <sg-skeleton height="9rem" radius="20px" />
       }
     </section>
 
     <section class="dashboard__analytics" aria-hidden="true">
       <div class="dashboard__analytics-row">
         @for (row of skeletonCharts; track row) {
-          <sg-skeleton height="19rem" radius="var(--radius-lg)" />
+          <sg-skeleton height="20rem" radius="20px" />
         }
       </div>
 
       <div class="dashboard__analytics-row dashboard__analytics-row--split">
         @for (row of skeletonPanels; track row) {
-          <sg-skeleton height="18rem" radius="var(--radius-lg)" />
+          <sg-skeleton height="20rem" radius="20px" />
         }
       </div>
     </section>
   } @else {
+    <!-- Metrics Grid -->
     <section class="dashboard__metrics" aria-label="Indicadores de la operación">
-      @for (metric of metrics(); track metric.id) {
-        <sg-stat-card
-          sgReveal
+      @for (metric of metrics(); track metric.id; let first = $first) {
+        <sg-opera-metric-card
           [label]="metric.label"
           [value]="metric.value"
+          [hint]="metric.hint"
           [icon]="metric.icon"
-          [tone]="metric.tone"
+          [isPrimary]="first"
         />
       }
     </section>
 
+    <!-- Analytics Section (Chart.js charts preserved as requested) -->
     <section class="dashboard__analytics" aria-label="Analítica de la operación">
       <div class="dashboard__analytics-row">
         <sg-productivity-chart [productivity]="analytics().productivity" />
@@ -80,8 +93,18 @@
           [timezone]="timezone()"
         />
       </div>
-    </section>
 
-    <sg-quick-actions sgReveal [actions]="quickActions()" />
+      @if (quickActions().length > 0) {
+        <sg-quick-actions [actions]="quickActions()" />
+      }
+    </section>
   }
+
+  <!-- Filter Drawer Modal -->
+  <sg-dashboard-filter-drawer
+    [isOpen]="isFilterDrawerOpen"
+    [selectedDateRangeLabel]="dateRangeLabel"
+    (closed)="closeFilterDrawer()"
+    (filterApplied)="onFilterApplied($event)"
+  />
 }

@@ -1,0 +1,337 @@
+@if (isOpen()) {
+  <div class="photos-drawer-backdrop" (click)="onClose()">
+    <aside
+      class="photos-drawer"
+      (click)="$event.stopPropagation()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="photos-drawer-title"
+    >
+      <!-- Mobile Bottom Sheet Drag Handle -->
+      <div class="photos-drawer__handle-bar" aria-hidden="true">
+        <span class="photos-drawer__handle"></span>
+      </div>
+
+      <!-- Header -->
+      <header class="photos-drawer__header">
+        <div class="photos-drawer__header-main">
+          <div class="photos-drawer__icon-badge" aria-hidden="true">
+            <sg-icon name="photo-plus" [size]="20" />
+          </div>
+          <div class="photos-drawer__title-group">
+            <h2 id="photos-drawer-title" class="photos-drawer__title">
+              Subir fotos del proyecto
+            </h2>
+            <p class="photos-drawer__subtitle">
+              {{ project().code }} · {{ project().name }}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="photos-drawer__close-btn"
+          (click)="onClose()"
+          aria-label="Cerrar panel de fotografías"
+        >
+          <sg-icon name="x" [size]="18" />
+        </button>
+      </header>
+
+      <!-- Scrollable Body -->
+      <div class="photos-drawer__body">
+        @if (errorMessage(); as error) {
+          <div class="photos-drawer__alert" role="alert">
+            <sg-icon name="alert-circle" [size]="16" />
+            <span>{{ error }}</span>
+          </div>
+        }
+
+        <!-- Hidden file inputs -->
+        <input
+          #fileInput
+          type="file"
+          multiple
+          accept="image/*"
+          class="photos-drawer__hidden-input"
+          (change)="onFileSelect($event)"
+        />
+        <input
+          #nativeCameraInput
+          type="file"
+          accept="image/*"
+          capture="environment"
+          class="photos-drawer__hidden-input"
+          (change)="onFileSelect($event)"
+        />
+
+        <!-- Live Camera Viewfinder Mode -->
+        @if (cameraState() !== 'closed') {
+          <section class="camera-panel" aria-label="Captura fotográfica">
+            <div class="camera-panel__topbar">
+              <span class="camera-panel__title">Cámara de campo</span>
+              <div class="camera-panel__top-actions">
+                @if (hasMultipleCameras() && cameraState() === 'streaming') {
+                  <button
+                    type="button"
+                    class="camera-panel__icon-btn"
+                    (click)="switchCamera()"
+                    aria-label="Cambiar cámara"
+                    title="Cambiar cámara"
+                  >
+                    <sg-icon name="refresh" [size]="16" />
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="camera-panel__close-link"
+                  (click)="closeCameraView()"
+                >
+                  Volver a subir archivos
+                </button>
+              </div>
+            </div>
+
+            <div class="camera-panel__viewport">
+              <video
+                #cameraVideo
+                class="camera-panel__video"
+                [class.camera-panel__video--hidden]="cameraState() !== 'streaming'"
+                autoplay
+                playsinline
+                muted
+              ></video>
+
+              @if (cameraState() === 'captured' && capturedPreviewUrl(); as preview) {
+                <img [src]="preview" alt="Vista previa de fotografía" class="camera-panel__preview" />
+              }
+
+              @if (cameraState() === 'requesting') {
+                <div class="camera-panel__status">
+                  <div class="camera-panel__spinner"></div>
+                  <span>Iniciando cámara del dispositivo...</span>
+                </div>
+              }
+
+              @if (cameraState() === 'error') {
+                <div class="camera-panel__error">
+                  <sg-icon name="alert-circle" [size]="28" />
+                  <p>{{ cameraError() }}</p>
+                  <div class="camera-panel__error-actions">
+                    <button
+                      type="button"
+                      class="camera-panel__btn camera-panel__btn--secondary"
+                      (click)="openNativeCameraFallback()"
+                    >
+                      <sg-icon name="upload" [size]="15" />
+                      <span>Elegir foto del dispositivo</span>
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+
+            <div class="camera-panel__controls">
+              @if (cameraState() === 'streaming') {
+                <button
+                  type="button"
+                  class="camera-panel__btn camera-panel__btn--primary"
+                  (click)="takeSnapshot()"
+                >
+                  <sg-icon name="camera" [size]="16" />
+                  <span>Capturar foto</span>
+                </button>
+              } @else if (cameraState() === 'captured') {
+                <button
+                  type="button"
+                  class="camera-panel__btn camera-panel__btn--secondary"
+                  (click)="retakeSnapshot()"
+                >
+                  <sg-icon name="refresh" [size]="15" />
+                  <span>Repetir</span>
+                </button>
+                <button
+                  type="button"
+                  class="camera-panel__btn camera-panel__btn--primary"
+                  (click)="acceptCapturedPhoto()"
+                >
+                  <sg-icon name="check" [size]="16" />
+                  <span>Usar esta foto</span>
+                </button>
+              }
+            </div>
+          </section>
+        } @else {
+          <!-- Upload Dropzone + Quick Camera Trigger -->
+          <div
+            class="photo-dropzone"
+            [class.photo-dropzone--active]="isDragging()"
+            (dragover)="onDragOver($event)"
+            (dragleave)="onDragLeave($event)"
+            (drop)="onDrop($event)"
+            (click)="openFilePicker()"
+            (keydown.enter)="openFilePicker()"
+            (keydown.space)="$event.preventDefault(); openFilePicker()"
+            role="button"
+            tabindex="0"
+            aria-label="Seleccionar o arrastrar fotografías"
+          >
+            <div class="photo-dropzone__icon-box">
+              <sg-icon name="upload" [size]="22" />
+            </div>
+            <p class="photo-dropzone__title">
+              <span class="photo-dropzone__highlight">Elige fotografías</span> o arrástralas aquí
+            </p>
+            <span class="photo-dropzone__hint">
+              JPG, PNG o WEBP · Puedes seleccionar varias fotos a la vez
+            </span>
+          </div>
+
+          <div class="photo-source-actions">
+            <button
+              type="button"
+              class="source-action-btn"
+              (click)="openFilePicker()"
+            >
+              <sg-icon name="image" [size]="16" />
+              <span>Explorar galería / archivos</span>
+            </button>
+
+            <button
+              type="button"
+              class="source-action-btn source-action-btn--camera"
+              (click)="onTakePhotoClick()"
+            >
+              <sg-icon name="camera" [size]="16" />
+              <span>Tomar fotografía</span>
+            </button>
+          </div>
+        }
+
+        @if (isProcessingFiles()) {
+          <div class="photos-drawer__processing" role="status">
+            <div class="camera-panel__spinner"></div>
+            <span>Optimizando imágenes seleccionadas...</span>
+          </div>
+        }
+
+        <!-- Default Area Batch Bar -->
+        <section class="area-batch-bar">
+          <div class="area-batch-bar__select">
+            <sg-select
+              label="Área o ubicación de las fotos"
+              [options]="areaOptions()"
+              [value]="defaultArea()"
+              (valueChange)="updateDefaultArea($event)"
+            />
+          </div>
+
+          @if (stagedPhotos().length > 1) {
+            <button
+              type="button"
+              class="area-batch-bar__apply-btn"
+              (click)="applyDefaultAreaToAll()"
+            >
+              Aplicar a todas ({{ stagedPhotos().length }})
+            </button>
+          }
+        </section>
+
+        <!-- Staged Photos Queue -->
+        @if (stagedPhotos().length > 0) {
+          <section class="staged-photos" aria-label="Fotografías listas para subir">
+            <div class="staged-photos__header">
+              <h3 class="staged-photos__title">
+                Fotografías seleccionadas ({{ stagedPhotos().length }})
+              </h3>
+            </div>
+
+            <div class="staged-photos__list">
+              @for (photo of stagedPhotos(); track photo.id) {
+                <div class="staged-photo-card">
+                  <div class="staged-photo-card__thumb-wrap">
+                    <img
+                      [src]="photo.previewUrl"
+                      [alt]="photo.fileName"
+                      class="staged-photo-card__thumb"
+                    />
+                  </div>
+
+                  <div class="staged-photo-card__fields">
+                    <div class="staged-photo-card__top">
+                      <span class="staged-photo-card__code">{{ photo.code }}</span>
+                      <span class="staged-photo-card__size">{{ photo.sizeLabel }}</span>
+                      <span class="staged-photo-card__filename" [title]="photo.fileName">
+                        {{ photo.fileName }}
+                      </span>
+                    </div>
+
+                    <div class="staged-photo-card__area">
+                      <sg-select
+                        size="sm"
+                        [options]="areaOptions()"
+                        [value]="photo.area"
+                        (valueChange)="updatePhotoArea(photo.id, $event)"
+                      />
+                    </div>
+
+                    <input
+                      type="text"
+                      class="staged-photo-card__caption"
+                      placeholder="Nota u observación breve (opcional)"
+                      [ngModel]="photo.caption"
+                      (ngModelChange)="updatePhotoCaption(photo.id, $event)"
+                      maxlength="120"
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    class="staged-photo-card__remove"
+                    (click)="removeStagedPhoto(photo.id)"
+                    [attr.aria-label]="'Quitar foto ' + photo.code"
+                  >
+                    <sg-icon name="trash" [size]="15" />
+                  </button>
+                </div>
+              }
+            </div>
+          </section>
+        }
+      </div>
+
+      <!-- Sticky Footer -->
+      <footer class="photos-drawer__footer">
+        <span class="photos-drawer__footer-meta">
+          @if (stagedPhotos().length === 0) {
+            Ninguna foto seleccionada
+          } @else if (stagedPhotos().length === 1) {
+            1 foto lista para subir
+          } @else {
+            {{ stagedPhotos().length }} fotos listas para subir
+          }
+        </span>
+
+        <div class="photos-drawer__footer-actions">
+          <button
+            type="button"
+            class="photos-drawer__btn photos-drawer__btn--secondary"
+            (click)="onClose()"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="button"
+            class="photos-drawer__btn photos-drawer__btn--primary"
+            [disabled]="stagedPhotos().length === 0 || isProcessingFiles()"
+            (click)="onSubmit()"
+          >
+            <sg-icon name="check" [size]="16" />
+            <span>{{ primaryButtonLabel() }}</span>
+          </button>
+        </div>
+      </footer>
+    </aside>
+  </div>
+}

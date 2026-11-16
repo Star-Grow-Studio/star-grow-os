@@ -1,36 +1,31 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import type { BadgeVariant } from '@shared/components/badge/badge.component';
-import {
-  DropdownComponent,
-  DropdownTriggerDirective,
-} from '@shared/components/dropdown/dropdown.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import type { IconName } from '@shared/components/icon/icon-registry';
 import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 
-/**
- * Notificación ya preparada para mostrarse.
- *
- * Las fechas llegan formateadas porque el idioma y la zona horaria son
- * contexto (tenant/usuario) y no responsabilidad de un componente de
- * presentación.
- */
 export interface NotificationMenuEntry {
   readonly id: string;
   readonly title: string;
   readonly description?: string;
-  /** Tiempo relativo ya traducido («hace 5 min»). */
   readonly relativeTime: string;
   readonly tone: BadgeVariant;
   readonly read: boolean;
 }
 
-/** Contadores por encima de este valor se resumen como `9+`. */
 const COUNTER_LIMIT = 9;
-
-/** Filas de esqueleto mientras se carga el feed. */
 const SKELETON_ROWS = [0, 1, 2];
 
 const TONE_ICONS: Readonly<Record<string, IconName>> = {
@@ -40,38 +35,37 @@ const TONE_ICONS: Readonly<Record<string, IconName>> = {
   info: 'bell',
 };
 
-/**
- * Campana de notificaciones del navbar.
- *
- * Es presentacional: recibe las notificaciones ya resueltas por el layout y
- * comunica las intenciones del usuario. Cubre los tres estados del panel
- * (cargando, vacío, con datos) y el contador de no leídas.
- */
 @Component({
   selector: 'sg-notifications-menu',
-  imports: [
-    DropdownComponent,
-    DropdownTriggerDirective,
-    IconComponent,
-    RouterLink,
-    SkeletonComponent,
-  ],
+  standalone: true,
+  imports: [IconComponent, RouterLink, SkeletonComponent],
   templateUrl: './notifications-menu.component.html',
   styleUrl: './notifications-menu.component.scss',
+  host: {
+    '(document:click)': 'onDocumentClick($event)',
+    '(document:keydown.escape)': 'close()',
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NotificationsMenuComponent {
+  private readonly hostRef = inject<ElementRef<HTMLElement>>(ElementRef);
+
   readonly entries = input<readonly NotificationMenuEntry[]>([]);
   readonly loading = input(false);
   readonly panelTitle = input('Notificaciones');
   readonly emptyLabel = input('No tienes notificaciones por ahora.');
-  /** Ruta del listado completo; si se omite no se muestra el pie. */
   readonly viewAllRoute = input<string | undefined>();
 
-  /** Se emite al abrir o cerrar el panel (el layout carga el feed al abrir). */
   readonly opened = output<boolean>();
   readonly itemSelected = output<NotificationMenuEntry>();
   readonly markedAllRead = output<void>();
+
+  readonly isOpen = signal(false);
+  readonly isExiting = signal(false);
+
+  private previousCount = 0;
+  private exitTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly lastNonZeroCounter = signal('1');
 
   protected readonly skeletonRows = SKELETON_ROWS;
 
@@ -89,9 +83,85 @@ export class NotificationsMenuComponent {
   protected readonly counter = computed(() =>
     this.unreadCount() > COUNTER_LIMIT ? `${COUNTER_LIMIT}+` : String(this.unreadCount()),
   );
+  protected readonly displayedCounter = computed(() =>
+    this.hasUnread() ? this.counter() : this.lastNonZeroCounter(),
+  );
   protected readonly triggerLabel = computed(() =>
     this.hasUnread()
       ? `Notificaciones: ${this.unreadCount()} sin leer`
       : 'Notificaciones: sin novedades',
   );
+
+  constructor() {
+    effect(() => {
+      const count = this.unreadCount();
+      const currentCounter = this.counter();
+
+      if (count > 0) {
+        this.lastNonZeroCounter.set(currentCounter);
+        if (this.exitTimer) {
+          clearTimeout(this.exitTimer);
+          this.exitTimer = null;
+        }
+        this.isExiting.set(false);
+      } else if (this.previousCount > 0 && count === 0) {
+        // Trigger the pop-out exit animation
+        this.isExiting.set(true);
+        if (this.exitTimer) {
+          clearTimeout(this.exitTimer);
+        }
+        this.exitTimer = setTimeout(() => {
+          this.isExiting.set(false);
+          this.exitTimer = null;
+        }, 400);
+      }
+
+      this.previousCount = count;
+    });
+
+    effect(() => {
+      const open = this.isOpen();
+      if (typeof window !== 'undefined') {
+        const isMobile = window.innerWidth <= 768;
+        if (open && isMobile) {
+          document.body.style.overflow = 'hidden';
+        } else {
+          document.body.style.overflow = '';
+        }
+      }
+    });
+  }
+
+  toggleOpen(): void {
+    const next = !this.isOpen();
+    this.isOpen.set(next);
+    this.opened.emit(next);
+  }
+
+  close(): void {
+    if (this.isOpen()) {
+      this.isOpen.set(false);
+      this.opened.emit(false);
+      if (typeof window !== 'undefined') {
+        document.body.style.overflow = '';
+      }
+    }
+  }
+
+  handleItemClick(entry: NotificationMenuEntry): void {
+    this.itemSelected.emit(entry);
+    this.close();
+  }
+
+  handleMarkAllRead(): void {
+    this.markedAllRead.emit();
+  }
+
+  protected onDocumentClick(event: MouseEvent): void {
+    if (!this.isOpen()) return;
+    const target = event.target as Node;
+    if (!this.hostRef.nativeElement.contains(target)) {
+      this.close();
+    }
+  }
 }

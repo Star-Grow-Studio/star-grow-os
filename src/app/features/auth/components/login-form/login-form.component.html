@@ -1,0 +1,63 @@
+<form class="login-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+  <div class="login-form__header">
+    <h1 class="login-form__title">Bienvenido de nuevo</h1>
+    <p class="login-form__subtitle">Introduce tu correo electrónico y tu contraseña</p>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="login-form__alert" role="alert" aria-live="polite">
+      <sg-icon name="alert" [size]="18" />
+      <span>{{ errorMessage() }}</span>
+    </div>
+  }
+
+  <div class="login-form__fields">
+    <!-- Email field -->
+    <sg-input-field
+      label="Email"
+      type="email"
+      placeholder="Ingresa tu correo o usuario"
+      autocomplete="username"
+      icon="mail"
+      formControlName="email"
+      [error]="emailErrorMessage()"
+    />
+
+    <!-- Password field -->
+    <sg-input-field
+      label="Contraseña"
+      type="password"
+      placeholder="Ingresa tu contraseña"
+      autocomplete="current-password"
+      icon="lock"
+      formControlName="password"
+      [error]="passwordErrorMessage()"
+    />
+
+    <!-- Additional options -->
+    <div class="login-form__options">
+      <sg-checkbox
+        label="Recordarme"
+        formControlName="remember"
+      />
+
+      <a href="javascript:void(0)" class="login-form__forgot-link" tabindex="0">
+        ¿Olvidaste tu contraseña?
+      </a>
+    </div>
+
+    <!-- Submit button using reusable UI ButtonComponent -->
+    <div class="login-form__actions">
+      <sg-button
+        type="submit"
+        variant="primary"
+        size="lg"
+        [fullWidth]="true"
+        [loading]="isSubmitting()"
+        [disabled]="isSubmitting()"
+      >
+        Ingresar
+      </sg-button>
+    </div>
+  </div>
+</form>

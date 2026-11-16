@@ -1,0 +1,367 @@
+<div class="project-areas">
+  <!-- Toast Notification -->
+  @if (toastMessage(); as toast) {
+    <div class="project-areas__toast" role="status" aria-live="polite">
+      <sg-icon name="check" [size]="18" />
+      <span>{{ toast }}</span>
+    </div>
+  }
+
+  <!-- Breadcrumbs -->
+  <nav class="project-areas__breadcrumb" aria-label="Ruta de navegación">
+    <a routerLink="/app/projects" class="project-areas__breadcrumb-link">Proyectos</a>
+    <span class="project-areas__breadcrumb-sep">/</span>
+    @if (project(); as p) {
+      <a [routerLink]="['/app/projects', p.id]" class="project-areas__breadcrumb-link">
+        {{ p.code }}
+      </a>
+      <span class="project-areas__breadcrumb-sep">/</span>
+    }
+    <span class="project-areas__breadcrumb-current">Áreas y subáreas</span>
+  </nav>
+
+  @if (project(); as p) {
+    <!-- Page Header -->
+    <header class="project-areas__header">
+      <div class="project-areas__title-col">
+        <div class="project-areas__title-row">
+          <h1 class="project-areas__title">Áreas y subáreas</h1>
+          <span class="project-areas__badge-project">
+            <sg-icon name="building" [size]="14" />
+            <span>{{ p.code }}</span>
+          </span>
+        </div>
+        <p class="project-areas__subtitle">
+          Estructura física y organizativa del proyecto para <strong>{{ p.name }}</strong> ({{ p.client }}).
+        </p>
+      </div>
+
+      <div class="project-areas__actions">
+        <a
+          [routerLink]="['/app/projects', p.id]"
+          class="project-areas__btn project-areas__btn--secondary"
+        >
+          <sg-icon name="arrow-left" [size]="16" />
+          <span>Volver al proyecto</span>
+        </a>
+
+        <button
+          type="button"
+          class="project-areas__btn project-areas__btn--primary"
+          (click)="openCreateArea()"
+        >
+          <sg-icon name="plus" [size]="16" />
+          <span>Nueva área principal</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Resumen Visual: Indicadores Compactos Calculados -->
+    <section class="project-areas__kpis" aria-label="Resumen de estructuras organizativas">
+      <div class="kpi-card">
+        <div class="kpi-card__icon-box kpi-card__icon-box--blue">
+          <sg-icon name="folder" [size]="20" />
+        </div>
+        <div class="kpi-card__content">
+          <span class="kpi-card__label">Áreas principales</span>
+          <span class="kpi-card__value">{{ kpis().totalAreas }}</span>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-card__icon-box kpi-card__icon-box--teal">
+          <sg-icon name="corner-down-right" [size]="20" />
+        </div>
+        <div class="kpi-card__content">
+          <span class="kpi-card__label">Subáreas registradas</span>
+          <span class="kpi-card__value">{{ kpis().totalSubareas }}</span>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-card__icon-box kpi-card__icon-box--purple">
+          <sg-icon name="layout-grid" [size]="20" />
+        </div>
+        <div class="kpi-card__content">
+          <span class="kpi-card__label">Total estructuras</span>
+          <span class="kpi-card__value">{{ kpis().totalStructures }}</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Herramientas de Consulta: Buscador y Expansión -->
+    <div class="project-areas__toolbar">
+      <div class="project-areas__search-wrap">
+        <sg-icon name="search" [size]="16" class="project-areas__search-icon" />
+        <input
+          type="text"
+          class="project-areas__search-input"
+          placeholder="Buscar área o subárea por nombre o descripción..."
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+        />
+        @if (searchQuery()) {
+          <button
+            type="button"
+            class="project-areas__search-clear"
+            (click)="clearSearch()"
+            aria-label="Limpiar búsqueda"
+          >
+            <sg-icon name="x" [size]="14" />
+          </button>
+        }
+      </div>
+
+      <div class="project-areas__toolbar-actions">
+        <button
+          type="button"
+          class="project-areas__tool-btn"
+          (click)="isAllExpanded() ? collapseAll() : expandAll()"
+        >
+          <sg-icon [name]="isAllExpanded() ? 'chevron-up' : 'chevron-down'" [size]="15" />
+          <span>{{ isAllExpanded() ? 'Contraer todas' : 'Expandir todas' }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Visualización Jerárquica -->
+    @if (kpis().totalStructures === 0) {
+      <!-- Estado Vacío: Proyecto sin áreas -->
+      <div class="project-areas__empty-state">
+        <div class="project-areas__empty-icon">
+          <sg-icon name="folder" [size]="36" />
+        </div>
+        <h2 class="project-areas__empty-title">No hay áreas configuradas en este proyecto</h2>
+        <p class="project-areas__empty-desc">
+          Organiza el proyecto en sectores, pisos, torres o frentes de trabajo para asignar tareas y controlar las evidencias fotográficas de manera estructurada.
+        </p>
+        <button
+          type="button"
+          class="project-areas__btn project-areas__btn--primary"
+          (click)="openCreateArea()"
+        >
+          <sg-icon name="plus" [size]="16" />
+          <span>Crear primera área</span>
+        </button>
+      </div>
+    } @else if (filteredHierarchy().length === 0) {
+      <!-- Estado Vacío: Búsqueda sin coincidencias -->
+      <div class="project-areas__empty-search">
+        <sg-icon name="search" [size]="30" class="project-areas__empty-search-icon" />
+        <h3 class="project-areas__empty-search-title">Sin resultados para «{{ searchQuery() }}»</h3>
+        <p class="project-areas__empty-search-desc">
+          No se encontraron áreas ni subáreas que coincidan con el término ingresado.
+        </p>
+        <button
+          type="button"
+          class="project-areas__btn project-areas__btn--secondary"
+          (click)="clearSearch()"
+        >
+          Limpiar búsqueda
+        </button>
+      </div>
+    } @else {
+      <!-- Lista Jerárquica de Áreas y Subáreas -->
+      <div class="hierarchy-container">
+        @for (area of filteredHierarchy(); track area.id) {
+          @let isExpanded = isAreaExpanded(area.id);
+
+          <div class="area-card" [class.area-card--expanded]="isExpanded">
+            <!-- Cabecera del Área Principal -->
+            <div class="area-card__header">
+              <!-- Botón Toggle de Expansión -->
+              <button
+                type="button"
+                class="area-card__toggle-btn"
+                (click)="toggleArea(area.id)"
+                [attr.aria-expanded]="isExpanded"
+                [attr.aria-label]="(isExpanded ? 'Contraer ' : 'Expandir ') + area.name"
+              >
+                <sg-icon
+                  name="chevron-right"
+                  [size]="16"
+                  class="area-card__chevron"
+                  [class.area-card__chevron--rotated]="isExpanded"
+                />
+              </button>
+
+              <!-- Icono y Título del Área -->
+              <div class="area-card__identity" (click)="toggleArea(area.id)">
+                <div class="area-card__icon-box">
+                  <sg-icon name="folder" [size]="18" />
+                </div>
+
+                <div class="area-card__title-group">
+                  <div class="area-card__title-row">
+                    <h3 class="area-card__name">{{ area.name }}</h3>
+
+                    <!-- Badge de conteo de subáreas -->
+                    <span
+                      class="area-card__count-badge"
+                      [class.area-card__count-badge--empty]="area.subareas.length === 0"
+                    >
+                      {{ area.subareas.length }} {{ area.subareas.length === 1 ? 'subárea' : 'subáreas' }}
+                    </span>
+
+                    @if (area.assignmentsCount > 0) {
+                      <span class="area-card__meta-pill" title="Asignaciones vinculadas">
+                        <sg-icon name="clipboard" [size]="12" />
+                        <span>{{ area.assignmentsCount }} asignaciones</span>
+                      </span>
+                    }
+                  </div>
+
+                  @if (area.description) {
+                    <p class="area-card__description">{{ area.description }}</p>
+                  }
+                </div>
+              </div>
+
+              <!-- Acciones Contextuales del Área Principal -->
+              <div class="area-card__actions" (click)="$event.stopPropagation()">
+                <button
+                  type="button"
+                  class="action-btn action-btn--subarea"
+                  (click)="openCreateSubarea(area)"
+                  title="Agregar subárea dentro de este espacio"
+                >
+                  <sg-icon name="plus" [size]="14" />
+                  <span class="action-btn__text">Agregar subárea</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="action-btn action-btn--edit"
+                  (click)="openEditArea(area)"
+                  title="Editar área"
+                  aria-label="Editar área"
+                >
+                  <sg-icon name="pencil" [size]="14" />
+                </button>
+
+                <button
+                  type="button"
+                  class="action-btn action-btn--delete"
+                  (click)="openDeleteModal(area, false)"
+                  title="Eliminar área"
+                  aria-label="Eliminar área"
+                >
+                  <sg-icon name="trash" [size]="14" />
+                </button>
+              </div>
+            </div>
+
+            <!-- Sección de Subáreas (Se expande si isExpanded) -->
+            @if (isExpanded) {
+              <div class="subareas-wrapper">
+                @if (area.subareas.length === 0) {
+                  <div class="subareas-empty">
+                    <span class="subareas-empty__text">Esta área aún no tiene subáreas registradas.</span>
+                    <button
+                      type="button"
+                      class="subareas-empty__btn"
+                      (click)="openCreateSubarea(area)"
+                    >
+                      <sg-icon name="plus" [size]="13" />
+                      <span>Agregar primera subárea</span>
+                    </button>
+                  </div>
+                } @else {
+                  <div class="subareas-list">
+                    @for (sub of area.subareas; track sub.id; let last = $last) {
+                      <div class="subarea-row" [class.subarea-row--last]="last">
+                        <!-- Conector visual de rama de árbol -->
+                        <div class="subarea-tree-connector" aria-hidden="true">
+                          <span class="subarea-tree-line"></span>
+                          <span class="subarea-tree-branch"></span>
+                        </div>
+
+                        <!-- Icono e Info de Subárea -->
+                        <div class="subarea-info">
+                          <div class="subarea-icon-box">
+                            <sg-icon name="corner-down-right" [size]="14" />
+                          </div>
+
+                          <div class="subarea-text">
+                            <div class="subarea-name-row">
+                              <h4 class="subarea-name">{{ sub.name }}</h4>
+                              <span class="subarea-pill">Subárea</span>
+
+                              @if (sub.assignmentsCount > 0) {
+                                <span class="subarea-meta-tag">
+                                  {{ sub.assignmentsCount }} asignación(es)
+                                </span>
+                              }
+                            </div>
+
+                            @if (sub.description) {
+                              <p class="subarea-description">{{ sub.description }}</p>
+                            }
+                          </div>
+                        </div>
+
+                        <!-- Acciones Contextuales de Subárea -->
+                        <div class="subarea-actions">
+                          <button
+                            type="button"
+                            class="action-btn action-btn--edit"
+                            (click)="openEditSubarea(sub, area.name)"
+                            title="Editar subárea"
+                            aria-label="Editar subárea"
+                          >
+                            <sg-icon name="pencil" [size]="13" />
+                          </button>
+
+                          <button
+                            type="button"
+                            class="action-btn action-btn--delete"
+                            (click)="openDeleteModal(sub, true)"
+                            title="Eliminar subárea"
+                            aria-label="Eliminar subárea"
+                          >
+                            <sg-icon name="trash" [size]="13" />
+                          </button>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  } @else {
+    <!-- Estado: Proyecto no encontrado -->
+    <div class="project-areas__not-found">
+      <sg-icon name="alert-circle" [size]="36" />
+      <h2>Proyecto no encontrado</h2>
+      <p>El identificador del proyecto no existe o no tienes permisos para acceder a él.</p>
+      <a routerLink="/app/projects" class="project-areas__btn project-areas__btn--primary">
+        Ir a proyectos
+      </a>
+    </div>
+  }
+
+  <!-- Drawer para Creación / Edición de Áreas y Subáreas -->
+  <sg-area-form-drawer
+    [isOpen]="isDrawerOpen()"
+    [mode]="drawerMode()"
+    [projectName]="project()?.name || ''"
+    [parentAreaName]="drawerParentName()"
+    [initialData]="drawerInitialData()"
+    (closeDrawer)="closeDrawer()"
+    (submitForm)="handleFormSubmit($event)"
+  />
+
+  <!-- Modal para Eliminación Segura -->
+  <sg-area-delete-modal
+    [isOpen]="isDeleteModalOpen()"
+    [areaName]="deleteTargetName()"
+    [isSubarea]="deleteTargetIsSubarea()"
+    [dependencyCheck]="deleteDependencyCheck()"
+    (closeModal)="closeDeleteModal()"
+    (confirmDelete)="handleConfirmDelete()"
+  />
+</div>

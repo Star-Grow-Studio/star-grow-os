@@ -153,6 +153,15 @@
   }
 }
 
+/// Desplazamiento horizontal de una tabla que no debe aplastar columnas.
+.sg-table-scroll {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
 .sg-sr-only {
   @include m.visually-hidden;
 }

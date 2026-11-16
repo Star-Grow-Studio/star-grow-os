@@ -1,0 +1,20 @@
+@if (loading()) {
+  <div class="sg-chart__state" aria-busy="true" aria-live="polite">
+    <span class="sg-skeleton sg-chart__skeleton"></span>
+    <p class="sg-sr-only">{{ loadingMessage() }}</p>
+  </div>
+} @else if (showEmpty()) {
+  <p class="sg-chart__empty">{{ emptyMessage() }}</p>
+} @else {
+  <div class="sg-chart">
+    <div class="sg-chart__plot">
+      <canvas #canvas role="img" [attr.aria-label]="ariaLabel()"></canvas>
+    </div>
+
+    <ul class="sg-sr-only">
+      @for (row of summaryRows(); track $index) {
+        <li>{{ row.label }}: {{ row.value }}</li>
+      }
+    </ul>
+  </div>
+}

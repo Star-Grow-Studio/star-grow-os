@@ -1,12 +1,18 @@
 @if (notifications().length > 0) {
   <section class="notification-host" aria-live="polite" aria-relevant="additions">
     @for (notification of notifications(); track notification.id) {
-      <article class="notification-host__item" [class]="'notification-host__item--' + notification.severity">
+      <article
+        class="notification-host__item notification-host__item--{{ notification.severity }}"
+        role="status"
+      >
+        <div class="notification-host__icon-badge">
+          <sg-icon [name]="getSeverityIcon(notification.severity)" [size]="18" />
+        </div>
+
         <div class="notification-host__body">
           @if (notification.title) {
             <h2 class="notification-host__title">{{ notification.title }}</h2>
           }
-
           <p class="notification-host__message">{{ notification.message }}</p>
         </div>
 
@@ -17,7 +23,7 @@
             aria-label="Cerrar notificación"
             (click)="dismiss(notification)"
           >
-            ×
+            <sg-icon name="x" [size]="14" />
           </button>
         }
       </article>

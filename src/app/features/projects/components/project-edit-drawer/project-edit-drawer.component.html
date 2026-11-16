@@ -1,0 +1,86 @@
+@if (isOpen()) {
+  <div class="project-edit-backdrop" (click)="onClose()">
+    <aside
+      class="project-edit-drawer"
+      (click)="$event.stopPropagation()"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Editar proyecto"
+    >
+      <div class="project-edit-drawer__header">
+        <div class="project-edit-drawer__title-group">
+          <h2 class="project-edit-drawer__title">Editar proyecto</h2>
+          <p class="project-edit-drawer__subtitle">
+            Actualiza las fechas, responsable y estado operativo
+          </p>
+        </div>
+        <button
+          type="button"
+          class="project-edit-drawer__close-btn"
+          (click)="onClose()"
+          aria-label="Cerrar edición"
+        >
+          <sg-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      <div class="project-edit-drawer__body">
+        <div class="edit-form-group">
+          <label class="edit-form-group__label">Responsable del proyecto</label>
+          <sg-select
+            [options]="ownerOptions"
+            [value]="owner()"
+            (valueChange)="owner.set($event)"
+          />
+        </div>
+
+        <div class="edit-form-group">
+          <label class="edit-form-group__label">Estado del proyecto</label>
+          <sg-select
+            [options]="statusOptions"
+            [value]="status()"
+            (valueChange)="onStatusChanged($event)"
+          />
+        </div>
+
+        <div class="edit-form-group">
+          <label class="edit-form-group__label">Fechas del proyecto (Inicio y fin estimada)</label>
+          <sg-date-range-picker
+            [initialStartDate]="startDate()"
+            [initialEndDate]="endDate()"
+            [fullWidth]="true"
+            labelPrefix=""
+            (rangeChange)="onDatesRangeChanged($event)"
+          />
+        </div>
+
+        <div class="edit-form-group">
+          <label class="edit-form-group__label">Descripción o alcance</label>
+          <textarea
+            class="edit-form-group__textarea"
+            rows="4"
+            [ngModel]="description()"
+            (ngModelChange)="description.set($event)"
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="project-edit-drawer__footer">
+        <button
+          type="button"
+          class="project-edit-drawer__btn project-edit-drawer__btn--secondary"
+          (click)="onClose()"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="project-edit-drawer__btn project-edit-drawer__btn--primary"
+          (click)="onSave()"
+        >
+          Guardar cambios
+        </button>
+      </div>
+    </aside>
+  </div>
+}

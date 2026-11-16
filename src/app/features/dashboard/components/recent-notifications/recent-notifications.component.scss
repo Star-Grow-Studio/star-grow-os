@@ -4,13 +4,21 @@
 $tones: info, success, warning, danger;
 
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
-// La tarjeta ocupa el alto de su celda: las dos tarjetas de la fila quedan
-// alineadas aunque su contenido no mida lo mismo.
 sg-card {
   height: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .notifications__link {
@@ -20,6 +28,11 @@ sg-card {
 .notifications {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .notifications__item {
@@ -27,6 +40,9 @@ sg-card {
   gap: var(--space-3);
   align-items: center;
   padding-block: var(--space-3);
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
 
   // Separador muy sutil: la lista se lee por filas sin cuadricularla.
   &:not(:last-child) {
@@ -65,20 +81,26 @@ sg-card {
 .notifications__body {
   flex: 1 1 auto;
   min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .notifications__title {
   color: var(--color-text);
   font-size: var(--font-size-md);
   font-weight: 500;
-  @include m.truncate;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .notifications__detail {
   margin-block-start: 2px;
   color: var(--color-text-muted);
   font-size: var(--font-size-xs);
-  @include m.truncate;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /// Los avisos pendientes de leer son los más recientes: mandan en la lectura.
@@ -93,9 +115,6 @@ sg-card {
 }
 
 // --- Entrada -------------------------------------------------------------------
-// Filas con un escalonado mínimo, dentro de la entrada de la tarjeta
-// (directiva `sgReveal`).
-
 :host(.sg-reveal--in) .notifications__item {
   animation: sg-list-enter 260ms var(--easing-emphasized) both;
 }

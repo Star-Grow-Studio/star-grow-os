@@ -33,6 +33,8 @@ export const ROLE_PERMISSIONS: Readonly<Record<UserRole, readonly Permission[]>>
     Permission.REPORT_MANAGE,
     Permission.FEEDBACK_VIEW,
     Permission.FEEDBACK_MANAGE,
+    Permission.REQUEST_VIEW,
+    Permission.REQUEST_MANAGE,
     Permission.SETTINGS_VIEW,
     Permission.SETTINGS_MANAGE,
   ],
@@ -44,6 +46,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<UserRole, readonly Permission[]>>
     Permission.REPORT_VIEW,
     Permission.REPORT_MANAGE,
     Permission.FEEDBACK_VIEW,
+    Permission.REQUEST_VIEW,
     Permission.SETTINGS_VIEW,
   ],
   [UserRole.EMPLOYEE]: [
@@ -52,6 +55,8 @@ export const ROLE_PERMISSIONS: Readonly<Record<UserRole, readonly Permission[]>>
     Permission.EVIDENCE_VIEW,
     Permission.EVIDENCE_MANAGE,
     Permission.FEEDBACK_VIEW,
+    Permission.REQUEST_VIEW,
+    Permission.REQUEST_MANAGE,
   ],
 };
 

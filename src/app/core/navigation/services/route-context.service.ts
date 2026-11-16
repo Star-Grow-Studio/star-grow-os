@@ -17,8 +17,17 @@ export class RouteContextService {
   /** URL activa, ya resuelta tras las redirecciones. */
   readonly url = this.currentUrl.asReadonly();
 
-  /** Título declarado por la ruta activa (cadena vacía si no declara ninguno). */
-  readonly title = computed(() => readTitleFor(this.router.routerState.snapshot.root));
+  /**
+   * Título declarado por la ruta activa.
+   *
+   * Depende de la URL: el snapshot del router no es una signal, así que sin
+   * esta lectura el título se quedaría en la primera página.
+   */
+  readonly title = computed(() => {
+    this.currentUrl();
+
+    return readTitleFor(this.router.routerState.snapshot.root);
+  });
 
   constructor() {
     this.router.events

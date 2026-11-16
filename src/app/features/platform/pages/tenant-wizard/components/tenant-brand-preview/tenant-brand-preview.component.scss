@@ -1,5 +1,8 @@
+@use 'breakpoints' as bp;
+
 :host {
   display: block;
+  min-width: 0;
 }
 
 .preview {
@@ -172,8 +175,12 @@
   }
 }
 
-@media (width <= 420px) {
+@include bp.down('sm') {
   .preview__sidebar {
     display: none;
+  }
+
+  .preview__metrics {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

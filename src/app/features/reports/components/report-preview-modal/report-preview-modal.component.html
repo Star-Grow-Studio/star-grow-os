@@ -1,0 +1,141 @@
+@if (isOpen() && report(); as rep) {
+  @let typeMeta = getTypeMeta(rep.type);
+
+  <div class="modal-backdrop" (click)="onClose()">
+    <div
+      class="modal-container"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="preview-modal-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div class="report-header-info">
+          <span class="report-badge-type">
+            <sg-icon [name]="typeMeta.icon" [size]="14" />
+            <span>{{ typeMeta.label }}</span>
+          </span>
+          <h2 id="preview-modal-title" class="report-title">{{ rep.title }}</h2>
+          <p class="report-subtitle">
+            {{ rep.projectName }} · Periodo {{ rep.periodStart }} a {{ rep.periodEnd }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="btn-close"
+          (click)="onClose()"
+          aria-label="Cerrar vista previa"
+        >
+          <sg-icon name="x" [size]="18" />
+        </button>
+      </header>
+
+      <div class="modal-body">
+        <!-- Hoja técnica de informe previsualizada -->
+        <div class="document-sheet">
+          <div class="sheet-watermark-head">
+            <div class="sheet-brand">
+              <span class="brand-opera">OPERA</span>
+              <span class="brand-erp">SISTEMA ERP DE CONTROL OPERATIVO</span>
+            </div>
+            <div class="sheet-doc-meta">
+              <span>DOC-ID: {{ rep.id.toUpperCase() }}</span>
+              <span>FECHA EMISIÓN: {{ rep.createdAt | date:'dd/MM/yyyy HH:mm' }}</span>
+            </div>
+          </div>
+
+          <hr class="sheet-divider" />
+
+          <!-- Resumen de Métricas Clave -->
+          <div class="sheet-kpis-grid">
+            <div class="sheet-kpi-card">
+              <span class="kpi-label">Asignaciones</span>
+              <strong class="kpi-val">{{ rep.summaryMetrics.assignmentsCompleted }}/{{ rep.summaryMetrics.assignmentsTotal }}</strong>
+              <span class="kpi-sub">Completadas con éxito</span>
+            </div>
+
+            <div class="sheet-kpi-card">
+              <span class="kpi-label">Evidencias</span>
+              <strong class="kpi-val">{{ rep.summaryMetrics.evidencesCaptured }}</strong>
+              <span class="kpi-sub">Fotografías georreferenciadas</span>
+            </div>
+
+            <div class="sheet-kpi-card">
+              <span class="kpi-label">No conformidades</span>
+              <strong class="kpi-val">{{ rep.summaryMetrics.nonCompliancesResolved }}/{{ rep.summaryMetrics.nonCompliancesOpen + rep.summaryMetrics.nonCompliancesResolved }}</strong>
+              <span class="kpi-sub">Hallazgos subsanados</span>
+            </div>
+
+            <div class="sheet-kpi-card sheet-kpi-card--highlight">
+              <span class="kpi-label">Cumplimiento Global</span>
+              <strong class="kpi-val text-success">{{ rep.summaryMetrics.complianceRate }}%</strong>
+              <span class="kpi-sub">Eficacia técnica del periodo</span>
+            </div>
+          </div>
+
+          <!-- Dictamen Ejecutivo -->
+          <div class="sheet-section">
+            <h3 class="sheet-section-title">1. Dictamen de Control del Proyecto</h3>
+            <p class="sheet-text">
+              Durante el periodo comprendido entre el <strong>{{ rep.periodStart }}</strong> y el <strong>{{ rep.periodEnd }}</strong>, se realizaron las actividades programadas en el proyecto <strong>{{ rep.projectName }}</strong>, alcanzando un índice de cumplimiento del <strong>{{ rep.summaryMetrics.complianceRate }}%</strong>. Se validaron un total de <strong>{{ rep.summaryMetrics.evidencesCaptured }} capturas fotográficas</strong> correspondientes a inspecciones técnicas, liberaciones de tramo y protocolos de seguridad y calidad.
+            </p>
+          </div>
+
+          <!-- Metadatos de Responsabilidad Técnica -->
+          <div class="sheet-section">
+            <h3 class="sheet-section-title">2. Trazabilidad de Auditoría</h3>
+            <div class="audit-grid">
+              <div class="audit-item">
+                <span class="audit-label">Generado por</span>
+                <strong class="audit-val">{{ rep.authorName }}</strong>
+              </div>
+              <div class="audit-item">
+                <span class="audit-label">Estado de Validación</span>
+                <strong class="audit-val text-success">Aprobado y Firmado Digitalmente</strong>
+              </div>
+              <div class="audit-item">
+                <span class="audit-label">Peso y Formato Base</span>
+                <strong class="audit-val">{{ rep.format }} ({{ rep.fileSizeFormatted }})</strong>
+              </div>
+              <div class="audit-item">
+                <span class="audit-label">Descargas previas</span>
+                <strong class="audit-val">{{ rep.downloadCount }} veces</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="modal-footer">
+        <button
+          type="button"
+          class="btn btn--secondary"
+          (click)="onClose()"
+        >
+          Cerrar
+        </button>
+
+        <button
+          type="button"
+          class="btn btn--secondary"
+          (click)="onDownload('EXCEL')"
+          title="Descargar en formato Excel para hojas de cálculo"
+        >
+          <sg-icon name="chart" [size]="16" />
+          <span>Exportar Excel</span>
+        </button>
+
+        <button
+          type="button"
+          class="btn btn--primary"
+          (click)="onDownload('PDF')"
+          title="Descargar PDF oficial con membrete"
+        >
+          <sg-icon name="clipboard" [size]="16" />
+          <span>Descargar PDF</span>
+        </button>
+      </footer>
+    </div>
+  </div>
+}

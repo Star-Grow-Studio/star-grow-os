@@ -1,4 +1,4 @@
-<div class="app-shell">
+<div class="app-shell" [class.app-shell--nav-open]="sidebarOpen()">
   <sg-sidebar
     [open]="sidebarOpen()"
     [collapsed]="sidebarCollapsed()"
@@ -15,18 +15,40 @@
   />
 
   <div class="app-shell__main">
-    <sg-app-header [title]="pageTitle()" (menuToggled)="toggleSidebar()">
+    <sg-app-header
+      [title]="pageTitle()"
+      [icon]="headerContext().icon"
+      [parentLabel]="headerContext().parentLabel"
+      [parentRoute]="headerContext().parentRoute"
+      (menuToggled)="toggleSidebar()"
+    >
       <sg-search-field
+        #globalSearchField
         sgHeaderSearch
         class="tenant-layout__search"
+        [class.tenant-layout__search--mobile-open]="mobileSearchOpen()"
         [value]="searchTerm()"
-        placeholder="Buscar una sección…"
+        [suggestions]="quickSearchSuggestions()"
+        [enableGlobalShortcut]="false"
+        [showDismissButton]="mobileSearchOpen()"
+        placeholder="Ir a una sección…"
         ariaLabel="Buscar una sección de la aplicación"
         (valueChange)="searchTerm.set($event)"
+        (suggestionSelected)="handleSuggestionSelected($event)"
         (submitted)="submitSearch($event)"
+        (dismissed)="closeMobileSearch()"
       />
 
       <div sgHeaderActions class="app-shell__actions">
+        <button
+          type="button"
+          class="tenant-layout__mobile-search-btn"
+          aria-label="Buscar sección"
+          (click)="openMobileSearch()"
+        >
+          <sg-icon name="search" [size]="19" />
+        </button>
+
         <sg-notifications-menu
           [entries]="notificationEntries()"
           [loading]="notificationsLoading()"
@@ -36,12 +58,21 @@
           (markedAllRead)="markAllNotificationsRead()"
         />
 
+        <span class="tenant-layout__actions-divider" aria-hidden="true"></span>
+
         <sg-user-menu />
       </div>
     </sg-app-header>
+
+    @if (mobileSearchOpen()) {
+      <div class="tenant-layout__mobile-search-backdrop" (click)="closeMobileSearch()"></div>
+    }
 
     <main class="app-shell__content">
       <router-outlet />
     </main>
   </div>
 </div>
+
+<!-- Modal para seleccionar proyecto al navegar a Áreas/Subáreas sin proyecto activo -->
+<sg-project-picker-modal />

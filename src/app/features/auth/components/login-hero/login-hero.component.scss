@@ -1,0 +1,96 @@
+@use 'breakpoints' as bp;
+
+.login-hero {
+  display: none;
+
+  @include bp.up('lg') {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-height: calc(100vh - 40px);
+    background-color: #156ba4;
+    border-radius: 30px;
+    overflow: hidden;
+    padding: clamp(32px, 5vh, 60px) clamp(32px, 4vw, 56px) 0 clamp(32px, 4vw, 56px);
+    color: #ffffff;
+    box-sizing: border-box;
+  }
+
+  &__container {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 100%;
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  &__header {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: clamp(26px, 2.5vw, 40px);
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.8px;
+    color: #ffffff;
+  }
+
+  &__subtitle {
+    margin: clamp(14px, 1.8vh, 24px) 0 0 0;
+    font-size: clamp(16px, 1.3vw, 22px);
+    font-weight: 300;
+    line-height: 1.35;
+    letter-spacing: -0.44px;
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  &__visuals {
+    position: relative;
+    width: 100%;
+    // flex: 1 1 auto;
+    // min-height: 260px;
+    margin-top: clamp(20px, 3vh, 40px);
+    display: flex;
+    align-items: flex-end;
+  }
+
+  &__card-back {
+    position: relative;
+    width: 90%;
+    max-width: 620px;
+    border-radius: 16px;
+    box-shadow: -20px 20px 35px 0 rgba(0, 0, 0, 0.25);
+    overflow: hidden;
+    transform: translateY(12px);
+  }
+
+  &__card-front {
+    position: absolute;
+    right: 0;
+    bottom: 20px;
+    width: 44%;
+    max-width: 270px;
+    border-radius: 14px;
+    box-shadow: -6px 6px 40px -4px rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+    z-index: 2;
+    transform: translateY(8px);
+  }
+
+  &__img {
+    display: block;
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+  }
+}

@@ -16,14 +16,6 @@ export const OWNER_NAVIGATION: readonly TenantNavEntry[] = [
     permissions: [Permission.REPORT_VIEW],
   },
   {
-    id: 'feedback',
-    label: 'Retroalimentación',
-    route: APP_URLS.app.feedback,
-    icon: 'message',
-    feature: 'feedback',
-    permissions: [Permission.FEEDBACK_VIEW],
-  },
-  {
     id: 'settings',
     label: 'Configuración',
     route: APP_URLS.app.settings,

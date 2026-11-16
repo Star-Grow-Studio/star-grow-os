@@ -1,0 +1,123 @@
+@if (isOpen()) {
+  <div class="drawer-overlay" (click)="onClose()"></div>
+
+  <aside
+    class="drawer-container"
+    role="dialog"
+    [attr.aria-label]="title"
+    aria-modal="true"
+  >
+    <!-- Header -->
+    <header class="drawer-header">
+      <div class="drawer-header__info">
+        <h2 class="drawer-header__title">{{ title }}</h2>
+        <p class="drawer-header__subtitle">{{ projectName() }}</p>
+      </div>
+
+      <button
+        type="button"
+        class="drawer-close-btn"
+        (click)="onClose()"
+        aria-label="Cerrar panel"
+      >
+        <sg-icon name="x" [size]="20" />
+      </button>
+    </header>
+
+    <!-- Context Banner if Subarea -->
+    @if (isSubarea && parentAreaName()) {
+      <div class="drawer-context-banner">
+        <div class="drawer-context-banner__icon">
+          <sg-icon name="folder" [size]="16" />
+        </div>
+        <div class="drawer-context-banner__text">
+          <span class="drawer-context-banner__label">Área principal asignada</span>
+          <strong class="drawer-context-banner__val">{{ parentAreaName() }}</strong>
+        </div>
+      </div>
+    }
+
+    <!-- Form Body -->
+    <form class="drawer-body" (ngSubmit)="onSubmit()">
+      @if (errorMessage(); as error) {
+        <div class="drawer-alert drawer-alert--error" role="alert">
+          <sg-icon name="alert" [size]="16" />
+          <span>{{ error }}</span>
+        </div>
+      }
+
+      <!-- Field: Nombre -->
+      <div class="drawer-field">
+        <div class="drawer-field__label-row">
+          <label for="area-name" class="drawer-field__label">
+            Nombre de {{ isSubarea ? 'la subárea' : 'l área' }}
+            <span class="drawer-field__required">*</span>
+          </label>
+          <span class="drawer-field__counter" [class.drawer-field__counter--limit]="name().length >= 160">
+            {{ name().length }}/160
+          </span>
+        </div>
+
+        <input
+          id="area-name"
+          type="text"
+          class="drawer-input"
+          [class.drawer-input--error]="errorMessage()"
+          placeholder="Ej: Torre A, Nivel 1, Lobby, Cuarto técnico..."
+          [ngModel]="name()"
+          (ngModelChange)="name.set($event)"
+          name="areaName"
+          maxlength="160"
+          required
+          autofocus
+        />
+        <span class="drawer-field__hint">
+          Máximo 160 caracteres. Debe ser conciso y fácil de identificar en campo.
+        </span>
+      </div>
+
+      <!-- Field: Descripción -->
+      <div class="drawer-field">
+        <div class="drawer-field__label-row">
+          <label for="area-description" class="drawer-field__label">
+            Descripción o especificación física
+            <span class="drawer-field__optional">(opcional)</span>
+          </label>
+          <span class="drawer-field__counter">
+            {{ description().length }}/500
+          </span>
+        </div>
+
+        <textarea
+          id="area-description"
+          class="drawer-textarea"
+          rows="4"
+          placeholder="Detalla alcances, linderos o notas relevantes sobre esta estructura..."
+          [ngModel]="description()"
+          (ngModelChange)="description.set($event)"
+          name="areaDescription"
+          maxlength="500"
+        ></textarea>
+      </div>
+
+      <!-- Footer Buttons -->
+      <footer class="drawer-footer">
+        <button
+          type="button"
+          class="drawer-btn drawer-btn--secondary"
+          (click)="onClose()"
+        >
+          Cancelar
+        </button>
+
+        <button
+          type="submit"
+          class="drawer-btn drawer-btn--primary"
+        >
+          <sg-icon name="check" [size]="16" />
+          <span>{{ isEdit ? 'Guardar cambios' : (isSubarea ? 'Crear subárea' : 'Crear área') }}</span>
+        </button>
+      </footer>
+    </form>
+  </aside>
+}

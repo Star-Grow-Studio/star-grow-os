@@ -1,0 +1,223 @@
+@if (isOpen()) {
+  <div class="team-drawer-backdrop" (click)="onClose()">
+    <aside
+      class="team-drawer"
+      (click)="$event.stopPropagation()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="team-drawer-title"
+    >
+      <!-- Mobile Bottom Sheet Drag Handle -->
+      <div class="team-drawer__handle-bar" aria-hidden="true">
+        <span class="team-drawer__handle"></span>
+      </div>
+
+      <!-- Header -->
+      <header class="team-drawer__header">
+        <div class="team-drawer__header-main">
+          <div class="team-drawer__icon-badge" aria-hidden="true">
+            <sg-icon name="users" [size]="20" />
+          </div>
+          <div class="team-drawer__title-group">
+            <h2 id="team-drawer-title" class="team-drawer__title">
+              {{ isManagingExisting() ? 'Gestionar equipo de trabajo' : 'Asignar equipo de trabajo' }}
+            </h2>
+            <p class="team-drawer__subtitle">
+              {{ project().code }} · {{ project().name }}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="team-drawer__close-btn"
+          (click)="onClose()"
+          aria-label="Cerrar panel de equipo"
+        >
+          <sg-icon name="x" [size]="18" />
+        </button>
+      </header>
+
+      <!-- Search & Quick Custom Member Bar -->
+      <div class="team-drawer__toolbar">
+        <div class="team-search">
+          <sg-icon name="search" [size]="16" class="team-search__icon" />
+          <input
+            type="text"
+            class="team-search__input"
+            placeholder="Buscar colaborador por nombre o cargo..."
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+          />
+          @if (searchQuery().length > 0) {
+            <button
+              type="button"
+              class="team-search__clear"
+              (click)="clearSearch()"
+              aria-label="Limpiar búsqueda"
+            >
+              <sg-icon name="x" [size]="14" />
+            </button>
+          }
+        </div>
+
+        <button
+          type="button"
+          class="team-add-custom-btn"
+          (click)="toggleCustomForm()"
+        >
+          <sg-icon [name]="isAddingCustom() ? 'x' : 'plus'" [size]="14" />
+          <span>{{ isAddingCustom() ? 'Cancelar nuevo integrante' : 'Agregar colaborador externo o nuevo' }}</span>
+        </button>
+
+        @if (isAddingCustom()) {
+          <div class="custom-member-card">
+            @if (customError(); as error) {
+              <p class="custom-member-card__error" role="alert">{{ error }}</p>
+            }
+
+            <div class="custom-member-card__fields">
+              <input
+                type="text"
+                class="custom-member-card__input"
+                placeholder="Nombre completo (ej. Juliana Rojas)"
+                [ngModel]="customName()"
+                (ngModelChange)="customName.set($event); customError.set(null)"
+                (keydown.enter)="$event.preventDefault(); addCustomMember()"
+                maxlength="80"
+              />
+
+              <sg-select
+                size="sm"
+                [options]="roleSelectOptions"
+                [value]="customRole()"
+                (valueChange)="customRole.set($event)"
+              />
+            </div>
+
+            <button
+              type="button"
+              class="custom-member-card__submit"
+              (click)="addCustomMember()"
+            >
+              <sg-icon name="plus" [size]="14" />
+              <span>Sumar al equipo</span>
+            </button>
+          </div>
+        }
+      </div>
+
+      <!-- Scrollable Roster List -->
+      <div class="team-drawer__body">
+        @for (member of filteredRoster(); track member.id) {
+          <div
+            class="roster-card"
+            [class.roster-card--selected]="member.selected"
+          >
+            <div
+              class="roster-card__top"
+              (click)="toggleMember(member.id)"
+              (keydown.enter)="toggleMember(member.id)"
+              (keydown.space)="$event.preventDefault(); toggleMember(member.id)"
+              role="checkbox"
+              [attr.aria-checked]="member.selected"
+              tabindex="0"
+            >
+              <div
+                class="roster-card__avatar"
+                [style.background-color]="member.colorBg"
+                [style.color]="member.colorText"
+              >
+                {{ member.initials }}
+              </div>
+
+              <div class="roster-card__info">
+                <div class="roster-card__name-row">
+                  <span class="roster-card__name">{{ member.name }}</span>
+                  @if (isProjectOwner(member.name)) {
+                    <span class="roster-card__owner-tag">Dueño</span>
+                  }
+                </div>
+                <span class="roster-card__role-preview">
+                  {{ member.selected ? member.assignedRole : member.defaultRole }}
+                  @if (member.taskCount > 0) {
+                    · {{ member.taskCount }} {{ member.taskCount === 1 ? 'tarea' : 'tareas' }}
+                  }
+                </span>
+              </div>
+
+              <span
+                class="roster-card__toggle-pill"
+                [class.roster-card__toggle-pill--active]="member.selected"
+              >
+                @if (member.selected) {
+                  <sg-icon name="check" [size]="14" />
+                  <span>Asignado</span>
+                } @else {
+                  <sg-icon name="plus" [size]="14" />
+                  <span>Asignar</span>
+                }
+              </span>
+            </div>
+
+            @if (member.selected) {
+              <div class="roster-card__role-editor">
+                <label class="roster-card__role-label">Rol en este proyecto</label>
+                <sg-select
+                  size="sm"
+                  [options]="getRoleOptionsFor(member.assignedRole)"
+                  [value]="member.assignedRole"
+                  (valueChange)="updateMemberRole(member.id, $event)"
+                />
+              </div>
+            }
+          </div>
+        } @empty {
+          <div class="team-drawer__empty">
+            <sg-icon name="users" [size]="30" />
+            <p>No encontramos colaboradores con «{{ searchQuery() }}».</p>
+            <button
+              type="button"
+              class="team-drawer__empty-btn"
+              (click)="clearSearch()"
+            >
+              Mostrar todos
+            </button>
+          </div>
+        }
+      </div>
+
+      <!-- Sticky Footer -->
+      <footer class="team-drawer__footer">
+        <span class="team-drawer__footer-meta">
+          @if (selectedCount() === 0) {
+            Sin integrantes seleccionados
+          } @else if (selectedCount() === 1) {
+            1 integrante seleccionado
+          } @else {
+            {{ selectedCount() }} integrantes seleccionados
+          }
+        </span>
+
+        <div class="team-drawer__footer-actions">
+          <button
+            type="button"
+            class="team-drawer__btn team-drawer__btn--secondary"
+            (click)="onClose()"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="button"
+            class="team-drawer__btn team-drawer__btn--primary"
+            (click)="onSave()"
+          >
+            <sg-icon name="check" [size]="16" />
+            <span>Guardar equipo</span>
+          </button>
+        </div>
+      </footer>
+    </aside>
+  </div>
+}

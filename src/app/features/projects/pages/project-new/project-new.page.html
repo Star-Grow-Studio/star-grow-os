@@ -1,0 +1,262 @@
+<div class="project-new-page">
+  <!-- Breadcrumb -->
+  <nav class="project-new-page__breadcrumb" aria-label="Migas de pan">
+    <a routerLink="/app/projects" class="project-new-page__breadcrumb-link">Proyectos</a>
+    <sg-icon name="chevron-right" [size]="14" class="project-new-page__breadcrumb-sep" />
+    <span class="project-new-page__breadcrumb-current">Nuevo proyecto</span>
+  </nav>
+
+  <!-- Header -->
+  <header class="project-new-page__header">
+    <div class="project-new-page__title-group">
+      <h1 class="project-new-page__title">Nuevo proyecto</h1>
+      <p class="project-new-page__subtitle">
+        Registra la información del proyecto, asigna responsables y sube las fotografías iniciales
+      </p>
+    </div>
+
+    <div class="project-new-page__actions">
+      <a
+        routerLink="/app/projects"
+        class="project-new-page__btn project-new-page__btn--secondary"
+      >
+        Cancelar
+      </a>
+
+      <button
+        type="button"
+        class="project-new-page__btn project-new-page__btn--primary"
+        (click)="submit()"
+        [disabled]="isSubmitting()"
+      >
+        <sg-icon name="check" [size]="16" />
+        <span>Guardar proyecto</span>
+      </button>
+    </div>
+  </header>
+
+  @if (formError(); as error) {
+    <div class="project-new-page__alert" role="alert">
+      <sg-icon name="alert" [size]="18" />
+      <span>{{ error }}</span>
+    </div>
+  }
+
+  <!-- Main 2-Column Content Grid -->
+  <div class="project-new-page__grid">
+    <!-- Left Column: Form Sections -->
+    <div class="project-new-page__main">
+      <!-- General Info Card -->
+      <div class="project-form-card">
+        <div class="project-form-card__header">
+          <h2 class="project-form-card__title">Información general</h2>
+          <p class="project-form-card__subtitle">Datos básicos de identificación del proyecto</p>
+        </div>
+
+        <div class="project-form-card__body">
+          <div class="project-form-card__row project-form-card__row--2">
+            <div class="form-group">
+              <label class="form-group__label">
+                Nombre del proyecto <span class="form-group__required">*</span>
+              </label>
+              <input
+                type="text"
+                class="form-group__input"
+                placeholder="Ej. Conjunto Residencial Nuvolí 53"
+                [ngModel]="name()"
+                (ngModelChange)="name.set($event)"
+              />
+            </div>
+
+            <div class="form-group">
+              <label class="form-group__label">Código del proyecto</label>
+              <input
+                type="text"
+                class="form-group__input"
+                [ngModel]="code()"
+                (ngModelChange)="code.set($event)"
+              />
+            </div>
+          </div>
+
+          <div class="project-form-card__row project-form-card__row--2">
+            <div class="form-group">
+              <label class="form-group__label">
+                Cliente o contratante <span class="form-group__required">*</span>
+              </label>
+              <input
+                type="text"
+                class="form-group__input"
+                placeholder="Ej. Grupo Nuvolí"
+                [ngModel]="client()"
+                (ngModelChange)="client.set($event)"
+                list="client-suggestions"
+              />
+              <datalist id="client-suggestions">
+                @for (c of clientSuggestions; track c) {
+                  <option [value]="c"></option>
+                }
+              </datalist>
+            </div>
+
+            <div class="form-group">
+              <label class="form-group__label">Estado inicial</label>
+              <sg-select
+                [options]="statusOptions"
+                [value]="status()"
+                (valueChange)="onStatusChanged($event)"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Timeline & Team Card -->
+      <div class="project-form-card">
+        <div class="project-form-card__header">
+          <h2 class="project-form-card__title">Responsable y cronograma</h2>
+          <p class="project-form-card__subtitle">Asignación técnica y fechas clave estimadas</p>
+        </div>
+
+        <div class="project-form-card__body">
+          <div class="project-form-card__row project-form-card__row--2">
+            <div class="form-group">
+              <label class="form-group__label">Responsable del proyecto</label>
+              <sg-select
+                [options]="ownerOptions"
+                [value]="owner()"
+                (valueChange)="owner.set($event)"
+              />
+            </div>
+
+            <div class="form-group">
+              <label class="form-group__label">Cronograma estimado (Inicio y fin)</label>
+              <sg-date-range-picker
+                [initialStartDate]="startDate()"
+                [initialEndDate]="endDate()"
+                [fullWidth]="true"
+                align="right"
+                labelPrefix=""
+                (rangeChange)="onProjectDatesChanged($event)"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scope & Description Card -->
+      <div class="project-form-card">
+        <div class="project-form-card__header">
+          <h2 class="project-form-card__title">Alcance y descripción</h2>
+          <p class="project-form-card__subtitle">Detalla los entregables, especificaciones y notas del proyecto</p>
+        </div>
+
+        <div class="project-form-card__body">
+          <div class="form-group">
+            <label class="form-group__label">Descripción general</label>
+            <textarea
+              class="form-group__textarea"
+              rows="4"
+              placeholder="Coordinación y seguimiento del proyecto, control de entregables y documentación técnica..."
+              [ngModel]="description()"
+              (ngModelChange)="description.set($event)"
+            ></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Drag & Drop Photos Card -->
+    <aside class="project-new-page__aside">
+      <div class="project-form-card">
+        <div class="project-form-card__header">
+          <div class="project-form-card__title-row">
+            <h2 class="project-form-card__title">Fotografías del proyecto</h2>
+            <span class="project-form-card__badge">{{ photos().length }}</span>
+          </div>
+          <p class="project-form-card__subtitle">
+            Carga fotos del proyecto, planos o evidencias iniciales
+          </p>
+        </div>
+
+        <div class="project-form-card__body">
+          <!-- Drag & Drop Zone -->
+          <div
+            class="photo-dropzone"
+            [class.photo-dropzone--active]="isDragging()"
+            (dragover)="onDragOver($event)"
+            (dragleave)="onDragLeave($event)"
+            (drop)="onDrop($event)"
+            (click)="fileInput.click()"
+            role="button"
+            tabindex="0"
+          >
+            <input
+              #fileInput
+              type="file"
+              multiple
+              accept="image/*"
+              class="photo-dropzone__file-input"
+              (change)="onFileSelect($event)"
+            />
+
+            <div class="photo-dropzone__icon-circle">
+              <sg-icon name="image" [size]="24" />
+            </div>
+
+            <p class="photo-dropzone__text">
+              <span class="photo-dropzone__highlight">Haz clic para subir</span> o arrastra y suelta imágenes
+            </p>
+            <span class="photo-dropzone__hint">PNG, JPG, WEBP hasta 10MB</span>
+          </div>
+
+          <!-- Uploaded Photos List -->
+          @if (photos().length > 0) {
+            <div class="uploaded-photos-list">
+              <h3 class="uploaded-photos-list__title">
+                Imágenes adjuntas ({{ photos().length }})
+              </h3>
+
+              @for (photo of photos(); track photo.id) {
+                <div class="uploaded-photo-item">
+                  <div class="uploaded-photo-item__thumb-wrapper">
+                    @if (photo.previewUrl) {
+                      <img [src]="photo.previewUrl" [alt]="photo.name" class="uploaded-photo-item__thumb" />
+                    } @else {
+                      <sg-icon name="image" [size]="20" class="uploaded-photo-item__placeholder-icon" />
+                    }
+                  </div>
+
+                  <div class="uploaded-photo-item__info">
+                    <span class="uploaded-photo-item__code">{{ photo.code }}</span>
+                    <span class="uploaded-photo-item__name" [title]="photo.name">{{ photo.name }}</span>
+
+                    <div class="uploaded-photo-item__area-row">
+                      <sg-select
+                        size="sm"
+                        [fullWidth]="false"
+                        [options]="photoAreaOptions"
+                        [value]="photo.area"
+                        (valueChange)="updatePhotoArea(photo.id, $event)"
+                      />
+                      <span class="uploaded-photo-item__size">{{ photo.sizeLabel }}</span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="uploaded-photo-item__remove-btn"
+                    (click)="removePhoto(photo.id)"
+                    aria-label="Eliminar fotografía"
+                  >
+                    <sg-icon name="x" [size]="14" />
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>

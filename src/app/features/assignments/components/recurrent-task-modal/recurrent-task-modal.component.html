@@ -1,0 +1,304 @@
+@if (isOpen()) {
+  <div
+    class="recurrent-modal-overlay"
+    (click)="closeModal.emit()"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="recurrent-modal-title"
+  >
+    <div class="recurrent-modal-dialog" (click)="$event.stopPropagation()">
+      <!-- Drag handle for mobile -->
+      <div class="recurrent-modal__handle-bar" aria-hidden="true">
+        <span class="recurrent-modal__handle"></span>
+      </div>
+
+      <!-- Header -->
+      <header class="recurrent-modal__header">
+        <div class="recurrent-modal__header-main">
+          <div class="recurrent-modal__icon-box" aria-hidden="true">
+            <sg-icon name="repeat" [size]="20" />
+          </div>
+          <div>
+            <h2 id="recurrent-modal-title" class="recurrent-modal__title">
+              {{
+                isCompletingConfig()
+                  ? 'Completar configuración'
+                  : isEditMode()
+                    ? 'Editar tarea recurrente'
+                    : prefillTemplate()
+                      ? 'Crear desde plantilla'
+                      : 'Nueva tarea recurrente'
+              }}
+            </h2>
+            <p class="recurrent-modal__subtitle">
+              {{
+                isCompletingConfig()
+                  ? 'Asigna área operativa, responsable y horario para activar esta programación'
+                  : isEditMode()
+                    ? 'Ajusta la programación, responsable o estado de la plantilla'
+                    : 'Configura una labor periódica para generar asignaciones con un clic'
+              }}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="recurrent-modal__close"
+          (click)="closeModal.emit()"
+          aria-label="Cerrar modal"
+        >
+          <sg-icon name="x" [size]="18" />
+        </button>
+      </header>
+
+      <!-- Form Body -->
+      <form id="recurrent-task-form" class="recurrent-modal__body" (ngSubmit)="onSubmit()">
+        @if (errorMessage(); as error) {
+          <div class="recurrent-modal__alert" role="alert">
+            <sg-icon name="alert-circle" [size]="16" />
+            <span>{{ error }}</span>
+          </div>
+        }
+
+        <div class="form-field">
+          <label class="form-label" for="rec-title">
+            Nombre de la tarea recurrente <span class="required">*</span>
+          </label>
+          <input
+            id="rec-title"
+            type="text"
+            class="form-input"
+            placeholder="Ej. Inspección diaria de seguridad y EPP"
+            [ngModel]="title()"
+            (ngModelChange)="title.set($event); errorMessage.set(null)"
+            name="recTitle"
+            maxlength="180"
+            required
+          />
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="rec-desc">
+            Instrucciones o alcance <span class="optional">· opcional</span>
+          </label>
+          <textarea
+            id="rec-desc"
+            rows="2"
+            class="form-textarea"
+            placeholder="Detalla los puntos de verificación, herramientas o criterios de cumplimiento..."
+            [ngModel]="description()"
+            (ngModelChange)="description.set($event)"
+            name="recDescription"
+            maxlength="400"
+          ></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <sg-select
+              label="Proyecto"
+              [options]="projectOptions"
+              [value]="projectId()"
+              (valueChange)="onProjectChange($event)"
+              [required]="true"
+            />
+          </div>
+
+          <div class="form-field">
+            <sg-select
+              label="Área operativa"
+              placeholder="Seleccionar área operativa"
+              [options]="areaOptions()"
+              [value]="areaId()"
+              (valueChange)="areaId.set($event); errorMessage.set(null)"
+              [required]="true"
+            />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <sg-select
+            label="Colaborador predeterminado"
+            placeholder="Seleccionar colaborador"
+            [options]="collaboratorOptions"
+            [value]="defaultEmployee()"
+            (valueChange)="defaultEmployee.set($event); errorMessage.set(null)"
+            [required]="true"
+          />
+        </div>
+
+        <!-- Programación y Periodicidad -->
+        <section class="schedule-box">
+          <div class="schedule-box__header">
+            <span class="form-label">Frecuencia de repetición</span>
+            <span class="schedule-preview-pill">
+              <sg-icon name="repeat" [size]="12" />
+              <span>{{ schedulePreviewLabel() }}</span>
+            </span>
+          </div>
+
+          <div class="frequency-tabs" role="radiogroup" aria-label="Frecuencia de repetición">
+            @for (opt of frequencyOptions; track opt.value) {
+              <button
+                type="button"
+                class="frequency-tab"
+                [class.frequency-tab--active]="frequency() === opt.value"
+                (click)="setFrequency(opt.value)"
+              >
+                {{ opt.label }}
+              </button>
+            }
+          </div>
+
+          @if (frequency() !== 'monthly') {
+            <div class="weekdays-selector">
+              <div class="weekdays-row" role="group" aria-label="Días de ejecución">
+                @for (day of weekdays; track day.index) {
+                  <button
+                    type="button"
+                    class="weekday-pill"
+                    [class.weekday-pill--active]="daysOfWeek().includes(day.index)"
+                    (click)="toggleDay(day.index)"
+                    [attr.aria-label]="day.label"
+                    [attr.aria-pressed]="daysOfWeek().includes(day.index)"
+                  >
+                    {{ day.short }}
+                  </button>
+                }
+              </div>
+
+              @if (frequency() === 'daily') {
+                <div class="weekday-presets">
+                  <button
+                    type="button"
+                    class="preset-link"
+                    [class.preset-link--active]="isDayPresetActive([1, 2, 3, 4, 5])"
+                    (click)="applyDayPreset([1, 2, 3, 4, 5])"
+                  >
+                    Lun–Vie
+                  </button>
+                  <button
+                    type="button"
+                    class="preset-link"
+                    [class.preset-link--active]="isDayPresetActive([1, 2, 3, 4, 5, 6])"
+                    (click)="applyDayPreset([1, 2, 3, 4, 5, 6])"
+                  >
+                    Lun–Sáb
+                  </button>
+                  <button
+                    type="button"
+                    class="preset-link"
+                    [class.preset-link--active]="isDayPresetActive([0, 1, 2, 3, 4, 5, 6])"
+                    (click)="applyDayPreset([0, 1, 2, 3, 4, 5, 6])"
+                  >
+                    Todos los días
+                  </button>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="monthly-selector">
+              <label class="monthly-selector__label" for="rec-month-day">Día del mes:</label>
+              <div class="monthly-selector__controls">
+                @for (d of monthDayPresets; track d) {
+                  <button
+                    type="button"
+                    class="preset-link"
+                    [class.preset-link--active]="dayOfMonth() === d"
+                    (click)="dayOfMonth.set(d)"
+                  >
+                    Día {{ d }}
+                  </button>
+                }
+                <input
+                  id="rec-month-day"
+                  type="number"
+                  min="1"
+                  max="28"
+                  class="form-input monthly-day-input"
+                  [ngModel]="dayOfMonth()"
+                  (ngModelChange)="dayOfMonth.set($event)"
+                  name="recMonthDay"
+                />
+              </div>
+            </div>
+          }
+        </section>
+
+        <!-- Tiempo estimado -->
+        <div class="form-field">
+          <span class="form-label">Duración estimada</span>
+          <div class="minutes-row">
+            <div class="presets-row">
+              @for (min of minutePresets; track min) {
+                <button
+                  type="button"
+                  class="btn-preset"
+                  [class.btn-preset--active]="estimatedMinutes() === min"
+                  (click)="estimatedMinutes.set(min)"
+                >
+                  {{ min >= 60 ? (min / 60) + 'h' : min + 'm' }}
+                </button>
+              }
+            </div>
+
+            <div class="custom-minutes-wrap">
+              <input
+                type="number"
+                class="form-input custom-minutes-input"
+                min="5"
+                step="5"
+                [ngModel]="estimatedMinutes()"
+                (ngModelChange)="estimatedMinutes.set($event)"
+                name="recEstimatedMinutes"
+              />
+              <span class="custom-minutes-hint">min</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Estado inicial o vigente -->
+        <div class="status-toggle-row">
+          <div class="status-toggle-row__info">
+            <span class="form-label">Estado de programación</span>
+            <span class="status-toggle-row__hint">
+              {{ isActive() ? 'Activa: lista para generar asignaciones diarias' : 'Inactiva: pausada temporalmente' }}
+            </span>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            class="modal-switch"
+            [class.modal-switch--on]="isActive()"
+            [attr.aria-checked]="isActive()"
+            aria-label="Estado de programación"
+            (click)="isActive.set(!isActive())"
+          >
+            <span class="modal-switch__thumb"></span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Footer -->
+      <footer class="recurrent-modal__footer">
+        <button
+          type="button"
+          class="btn btn--secondary"
+          (click)="closeModal.emit()"
+        >
+          Cancelar
+        </button>
+
+        <button
+          type="submit"
+          form="recurrent-task-form"
+          class="btn btn--primary"
+        >
+          <sg-icon name="check" [size]="16" />
+          <span>{{ isEditMode() ? 'Guardar cambios' : 'Crear plantilla' }}</span>
+        </button>
+      </footer>
+    </div>
+  </div>
+}

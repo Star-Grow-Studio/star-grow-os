@@ -15,6 +15,7 @@ import { IconComponent } from '@shared/components/icon/icon.component';
 import { TooltipDirective } from '@shared/directives/tooltip.directive';
 import type { NavItem } from '@shared/models/navigation.model';
 import { isNavItemActive } from '@shared/utils/navigation.util';
+import { ProjectNavigationCoordinator } from '@features/projects/services/project-navigation-coordinator.service';
 
 /**
  * Lista de navegación reutilizable (sidebar de tenant y de plataforma).
@@ -37,6 +38,7 @@ import { isNavItemActive } from '@shared/utils/navigation.util';
 })
 export class NavMenuComponent {
   private readonly router = inject(Router);
+  private readonly projectCoordinator = inject(ProjectNavigationCoordinator, { optional: true });
 
   readonly items = input.required<readonly NavItem[]>();
   readonly ariaLabel = input<string | undefined>();
@@ -103,6 +105,18 @@ export class NavMenuComponent {
 
   protected notifyNavigation(item: NavItem): void {
     this.navigated.emit(item);
+  }
+
+  protected handleActionClick(item: NavItem, event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.notifyNavigation(item);
+
+    if (item.action === 'projects-areas') {
+      this.projectCoordinator?.handleAreasNavigation('view-areas');
+    } else if (item.action === 'projects-add-area') {
+      this.projectCoordinator?.handleAreasNavigation('create-area');
+    }
   }
 
   private expandBranch(id: string): void {

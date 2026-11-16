@@ -1,0 +1,1076 @@
+<div class="settings-page">
+  <!-- Encabezado de página -->
+  <header class="settings-page__header">
+    <div class="settings-page__title-group">
+      <h1 class="settings-page__title">Configuración</h1>
+      <p class="settings-page__subtitle">
+        Administra tu perfil, credenciales de acceso, preferencias del sistema y datos de la organización.
+      </p>
+    </div>
+  </header>
+
+  <!-- Navegación de pestañas (Tabs con Segmented del Design System + Selector Mobile) -->
+  <div class="settings-page__nav-container">
+    <div class="settings-page__tabs">
+      <sg-segmented
+        ariaLabel="Pestañas de configuración"
+        [options]="tabOptions"
+        [ngModel]="settingsService.activeTab()"
+        (ngModelChange)="onSelectTab($event)"
+      />
+    </div>
+
+    <!-- Selector de categoría para versión Mobile -->
+    <div class="settings-page__mobile-selector">
+      <label class="settings-page__mobile-label">Sección de configuración:</label>
+      <sg-select
+        [options]="mobileTabOptions"
+        [ngModel]="settingsService.activeTab()"
+        (ngModelChange)="onSelectTab($event)"
+      />
+    </div>
+  </div>
+
+  <!-- Contenido de las pestañas -->
+  <main class="settings-page__content">
+
+    <!-- ===================================================================== -->
+    <!-- 07.1 Perfil y cuenta -->
+    <!-- ===================================================================== -->
+    @if (settingsService.activeTab() === 'perfil') {
+      <div class="settings-page__grid settings-page__grid--2col">
+        <!-- Columna Principal: Datos Personales -->
+        <sg-card
+          title="Datos personales"
+          description="Actualiza tu información personal y los datos de contacto visibles para el equipo de trabajo."
+          variant="outlined"
+          padding="lg"
+        >
+          <!-- Foto de perfil y acciones -->
+          <div class="profile-photo-row">
+            <sg-avatar
+              [name]="settingsService.profile().firstName + ' ' + settingsService.profile().lastName"
+              [src]="settingsService.profile().avatarUrl"
+              size="xl"
+            />
+
+            <div class="profile-photo-row__actions">
+              <div class="profile-photo-row__buttons">
+                <label class="profile-upload-trigger">
+                  <sg-button type="button" variant="secondary" size="sm" iconStart="camera">
+                    Cambiar foto
+                  </sg-button>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    class="visually-hidden"
+                    (change)="onAvatarChange($event)"
+                  />
+                </label>
+
+                @if (settingsService.profile().avatarUrl) {
+                  <sg-button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    iconStart="trash"
+                    (click)="removeAvatar()"
+                  >
+                    Eliminar
+                  </sg-button>
+                }
+              </div>
+              <p class="profile-photo-row__hint">
+                JPG, GIF o PNG. Tamaño máximo recomendado de 2 MB.
+              </p>
+            </div>
+          </div>
+
+          <!-- Formulario de perfil usando InputFieldComponent reutilizable -->
+          <form class="settings-form" (ngSubmit)="saveProfile()">
+            <div class="form-row form-row--2col">
+              <sg-input-field
+                label="Nombre"
+                placeholder="Nombre"
+                [(ngModel)]="profileForm.firstName"
+                name="firstName"
+              />
+
+              <sg-input-field
+                label="Apellidos"
+                placeholder="Apellidos"
+                [(ngModel)]="profileForm.lastName"
+                name="lastName"
+              />
+            </div>
+
+            <div class="form-group-block">
+              <sg-input-field
+                label="Correo electrónico corporativo"
+                type="email"
+                icon="mail"
+                [disabled]="true"
+                [ngModel]="profileForm.email"
+                name="email"
+              />
+              <span class="form-hint">
+                Este correo se utiliza para iniciar sesión y recibir notificaciones clave del sistema.
+              </span>
+            </div>
+
+            <div class="form-row form-row--2col">
+              <sg-input-field
+                label="Cargo operativo"
+                placeholder="Ej: Coordinador de Proyectos"
+                [(ngModel)]="profileForm.roleTitle"
+                name="roleTitle"
+              />
+
+              <sg-input-field
+                label="Especialidad técnica"
+                placeholder="Ej: Estructuras y Acabados"
+                [(ngModel)]="profileForm.specialty"
+                name="specialty"
+              />
+            </div>
+
+            <div class="form-row form-row--2col">
+              <sg-input-field
+                label="Teléfono de contacto"
+                type="tel"
+                icon="phone"
+                placeholder="+57 300 000 0000"
+                [(ngModel)]="profileForm.phone"
+                name="phone"
+              />
+
+              <sg-input-field
+                label="Ubicación / Sede principal"
+                placeholder="Bogotá D.C., Colombia"
+                [(ngModel)]="profileForm.location"
+                name="location"
+              />
+            </div>
+
+            <!-- Footer de acciones -->
+            <div sgCardFooter class="settings-card-footer">
+              <sg-button type="button" variant="secondary" (click)="cancelProfile()">
+                Cancelar
+              </sg-button>
+              <sg-button type="submit" variant="primary" iconStart="check">
+                Guardar cambios
+              </sg-button>
+            </div>
+          </form>
+        </sg-card>
+
+        <!-- Columna Lateral: Resumen de cuenta -->
+        <aside class="settings-sidebar-col">
+          <!-- Tarjeta Estado de la Cuenta -->
+          <sg-card
+            title="Estado de la cuenta"
+            variant="outlined"
+            padding="md"
+          >
+            <div class="account-status-badge">
+              <sg-badge variant="success" icon="check-circle">
+                {{ settingsService.profile().status === 'active' ? 'Activo' : 'Inactivo' }}
+              </sg-badge>
+            </div>
+
+            <div class="account-details-list">
+              <div class="account-details-item">
+                <span class="account-details-item__label">Rol en la plataforma</span>
+                <span class="account-details-item__value">{{ settingsService.profile().roleName }}</span>
+              </div>
+
+              <div class="account-details-item">
+                <span class="account-details-item__label">Fecha de vinculación</span>
+                <span class="account-details-item__value">{{ settingsService.profile().joinDate }}</span>
+              </div>
+
+              <div class="account-details-item">
+                <span class="account-details-item__label">Último acceso registrado</span>
+                <span class="account-details-item__value">{{ settingsService.profile().lastAccess }}</span>
+              </div>
+            </div>
+          </sg-card>
+
+          <!-- Tarjeta Identificador Único -->
+          <sg-card
+            title="Identificador único"
+            description="Código asignado a tu usuario en la base de datos de la organización:"
+            variant="outlined"
+            padding="md"
+          >
+            <div class="code-copy-row">
+              <code class="code-tag">{{ settingsService.profile().userIdCode }}</code>
+              <sg-button
+                type="button"
+                variant="ghost"
+                size="sm"
+                iconStart="copy"
+                (click)="copyUserId(settingsService.profile().userIdCode)"
+              >
+                Copiar
+              </sg-button>
+            </div>
+          </sg-card>
+        </aside>
+      </div>
+    }
+
+    <!-- ===================================================================== -->
+    <!-- 07.2 Seguridad -->
+    <!-- ===================================================================== -->
+    @if (settingsService.activeTab() === 'seguridad') {
+      <div class="settings-page__grid settings-page__grid--security">
+        <!-- Tarjeta Cambio de Contraseña -->
+        <sg-card
+          title="Cambiar contraseña"
+          description="Te recomendamos utilizar una contraseña robusta y única para mantener tu cuenta protegida."
+          variant="outlined"
+          padding="lg"
+        >
+          <form class="settings-form" (ngSubmit)="updatePassword()">
+            <sg-input-field
+              label="Contraseña actual"
+              type="password"
+              placeholder="Introduce tu contraseña actual"
+              icon="lock"
+              [(ngModel)]="passwordForm.current"
+              name="currentPass"
+            />
+
+            <div class="form-row form-row--2col">
+              <sg-input-field
+                label="Nueva contraseña"
+                type="password"
+                placeholder="Mínimo 8 caracteres"
+                icon="lock"
+                [(ngModel)]="passwordForm.newPass"
+                name="newPass"
+              />
+
+              <sg-input-field
+                label="Confirmar nueva contraseña"
+                type="password"
+                placeholder="Repite la contraseña"
+                icon="lock"
+                [(ngModel)]="passwordForm.confirm"
+                name="confirmPass"
+              />
+            </div>
+
+            <!-- Requisitos de seguridad -->
+            <div class="security-requirements-box">
+              <span class="security-requirements-box__title">Requisitos de contraseña:</span>
+              <ul class="security-requirements-box__list">
+                <li>Mínimo 8 caracteres de longitud</li>
+                <li>Al menos una letra mayúscula y un número</li>
+                <li>Se recomienda incluir caracteres especiales (#, @, !, %)</li>
+              </ul>
+            </div>
+
+            <div sgCardFooter class="settings-card-footer">
+              <span class="security-hint-text">
+                ¿Olvidaste tu contraseña? Puedes solicitar un enlace de restablecimiento.
+              </span>
+              <sg-button type="submit" variant="primary" iconStart="lock">
+                Actualizar contraseña
+              </sg-button>
+            </div>
+          </form>
+        </sg-card>
+
+        <!-- Tarjeta Autenticación en dos pasos (2FA) -->
+        <sg-card
+          title="Autenticación de dos factores"
+          description="Añade una capa adicional de protección a tu cuenta solicitando un código al iniciar sesión."
+          variant="outlined"
+          padding="lg"
+        >
+          <div class="two-factor-box">
+            <div class="two-factor-box__status-row">
+              <div class="two-factor-box__icon-wrapper">
+                <sg-icon name="shield" [size]="24" />
+              </div>
+              <div class="two-factor-box__info">
+                <div class="two-factor-box__badge-group">
+                  <span class="two-factor-box__title">Estado actual:</span>
+                  @if (settingsService.security().twoFactorEnabled) {
+                    <sg-badge variant="success" icon="check-circle">Activado</sg-badge>
+                  } @else {
+                    <sg-badge variant="warning" icon="alert">Desactivado</sg-badge>
+                  }
+                </div>
+                <p class="two-factor-box__method">
+                  {{ settingsService.security().twoFactorMethod }}
+                </p>
+              </div>
+            </div>
+
+            <div class="two-factor-box__actions">
+              <sg-button
+                type="button"
+                variant="secondary"
+                size="sm"
+                (click)="toggle2FA()"
+              >
+                {{ settingsService.security().twoFactorEnabled ? 'Desactivar 2FA' : 'Activar 2FA' }}
+              </sg-button>
+            </div>
+          </div>
+        </sg-card>
+
+        <!-- Tarjeta Sesiones y dispositivos activos (ancho completo) -->
+        <sg-card
+          title="Sesiones activas"
+          description="Dispositivos que han iniciado sesión recientemente con tus credenciales de usuario."
+          variant="outlined"
+          padding="lg"
+          class="settings-card--full-width"
+        >
+          <div sgCardActions>
+            @if (settingsService.security().activeSessions.length > 1) {
+              <sg-button
+                type="button"
+                variant="secondary"
+                size="sm"
+                iconStart="log-out"
+                (click)="terminateOtherSessions()"
+              >
+                Cerrar todas las demás sesiones
+              </sg-button>
+            }
+          </div>
+
+          <div class="sessions-list">
+            @for (session of settingsService.security().activeSessions; track session.id) {
+              <div class="session-item" [class.session-item--current]="session.isCurrent">
+                <div class="session-item__icon">
+                  <sg-icon [name]="session.icon" [size]="20" />
+                </div>
+
+                <div class="session-item__info">
+                  <div class="session-item__title-row">
+                    <span class="session-item__name">{{ session.deviceName }}</span>
+                    @if (session.isCurrent) {
+                      <sg-badge variant="primary">Sesión actual</sg-badge>
+                    }
+                  </div>
+                  <div class="session-item__meta">
+                    <span>{{ session.browser }}</span>
+                    <span>·</span>
+                    <span>{{ session.location }} (IP: {{ session.ip }})</span>
+                    <span>·</span>
+                    <span class="session-item__time">{{ session.lastActive }}</span>
+                  </div>
+                </div>
+
+                <div class="session-item__action">
+                  @if (!session.isCurrent) {
+                    <sg-button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      (click)="terminateSession(session.id)"
+                    >
+                      Cerrar sesión
+                    </sg-button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </sg-card>
+      </div>
+    }
+
+    <!-- ===================================================================== -->
+    <!-- 07.3 Preferencias y notificaciones -->
+    <!-- ===================================================================== -->
+    @if (settingsService.activeTab() === 'preferencias') {
+      <div class="settings-page__stack">
+        <!-- Tarjeta Preferencias Regionales -->
+        <sg-card
+          title="Preferencias regionales"
+          description="Configura el idioma de la aplicación, el huso horario y el formato en el que se visualizan las fechas."
+          variant="outlined"
+          padding="lg"
+        >
+          <div class="form-row form-row--3col">
+            <div class="form-select-group">
+              <label class="form-select-label">Idioma de la interfaz</label>
+              <sg-select
+                [options]="languageOptions"
+                [(ngModel)]="preferencesForm.locale"
+                (ngModelChange)="onRegionalChange()"
+              />
+            </div>
+
+            <div class="form-select-group">
+              <label class="form-select-label">Zona horaria</label>
+              <sg-select
+                [options]="timezoneOptions"
+                [(ngModel)]="preferencesForm.timezone"
+                (ngModelChange)="onRegionalChange()"
+              />
+            </div>
+
+            <div class="form-select-group">
+              <label class="form-select-label">Formato de fecha</label>
+              <sg-select
+                [options]="dateFormatOptions"
+                [(ngModel)]="preferencesForm.dateFormat"
+                (ngModelChange)="onRegionalChange()"
+              />
+            </div>
+          </div>
+        </sg-card>
+
+        <!-- Tarjeta Canales de Notificación con sg-switch -->
+        <sg-card
+          title="Notificaciones y alertas"
+          description="Elige qué novedades deseas recibir por correo electrónico y cuáles dentro de la plataforma web."
+          variant="outlined"
+          padding="lg"
+        >
+          <div class="notification-matrix-container">
+            <table class="notification-table">
+              <thead>
+                <tr>
+                  <th class="notification-table__th notification-table__th--event">
+                    Tipo de evento / notificación
+                  </th>
+                  <th class="notification-table__th notification-table__th--channel">
+                    <div class="th-channel-content">
+                      <sg-icon name="mail" [size]="15" />
+                      <span>Correo electrónico</span>
+                    </div>
+                  </th>
+                  <th class="notification-table__th notification-table__th--channel">
+                    <div class="th-channel-content">
+                      <sg-icon name="bell" [size]="15" />
+                      <span>Notificación web</span>
+                    </div>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (channel of settingsService.notificationChannels(); track channel.id) {
+                  <tr class="notification-table__row">
+                    <td class="notification-table__td notification-table__td--event">
+                      <span class="event-name">{{ channel.event }}</span>
+                    </td>
+                    <td class="notification-table__td notification-table__td--channel">
+                      <sg-switch
+                        [label]="'Alternar correo para ' + channel.event"
+                        [ngModel]="channel.email"
+                        (ngModelChange)="toggleChannel(channel.id, 'email')"
+                      />
+                    </td>
+                    <td class="notification-table__td notification-table__td--channel">
+                      <sg-switch
+                        [label]="'Alternar plataforma para ' + channel.event"
+                        [ngModel]="channel.inApp"
+                        (ngModelChange)="toggleChannel(channel.id, 'inApp')"
+                      />
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <div sgCardFooter class="settings-card-footer">
+            <span class="security-hint-text">
+              Los cambios en canales de alerta se aplican inmediatamente en tu sesión activa.
+            </span>
+            <div class="footer-buttons-group">
+              <sg-button
+                type="button"
+                variant="secondary"
+                (click)="resetPreferences()"
+              >
+                Restablecer
+              </sg-button>
+              <sg-button
+                type="button"
+                variant="primary"
+                iconStart="check"
+                (click)="saveAllPreferences()"
+              >
+                Guardar preferencias
+              </sg-button>
+            </div>
+          </div>
+        </sg-card>
+      </div>
+    }
+
+    <!-- ===================================================================== -->
+    <!-- 07.4 Organización -->
+    <!-- ===================================================================== -->
+    @if (settingsService.activeTab() === 'organizacion') {
+      <div class="settings-page__grid settings-page__grid--2col">
+        <!-- Columna Izquierda: Identidad Corporativa -->
+        <sg-card
+          title="Datos de la organización"
+          description="Información corporativa y fiscal utilizada para encabezados de informes y documentos emitidos."
+          variant="outlined"
+          padding="lg"
+        >
+          <!-- Logo de la organización -->
+          <div class="org-logo-row">
+            <div class="org-logo-row__preview">
+              @if (settingsService.organization().logoUrl) {
+                <img
+                  [src]="settingsService.organization().logoUrl"
+                  [alt]="settingsService.organization().name"
+                  class="org-logo-row__img"
+                />
+              } @else {
+                <div class="org-logo-row__placeholder">
+                  <sg-icon name="building" [size]="30" />
+                </div>
+              }
+            </div>
+
+            <div class="org-logo-row__info">
+              <div class="org-logo-row__buttons">
+                <sg-button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  iconStart="upload"
+                  (click)="loadDefaultLogo()"
+                >
+                  Cargar nuevo logotipo
+                </sg-button>
+                <label class="org-logo-upload-trigger">
+                  <sg-button type="button" variant="ghost" size="sm" iconStart="camera">
+                    Subir archivo
+                  </sg-button>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    class="visually-hidden"
+                    (change)="onLogoChange($event)"
+                  />
+                </label>
+                @if (settingsService.organization().logoUrl) {
+                  <sg-button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    iconStart="trash"
+                    (click)="removeLogo()"
+                  >
+                    Restablecer
+                  </sg-button>
+                }
+              </div>
+              <p class="org-logo-row__hint">
+                Al pulsar <strong>Cargar nuevo logotipo</strong> se aplica la imagen corporativa oficial en el ícono del sidebar y la razón social como nombre de marca.
+              </p>
+            </div>
+          </div>
+
+          <!-- Formulario Corporativo con InputFieldComponent -->
+          <form class="settings-form" (ngSubmit)="saveOrganization()">
+            <sg-input-field
+              label="Razón social / Nombre de la empresa"
+              placeholder="Constructora Opera S.A.S."
+              [(ngModel)]="orgForm.name"
+              name="orgName"
+            />
+
+            <div class="form-row form-row--2col">
+              <sg-input-field
+                label="NIT / Identificación fiscal"
+                placeholder="901.458.329-1"
+                [(ngModel)]="orgForm.nit"
+                name="orgNit"
+              />
+
+              <sg-input-field
+                label="RUT / Registro mercantil"
+                placeholder="CO-BOG-2021-9842"
+                [(ngModel)]="orgForm.rut"
+                name="orgRut"
+              />
+            </div>
+
+            <div class="form-row form-row--2col">
+              <sg-input-field
+                label="Correo corporativo"
+                type="email"
+                icon="mail"
+                placeholder="contacto@operaconstructora.co"
+                [(ngModel)]="orgForm.email"
+                name="orgEmail"
+              />
+
+              <sg-input-field
+                label="Teléfono corporativo"
+                type="tel"
+                icon="phone"
+                placeholder="+57 (1) 745 9000"
+                [(ngModel)]="orgForm.phone"
+                name="orgPhone"
+              />
+            </div>
+
+            <sg-input-field
+              label="Dirección física principal"
+              placeholder="Calle 93B # 13 - 45, Piso 7, Oficina 702"
+              [(ngModel)]="orgForm.address"
+              name="orgAddress"
+            />
+
+            <div class="form-select-group">
+              <label class="form-select-label">País y ciudad principal</label>
+              <sg-select
+                [options]="countryCityOptions"
+                [(ngModel)]="orgForm.countryCity"
+                name="orgCountryCity"
+              />
+            </div>
+
+            <div sgCardFooter class="settings-card-footer">
+              <sg-button type="button" variant="secondary" (click)="cancelOrganization()">
+                Cancelar
+              </sg-button>
+              <sg-button type="submit" variant="primary" iconStart="check">
+                Guardar organización
+              </sg-button>
+            </div>
+          </form>
+        </sg-card>
+
+        <!-- Columna Derecha: Miembros y Licencias -->
+        <aside class="settings-sidebar-col">
+          <!-- Tarjeta Miembros del Tenant -->
+          <sg-card
+            title="Miembros y licencias"
+            description="Gestión de usuarios vinculados a este tenant."
+            variant="outlined"
+            padding="md"
+          >
+            <div class="license-summary-badges">
+              <sg-badge variant="primary">
+                {{ settingsService.activeLicenses() }} de {{ settingsService.totalLicenses() }} licencias activas
+              </sg-badge>
+              <sg-badge variant="info">
+                {{ settingsService.organization().planName }}
+              </sg-badge>
+            </div>
+
+            <div class="org-members-list">
+              @for (member of settingsService.organization().members; track member.id) {
+                <div class="org-member-item">
+                  <sg-avatar
+                    [name]="member.name"
+                    [src]="member.avatarUrl"
+                    size="sm"
+                  />
+                  <div class="org-member-item__info">
+                    <span class="org-member-item__name">{{ member.name }}</span>
+                    <span class="org-member-item__role">{{ member.role }}</span>
+                  </div>
+                  <sg-button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    (click)="manageMember(member)"
+                  >
+                    Gestionar
+                  </sg-button>
+                </div>
+              }
+            </div>
+
+            <div sgCardFooter class="org-members-actions">
+              <sg-button
+                type="button"
+                variant="primary"
+                size="sm"
+                [fullWidth]="true"
+                iconStart="plus"
+                (click)="openInviteModal()"
+              >
+                Invitar nuevo miembro
+              </sg-button>
+            </div>
+          </sg-card>
+
+          <!-- Tarjeta Invitaciones Pendientes -->
+          <sg-card
+            title="Enlaces de invitación"
+            variant="outlined"
+            padding="md"
+          >
+            <p class="settings-card__hint">
+              Tienes <strong>{{ settingsService.organization().pendingInvitations }} invitaciones pendientes</strong> enviadas a contratistas o miembros del equipo.
+            </p>
+            <div class="invite-actions-row">
+              <sg-button
+                type="button"
+                variant="secondary"
+                size="sm"
+                iconStart="refresh"
+                (click)="resendInvites()"
+              >
+                Reenviar enlaces
+              </sg-button>
+              @if (settingsService.organization().pendingInvitations > 0) {
+                <sg-button
+                  type="button"
+                  variant="danger"
+                  size="sm"
+                  iconStart="x"
+                  (click)="revokeInvites()"
+                >
+                  Revocar
+                </sg-button>
+              }
+            </div>
+          </sg-card>
+        </aside>
+      </div>
+    }
+
+    <!-- ===================================================================== -->
+    <!-- 07.5 Roles y permisos -->
+    <!-- ===================================================================== -->
+    @if (settingsService.activeTab() === 'roles') {
+      <div class="settings-page__stack">
+        <!-- Fila Superior: Tarjetas de Roles definidos con sg-card -->
+        <div class="roles-cards-grid">
+          @for (role of settingsService.roles(); track role.id) {
+            <sg-card
+              [title]="role.name"
+              [description]="role.description"
+              variant="outlined"
+              padding="md"
+            >
+              <div sgCardActions>
+                <sg-badge [variant]="role.badgeVariant">{{ role.memberCount }} miembros</sg-badge>
+              </div>
+            </sg-card>
+          }
+        </div>
+
+        <!-- Tarjeta: Colaboradores del tenant y asignación de roles -->
+        <sg-card
+          title="Colaboradores del tenant y asignación de roles"
+          description="Administra y reasigna los roles de acceso y capacidades operativas para cada colaborador de la organización."
+          variant="outlined"
+          padding="lg"
+        >
+          <div sgCardActions>
+            <sg-badge variant="primary">
+              {{ settingsService.organization().members.length }} colaboradores registrados
+            </sg-badge>
+          </div>
+
+          <!-- Tabla para pantallas Desktop / Tablet -->
+          <div class="collab-roles-table-container">
+            <table class="collab-roles-table">
+              <thead>
+                <tr>
+                  <th class="collab-roles-table__th">Colaborador</th>
+                  <th class="collab-roles-table__th">Correo corporativo</th>
+                  <th class="collab-roles-table__th">Rol actual</th>
+                  <th class="collab-roles-table__th collab-roles-table__th--action">Reasignar rol</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (member of settingsService.organization().members; track member.id) {
+                  <tr class="collab-roles-table__row">
+                    <td class="collab-roles-table__td">
+                      <div class="collab-roles-info">
+                        <sg-avatar
+                          [name]="member.name"
+                          [src]="member.avatarUrl"
+                          size="sm"
+                        />
+                        <div class="collab-roles-info__text">
+                          <span class="collab-roles-info__name">{{ member.name }}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="collab-roles-table__td">
+                      <span class="collab-roles-email">{{ member.email }}</span>
+                    </td>
+                    <td class="collab-roles-table__td">
+                      <sg-badge [variant]="getRoleBadgeVariant(member.role)">
+                        {{ member.role }}
+                      </sg-badge>
+                    </td>
+                    <td class="collab-roles-table__td collab-roles-table__td--action">
+                      <div class="collab-roles-select-wrap">
+                        <sg-select
+                          [options]="roleOptions"
+                          [ngModel]="member.role"
+                          (ngModelChange)="onMemberRoleChange(member.id, $event)"
+                          ariaLabel="Cambiar rol de {{ member.name }}"
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Tarjetas para pantallas Mobile -->
+          <div class="collab-roles-mobile-list">
+            @for (member of settingsService.organization().members; track member.id) {
+              <div class="collab-role-mobile-card">
+                <div class="collab-role-mobile-card__head">
+                  <sg-avatar
+                    [name]="member.name"
+                    [src]="member.avatarUrl"
+                    size="sm"
+                  />
+                  <div class="collab-role-mobile-card__details">
+                    <span class="collab-role-mobile-card__name">{{ member.name }}</span>
+                    <span class="collab-role-mobile-card__email">{{ member.email }}</span>
+                  </div>
+                </div>
+                <div class="collab-role-mobile-card__control">
+                  <label class="collab-role-mobile-card__label">Rol en el tenant:</label>
+                  <sg-select
+                    [options]="roleOptions"
+                    [ngModel]="member.role"
+                    (ngModelChange)="onMemberRoleChange(member.id, $event)"
+                    ariaLabel="Cambiar rol de {{ member.name }}"
+                  />
+                </div>
+              </div>
+            }
+          </div>
+        </sg-card>
+
+        <!-- Tarjeta Matriz detallada de Permisos -->
+        <sg-card
+          title="Matriz de permisos por rol"
+          description="Detalle de capacidades y privilegios operativos disponibles para cada perfil de acceso."
+          variant="outlined"
+          padding="lg"
+        >
+          <div sgCardActions>
+            <sg-badge variant="info">
+              {{ settingsService.permissionsMatrix().length }} módulos configurados
+            </sg-badge>
+          </div>
+
+          <div class="permissions-table-container">
+            <table class="permissions-table">
+              <thead>
+                <tr>
+                  <th class="permissions-table__th permissions-table__th--module">Módulo del sistema</th>
+                  <th class="permissions-table__th permissions-table__th--desc">Acciones disponibles</th>
+                  <th class="permissions-table__th permissions-table__th--role">Administrador</th>
+                  <th class="permissions-table__th permissions-table__th--role">Coordinador</th>
+                  <th class="permissions-table__th permissions-table__th--role">Colaborador</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of settingsService.permissionsMatrix(); track item.moduleId) {
+                  <tr class="permissions-table__row">
+                    <td class="permissions-table__td permissions-table__td--module">
+                      <strong>{{ item.moduleName }}</strong>
+                    </td>
+                    <td class="permissions-table__td permissions-table__td--desc">
+                      <span>{{ item.actionsDescription }}</span>
+                    </td>
+                    <td class="permissions-table__td permissions-table__td--role">
+                      <div class="role-access-pill role-access-pill--granted">
+                        <sg-icon name="check" [size]="14" />
+                        <span>{{ item.adminAccess }}</span>
+                      </div>
+                    </td>
+                    <td class="permissions-table__td permissions-table__td--role">
+                      @if (item.coordinatorGranted) {
+                        <div class="role-access-pill role-access-pill--granted">
+                          <sg-icon name="check" [size]="14" />
+                          <span>{{ item.coordinatorAccess }}</span>
+                        </div>
+                      } @else {
+                        <div class="role-access-pill role-access-pill--denied">
+                          <span>—</span>
+                        </div>
+                      }
+                    </td>
+                    <td class="permissions-table__td permissions-table__td--role">
+                      @if (item.collaboratorGranted) {
+                        <div class="role-access-pill role-access-pill--granted">
+                          <sg-icon name="check" [size]="14" />
+                          <span>{{ item.collaboratorAccess }}</span>
+                        </div>
+                      } @else {
+                        <div class="role-access-pill role-access-pill--denied">
+                          <span>—</span>
+                        </div>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <div sgCardFooter>
+            <div class="security-requirements-box security-requirements-box--notice">
+              <sg-icon name="shield" [size]="16" />
+              <span>
+                Los permisos del Administrador general están protegidos por contrato del tenant y no pueden ser revocados para garantizar la integridad operativa.
+              </span>
+            </div>
+          </div>
+        </sg-card>
+      </div>
+    }
+
+  </main>
+</div>
+
+<!-- ========================================================================= -->
+<!-- Modal: Invitar nuevo miembro -->
+<!-- ========================================================================= -->
+@if (isInviteModalOpen()) {
+  <div class="modal-backdrop" (click)="closeInviteModal()">
+    <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-dialog__header">
+        <h3 class="modal-dialog__title">Invitar nuevo miembro</h3>
+        <sg-button
+          type="button"
+          variant="ghost"
+          size="sm"
+          iconStart="x"
+          (click)="closeInviteModal()"
+          ariaLabel="Cerrar modal"
+        />
+      </div>
+
+      <form class="modal-dialog__form" (ngSubmit)="sendInvite()">
+        <div class="modal-dialog__body">
+          <sg-input-field
+            label="Nombre completo"
+            placeholder="Ej: Daniel Morales"
+            [(ngModel)]="inviteForm.name"
+            name="inviteName"
+          />
+
+          <sg-input-field
+            label="Correo corporativo"
+            type="email"
+            icon="mail"
+            placeholder="nombre@empresa.com"
+            [(ngModel)]="inviteForm.email"
+            name="inviteEmail"
+          />
+
+          <div class="form-select-group">
+            <label class="form-select-label">Rol inicial</label>
+            <sg-select
+              [options]="roleOptions"
+              [(ngModel)]="inviteForm.role"
+              name="inviteRole"
+            />
+          </div>
+        </div>
+
+        <div class="modal-dialog__footer">
+          <sg-button
+            type="button"
+            variant="secondary"
+            (click)="closeInviteModal()"
+          >
+            Cancelar
+          </sg-button>
+          <sg-button
+            type="submit"
+            variant="primary"
+            iconStart="send"
+          >
+            Enviar invitación
+          </sg-button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- ========================================================================= -->
+<!-- Modal: Gestionar miembro -->
+<!-- ========================================================================= -->
+@if (selectedMember(); as member) {
+  <div class="modal-backdrop" (click)="closeMemberModal()">
+    <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div class="modal-dialog__header">
+        <h3 class="modal-dialog__title">Gestionar miembro</h3>
+        <sg-button
+          type="button"
+          variant="ghost"
+          size="sm"
+          iconStart="x"
+          (click)="closeMemberModal()"
+          ariaLabel="Cerrar modal"
+        />
+      </div>
+
+      <div class="modal-dialog__body">
+        <div class="member-detail-summary">
+          <sg-avatar
+            [name]="member.name"
+            [src]="member.avatarUrl"
+            size="lg"
+          />
+          <div class="member-detail-summary__info">
+            <h4 class="member-detail-summary__name">{{ member.name }}</h4>
+            <p class="member-detail-summary__email">{{ member.email }}</p>
+            <sg-badge [variant]="getRoleBadgeVariant(member.role)">{{ member.role }}</sg-badge>
+          </div>
+        </div>
+
+        <div class="form-select-group">
+          <label class="form-select-label">Rol del colaborador</label>
+          <sg-select
+            [options]="roleOptions"
+            [ngModel]="member.role"
+            (ngModelChange)="onMemberRoleChange(member.id, $event); updateSelectedMemberRole($event)"
+            ariaLabel="Reasignar rol de colaborador"
+          />
+        </div>
+
+        <div class="modal-dialog__actions-block">
+          <p class="form-hint">
+            Si retiras al usuario de la organización, perderá acceso a los proyectos de este tenant pero sus evidencias históricas se conservarán.
+          </p>
+        </div>
+      </div>
+
+      <div class="modal-dialog__footer">
+        <sg-button
+          type="button"
+          variant="secondary"
+          (click)="closeMemberModal()"
+        >
+          Volver
+        </sg-button>
+        <sg-button
+          type="button"
+          variant="danger"
+          iconStart="trash"
+          (click)="removeMember(member.id)"
+        >
+          Retirar de la organización
+        </sg-button>
+      </div>
+    </div>
+  </div>
+}

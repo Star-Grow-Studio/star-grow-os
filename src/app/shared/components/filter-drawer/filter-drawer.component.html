@@ -1,0 +1,122 @@
+<div
+  class="sg-filter-drawer__backdrop"
+  [class.sg-filter-drawer__backdrop--open]="isOpen()"
+  (click)="close()"
+  aria-hidden="true"
+></div>
+
+<aside
+  class="sg-filter-drawer"
+  [class.sg-filter-drawer--open]="isOpen()"
+  role="dialog"
+  aria-modal="true"
+  [attr.aria-label]="title()"
+>
+  <!-- Header -->
+  <div class="sg-filter-drawer__header">
+    <h2 class="sg-filter-drawer__title">{{ title() }}</h2>
+    <button
+      type="button"
+      class="sg-filter-drawer__close"
+      (click)="close()"
+      aria-label="Cerrar panel de filtros"
+    >
+      <sg-icon name="x" [size]="18" />
+    </button>
+  </div>
+
+  <!-- Content / Dynamic Groups -->
+  <div class="sg-filter-drawer__content">
+    @for (group of groups(); track group.id) {
+      <div class="sg-filter-drawer__group">
+        <label class="sg-filter-drawer__group-title">{{ group.label }}</label>
+
+        @if (group.isDropdown) {
+          <button
+            type="button"
+            class="sg-filter-drawer__field-box sg-filter-drawer__field-box--interactive"
+            (click)="toggleSection(group.id)"
+          >
+            <span class="sg-filter-drawer__field-text">
+              {{ group.placeholder || ('Selecciona ' + group.label.toLowerCase()) }}
+            </span>
+            <sg-icon
+              name="chevron-down"
+              [size]="18"
+              class="sg-filter-drawer__field-icon"
+              [class.sg-filter-drawer__field-icon--rotated]="isSectionOpen(group.id)"
+            />
+          </button>
+
+          @if (isSectionOpen(group.id)) {
+            <div class="sg-filter-drawer__options-list">
+              @for (option of group.options; track option.id) {
+                <div
+                  class="sg-filter-drawer__option-item"
+                  [class.sg-filter-drawer__option-item--selected]="isOptionSelected(group.id, option.id)"
+                  (click)="toggleOption(group.id, option.id)"
+                  role="checkbox"
+                  [attr.aria-checked]="isOptionSelected(group.id, option.id)"
+                  tabindex="0"
+                >
+                  <div class="sg-filter-drawer__checkbox">
+                    @if (isOptionSelected(group.id, option.id)) {
+                      <sg-icon name="check" [size]="12" />
+                    }
+                  </div>
+                  <span class="sg-filter-drawer__option-label">{{ option.label }}</span>
+                </div>
+              }
+            </div>
+          }
+        } @else {
+          <!-- Static Options List -->
+          <div class="sg-filter-drawer__options-list">
+            @for (option of group.options; track option.id) {
+              <div
+                class="sg-filter-drawer__option-item"
+                [class.sg-filter-drawer__option-item--selected]="isOptionSelected(group.id, option.id)"
+                (click)="toggleOption(group.id, option.id)"
+                role="checkbox"
+                [attr.aria-checked]="isOptionSelected(group.id, option.id)"
+                tabindex="0"
+              >
+                <div class="sg-filter-drawer__checkbox">
+                  @if (isOptionSelected(group.id, option.id)) {
+                    <sg-icon name="check" [size]="12" />
+                  }
+                </div>
+                <span class="sg-filter-drawer__option-label">{{ option.label }}</span>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Footer Actions -->
+  <div class="sg-filter-drawer__footer">
+    <p class="sg-filter-drawer__disclaimer">
+      {{ disclaimer() }}
+    </p>
+
+    <div class="sg-filter-drawer__actions">
+      <button
+        type="button"
+        class="sg-filter-drawer__btn sg-filter-drawer__btn--secondary"
+        (click)="clearFilters()"
+      >
+        Limpiar filtros
+      </button>
+
+      <button
+        type="button"
+        class="sg-filter-drawer__btn sg-filter-drawer__btn--primary"
+        (click)="applyFilters()"
+      >
+        Aplicar filtros
+      </button>
+    </div>
+  </div>
+</aside>

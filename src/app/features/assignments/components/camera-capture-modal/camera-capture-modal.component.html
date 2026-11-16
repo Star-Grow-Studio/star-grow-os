@@ -1,0 +1,165 @@
+@if (isOpen()) {
+  <div class="camera-overlay" role="dialog" aria-modal="true" aria-label="Cámara de evidencia en campo">
+    <div class="camera-container">
+      <!-- Barra superior de control -->
+      <header class="camera-header">
+        <button
+          type="button"
+          class="camera-btn camera-btn--icon"
+          (click)="onClose()"
+          aria-label="Cerrar cámara"
+          title="Cerrar cámara"
+        >
+          <sg-icon name="x" [size]="20" />
+        </button>
+
+        <div class="camera-header__title-group">
+          <span class="camera-badge-code">{{ assignmentCode() }}</span>
+          <span class="camera-badge-counter">Foto {{ currentCount() + 1 }} de {{ maxCount() }}</span>
+        </div>
+
+        <div class="camera-header__actions">
+          @if (hasMultipleCameras() && state() === 'streaming') {
+            <button
+              type="button"
+              class="camera-btn camera-btn--icon"
+              (click)="switchCamera()"
+              title="Cambiar de cámara"
+              aria-label="Cambiar de cámara"
+            >
+              <sg-icon name="refresh" [size]="18" />
+            </button>
+          }
+        </div>
+      </header>
+
+      <!-- Visor de la cámara / Previsualización -->
+      <main class="camera-viewfinder">
+        <!-- Elemento de video en tiempo real (getUserMedia) -->
+        <video
+          #videoElement
+          class="camera-video"
+          [class.camera-video--hidden]="state() === 'captured'"
+          autoplay
+          playsinline
+          muted
+        ></video>
+
+        <!-- Previsualización de la foto recién capturada -->
+        @if (state() === 'captured' && capturedDataUrl(); as dataUrl) {
+          <img
+            [src]="dataUrl"
+            alt="Fotografía capturada"
+            class="camera-preview-img"
+          />
+        }
+
+        <!-- Retícula / Guías visuales de encuadre en obra -->
+        @if (state() === 'streaming') {
+          <div class="camera-grid-overlay" aria-hidden="true">
+            <div class="corner corner--tl"></div>
+            <div class="corner corner--tr"></div>
+            <div class="corner corner--bl"></div>
+            <div class="corner corner--br"></div>
+            <div class="camera-instruction">
+              <span>Enfoca la labor o el elemento a evidenciar</span>
+            </div>
+          </div>
+        }
+
+        <!-- Estado de carga / solicitando permisos -->
+        @if (state() === 'requesting') {
+          <div class="camera-state-panel">
+            <div class="camera-spinner"></div>
+            <p class="camera-state-panel__text">Accediendo a la cámara del dispositivo...</p>
+          </div>
+        }
+
+        <!-- Estado de subida / compresión -->
+        @if (state() === 'uploading') {
+          <div class="camera-state-panel">
+            <div class="camera-spinner"></div>
+            <p class="camera-state-panel__text">Guardando evidencia y metadatos técnicos...</p>
+          </div>
+        }
+
+        <!-- Estado de error / permisos denegados -->
+        @if (state() === 'error') {
+          <div class="camera-error-panel">
+            <sg-icon name="alert-circle" [size]="44" class="camera-error-panel__icon" />
+            <h3 class="camera-error-panel__title">Cámara no disponible</h3>
+            <p class="camera-error-panel__message">{{ errorMessage() }}</p>
+            <div class="camera-error-panel__actions">
+              <button
+                type="button"
+                class="camera-btn camera-btn--primary"
+                (click)="initCamera()"
+              >
+                <sg-icon name="refresh" [size]="16" />
+                <span>Reintentar acceso</span>
+              </button>
+              <button
+                type="button"
+                class="camera-btn camera-btn--secondary"
+                (click)="onClose()"
+              >
+                <span>Cerrar</span>
+              </button>
+            </div>
+          </div>
+        }
+      </main>
+
+      <!-- Barra de controles inferior -->
+      <footer class="camera-footer">
+        @if (state() === 'streaming') {
+          <div class="camera-footer__center">
+            <button
+              type="button"
+              class="camera-shutter"
+              (click)="takeSnapshot()"
+              aria-label="Tomar fotografía con la cámara"
+              title="Disparador de cámara"
+            >
+              <span class="camera-shutter__inner"></span>
+            </button>
+          </div>
+        }
+
+        @if (state() === 'captured') {
+          <div class="camera-footer__decision">
+            <div class="camera-captured-info">
+              <span>Resolución alta · {{ getFormattedSize() }}</span>
+              @if (gpsCoordinates(); as gps) {
+                <span class="camera-gps-pill">
+                  <sg-icon name="map-pin" [size]="12" />
+                  <span>GPS registrado</span>
+                </span>
+              }
+            </div>
+
+            <div class="camera-decision-buttons">
+              <button
+                type="button"
+                class="camera-btn camera-btn--retake"
+                (click)="retakeSnapshot()"
+              >
+                <sg-icon name="refresh" [size]="16" />
+                <span>Repetir foto</span>
+              </button>
+
+              <button
+                type="button"
+                class="camera-btn camera-btn--confirm"
+                (click)="confirmAndUpload()"
+              >
+                <sg-icon name="check" [size]="16" />
+                <span>Confirmar y guardar</span>
+              </button>
+            </div>
+          </div>
+        }
+      </footer>
+    </div>
+  </div>
+}

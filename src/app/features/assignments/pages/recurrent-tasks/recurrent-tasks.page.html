@@ -1,0 +1,729 @@
+<div class="recurrent-page">
+  @if (!canManage()) {
+    <section class="unauthorized-card" role="alert">
+      <sg-icon name="shield" [size]="28" class="unauthorized-card__icon" />
+      <h1 class="unauthorized-card__title">Acceso exclusivo del rol Asignador</h1>
+      <p class="unauthorized-card__desc">
+        No tienes permisos para consultar o administrar tareas recurrentes y plantillas.
+      </p>
+      <a [routerLink]="['/app/assignments']" class="btn btn--secondary">
+        Volver a Asignaciones de Cartera
+      </a>
+    </section>
+  } @else {
+    <!-- Encabezado de la nueva sección -->
+    <header class="page-header">
+      <div class="page-header__info">
+        <h1 class="page-title">Tareas recurrentes</h1>
+        <p class="page-description">
+          Configura actividades periódicas, gestiona su vigencia operativa y administra tus plantillas reutilizables.
+        </p>
+      </div>
+
+      <div class="page-header__actions">
+        <button
+          type="button"
+          class="btn btn--secondary"
+          (click)="openTemplatesDrawer()"
+        >
+          <sg-icon name="layers" [size]="16" />
+          <span>Plantillas</span>
+        </button>
+
+        <button
+          type="button"
+          class="btn btn--primary"
+          (click)="openCreateModal()"
+        >
+          <sg-icon name="plus" [size]="16" />
+          <span>Nueva tarea recurrente</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Resumen funcional interactivo -->
+    <section class="summary-grid" aria-label="Resumen de tareas recurrentes">
+      <button
+        type="button"
+        class="summary-card"
+        [class.summary-card--selected]="statusFilter() === 'active'"
+        (click)="toggleSummaryStatusFilter('active')"
+      >
+        <div class="summary-card__head">
+          <span class="status-dot status-dot--active" aria-hidden="true"></span>
+          <span class="summary-card__label">Activas</span>
+        </div>
+        <div class="summary-card__value">{{ summary().active }}</div>
+        <span class="summary-card__meta">Programación vigente</span>
+      </button>
+
+      <button
+        type="button"
+        class="summary-card"
+        [class.summary-card--selected]="statusFilter() === 'inactive'"
+        (click)="toggleSummaryStatusFilter('inactive')"
+      >
+        <div class="summary-card__head">
+          <span class="status-dot status-dot--inactive" aria-hidden="true"></span>
+          <span class="summary-card__label">Inactivas</span>
+        </div>
+        <div class="summary-card__value">{{ summary().inactive }}</div>
+        <span class="summary-card__meta">Pausadas temporalmente</span>
+      </button>
+
+      <button
+        type="button"
+        class="summary-card"
+        [class.summary-card--selected]="statusFilter() === 'pending_config'"
+        (click)="toggleSummaryStatusFilter('pending_config')"
+      >
+        <div class="summary-card__head">
+          <span class="status-dot status-dot--pending" aria-hidden="true"></span>
+          <span class="summary-card__label">Por configurar</span>
+        </div>
+        <div class="summary-card__value">{{ summary().pendingConfig }}</div>
+        <span class="summary-card__meta">Falta área o responsable</span>
+      </button>
+
+      <div class="summary-card summary-card--static">
+        <div class="summary-card__head">
+          <span class="status-dot status-dot--primary" aria-hidden="true"></span>
+          <span class="summary-card__label">Ejecutadas hoy</span>
+        </div>
+        <div class="summary-card__value">
+          {{ summary().generatedToday }}<span class="summary-card__denom">/{{ summary().active }}</span>
+        </div>
+        <span class="summary-card__meta">Cobertura diaria actual</span>
+      </div>
+    </section>
+
+    <!-- Barra de búsqueda y filtros -->
+    <section class="toolbar-card" aria-label="Filtros de tareas recurrentes">
+      <div class="search-box">
+        <sg-icon name="search" [size]="16" class="search-box__icon" />
+        <input
+          type="text"
+          class="search-box__input"
+          placeholder="Buscar por tarea, proyecto, área o responsable…"
+          [value]="searchTerm()"
+          (input)="onSearchInput($event)"
+          aria-label="Buscar tareas recurrentes"
+        />
+        @if (searchTerm()) {
+          <button
+            type="button"
+            class="search-box__clear"
+            aria-label="Limpiar búsqueda"
+            (click)="searchTerm.set('')"
+          >
+            <sg-icon name="x" [size]="14" />
+          </button>
+        }
+      </div>
+
+      <div class="filters-row">
+        <div class="filter-item">
+          <sg-select
+            [options]="statusFilterOptions"
+            [value]="statusFilter()"
+            (valueChange)="statusFilter.set($any($event))"
+            placeholder="Estado: Todos"
+          />
+        </div>
+
+        <div class="filter-item">
+          <sg-select
+            [options]="frequencyFilterOptions"
+            [value]="frequencyFilter()"
+            (valueChange)="frequencyFilter.set($any($event))"
+            placeholder="Frecuencia: Todas"
+          />
+        </div>
+
+        <div class="filter-item filter-item--wide">
+          <sg-select
+            [options]="projectFilterOptions()"
+            [value]="projectFilter()"
+            (valueChange)="projectFilter.set($event)"
+            placeholder="Proyecto: Todos"
+          />
+        </div>
+
+        @if (hasActiveFilters()) {
+          <button type="button" class="btn-reset" (click)="resetFilters()">
+            <sg-icon name="x" [size]="14" />
+            <span>Limpiar</span>
+          </button>
+        }
+      </div>
+    </section>
+
+    <!-- Listado principal -->
+    @if (filteredTasks().length > 0) {
+      <!-- Vista Escritorio: Tabla estructurada y limpia -->
+      <div class="table-card desktop-only">
+        <table class="recurrent-table">
+          <thead>
+            <tr>
+              <th>Tarea recurrente</th>
+              <th>Proyecto y área</th>
+              <th>Periodicidad</th>
+              <th>Responsable</th>
+              <th>Estado</th>
+              <th class="col-actions">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (task of filteredTasks(); track task.id) {
+              @let state = getTaskState(task);
+              @let todayAsg = getTodayAssignment(task.id);
+
+              <tr class="recurrent-row" [class.recurrent-row--muted]="state === 'inactive'">
+                <!-- Nombre, descripción, duración y vínculo diario -->
+                <td class="col-title">
+                  <div class="task-title-block">
+                    <button
+                      type="button"
+                      class="task-name-btn"
+                      (click)="openEditModal(task)"
+                    >
+                      {{ task.title }}
+                    </button>
+
+                    @if (task.description) {
+                      <p class="task-desc" [title]="task.description">{{ task.description }}</p>
+                    }
+
+                    <div class="task-submeta">
+                      <span class="meta-chip">
+                        <sg-icon name="clock" [size]="12" />
+                        <span>{{ task.estimatedMinutes }} min</span>
+                      </span>
+
+                      @if (todayAsg) {
+                        <a
+                          [routerLink]="['/app/assignments', todayAsg.id]"
+                          class="today-link"
+                        >
+                          <sg-icon name="check-circle" [size]="12" />
+                          <span>Generada hoy · {{ todayAsg.code }}</span>
+                          <sg-icon name="arrow-right" [size]="12" />
+                        </a>
+                      }
+                    </div>
+                  </div>
+                </td>
+
+                <!-- Proyecto y Área -->
+                <td class="col-project">
+                  <div class="project-block">
+                    <span class="project-name">{{ task.projectName || 'Sin proyecto' }}</span>
+                    @if (task.areaName) {
+                      <span class="area-name">{{ task.areaName }}</span>
+                    } @else {
+                      <span class="missing-tag">Área por definir</span>
+                    }
+                  </div>
+                </td>
+
+                <!-- Periodicidad y días visuales -->
+                <td class="col-schedule">
+                  <div class="schedule-block">
+                    <span class="frequency-label">{{ task.periodicity.label }}</span>
+
+                    @if (task.periodicity.frequency !== 'monthly') {
+                      <div class="day-chips" aria-label="Días programados">
+                        @for (day of weekdayChips; track day.index) {
+                          <span
+                            class="day-chip"
+                            [class.day-chip--on]="task.periodicity.daysOfWeek?.includes(day.index)"
+                            [title]="day.label"
+                          >
+                            {{ day.letter }}
+                          </span>
+                        }
+                      </div>
+                    } @else {
+                      <span class="month-pill">
+                        <sg-icon name="calendar" [size]="12" />
+                        <span>Día {{ task.periodicity.dayOfMonth || 1 }} del mes</span>
+                      </span>
+                    }
+                  </div>
+                </td>
+
+                <!-- Responsable -->
+                <td class="col-assignee">
+                  @if (task.defaultEmployeeName) {
+                    <div class="assignee-cell">
+                      <span class="avatar-initials" aria-hidden="true">
+                        {{ getInitials(task.defaultEmployeeName) }}
+                      </span>
+                      <span class="assignee-name">{{ task.defaultEmployeeName }}</span>
+                    </div>
+                  } @else {
+                    <span class="missing-tag">Responsable sin asignar</span>
+                  }
+                </td>
+
+                <!-- Estado y switch -->
+                <td class="col-status">
+                  <div class="status-cell">
+                    @if (state !== 'pending_config') {
+                      <button
+                        type="button"
+                        role="switch"
+                        class="status-switch"
+                        [class.status-switch--on]="state === 'active'"
+                        [attr.aria-checked]="state === 'active'"
+                        [title]="state === 'active' ? 'Pausar tarea recurrente' : 'Activar tarea recurrente'"
+                        (click)="onToggleTaskStatus(task)"
+                      >
+                        <span class="status-switch__thumb"></span>
+                      </button>
+                    }
+
+                    <span
+                      class="status-pill"
+                      [class.status-pill--active]="state === 'active'"
+                      [class.status-pill--inactive]="state === 'inactive'"
+                      [class.status-pill--pending]="state === 'pending_config'"
+                    >
+                      {{ getStateLabel(state) }}
+                    </span>
+                  </div>
+                </td>
+
+                <!-- Acciones -->
+                <td class="col-actions">
+                  <div class="actions-cell">
+                    @if (state === 'pending_config') {
+                      <button
+                        type="button"
+                        class="btn-inline btn-inline--warning"
+                        (click)="openEditModal(task)"
+                      >
+                        <sg-icon name="pencil" [size]="13" />
+                        <span>Configurar</span>
+                      </button>
+                    } @else if (todayAsg) {
+                      <a
+                        [routerLink]="['/app/assignments', todayAsg.id]"
+                        class="btn-inline btn-inline--subtle"
+                        title="Abrir asignación generada hoy"
+                      >
+                        <sg-icon name="eye" [size]="13" />
+                        <span>Ver hoy</span>
+                      </a>
+                    } @else if (state === 'active') {
+                      <button
+                        type="button"
+                        class="btn-inline btn-inline--primary"
+                        (click)="onGenerateExecution(task)"
+                        title="Generar asignación de hoy"
+                      >
+                        <sg-icon name="player-play" [size]="13" />
+                        <span>Ejecutar</span>
+                      </button>
+                    }
+
+                    <div class="icon-actions-group">
+                      <button
+                        type="button"
+                        class="btn-icon"
+                        (click)="openEditModal(task)"
+                        title="Editar configuración"
+                        aria-label="Editar tarea recurrente"
+                      >
+                        <sg-icon name="pencil" [size]="15" />
+                      </button>
+
+                      <button
+                        type="button"
+                        class="btn-icon"
+                        (click)="onDuplicateTask(task)"
+                        title="Duplicar como plantilla"
+                        aria-label="Duplicar tarea recurrente"
+                      >
+                        <sg-icon name="copy" [size]="15" />
+                      </button>
+
+                      <button
+                        type="button"
+                        class="btn-icon btn-icon--danger"
+                        (click)="requestDelete(task)"
+                        title="Eliminar plantilla"
+                        aria-label="Eliminar tarea recurrente"
+                      >
+                        <sg-icon name="trash" [size]="15" />
+                      </button>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Vista Móvil y Tablet: Tarjetas limpias y ergonómicas -->
+      <div class="mobile-cards mobile-only">
+        @for (task of filteredTasks(); track task.id) {
+          @let state = getTaskState(task);
+          @let todayAsg = getTodayAssignment(task.id);
+
+          <article class="mobile-task-card" [class.mobile-task-card--inactive]="state === 'inactive'">
+            <header class="mobile-task-card__header">
+              <span
+                class="status-pill"
+                [class.status-pill--active]="state === 'active'"
+                [class.status-pill--inactive]="state === 'inactive'"
+                [class.status-pill--pending]="state === 'pending_config'"
+              >
+                {{ getStateLabel(state) }}
+              </span>
+
+              <div class="mobile-task-card__top-right">
+                <span class="meta-chip">
+                  <sg-icon name="clock" [size]="12" />
+                  <span>{{ task.estimatedMinutes }} min</span>
+                </span>
+
+                @if (state !== 'pending_config') {
+                  <button
+                    type="button"
+                    role="switch"
+                    class="status-switch"
+                    [class.status-switch--on]="state === 'active'"
+                    [attr.aria-checked]="state === 'active'"
+                    aria-label="Activar o pausar tarea"
+                    (click)="onToggleTaskStatus(task)"
+                  >
+                    <span class="status-switch__thumb"></span>
+                  </button>
+                }
+              </div>
+            </header>
+
+            <div class="mobile-task-card__body">
+              <h2 class="mobile-task-card__title">{{ task.title }}</h2>
+              @if (task.description) {
+                <p class="mobile-task-card__desc">{{ task.description }}</p>
+              }
+            </div>
+
+            <div class="mobile-task-card__meta">
+              <div class="mobile-meta-item">
+                <span class="mobile-meta-item__label">Proyecto y área</span>
+                <span class="mobile-meta-item__val">
+                  {{ task.projectName }}
+                  @if (task.areaName) {
+                    · {{ task.areaName }}
+                  } @else {
+                    · <em class="missing-inline">Área pendiente</em>
+                  }
+                </span>
+              </div>
+
+              <div class="mobile-meta-item">
+                <span class="mobile-meta-item__label">Responsable</span>
+                <span class="mobile-meta-item__val">
+                  {{ task.defaultEmployeeName || 'Sin asignar' }}
+                </span>
+              </div>
+
+              <div class="mobile-meta-item">
+                <span class="mobile-meta-item__label">Periodicidad</span>
+                <span class="mobile-meta-item__val">{{ task.periodicity.label }}</span>
+              </div>
+            </div>
+
+            <footer class="mobile-task-card__footer">
+              @if (state === 'pending_config') {
+                <button
+                  type="button"
+                  class="btn btn--secondary btn--mobile-main"
+                  (click)="openEditModal(task)"
+                >
+                  <sg-icon name="pencil" [size]="15" />
+                  <span>Completar configuración</span>
+                </button>
+              } @else if (todayAsg) {
+                <a
+                  [routerLink]="['/app/assignments', todayAsg.id]"
+                  class="btn btn--secondary btn--mobile-main"
+                >
+                  <sg-icon name="eye" [size]="15" />
+                  <span>Ver hoy ({{ todayAsg.code }})</span>
+                </a>
+              } @else if (state === 'active') {
+                <button
+                  type="button"
+                  class="btn btn--primary btn--mobile-main"
+                  (click)="onGenerateExecution(task)"
+                >
+                  <sg-icon name="player-play" [size]="15" />
+                  <span>Ejecutar hoy</span>
+                </button>
+              }
+
+              <div class="mobile-task-card__icon-btns">
+                <button
+                  type="button"
+                  class="btn-icon"
+                  (click)="openEditModal(task)"
+                  aria-label="Editar tarea"
+                >
+                  <sg-icon name="pencil" [size]="16" />
+                </button>
+                <button
+                  type="button"
+                  class="btn-icon"
+                  (click)="onDuplicateTask(task)"
+                  aria-label="Duplicar tarea"
+                >
+                  <sg-icon name="copy" [size]="16" />
+                </button>
+                <button
+                  type="button"
+                  class="btn-icon btn-icon--danger"
+                  (click)="requestDelete(task)"
+                  aria-label="Eliminar tarea"
+                >
+                  <sg-icon name="trash" [size]="16" />
+                </button>
+              </div>
+            </footer>
+          </article>
+        }
+      </div>
+    } @else {
+      <!-- Estado vacío -->
+      <div class="empty-card">
+        <div class="empty-card__icon" aria-hidden="true">
+          <sg-icon name="repeat" [size]="22" />
+        </div>
+        <h2 class="empty-card__title">
+          {{ hasActiveFilters() ? 'Sin coincidencias con los filtros actuales' : 'No hay tareas recurrentes configuradas' }}
+        </h2>
+        <p class="empty-card__desc">
+          {{
+            hasActiveFilters()
+              ? 'Ajusta los criterios de búsqueda o limpia los filtros activos para ver todas tus programaciones.'
+              : 'Crea tu primera tarea recurrente o parte desde una plantilla para automatizar actividades periódicas.'
+          }}
+        </p>
+        <div class="empty-card__actions">
+          @if (hasActiveFilters()) {
+            <button type="button" class="btn btn--secondary" (click)="resetFilters()">
+              Restablecer filtros
+            </button>
+          } @else {
+            <button type="button" class="btn btn--primary" (click)="openCreateModal()">
+              <sg-icon name="plus" [size]="16" />
+              <span>Crear tarea recurrente</span>
+            </button>
+          }
+        </div>
+      </div>
+    }
+  }
+
+  <!-- Drawer lateral de Administración de Plantillas -->
+  @if (isTemplatesDrawerOpen()) {
+    <div class="drawer-backdrop" (click)="closeTemplatesDrawer()"></div>
+    <aside
+      class="templates-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="templates-drawer-title"
+    >
+      <header class="templates-drawer__header">
+        <div>
+          <h2 id="templates-drawer-title" class="templates-drawer__title">
+            Administración de plantillas
+          </h2>
+          <p class="templates-drawer__subtitle">
+            Consulta plantillas existentes, crea nuevas configuraciones base o clona una existente.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="btn-icon"
+          (click)="closeTemplatesDrawer()"
+          aria-label="Cerrar panel de plantillas"
+        >
+          <sg-icon name="x" [size]="18" />
+        </button>
+      </header>
+
+      <div class="templates-drawer__controls">
+        <div class="search-box">
+          <sg-icon name="search" [size]="15" class="search-box__icon" />
+          <input
+            type="text"
+            class="search-box__input"
+            placeholder="Filtrar plantillas…"
+            [value]="templatesSearchTerm()"
+            (input)="onTemplatesSearchInput($event)"
+          />
+          @if (templatesSearchTerm()) {
+            <button
+              type="button"
+              class="search-box__clear"
+              aria-label="Limpiar"
+              (click)="templatesSearchTerm.set('')"
+            >
+              <sg-icon name="x" [size]="14" />
+            </button>
+          }
+        </div>
+
+        <div class="drawer-tabs-row" role="group" aria-label="Filtrar plantillas">
+          <button
+            type="button"
+            class="drawer-filter-chip"
+            [class.drawer-filter-chip--active]="templatesFilter() === 'all'"
+            (click)="templatesFilter.set('all')"
+          >
+            Todas ({{ recurrentTasks().length }})
+          </button>
+          <button
+            type="button"
+            class="drawer-filter-chip"
+            [class.drawer-filter-chip--active]="templatesFilter() === 'ready'"
+            (click)="templatesFilter.set('ready')"
+          >
+            Configuradas
+          </button>
+          <button
+            type="button"
+            class="drawer-filter-chip"
+            [class.drawer-filter-chip--active]="templatesFilter() === 'pending'"
+            (click)="templatesFilter.set('pending')"
+          >
+            Por configurar
+          </button>
+        </div>
+      </div>
+
+      <div class="templates-drawer__body">
+        @for (tpl of filteredTemplates(); track tpl.id) {
+          @let tplState = getTaskState(tpl);
+          <article class="template-item">
+            <div class="template-item__top">
+              <div class="template-item__title-wrap">
+                <h3 class="template-item__title">{{ tpl.title }}</h3>
+                <span
+                  class="status-pill status-pill--sm"
+                  [class.status-pill--active]="tplState === 'active'"
+                  [class.status-pill--inactive]="tplState === 'inactive'"
+                  [class.status-pill--pending]="tplState === 'pending_config'"
+                >
+                  {{ getStateLabel(tplState) }}
+                </span>
+              </div>
+              <span class="meta-chip">{{ tpl.estimatedMinutes }}m</span>
+            </div>
+
+            <p class="template-item__meta">
+              {{ tpl.projectName || 'Sin proyecto' }}
+              @if (tpl.areaName) {
+                · {{ tpl.areaName }}
+              }
+              · {{ tpl.periodicity.label }}
+            </p>
+
+            <div class="template-item__actions">
+              <button
+                type="button"
+                class="btn-inline btn-inline--primary"
+                (click)="openFromTemplate(tpl)"
+              >
+                <sg-icon name="copy" [size]="13" />
+                <span>Usar plantilla</span>
+              </button>
+
+              <button
+                type="button"
+                class="btn-inline btn-inline--subtle"
+                (click)="closeTemplatesDrawer(); openEditModal(tpl)"
+              >
+                <sg-icon name="pencil" [size]="13" />
+                <span>Editar</span>
+              </button>
+
+              <button
+                type="button"
+                class="btn-icon btn-icon--danger"
+                (click)="requestDelete(tpl)"
+                title="Eliminar plantilla"
+                aria-label="Eliminar plantilla"
+              >
+                <sg-icon name="trash" [size]="14" />
+              </button>
+            </div>
+          </article>
+        } @empty {
+          <p class="drawer-empty-msg">No se encontraron plantillas con ese criterio.</p>
+        }
+      </div>
+
+      <footer class="templates-drawer__footer">
+        <button
+          type="button"
+          class="btn btn--primary btn--full"
+          (click)="closeTemplatesDrawer(); openCreateModal()"
+        >
+          <sg-icon name="plus" [size]="16" />
+          <span>Crear nueva plantilla</span>
+        </button>
+      </footer>
+    </aside>
+  }
+
+  <!-- Confirmación de eliminación -->
+  @if (taskPendingDelete(); as target) {
+    <div
+      class="confirm-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirm-delete-title"
+      (click)="cancelDelete()"
+    >
+      <div class="confirm-dialog" (click)="$event.stopPropagation()">
+        <div class="confirm-dialog__head">
+          <span class="confirm-dialog__icon" aria-hidden="true">
+            <sg-icon name="alert-circle" [size]="20" />
+          </span>
+          <div>
+            <h2 id="confirm-delete-title" class="confirm-dialog__title">
+              ¿Eliminar plantilla recurrente?
+            </h2>
+            <p class="confirm-dialog__desc">
+              Se eliminará «{{ target.title }}». Las asignaciones ya generadas anteriormente en cartera se conservarán intactas.
+            </p>
+          </div>
+        </div>
+
+        <footer class="confirm-dialog__actions">
+          <button type="button" class="btn btn--secondary" (click)="cancelDelete()">
+            Cancelar
+          </button>
+          <button type="button" class="btn btn--danger" (click)="confirmDelete()">
+            Eliminar plantilla
+          </button>
+        </footer>
+      </div>
+    </div>
+  }
+
+  <!-- Modal reutilizable de creación / edición de tarea recurrente -->
+  <sg-recurrent-task-modal
+    [isOpen]="isTaskModalOpen()"
+    [task]="editingTask()"
+    [prefillTemplate]="prefillTemplate()"
+    (closeModal)="closeTaskModal()"
+  />
+</div>

@@ -1,0 +1,134 @@
+<div class="tracking-container">
+  @if (trackingData(); as data) {
+    @let req = data.request;
+    @let statusMeta = getStatusMeta(req.status);
+
+    <div class="tracking-card">
+      <!-- Encabezado público de seguimiento -->
+      <header class="tracking-header">
+        <div class="header-top">
+          <div class="radicado-box">
+            <span class="radicado-title">{{ req.radicado }}</span>
+            <sg-badge [variant]="statusMeta.badgeVariant" [icon]="statusMeta.icon">
+              {{ statusMeta.label }}
+            </sg-badge>
+          </div>
+          <span class="project-title">{{ req.projectName }}</span>
+        </div>
+
+        <p class="tracking-meta">
+          <span>{{ req.spaceLocation }}</span>
+          <span class="sep">·</span>
+          <span>{{ req.categoryLabel }}</span>
+          <span class="sep">·</span>
+          <span>Radicada el {{ formatDate(req.createdAt) }}</span>
+        </p>
+      </header>
+
+      <!-- Resumen del requerimiento original -->
+      <section class="tracking-section">
+        <h2 class="section-title">Detalle del requerimiento</h2>
+        <div class="desc-box">
+          <p class="desc-text">{{ req.description }}</p>
+        </div>
+
+        @if (req.attachments.length > 0) {
+          <div class="attachments-list">
+            <span class="attachments-label">Archivos adjuntos:</span>
+            <div class="files-row">
+              @for (att of req.attachments; track att.id) {
+                <a [href]="att.url" target="_blank" class="att-link">
+                  <sg-icon name="paperclip" [size]="14" />
+                  <span>{{ att.name }}</span>
+                </a>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Si está resuelta -->
+        @if (req.status === 'RESOLVED' && req.resolutionDescription) {
+          <div class="resolution-card">
+            <div class="resolution-title">
+              <sg-icon name="check-circle" [size]="16" />
+              <span>Solución registrada</span>
+            </div>
+            <p class="resolution-desc">{{ req.resolutionDescription }}</p>
+          </div>
+        }
+      </section>
+
+      <!-- Historial de respuestas y actualizaciones públicas -->
+      <section class="tracking-section">
+        <h2 class="section-title">Respuestas y estado de atención</h2>
+
+        <div class="activities-stream">
+          @for (act of data.publicActivities; track act.id) {
+            @if (act.type === 'public_response') {
+              <article class="activity-post">
+                <div class="activity-post__avatar">
+                  <span class="avatar-circle">{{ getInitials(act.authorName) }}</span>
+                </div>
+                <div class="activity-post__content">
+                  <header class="activity-post__header">
+                    <div class="author-info">
+                      <span class="author-name">{{ act.authorName }}</span>
+                      @if (act.authorRole) {
+                        <span class="author-role">· {{ act.authorRole }}</span>
+                      }
+                    </div>
+                    <span class="post-time">{{ formatDate(act.createdAt) }}</span>
+                  </header>
+                  <p class="post-text">{{ act.content }}</p>
+                </div>
+              </article>
+            } @else {
+              <div class="event-pill">
+                <sg-icon name="check" [size]="13" />
+                <span class="event-desc">{{ act.content }}</span>
+                <span class="event-time">{{ formatDate(act.createdAt) }}</span>
+              </div>
+            }
+          } @empty {
+            <div class="empty-stream">
+              <sg-icon name="clock" [size]="20" />
+              <p>Tu solicitud ha sido recibida y se encuentra en proceso de revisión por parte del equipo operativo.</p>
+            </div>
+          }
+        </div>
+      </section>
+
+      <footer class="tracking-footer">
+        <span class="footer-tip">
+          Este portal se actualiza automáticamente a medida que el equipo responde y atiende tu novedad.
+        </span>
+      </footer>
+    </div>
+  } @else {
+    <!-- Estado de no encontrado / error de token -->
+    <div class="tracking-card not-found-card">
+      <div class="not-found-icon" aria-hidden="true">
+        <sg-icon name="alert-circle" [size]="36" />
+      </div>
+      <h2 class="not-found-title">Solicitud no encontrada</h2>
+      <p class="not-found-desc">
+        No se encontró ninguna solicitud asociada a este enlace o radicado.
+        Comprueba que el enlace esté completo o ingresa tu código de seguimiento:
+      </p>
+
+      <form class="retry-form" (ngSubmit)="consultManual()">
+        <input
+          type="text"
+          class="retry-input"
+          placeholder="Ej. NOV-1042-01 o trk-mduarte-789a"
+          [value]="manualTokenInput()"
+          (input)="manualTokenInput.set($any($event.target).value)"
+        />
+        <button type="submit" class="btn btn--primary">
+          <sg-icon name="search" [size]="15" />
+          <span>Consultar</span>
+        </button>
+      </form>
+    </div>
+  }
+</div>

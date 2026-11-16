@@ -1,0 +1,105 @@
+@if (isOpen() && request(); as req) {
+  <div class="modal-backdrop" (click)="onCancel()"></div>
+
+  <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="convert-modal-title">
+    <header class="modal-dialog__header">
+      <div class="header-content">
+        <h2 id="convert-modal-title" class="modal-title">Convertir en asignación operativa</h2>
+        <span class="modal-subtitle">
+          Crea una labor en el módulo de Asignaciones vinculada a la novedad <strong>{{ req.radicado }}</strong>.
+        </span>
+      </div>
+
+      <button type="button" class="btn-icon" (click)="onCancel()" aria-label="Cerrar modal">
+        <sg-icon name="x" [size]="16" />
+      </button>
+    </header>
+
+    <div class="modal-dialog__body">
+      <!-- Resumen de la novedad origen -->
+      <div class="source-summary">
+        <div class="source-summary__item">
+          <span class="source-label">Solicitante:</span>
+          <span class="source-val">{{ req.requesterName }} ({{ req.spaceLocation }})</span>
+        </div>
+        <div class="source-summary__item">
+          <span class="source-label">Categoría:</span>
+          <span class="source-val">{{ req.categoryLabel }}</span>
+        </div>
+        <div class="source-summary__desc">
+          «{{ req.description }}»
+        </div>
+      </div>
+
+      <!-- Formulario de configuración de la asignación -->
+      <div class="form-group">
+        <label for="asg-title" class="form-label">
+          Título de la labor operativa <span class="required">*</span>
+        </label>
+        <input
+          id="asg-title"
+          type="text"
+          class="form-input"
+          [value]="titleInput()"
+          (input)="titleInput.set($any($event.target).value)"
+          placeholder="Ej. Revisión y reparación de tubería de baño"
+        />
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">
+            Colaborador asignado <span class="required">*</span>
+          </label>
+          <sg-select
+            [options]="collaboratorOptions"
+            [value]="selectedCollaborator()"
+            (valueChange)="selectedCollaborator.set($event)"
+            ariaLabel="Seleccionar colaborador"
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Área física del proyecto</label>
+          <sg-select
+            [options]="areaOptions"
+            [value]="selectedArea()"
+            (valueChange)="selectedArea.set($event)"
+            ariaLabel="Seleccionar área"
+          />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="asg-minutes" class="form-label">Tiempo estimado (minutos)</label>
+        <input
+          id="asg-minutes"
+          type="number"
+          min="15"
+          step="15"
+          class="form-input"
+          [value]="estimatedMinutes()"
+          (input)="estimatedMinutes.set(+$any($event.target).value)"
+        />
+      </div>
+
+      @if (errorMessage()) {
+        <p class="form-error">
+          <sg-icon name="alert-circle" [size]="14" />
+          <span>{{ errorMessage() }}</span>
+        </p>
+      }
+    </div>
+
+    <footer class="modal-dialog__footer">
+      <button type="button" class="btn btn--secondary" (click)="onCancel()">
+        Cancelar
+      </button>
+
+      <button type="button" class="btn btn--primary" (click)="onConfirm()">
+        <sg-icon name="clipboard" [size]="15" />
+        <span>Crear asignación vinculada</span>
+      </button>
+    </footer>
+  </div>
+}

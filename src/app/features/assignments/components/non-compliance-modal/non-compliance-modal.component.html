@@ -1,0 +1,148 @@
+@if (isOpen()) {
+  <div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-dialog">
+      <!-- Encabezado -->
+      <div class="modal-header">
+        <div class="modal-header__info">
+          <div class="modal-header__badge">
+            <sg-icon name="alert" [size]="14" />
+            <span>Registro de Incumplimiento Formal</span>
+          </div>
+          <h2 id="modal-title" class="modal-header__title">
+            Marcar incumplimiento · {{ assignmentCode() }}
+          </h2>
+          <p class="modal-header__subtitle">{{ assignmentTitle() }}</p>
+        </div>
+
+        <button
+          type="button"
+          class="btn-close"
+          (click)="onClose()"
+          aria-label="Cerrar modal"
+        >
+          <sg-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      <!-- Formulario -->
+      <form class="modal-form" (ngSubmit)="onSubmit()">
+        <div class="modal-body">
+          @if (errorMessage(); as error) {
+          <div class="alert alert--danger" role="alert">
+            <sg-icon name="alert-circle" [size]="16" />
+            <span>{{ error }}</span>
+          </div>
+        }
+
+        <!-- Título del Incumplimiento -->
+        <div class="form-field">
+          <label class="form-label" for="nc-title">
+            Título del incumplimiento <span class="required">*</span>
+          </label>
+          <input
+            id="nc-title"
+            type="text"
+            class="form-input"
+            placeholder="Ej. Plazo superado sin visto bueno de interventoría"
+            [value]="title()"
+            (input)="title.set($any($event.target).value)"
+            required
+          />
+        </div>
+
+        <!-- Tipo y Severidad en 2 columnas -->
+        <div class="form-row">
+          <div class="form-field">
+            <sg-select
+              label="Tipo de Incumplimiento"
+              [options]="typeOptions"
+              [value]="type()"
+              (valueChange)="type.set($any($event))"
+              [required]="true"
+              [fullWidth]="true"
+            />
+          </div>
+
+          <div class="form-field">
+            <sg-select
+              label="Nivel de Severidad"
+              [options]="severityOptions"
+              [value]="severity()"
+              (valueChange)="severity.set($any($event))"
+              [required]="true"
+              [fullWidth]="true"
+            />
+          </div>
+        </div>
+
+        <!-- Descripción detallada -->
+        <div class="form-field">
+          <label class="form-label" for="nc-description">
+            Descripción y hallazgos en campo <span class="required">*</span>
+          </label>
+          <textarea
+            id="nc-description"
+            rows="3"
+            class="form-textarea"
+            placeholder="Describe con precisión qué ocurrió, qué actividades quedaron pendientes y las causas identificadas..."
+            [value]="description()"
+            (input)="description.set($any($event.target).value)"
+            required
+          ></textarea>
+        </div>
+
+        <!-- Acción correctiva sugerida -->
+        <div class="form-field">
+          <label class="form-label" for="nc-action">
+            Acción correctiva o requerimiento de subsanación
+            <span class="optional">· opcional</span>
+          </label>
+          <textarea
+            id="nc-action"
+            rows="2"
+            class="form-textarea"
+            placeholder="Medidas inmediatas a tomar por el colaborador o contratista..."
+            [value]="correctiveAction()"
+            (input)="correctiveAction.set($any($event.target).value)"
+          ></textarea>
+        </div>
+
+        <!-- Fecha límite de subsanación -->
+        <div class="form-field">
+          <label class="form-label" for="nc-due-date">
+            Fecha límite de subsanación
+            <span class="optional">· opcional</span>
+          </label>
+          <input
+            id="nc-due-date"
+            type="date"
+            class="form-input"
+            [value]="dueDate()"
+            (input)="dueDate.set($any($event.target).value)"
+          />
+        </div>
+
+        </div>
+
+        <!-- Pie de botones Sticky con fondo sólido -->
+        <footer class="modal-footer">
+          <button
+            type="button"
+            class="btn btn--secondary"
+            (click)="onClose()"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="btn btn--danger"
+          >
+            <sg-icon name="alert" [size]="16" />
+            <span>Registrar incumplimiento</span>
+          </button>
+        </footer>
+      </form>
+    </div>
+  </div>
+}

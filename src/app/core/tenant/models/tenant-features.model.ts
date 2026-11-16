@@ -11,6 +11,7 @@ export interface TenantFeatures {
   readonly evidence: boolean;
   readonly reports: boolean;
   readonly feedback: boolean;
+  readonly requests: boolean;
   readonly analytics: boolean;
 }
 
@@ -22,6 +23,7 @@ export const TENANT_FEATURE_KEYS = [
   'evidence',
   'reports',
   'feedback',
+  'requests',
   'analytics',
 ] as const;
 
@@ -46,6 +48,7 @@ export function normalizeTenantFeatures(input: Partial<TenantFeatures> | null | 
     evidence: source.evidence ?? false,
     reports: source.reports ?? false,
     feedback: source.feedback ?? false,
+    requests: source.requests ?? true,
     analytics: source.analytics ?? false,
   };
 }

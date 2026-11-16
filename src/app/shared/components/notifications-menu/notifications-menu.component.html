@@ -1,91 +1,143 @@
-<sg-dropdown [panelLabel]="panelTitle()" (openChange)="opened.emit($event)">
+<div class="notifications-menu" [class.notifications-menu--open]="isOpen()">
   <button
-    sgDropdownTrigger
     type="button"
     class="notifications-menu__trigger"
+    [class.notifications-menu__trigger--active]="isOpen()"
     [attr.aria-label]="triggerLabel()"
+    [attr.aria-expanded]="isOpen()"
+    (click)="toggleOpen()"
   >
     <sg-icon name="bell" [size]="20" />
 
-    @if (hasUnread()) {
-      <span class="notifications-menu__counter" aria-hidden="true">{{ counter() }}</span>
+    @if (hasUnread() || isExiting()) {
+      <span
+        class="notifications-menu__counter"
+        [class.notifications-menu__counter--exiting]="isExiting()"
+        aria-hidden="true"
+      >{{ displayedCounter() }}</span>
     }
   </button>
 
-  <div sgDropdownPanel class="notifications-menu__panel">
-    <header class="notifications-menu__head">
-      <p class="notifications-menu__title">{{ panelTitle() }}</p>
+  @if (isOpen()) {
+    <div class="notifications-menu__backdrop" (click)="close()" aria-hidden="true"></div>
 
-      @if (hasUnread()) {
-        <button
-          type="button"
-          data-keep-open
-          class="notifications-menu__mark"
-          (click)="markedAllRead.emit()"
-        >
-          Marcar todo como leído
-        </button>
-      }
-    </header>
+    <section
+      class="notifications-menu__panel"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Panel de notificaciones"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="notifications-menu__head">
+        <div class="notifications-menu__title-group">
+          <button
+            type="button"
+            class="notifications-menu__mobile-close"
+            (click)="close()"
+            aria-label="Cerrar notificaciones"
+          >
+            <sg-icon name="x" [size]="20" />
+          </button>
 
-    @if (loading()) {
-      <div class="notifications-menu__skeletons" aria-busy="true" aria-live="polite">
-        @for (row of skeletonRows; track row) {
-          <div class="notifications-menu__skeleton">
-            <sg-skeleton width="1.75rem" height="1.75rem" radius="var(--radius-full)" />
-            <span class="notifications-menu__skeleton-lines">
-              <sg-skeleton width="70%" height="0.7rem" />
-              <sg-skeleton width="95%" height="0.6rem" />
+          <h2 class="notifications-menu__title">{{ panelTitle() }}</h2>
+
+          @if (unreadCount() > 0) {
+            <span class="notifications-menu__unread-badge">
+              {{ unreadCount() }} nuevas
             </span>
-          </div>
-        }
-      </div>
-    } @else if (rows().length === 0) {
-      <p class="notifications-menu__empty">{{ emptyLabel() }}</p>
-    } @else {
-      <ul class="notifications-menu__list">
-        @for (row of rows(); track row.entry.id) {
-          <li>
+          }
+        </div>
+
+        <div class="notifications-menu__head-actions">
+          @if (hasUnread()) {
             <button
               type="button"
-              role="menuitem"
-              class="notifications-menu__item"
-              [class.notifications-menu__item--unread]="!row.entry.read"
-              (click)="itemSelected.emit(row.entry)"
+              class="notifications-menu__mark"
+              (click)="handleMarkAllRead()"
             >
-              <span
-                class="notifications-menu__icon"
-                [class]="'notifications-menu__icon--' + row.entry.tone"
-                aria-hidden="true"
-              >
-                <sg-icon [name]="row.icon" [size]="15" />
-              </span>
-
-              <span class="notifications-menu__body">
-                <span class="notifications-menu__item-title">{{ row.entry.title }}</span>
-
-                @if (row.entry.description) {
-                  <span class="notifications-menu__item-description">
-                    {{ row.entry.description }}
-                  </span>
-                }
-
-                <span class="notifications-menu__time">{{ row.entry.relativeTime }}</span>
-              </span>
-
-              @if (!row.entry.read) {
-                <span class="notifications-menu__dot" aria-hidden="true"></span>
-              }
+              Marcar todo como leído
             </button>
-          </li>
-        }
-      </ul>
-    }
+          }
 
-    @if (viewAllRoute(); as route) {
-      <footer class="notifications-menu__foot">
-        <a class="notifications-menu__foot-link" [routerLink]="route">Ver todas</a>
-      </footer>
-    }
-  </div>
-</sg-dropdown>
+          <button
+            type="button"
+            class="notifications-menu__desktop-close"
+            (click)="close()"
+            aria-label="Cerrar panel"
+          >
+            <sg-icon name="x" [size]="16" />
+          </button>
+        </div>
+      </header>
+
+      <div class="notifications-menu__body-wrap">
+        @if (loading()) {
+          <div class="notifications-menu__skeletons" aria-busy="true" aria-live="polite">
+            @for (row of skeletonRows; track row) {
+              <div class="notifications-menu__skeleton">
+                <sg-skeleton width="2.25rem" height="2.25rem" radius="var(--radius-full)" />
+                <span class="notifications-menu__skeleton-lines">
+                  <sg-skeleton width="60%" height="0.8rem" />
+                  <sg-skeleton width="90%" height="0.7rem" />
+                </span>
+              </div>
+            }
+          </div>
+        } @else if (rows().length === 0) {
+          <div class="notifications-menu__empty">
+            <div class="notifications-menu__empty-icon">
+              <sg-icon name="bell" [size]="28" />
+            </div>
+            <p class="notifications-menu__empty-title">Sin notificaciones</p>
+            <p class="notifications-menu__empty-desc">{{ emptyLabel() }}</p>
+          </div>
+        } @else {
+          <ul class="notifications-menu__list">
+            @for (row of rows(); track row.entry.id) {
+              <li>
+                <button
+                  type="button"
+                  class="notifications-menu__item"
+                  [class.notifications-menu__item--unread]="!row.entry.read"
+                  (click)="handleItemClick(row.entry)"
+                >
+                  <span
+                    class="notifications-menu__icon"
+                    [class]="'notifications-menu__icon--' + row.entry.tone"
+                    aria-hidden="true"
+                  >
+                    <sg-icon [name]="row.icon" [size]="16" />
+                  </span>
+
+                  <span class="notifications-menu__body">
+                    <span class="notifications-menu__item-title">{{ row.entry.title }}</span>
+
+                    @if (row.entry.description) {
+                      <span class="notifications-menu__item-description">
+                        {{ row.entry.description }}
+                      </span>
+                    }
+
+                    <span class="notifications-menu__time">{{ row.entry.relativeTime }}</span>
+                  </span>
+
+                  @if (!row.entry.read) {
+                    <span class="notifications-menu__dot" aria-hidden="true"></span>
+                  }
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      @if (viewAllRoute(); as route) {
+        <footer class="notifications-menu__foot">
+          <a class="notifications-menu__foot-link" [routerLink]="route" (click)="close()">
+            Ver todas las notificaciones
+          </a>
+        </footer>
+      }
+    </section>
+  }
+</div>

@@ -1,0 +1,391 @@
+<div class="reports-page">
+  <!-- 1. Encabezado de la página -->
+  <header class="page-header">
+    <div class="page-header__info">
+      <h1 class="page-title">Informes y Reportes Técnicos</h1>
+      <p class="page-description">
+        Consolidación de avances de proyectos, auditorías de calidad, control de evidencias y exportables gerenciales.
+      </p>
+    </div>
+
+    <div class="page-header__actions">
+      <button
+        type="button"
+        class="btn btn--primary"
+        (click)="openGenerateModal()"
+      >
+        <sg-icon name="plus" [size]="16" />
+        <span>Generar nuevo informe</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 2. KPIs de Reportabilidad -->
+  <section class="kpi-grid" aria-label="Indicadores del centro de informes">
+    <div class="kpi-card">
+      <div class="kpi-card__head">
+        <span class="kpi-card__icon kpi-card__icon--primary" aria-hidden="true">
+          <sg-icon name="chart" [size]="18" />
+        </span>
+        <span class="kpi-card__label">Informes emitidos</span>
+      </div>
+      <div class="kpi-card__value">{{ kpis.total }}</div>
+      <span class="kpi-card__meta">Documentos oficiales consolidados</span>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-card__head">
+        <span class="kpi-card__icon kpi-card__icon--info" aria-hidden="true">
+          <sg-icon name="calendar" [size]="18" />
+        </span>
+        <span class="kpi-card__label">Mes actual</span>
+      </div>
+      <div class="kpi-card__value">{{ kpis.thisMonth }}</div>
+      <span class="kpi-card__meta">Emitidos en Noviembre 2026</span>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-card__head">
+        <span class="kpi-card__icon kpi-card__icon--success" aria-hidden="true">
+          <sg-icon name="clipboard" [size]="18" />
+        </span>
+        <span class="kpi-card__label">Descargas totales</span>
+      </div>
+      <div class="kpi-card__value">{{ kpis.totalDownloads }}</div>
+      <span class="kpi-card__meta">Exportaciones PDF / Excel realizadas</span>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-card__head">
+        <span class="kpi-card__icon kpi-card__icon--warning" aria-hidden="true">
+          <sg-icon name="trend-up" [size]="18" />
+        </span>
+        <span class="kpi-card__label">Cumplimiento promedio</span>
+      </div>
+      <div class="kpi-card__value">{{ kpis.avgCompliance }}%</div>
+      <span class="kpi-card__meta">Eficacia técnica documentada</span>
+    </div>
+  </section>
+
+  <!-- 3. Barra de Búsqueda y Filtros -->
+  <section class="toolbar-card" aria-label="Filtros del repositorio de informes">
+    <div class="search-box">
+      <sg-icon name="search" [size]="16" class="search-box__icon" />
+      <input
+        type="text"
+        class="search-box__input"
+        placeholder="Buscar por título de informe, proyecto, autor o periodo…"
+        [value]="filters.search"
+        (input)="onSearchInput($event)"
+        aria-label="Buscar informes"
+      />
+      @if (filters.search) {
+        <button
+          type="button"
+          class="search-box__clear"
+          (click)="clearSearch()"
+          aria-label="Limpiar búsqueda"
+        >
+          <sg-icon name="x" [size]="14" />
+        </button>
+      }
+    </div>
+
+    <div class="filters-row">
+      <div class="filter-item filter-item--wide">
+        <sg-select
+          [options]="projectOptions"
+          [value]="filters.projectId"
+          (valueChange)="onFilterChange('projectId', $event)"
+          ariaLabel="Filtrar por proyecto"
+        />
+      </div>
+
+      <div class="filter-item">
+        <sg-select
+          [options]="typeOptions"
+          [value]="filters.type"
+          (valueChange)="onFilterChange('type', $event)"
+          ariaLabel="Filtrar por tipo de informe"
+        />
+      </div>
+
+      <div class="filter-item">
+        <sg-select
+          [options]="statusOptions"
+          [value]="filters.status"
+          (valueChange)="onFilterChange('status', $event)"
+          ariaLabel="Filtrar por estado"
+        />
+      </div>
+
+      @if (hasActiveFilters) {
+        <button
+          type="button"
+          class="btn-reset"
+          (click)="resetFilters()"
+          title="Limpiar todos los filtros"
+        >
+          <sg-icon name="x" [size]="14" />
+          <span>Limpiar</span>
+        </button>
+      }
+    </div>
+  </section>
+
+  <!-- 4. Contenido: Tabla en Escritorio y Tarjetas en Móvil -->
+  @if (filteredReports.length > 0) {
+    <!-- Tabla de escritorio -->
+    <div class="table-card desktop-only">
+      <table class="reports-table">
+        <thead>
+          <tr>
+            <th>Informe & Periodo</th>
+            <th>Tipo Clasificado</th>
+            <th>Proyecto</th>
+            <th>Cumplimiento</th>
+            <th>Formato</th>
+            <th>Generado por</th>
+            <th class="col-actions">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (rep of filteredReports; track rep.id) {
+            @let typeMeta = getTypeMeta(rep.type);
+
+            <tr class="report-table-row" (click)="openPreview(rep)">
+              <!-- Informe & Periodo -->
+              <td class="col-main">
+                <div class="report-main-cell">
+                  <div class="report-type-avatar">
+                    <sg-icon [name]="typeMeta.icon" [size]="18" />
+                  </div>
+                  <div class="report-titles">
+                    <strong class="report-title-text">{{ rep.title }}</strong>
+                    <span class="report-period-text">
+                      <sg-icon name="calendar" [size]="12" />
+                      <span>Periodo: {{ rep.periodStart }} al {{ rep.periodEnd }}</span>
+                    </span>
+                  </div>
+                </div>
+              </td>
+
+              <!-- Tipo clasificado -->
+              <td class="col-type">
+                <sg-badge [variant]="typeMeta.badgeVariant">
+                  {{ typeMeta.label }}
+                </sg-badge>
+              </td>
+
+              <!-- Proyecto -->
+              <td class="col-project">
+                <span class="project-name-cell">{{ rep.projectName }}</span>
+              </td>
+
+              <!-- Cumplimiento -->
+              <td class="col-compliance">
+                <div class="compliance-cell">
+                  <div class="progress-bar-wrap">
+                    <div
+                      class="progress-bar-fill"
+                      [style.width]="rep.summaryMetrics.complianceRate + '%'"
+                    ></div>
+                  </div>
+                  <strong class="compliance-pct">{{ rep.summaryMetrics.complianceRate }}%</strong>
+                </div>
+              </td>
+
+              <!-- Formato y tamaño -->
+              <td class="col-format">
+                <span class="format-badge" [class.format-badge--pdf]="rep.format === 'PDF'" [class.format-badge--excel]="rep.format === 'EXCEL'">
+                  {{ rep.format }} · {{ rep.fileSizeFormatted }}
+                </span>
+              </td>
+
+              <!-- Generado por -->
+              <td class="col-author">
+                <div class="author-cell">
+                  <span class="author-name">{{ rep.authorName }}</span>
+                  <span class="author-date">{{ rep.createdAt | date:'dd MMM yyyy, HH:mm' }}</span>
+                </div>
+              </td>
+
+              <!-- Acciones -->
+              <td class="col-actions" (click)="$event.stopPropagation()">
+                <div class="table-actions-row">
+                  <button
+                    type="button"
+                    class="btn-icon-subtle"
+                    (click)="downloadReport(rep.id, rep.format)"
+                    title="Descargar informe {{ rep.format }}"
+                    aria-label="Descargar informe"
+                  >
+                    <sg-icon name="download" [size]="15" />
+                  </button>
+
+                  <button
+                    type="button"
+                    class="btn-icon-subtle"
+                    (click)="openPreview(rep)"
+                    title="Previsualizar informe"
+                    aria-label="Previsualizar"
+                  >
+                    <sg-icon name="eye" [size]="15" />
+                  </button>
+
+                  <button
+                    type="button"
+                    class="btn-icon-subtle btn-icon-subtle--danger"
+                    (click)="requestDelete(rep)"
+                    title="Eliminar informe"
+                    aria-label="Eliminar"
+                  >
+                    <sg-icon name="trash" [size]="14" />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Tarjetas para móvil y tablet -->
+    <div class="mobile-cards mobile-only">
+      @for (rep of filteredReports; track rep.id) {
+        @let typeMeta = getTypeMeta(rep.type);
+
+        <article class="mobile-report-card" (click)="openPreview(rep)">
+          <header class="mobile-report-card__head">
+            <div class="mobile-report-card__type">
+              <sg-icon [name]="typeMeta.icon" [size]="14" />
+              <span>{{ typeMeta.label }}</span>
+            </div>
+            <span class="format-badge format-badge--sm" [class.format-badge--pdf]="rep.format === 'PDF'">
+              {{ rep.format }}
+            </span>
+          </header>
+
+          <h3 class="mobile-report-card__title">{{ rep.title }}</h3>
+          <p class="mobile-report-card__project">{{ rep.projectName }}</p>
+
+          <div class="mobile-report-card__period">
+            <sg-icon name="calendar" [size]="13" />
+            <span>{{ rep.periodStart }} al {{ rep.periodEnd }}</span>
+          </div>
+
+          <div class="mobile-report-card__kpis">
+            <div class="mobile-kpi-sub">
+              <span>Cumplimiento</span>
+              <strong class="text-success">{{ rep.summaryMetrics.complianceRate }}%</strong>
+            </div>
+            <div class="mobile-kpi-sub">
+              <span>Evidencias</span>
+              <strong>{{ rep.summaryMetrics.evidencesCaptured }} fotos</strong>
+            </div>
+            <div class="mobile-kpi-sub">
+              <span>Tareas</span>
+              <strong>{{ rep.summaryMetrics.assignmentsCompleted }}/{{ rep.summaryMetrics.assignmentsTotal }}</strong>
+            </div>
+          </div>
+
+          <footer class="mobile-report-card__foot" (click)="$event.stopPropagation()">
+            <button
+              type="button"
+              class="btn btn--secondary btn--sm flex-1"
+              (click)="openPreview(rep)"
+            >
+              <span>Ver informe</span>
+            </button>
+
+            <button
+              type="button"
+              class="btn btn--secondary btn--sm flex-1"
+              (click)="downloadReport(rep.id, rep.format)"
+            >
+              <sg-icon name="download" [size]="14" />
+              <span>Descargar</span>
+            </button>
+          </footer>
+        </article>
+      }
+    </div>
+  } @else {
+    <!-- Estado vacío -->
+    <div class="empty-state">
+      <div class="empty-state__icon" aria-hidden="true">
+        <sg-icon name="chart" [size]="28" />
+      </div>
+      <h2 class="empty-state__title">
+        {{ hasActiveFilters ? 'No se encontraron informes con estos criterios' : 'No hay informes generados' }}
+      </h2>
+      <p class="empty-state__desc">
+        {{
+          hasActiveFilters
+            ? 'Intenta modificando los filtros de búsqueda o restableciendo los criterios.'
+            : 'Genera tu primer informe técnico consolidado para documentar el avance y trazabilidad de los proyectos.'
+        }}
+      </p>
+      <div class="empty-state__actions">
+        @if (hasActiveFilters) {
+          <button type="button" class="btn btn--secondary" (click)="resetFilters()">
+            Restablecer filtros
+          </button>
+        } @else {
+          <button type="button" class="btn btn--primary" (click)="openGenerateModal()">
+            <sg-icon name="plus" [size]="16" />
+            <span>Generar informe</span>
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Modales -->
+  <sg-generate-report-modal
+    [isOpen]="isGenerateModalOpen()"
+    (close)="closeGenerateModal()"
+    (generate)="handleGenerateReport($event)"
+  />
+
+  <sg-report-preview-modal
+    [isOpen]="isPreviewModalOpen()"
+    [report]="reportToPreview()"
+    (close)="closePreview()"
+    (download)="downloadReport($event.id, $event.format)"
+  />
+
+  <!-- Confirmación de eliminación -->
+  @if (reportPendingDelete(); as target) {
+    <div class="modal-backdrop" (click)="cancelDelete()">
+      <div
+        class="confirm-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="confirm-report-del-title"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="confirm-head">
+          <span class="confirm-icon" aria-hidden="true">
+            <sg-icon name="alert-circle" [size]="22" />
+          </span>
+          <div>
+            <h2 id="confirm-report-del-title" class="confirm-title">¿Eliminar informe técnico?</h2>
+            <p class="confirm-desc">
+              Se eliminará del registro histórico «{{ target.title }}». Los datos del proyecto y evidencias no se verán afectados.
+            </p>
+          </div>
+        </div>
+
+        <footer class="confirm-actions">
+          <button type="button" class="btn btn--secondary" (click)="cancelDelete()">
+            Cancelar
+          </button>
+          <button type="button" class="btn btn--danger" (click)="confirmDelete()">
+            Eliminar informe
+          </button>
+        </footer>
+      </div>
+    </div>
+  }
+</div>

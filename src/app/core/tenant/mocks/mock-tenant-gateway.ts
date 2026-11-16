@@ -23,6 +23,7 @@ const MOCK_ENABLED_FEATURES = normalizeTenantFeatures({
   evidence: true,
   reports: true,
   feedback: true,
+  requests: true,
   analytics: false,
 });
 

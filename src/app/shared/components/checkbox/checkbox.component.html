@@ -1,0 +1,22 @@
+<label class="sg-checkbox" [class.sg-checkbox--disabled]="disabled()">
+  <span class="sg-checkbox__control">
+    <input
+      type="checkbox"
+      class="sg-checkbox__input"
+      [checked]="value()"
+      [disabled]="disabled()"
+      [attr.aria-label]="label()"
+      (change)="handleChange($event)"
+      (blur)="handleBlur()"
+    />
+    <span class="sg-checkbox__box" aria-hidden="true">
+      @if (value()) {
+        <sg-icon name="check" [size]="14" />
+      }
+    </span>
+  </span>
+
+  @if (label()) {
+    <span class="sg-checkbox__label">{{ label() }}</span>
+  }
+</label>

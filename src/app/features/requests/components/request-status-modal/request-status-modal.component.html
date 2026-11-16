@@ -1,0 +1,96 @@
+@if (isOpen() && request()) {
+  <div class="modal-backdrop" (click)="onCancel()"></div>
+
+  <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="status-modal-title">
+    <header class="modal-dialog__header">
+      <div class="header-content">
+        <h2 id="status-modal-title" class="modal-title">
+          @if (isRejection()) {
+            Rechazar solicitud
+          } @else if (isResolution()) {
+            Resolver y cerrar atención
+          } @else {
+            Actualizar estado de la solicitud
+          }
+        </h2>
+        <span class="modal-subtitle">
+          Radicado: <strong>{{ request()?.radicado }}</strong> · {{ request()?.spaceLocation }}
+        </span>
+      </div>
+
+      <button type="button" class="btn-icon" (click)="onCancel()" aria-label="Cerrar ventana">
+        <sg-icon name="x" [size]="16" />
+      </button>
+    </header>
+
+    <div class="modal-dialog__body">
+      <!-- Indicador visual del nuevo estado -->
+      <div class="status-preview-box">
+        <span class="preview-label">Nuevo estado a aplicar:</span>
+        <sg-badge [variant]="targetMeta().badgeVariant" [icon]="targetMeta().icon">
+          {{ targetMeta().label }}
+        </sg-badge>
+      </div>
+
+      <!-- Campo de texto condicional -->
+      <div class="form-group">
+        <label for="status-note-input" class="form-label">
+          @if (isRejection()) {
+            Motivo de rechazo o justificación formal <span class="required-mark">*</span>
+          } @else if (isResolution()) {
+            Descripción de la solución o trabajos realizados <span class="required-mark">*</span>
+          } @else {
+            Nota u observación complementaria (opcional)
+          }
+        </label>
+
+        <textarea
+          id="status-note-input"
+          class="form-textarea"
+          rows="4"
+          [placeholder]="
+            isRejection()
+              ? 'Indica con claridad el motivo por el cual no procede la solicitud (esta información será visible para el solicitante)…'
+              : isResolution()
+                ? 'Describe los trabajos o acciones correctivas ejecutadas para resolver la novedad…'
+                : 'Registra un comentario sobre el avance de la gestión…'
+          "
+          [value]="noteText()"
+          (input)="noteText.set($any($event.target).value)"
+        ></textarea>
+
+        @if (errorMessage()) {
+          <p class="form-error">
+            <sg-icon name="alert-circle" [size]="14" />
+            <span>{{ errorMessage() }}</span>
+          </p>
+        }
+      </div>
+    </div>
+
+    <footer class="modal-dialog__footer">
+      <button type="button" class="btn btn--secondary" (click)="onCancel()">
+        Cancelar
+      </button>
+
+      <button
+        type="button"
+        class="btn"
+        [class.btn--danger]="isRejection()"
+        [class.btn--primary]="!isRejection()"
+        (click)="onConfirm()"
+      >
+        @if (isRejection()) {
+          <sg-icon name="x" [size]="15" />
+          <span>Confirmar rechazo</span>
+        } @else if (isResolution()) {
+          <sg-icon name="check" [size]="15" />
+          <span>Marcar como resuelta</span>
+        } @else {
+          <sg-icon name="check" [size]="15" />
+          <span>Aplicar cambio de estado</span>
+        }
+      </button>
+    </footer>
+  </div>
+}

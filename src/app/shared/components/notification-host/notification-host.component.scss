@@ -2,69 +2,121 @@
 
 .notification-host {
   position: fixed;
-  inset-inline: 0;
-  inset-block-end: 0;
-  z-index: var(--z-toast);
+  inset-inline: var(--space-4);
+  inset-block-end: var(--space-4);
+  z-index: var(--z-toast, 9999);
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3);
+  gap: 0.625rem;
   pointer-events: none;
+}
+
+@keyframes toast-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .notification-host__item {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-inline-start-width: 4px;
-  border-radius: var(--radius-base);
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border-radius: 12px;
   background-color: var(--color-surface);
-  box-shadow: var(--shadow-md);
+  border: 1px solid var(--color-border);
+  box-shadow: 0 10px 25px -4px rgba(0, 0, 0, 0.12), 0 4px 10px -2px rgba(0, 0, 0, 0.05);
   pointer-events: auto;
+  animation: toast-slide-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  backdrop-filter: blur(8px);
+}
+
+.notification-host__icon-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  flex-shrink: 0;
 }
 
 .notification-host__item--success {
-  border-inline-start-color: var(--color-success);
+  border-color: rgba(16, 185, 129, 0.25);
+  .notification-host__icon-badge {
+    background-color: rgba(16, 185, 129, 0.12);
+    color: #059669;
+  }
 }
 
 .notification-host__item--info {
-  border-inline-start-color: var(--color-accent);
+  border-color: rgba(59, 130, 246, 0.25);
+  .notification-host__icon-badge {
+    background-color: rgba(59, 130, 246, 0.12);
+    color: #2563eb;
+  }
 }
 
 .notification-host__item--warning {
-  border-inline-start-color: var(--color-warning);
+  border-color: rgba(245, 158, 11, 0.28);
+  .notification-host__icon-badge {
+    background-color: rgba(245, 158, 11, 0.14);
+    color: #d97706;
+  }
 }
 
 .notification-host__item--error {
-  border-inline-start-color: var(--color-danger);
+  border-color: rgba(239, 68, 68, 0.25);
+  .notification-host__icon-badge {
+    background-color: rgba(239, 68, 68, 0.12);
+    color: #dc2626;
+  }
 }
 
 .notification-host__body {
   flex: 1 1 auto;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding-top: 0.15rem;
 }
 
 .notification-host__title {
-  font-size: var(--font-size-sm);
+  font-size: 0.875rem;
   font-weight: 600;
+  color: var(--color-text-strong);
+  margin: 0;
+  line-height: 1.35;
 }
 
 .notification-host__message {
-  font-size: var(--font-size-sm);
+  font-size: 0.8125rem;
   color: var(--color-text-muted);
+  margin: 0;
+  line-height: 1.4;
+  word-break: break-word;
 }
 
 .notification-host__close {
   flex: 0 0 auto;
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: var(--radius-sm);
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
   color: var(--color-text-muted);
-  font-size: var(--font-size-lg);
-  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+  padding: 0;
+  transition: all 0.15s ease;
 
   &:hover {
     background-color: var(--color-surface-muted);
@@ -74,9 +126,10 @@
 
 @include bp.up('md') {
   .notification-host {
-    inset-inline: auto var(--space-4);
-    inset-block-end: var(--space-4);
-    width: 22rem;
+    inset-inline: auto var(--space-5);
+    inset-block-end: var(--space-5);
+    width: 24rem;
+    max-width: calc(100vw - 2.5rem);
     padding: 0;
   }
 }

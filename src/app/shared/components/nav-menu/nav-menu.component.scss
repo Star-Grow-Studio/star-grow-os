@@ -21,11 +21,15 @@
   width: 100%;
   min-height: 2.5rem;
   padding-inline: var(--space-3);
+  border: none;
   border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--color-text-muted);
   font-family: var(--font-family-base);
   font-size: var(--font-size-md);
+  font-weight: 500;
   text-align: start;
+  text-decoration: none;
   cursor: pointer;
   transition:
     background-color var(--transition-fast),
@@ -49,10 +53,18 @@
   transition: color var(--transition-fast);
 }
 
+.nav-menu__icon--child {
+  opacity: 0.75;
+}
+
 .nav-menu__link--active {
   background-color: var(--color-primary-soft);
   color: var(--color-primary);
   font-weight: 600;
+
+  .nav-menu__icon--child {
+    opacity: 1;
+  }
 }
 
 .nav-menu__link--parent {
@@ -61,8 +73,16 @@
 
 .nav-menu__link--child {
   min-height: 2.25rem;
-  padding-inline-start: var(--space-8);
+  margin-inline-start: calc(var(--space-3) + 20px);
+  width: calc(100% - (var(--space-3) + 20px));
+  padding-inline: var(--space-2) var(--space-3);
+  gap: var(--space-2);
   font-size: var(--font-size-sm);
+  border-radius: var(--radius-sm);
+
+  &:hover .nav-menu__icon--child {
+    opacity: 1;
+  }
 }
 
 .nav-menu__label {
@@ -95,11 +115,13 @@
 
 // --- Subsecciones -------------------------------------------------------------
 // Se despliegan con `grid-template-rows` (0fr → 1fr): el alto real se anima sin
-// medirlo en JavaScript. Cuando están cerradas quedan `hidden` para el teclado.
+// medirlo en JavaScript. Cuando están cerradas quedan `hidden` para el teclado
+// y colapsan con alto 0 y padding 0 para no dejar espacio vertical residual.
 
 .nav-menu__submenu {
   display: grid;
   grid-template-rows: 0fr;
+  overflow: hidden;
   transition: grid-template-rows var(--transition-base);
 }
 
@@ -110,17 +132,107 @@
 .nav-menu__sublist {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
+  min-height: 0;
+  padding: 0;
+  margin: 0;
   overflow: hidden;
   visibility: hidden;
   list-style: none;
-  margin: 0;
-  padding: 0;
-  transition: visibility var(--transition-base);
+  transition:
+    visibility var(--transition-base),
+    padding-block var(--transition-base);
 }
 
 .nav-menu__submenu--open .nav-menu__sublist {
   visibility: visible;
+  padding-block: var(--space-2);
+}
+
+// Cada ítem de la sub-lista contiene los conectores y líneas guía sujetas al padre
+.nav-menu__subitem {
+  position: relative;
+  min-width: 0;
+
+  // Línea guía vertical que desciende sujeta desde la pestaña padre
+  // Se alinea con el centro del icono de la pestaña padre (calc(var(--space-3) + 8.5px))
+  &::after {
+    content: '';
+    position: absolute;
+    inset-inline-start: calc(var(--space-3) + 8.5px);
+    inset-block-start: 0;
+    inset-block-end: calc(-1 * var(--space-2));
+    width: 1.5px;
+    background-color: var(--color-border-strong);
+    pointer-events: none;
+    transition:
+      background-color var(--transition-fast),
+      border-color var(--transition-fast);
+  }
+
+  // La primera pestaña anidada estira la línea hacia arriba para anclarse a la pestaña padre
+  &:first-child::after {
+    inset-block-start: calc(-1 * var(--space-2));
+  }
+
+  // Brazo conector horizontal que llega a la pestaña anidada
+  &::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: calc(var(--space-3) + 8.5px);
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+    width: 11.5px;
+    height: 1.5px;
+    background-color: var(--color-border-strong);
+    pointer-events: none;
+    transition: background-color var(--transition-fast);
+  }
+
+  // La última pestaña anidada curva la línea vertical hacia el conector horizontal (└─)
+  &:last-child {
+    &::after {
+      inset-block-end: auto;
+      height: 50%;
+      width: 11.5px;
+      border-inline-start: 1.5px solid var(--color-border-strong);
+      border-bottom: 1.5px solid var(--color-border-strong);
+      border-end-start-radius: var(--radius-xs);
+      border-bottom-left-radius: var(--radius-xs);
+      background-color: transparent;
+    }
+
+    &::before {
+      display: none;
+    }
+  }
+
+  // Si sólo hubiera un único hijo, estira arriba hasta el padre y curva hacia el hijo
+  &:first-child:last-child::after {
+    inset-block-start: calc(-1 * var(--space-2));
+    height: calc(50% + var(--space-2));
+  }
+
+  // Resalta el conector cuando la pestaña anidada está activa
+  &:has(.nav-menu__link--active) {
+    &::before {
+      background-color: var(--color-primary);
+    }
+
+    &::after {
+      border-color: var(--color-primary);
+    }
+  }
+
+  &:hover:not(:has(.nav-menu__link--active)) {
+    &::before {
+      background-color: var(--color-text-subtle);
+    }
+
+    &:last-child::after {
+      border-color: var(--color-text-subtle);
+    }
+  }
 }
 
 // --- Modo rail ----------------------------------------------------------------

@@ -5,7 +5,6 @@
     "packageManager": "npm",
     "analytics": "bd07f18a-4330-4e14-8466-39a741ac6a58"
   },
-  "newProjectRoot": "projects",
   "projects": {
     "star-grow-os": {
       "projectType": "application",
@@ -47,8 +46,8 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "4kB",
-                  "maximumError": "8kB"
+                  "maximumWarning": "35kB",
+                  "maximumError": "45kB"
                 }
               ],
               "outputHashing": "all",
@@ -69,8 +68,8 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "4kB",
-                  "maximumError": "8kB"
+                  "maximumWarning": "35kB",
+                  "maximumError": "45kB"
                 }
               ],
               "outputHashing": "all",

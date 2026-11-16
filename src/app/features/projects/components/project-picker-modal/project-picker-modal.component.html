@@ -1,0 +1,160 @@
+@if (isOpen()) {
+  <div class="modal-overlay" (click)="close()"></div>
+
+  <div
+    class="modal-dialog"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="targetAction() === 'create-area' ? 'Seleccionar proyecto para agregar área' : 'Seleccionar proyecto para áreas y subáreas'"
+    (keydown.escape)="close()"
+  >
+    <!-- Modal Header -->
+    <div class="modal-header">
+      <div class="modal-header__main">
+        <div class="modal-icon-box">
+          <sg-icon
+            [name]="targetAction() === 'create-area' ? 'plus' : 'layers'"
+            [size]="22"
+          />
+        </div>
+        <div class="modal-header__text">
+          <h2 class="modal-title">
+            @if (targetAction() === 'create-area') {
+              Seleccionar proyecto para agregar área
+            } @else {
+              Seleccionar proyecto para áreas y subáreas
+            }
+          </h2>
+          <p class="modal-description">
+            @if (targetAction() === 'create-area') {
+              Elige el proyecto en el que deseas registrar una nueva área de trabajo.
+            } @else {
+              Elige el proyecto para explorar y gestionar su jerarquía de áreas y subáreas.
+            }
+          </p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="modal-close-btn"
+        (click)="close()"
+        aria-label="Cerrar modal"
+      >
+        <sg-icon name="x" [size]="18" />
+      </button>
+    </div>
+
+    <!-- Search & Filters Toolbar -->
+    <div class="modal-toolbar">
+      <div class="modal-search">
+        <sg-icon name="search" [size]="16" class="modal-search__icon" />
+        <input
+          type="text"
+          class="modal-search__input"
+          placeholder="Buscar por nombre, código o cliente…"
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+          autofocus
+        />
+        @if (searchQuery().length > 0) {
+          <button
+            type="button"
+            class="modal-search__clear"
+            (click)="searchQuery.set('')"
+            aria-label="Limpiar búsqueda"
+          >
+            <sg-icon name="x" [size]="14" />
+          </button>
+        }
+      </div>
+
+      <!-- Quick Status Filter Chips -->
+      <div class="modal-chips" role="radiogroup" aria-label="Filtrar por estado">
+        @for (opt of statusOptions; track opt.id) {
+          <button
+            type="button"
+            class="modal-chip"
+            [class.modal-chip--active]="selectedStatus() === opt.id"
+            (click)="setStatus(opt.id)"
+          >
+            {{ opt.label }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- Project List -->
+    <div class="modal-project-list">
+      @for (project of filteredProjects(); track project.id) {
+        <button
+          type="button"
+          class="project-card-item"
+          (click)="selectProject(project)"
+        >
+          <div class="project-card-item__content">
+            <div class="project-card-item__top">
+              <span class="project-card-item__code">{{ project.code }}</span>
+              <span class="status-badge" [ngClass]="getStatusClass(project.status)">
+                {{ getStatusLabel(project.status) }}
+              </span>
+            </div>
+
+            <h3 class="project-card-item__name">{{ project.name }}</h3>
+
+            <div class="project-card-item__meta">
+              <span class="project-card-item__client">
+                <sg-icon name="building" [size]="14" />
+                {{ project.client }}
+              </span>
+              <span class="project-card-item__dot">·</span>
+              <span class="project-card-item__tasks">
+                <sg-icon name="folders" [size]="14" />
+                {{ project.tasksTotal || 0 }} tareas
+              </span>
+              <span class="project-card-item__dot">·</span>
+              <span class="project-card-item__progress">{{ project.progress }}% completado</span>
+            </div>
+          </div>
+
+          <div class="project-card-item__action">
+            <span class="project-card-item__action-label">Seleccionar</span>
+            <sg-icon name="arrow-right" [size]="16" class="project-card-item__action-icon" />
+          </div>
+        </button>
+      } @empty {
+        <div class="modal-empty-state">
+          <sg-icon name="folders" [size]="36" class="modal-empty-icon" />
+          <h4 class="modal-empty-title">No se encontraron proyectos</h4>
+          <p class="modal-empty-desc">
+            No hay proyectos que coincidan con los filtros aplicados.
+          </p>
+          @if (searchQuery().length > 0 || selectedStatus() !== 'all') {
+            <button
+              type="button"
+              class="modal-empty-btn"
+              (click)="resetFilters()"
+            >
+              Restablecer filtros
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Modal Footer -->
+    <div class="modal-footer">
+      <span class="modal-footer__count">
+        Mostrando {{ filteredProjects().length }} de {{ allProjects().length }} proyectos
+      </span>
+
+      <button
+        type="button"
+        class="modal-btn modal-btn--secondary"
+        (click)="close()"
+      >
+        Cancelar
+      </button>
+    </div>
+  </div>
+}

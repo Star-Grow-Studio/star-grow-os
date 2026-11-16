@@ -1,0 +1,196 @@
+@if (isOpen()) {
+  <div class="modal-backdrop" (click)="onClose()">
+    <div
+      class="modal-container"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="gen-report-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div class="modal-title-wrap">
+          <h2 id="gen-report-title" class="modal-title">Generar nuevo informe técnico</h2>
+          <p class="modal-subtitle">
+            Consolida avances de proyectos, cumplimiento de asignaciones, evidencias y no conformidades.
+          </p>
+        </div>
+        <button
+          type="button"
+          class="btn-close"
+          (click)="onClose()"
+          aria-label="Cerrar modal"
+        >
+          <sg-icon name="x" [size]="18" />
+        </button>
+      </header>
+
+      <form class="modal-form" (submit)="$event.preventDefault(); onSubmit()">
+        <div class="modal-body">
+        @if (errorMessage()) {
+          <div class="alert-error" role="alert">
+            <sg-icon name="alert-circle" [size]="16" />
+            <span>{{ errorMessage() }}</span>
+          </div>
+        }
+
+        <!-- Título opcional -->
+        <div class="form-group">
+          <label for="report-title-input" class="form-label">
+            Título personalizado del informe
+            <span class="form-hint">(Opcional, se generará uno automático si se deja en blanco)</span>
+          </label>
+          <input
+            id="report-title-input"
+            type="text"
+            class="form-input"
+            placeholder="Ej. Informe de Cierre Quincenal - Nuvolí 53"
+            [value]="title()"
+            (input)="title.set($any($event.target).value)"
+          />
+        </div>
+
+        <div class="form-row">
+          <!-- Tipo de informe -->
+          <div class="form-group flex-1">
+            <label class="form-label">Tipo de informe <span class="required-star">*</span></label>
+            <sg-select
+              [options]="typeOptions"
+              [value]="selectedType()"
+              (valueChange)="selectedType.set($any($event))"
+              ariaLabel="Seleccionar tipo de informe"
+            />
+            <span class="type-hint">{{ getTypeDescription(selectedType()) }}</span>
+          </div>
+
+          <!-- Proyecto vinculado -->
+          <div class="form-group flex-1">
+            <label class="form-label">Proyecto vinculado <span class="required-star">*</span></label>
+            <sg-select
+              [options]="projectOptions"
+              [value]="selectedProjectId() ?? 'null'"
+              (valueChange)="selectedProjectId.set($event)"
+              ariaLabel="Seleccionar proyecto"
+            />
+          </div>
+        </div>
+
+        <!-- Periodo de corte -->
+        <div class="period-box">
+          <div class="period-head">
+            <span class="form-label">Periodo a reportar <span class="required-star">*</span></span>
+            <div class="presets-row">
+              <button
+                type="button"
+                class="btn-preset"
+                (click)="applyPreset('week')"
+              >
+                Últimos 7 días
+              </button>
+              <button
+                type="button"
+                class="btn-preset"
+                (click)="applyPreset('month')"
+              >
+                Mes actual
+              </button>
+              <button
+                type="button"
+                class="btn-preset"
+                (click)="applyPreset('prev_month')"
+              >
+                Mes anterior
+              </button>
+            </div>
+          </div>
+
+          <div class="dates-row">
+            <div class="form-group flex-1">
+              <label for="p-start" class="date-label">Fecha inicio</label>
+              <input
+                id="p-start"
+                type="date"
+                class="form-input"
+                [value]="periodStart()"
+                (input)="periodStart.set($any($event.target).value)"
+                required
+              />
+            </div>
+            <div class="form-group flex-1">
+              <label for="p-end" class="date-label">Fecha fin</label>
+              <input
+                id="p-end"
+                type="date"
+                class="form-input"
+                [value]="periodEnd()"
+                (input)="periodEnd.set($any($event.target).value)"
+                required
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Formato de salida -->
+        <div class="form-group">
+          <label class="form-label">Formato de exportación</label>
+          <div class="format-toggle-row">
+            <label
+              class="format-choice-card"
+              [class.format-choice-card--selected]="format() === 'PDF'"
+            >
+              <input
+                type="radio"
+                name="format"
+                value="PDF"
+                class="sr-only"
+                [checked]="format() === 'PDF'"
+                (change)="format.set('PDF')"
+              />
+              <sg-icon name="clipboard" [size]="20" class="format-icon" />
+              <div class="format-info">
+                <strong>PDF Ejecutivo Oficial</strong>
+                <span>Diagramado con membrete, métricas y firmas de campo</span>
+              </div>
+            </label>
+
+            <label
+              class="format-choice-card"
+              [class.format-choice-card--selected]="format() === 'EXCEL'"
+            >
+              <input
+                type="radio"
+                name="format"
+                value="EXCEL"
+                class="sr-only"
+                [checked]="format() === 'EXCEL'"
+                (change)="format.set('EXCEL')"
+              />
+              <sg-icon name="chart" [size]="20" class="format-icon" />
+              <div class="format-info">
+                <strong>Excel / CSV Detallado</strong>
+                <span>Tablas analíticas completas para procesamiento de datos</span>
+              </div>
+            </label>
+          </div>
+        </div>
+        </div>
+
+        <footer class="modal-footer">
+          <button
+            type="button"
+            class="btn btn--secondary"
+            (click)="onClose()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="btn btn--primary"
+          >
+            <sg-icon name="check" [size]="16" />
+            <span>Generar informe</span>
+          </button>
+        </footer>
+      </form>
+    </div>
+  </div>
+}

@@ -1,0 +1,386 @@
+@if (request(); as req) {
+  @let statusMeta = getStatusMeta(req.status);
+  @let priorityMeta = getPriorityMeta(req.priority);
+
+  <div class="request-detail-page">
+    <!-- Barra superior de navegación y acciones -->
+    <nav class="detail-nav" aria-label="Navegación secundaria">
+      <a routerLink="/app/novedades" class="nav-back-link">
+        <sg-icon name="arrow-left" [size]="16" />
+        <span>Volver a Novedades</span>
+      </a>
+
+      <div class="nav-quick-actions">
+        <!-- Convertir en asignación o ver la vinculada -->
+        @if (req.associatedAssignmentCode) {
+          <a
+            [routerLink]="['/app/assignments', req.associatedAssignmentId]"
+            class="btn btn--secondary btn--sm"
+          >
+            <sg-icon name="clipboard" [size]="14" />
+            <span>Asignación vinculada: {{ req.associatedAssignmentCode }}</span>
+          </a>
+        } @else if (canManage()) {
+          <button
+            type="button"
+            class="btn btn--primary btn--sm"
+            (click)="openConvertModal()"
+          >
+            <sg-icon name="clipboard" [size]="14" />
+            <span>Convertir en asignación</span>
+          </button>
+        }
+      </div>
+    </nav>
+
+    <!-- Encabezado del caso -->
+    <header class="detail-header">
+      <div class="detail-header__main">
+        <div class="radicado-title-row">
+          <h1 class="radicado-title">{{ req.radicado }}</h1>
+          <sg-badge [variant]="statusMeta.badgeVariant" [icon]="statusMeta.icon">
+            {{ statusMeta.label }}
+          </sg-badge>
+          <span class="priority-pill" [class]="'priority-pill--' + priorityMeta.variant">
+            Prioridad {{ priorityMeta.label }}
+          </span>
+        </div>
+
+        <p class="detail-subtitle">
+          <span>{{ req.projectName }}</span>
+          <span class="sep">·</span>
+          <span>{{ req.categoryLabel }}</span>
+          <span class="sep">·</span>
+          <span>Radicada el {{ formatDate(req.createdAt) }}</span>
+        </p>
+      </div>
+
+      <!-- Controles de gestión rápida -->
+      @if (canManage()) {
+        <div class="management-controls">
+          <div class="control-box">
+            <span class="control-label">Cambiar estado:</span>
+            <sg-select
+              [options]="statusOptions"
+              [value]="req.status"
+              (valueChange)="onSelectStatusChange($event)"
+              ariaLabel="Cambiar estado"
+            />
+          </div>
+
+          <div class="control-box">
+            <span class="control-label">Asignar responsable:</span>
+            <sg-select
+              [options]="collaboratorOptions()"
+              [value]="req.assignedEmployeeId || 'unassigned'"
+              (valueChange)="onCollaboratorChange($event)"
+              ariaLabel="Asignar colaborador"
+            />
+          </div>
+        </div>
+      }
+    </header>
+
+    <!-- Contenido en cuadrícula principal -->
+    <div class="detail-grid">
+      <!-- Columna izquierda: Información del solicitante y descripción técnica -->
+      <div class="detail-col detail-col--left">
+        <!-- Tarjeta de Solicitante y Espacio -->
+        <section class="section-card">
+          <h2 class="card-title">Datos del solicitante</h2>
+
+          <div class="requester-summary">
+            <div class="requester-summary__avatar">
+              <span class="avatar-circle">{{ getInitials(req.requesterName) }}</span>
+            </div>
+
+            <div class="requester-summary__info">
+              <h3 class="requester-name">{{ req.requesterName }}</h3>
+              <div class="info-row">
+                <sg-icon name="map-pin" [size]="14" />
+                <span class="info-highlight">{{ req.spaceLocation }}</span>
+              </div>
+              @if (req.requesterEmail) {
+                <div class="info-row">
+                  <sg-icon name="mail" [size]="14" />
+                  <span>{{ req.requesterEmail }}</span>
+                </div>
+              }
+              @if (req.requesterPhone) {
+                <div class="info-row">
+                  <sg-icon name="user" [size]="14" />
+                  <span>{{ req.requesterPhone }}</span>
+                </div>
+              }
+            </div>
+          </div>
+        </section>
+
+        <!-- Tarjeta de Descripción de la Novedad -->
+        <section class="section-card">
+          <h2 class="card-title">Descripción del requerimiento</h2>
+
+          <div class="description-box">
+            <p class="description-text">{{ req.description }}</p>
+          </div>
+
+          <!-- Si fue resuelta -->
+          @if (req.status === 'RESOLVED' && req.resolutionDescription) {
+            <div class="resolution-notice">
+              <div class="notice-header">
+                <sg-icon name="check-circle" [size]="16" />
+                <span class="notice-title">Solución técnica registrada</span>
+              </div>
+              <p class="notice-body">{{ req.resolutionDescription }}</p>
+            </div>
+          }
+
+          <!-- Si fue rechazada -->
+          @if (req.status === 'REJECTED' && req.rejectionReason) {
+            <div class="rejection-notice">
+              <div class="notice-header">
+                <sg-icon name="alert-circle" [size]="16" />
+                <span class="notice-title">Motivo de rechazo</span>
+              </div>
+              <p class="notice-body">{{ req.rejectionReason }}</p>
+            </div>
+          }
+
+          <!-- Archivos adjuntos / Evidencias iniciales -->
+          @if (req.attachments.length > 0) {
+            <div class="attachments-block">
+              <h3 class="subcard-title">Archivos y evidencias adjuntas ({{ req.attachments.length }})</h3>
+              <div class="attachments-grid">
+                @for (att of req.attachments; track att.id) {
+                  <a [href]="att.url" target="_blank" class="attachment-item">
+                    <sg-icon name="paperclip" [size]="16" />
+                    <div class="attachment-meta">
+                      <span class="attachment-name" [title]="att.name">{{ att.name }}</span>
+                      <span class="attachment-size">{{ formatFileSize(att.sizeBytes) }}</span>
+                    </div>
+                  </a>
+                }
+              </div>
+            </div>
+          }
+        </section>
+      </div>
+
+      <!-- Columna derecha: Comunicación y Bitácora Operativa (Estilo Timeline Social) -->
+      <div class="detail-col detail-col--right">
+        <section class="section-card section-card--timeline">
+          <header class="timeline-header">
+            <div>
+              <h2 class="card-title">Comunicación y Trazabilidad</h2>
+              <p class="timeline-subtitle">Bitácora cronológica, respuestas al solicitante y notas internas del equipo.</p>
+            </div>
+
+            <!-- Filtros de la bitácora -->
+            <div class="filter-pills" role="tablist">
+              <button
+                type="button"
+                class="filter-pill"
+                [class.filter-pill--active]="activityFilter() === 'all'"
+                (click)="activityFilter.set('all')"
+              >
+                Todas ({{ req.activities.length }})
+              </button>
+              <button
+                type="button"
+                class="filter-pill"
+                [class.filter-pill--active]="activityFilter() === 'public'"
+                (click)="activityFilter.set('public')"
+              >
+                Respuestas públicas
+              </button>
+              <button
+                type="button"
+                class="filter-pill"
+                [class.filter-pill--active]="activityFilter() === 'internal'"
+                (click)="activityFilter.set('internal')"
+              >
+                Notas internas
+              </button>
+            </div>
+          </header>
+
+          <!-- Composer de nuevo mensaje / nota -->
+          <div class="activity-composer">
+            <div class="composer-type-switch">
+              <button
+                type="button"
+                class="type-switch-btn"
+                [class.type-switch-btn--active]="composerMode() === 'public_response'"
+                (click)="composerMode.set('public_response')"
+              >
+                <sg-icon name="send" [size]="14" />
+                <span>Respuesta pública (visible para el reportante)</span>
+              </button>
+
+              <button
+                type="button"
+                class="type-switch-btn"
+                [class.type-switch-btn--active]="composerMode() === 'internal_note'"
+                (click)="composerMode.set('internal_note')"
+              >
+                <sg-icon name="lock" [size]="14" />
+                <span>Nota interna (confidencial)</span>
+              </button>
+            </div>
+
+            <div class="composer-input-wrap">
+              <textarea
+                class="composer-textarea"
+                rows="3"
+                [placeholder]="
+                  composerMode() === 'public_response'
+                    ? 'Escribe un mensaje de respuesta para el reportante (será visible en su enlace de seguimiento)…'
+                    : 'Registra una observación técnica o nota de coordinación privada del equipo…'
+                "
+                [value]="composerText()"
+                (input)="composerText.set($any($event.target).value)"
+              ></textarea>
+
+              <div class="composer-actions">
+                <span class="composer-hint">
+                  @if (composerMode() === 'public_response') {
+                    Visible en el portal de seguimiento del reportante
+                  } @else {
+                    Solo visible para colaboradores internos
+                  }
+                </span>
+
+                <button
+                  type="button"
+                  class="btn btn--primary btn--sm"
+                  [disabled]="!composerText().trim()"
+                  (click)="submitActivity()"
+                >
+                  <sg-icon [name]="composerMode() === 'public_response' ? 'send' : 'check'" [size]="14" />
+                  <span>{{ composerMode() === 'public_response' ? 'Publicar respuesta' : 'Guardar nota' }}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Listado de Actividades / Cronología -->
+          <div class="timeline-stream">
+            @for (act of filteredActivities(); track act.id) {
+              <!-- 1. Respuesta pública al reportante -->
+              @if (act.type === 'public_response') {
+                <article class="activity-card activity-card--public">
+                  <div class="activity-card__avatar">
+                    <span class="avatar-initials avatar-initials--primary">
+                      {{ getInitials(act.authorName) }}
+                    </span>
+                  </div>
+
+                  <div class="activity-card__content">
+                    <header class="activity-card__header">
+                      <div class="author-meta">
+                        <span class="author-name">{{ act.authorName }}</span>
+                        @if (act.authorRole) {
+                          <span class="author-role">· {{ act.authorRole }}</span>
+                        }
+                      </div>
+
+                      <div class="activity-badges">
+                        <span class="public-tag">Visible para el reportante</span>
+                        <span class="activity-time">{{ formatDate(act.createdAt) }}</span>
+                      </div>
+                    </header>
+
+                    <div class="activity-card__body">
+                      <p class="activity-text">{{ act.content }}</p>
+                    </div>
+                  </div>
+                </article>
+              }
+
+              <!-- 2. Nota interna privada -->
+              @else if (act.type === 'internal_note') {
+                <article class="activity-card activity-card--internal">
+                  <div class="activity-card__avatar">
+                    <span class="avatar-initials avatar-initials--slate">
+                      {{ getInitials(act.authorName) }}
+                    </span>
+                  </div>
+
+                  <div class="activity-card__content">
+                    <header class="activity-card__header">
+                      <div class="author-meta">
+                        <span class="author-name">{{ act.authorName }}</span>
+                        @if (act.authorRole) {
+                          <span class="author-role">· {{ act.authorRole }}</span>
+                        }
+                      </div>
+
+                      <div class="activity-badges">
+                        <span class="internal-tag">
+                          <sg-icon name="lock" [size]="12" />
+                          <span>Nota interna</span>
+                        </span>
+                        <span class="activity-time">{{ formatDate(act.createdAt) }}</span>
+                      </div>
+                    </header>
+
+                    <div class="activity-card__body">
+                      <p class="activity-text">{{ act.content }}</p>
+                    </div>
+                  </div>
+                </article>
+              }
+
+              <!-- 3. Evento de cambio de estado / asignación / conversión -->
+              @else {
+                <div class="activity-event">
+                  <div class="event-icon">
+                    <sg-icon
+                      [name]="act.type === 'converted_to_assignment' ? 'clipboard' : 'refresh'"
+                      [size]="14"
+                    />
+                  </div>
+                  <div class="event-text">
+                    <span class="event-desc">{{ act.content }}</span>
+                    <span class="event-time">{{ formatDate(act.createdAt) }}</span>
+                  </div>
+                </div>
+              }
+            } @empty {
+              <div class="empty-timeline">
+                <sg-icon name="message" [size]="20" />
+                <span>No hay actividades registradas con este filtro.</span>
+              </div>
+            }
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Modales auxiliares -->
+    <sg-request-status-modal
+      [isOpen]="isStatusModalOpen()"
+      [request]="req"
+      [targetStatus]="pendingTargetStatus()"
+      (confirmed)="onConfirmStatusChange($event)"
+      (cancelled)="isStatusModalOpen.set(false)"
+    />
+
+    <sg-convert-assignment-modal
+      [isOpen]="isConvertModalOpen()"
+      [request]="req"
+      (converted)="onConfirmConvert($event)"
+      (cancelled)="closeConvertModal()"
+    />
+  </div>
+} @else {
+  <!-- Estado de solicitud no encontrada -->
+  <div class="not-found-card">
+    <sg-icon name="alert-circle" [size]="32" />
+    <h2>Solicitud no encontrada</h2>
+    <p>El radicado o identificador indicado no existe en el sistema.</p>
+    <a routerLink="/app/novedades" class="btn btn--primary">
+      Volver al listado de Novedades
+    </a>
+  </div>
+}

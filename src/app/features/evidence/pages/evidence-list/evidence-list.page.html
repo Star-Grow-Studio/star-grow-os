@@ -1,0 +1,396 @@
+<div class="evidence-page">
+  <header class="page-header">
+    <div class="header-titles">
+      <h1 class="page-title">Evidencias</h1>
+      <p class="page-subtitle">
+        Captura y revisión de evidencias visuales directamente desde la cámara.
+      </p>
+    </div>
+
+    <!-- <div class="header-actions">
+      <button
+        type="button"
+        class="btn-take-photo"
+        (click)="openTakeModal()"
+      >
+        <sg-icon name="camera" [size]="18" />
+        <span>Tomar fotografía</span>
+      </button>
+    </div> -->
+  </header>
+
+  <section class="filters-card" aria-label="Filtros de evidencias">
+    <div class="search-field">
+      <sg-icon name="search" [size]="16" class="search-icon" />
+      <input
+        type="text"
+        class="search-input"
+        placeholder="Buscar fotografía o tarea..."
+        [value]="activeFilters.search"
+        (input)="onSearchChange($any($event.target).value)"
+      />
+      @if (activeFilters.search) {
+        <button
+          type="button"
+          class="btn-clear-search"
+          (click)="onSearchChange('')"
+          aria-label="Limpiar búsqueda"
+        >
+          <sg-icon name="x" [size]="14" />
+        </button>
+      }
+    </div>
+
+    <div class="filters-dropdowns">
+      <div class="filter-dropdown-item">
+        <sg-select
+          [options]="projectOptions"
+          [value]="activeFilters.projectId"
+          (valueChange)="onFilterChange('projectId', $event)"
+          ariaLabel="Filtrar por proyecto"
+        />
+      </div>
+
+      <div class="filter-dropdown-item">
+        <sg-select
+          [options]="assignmentOptions"
+          [value]="activeFilters.assignmentId"
+          (valueChange)="onFilterChange('assignmentId', $event)"
+          ariaLabel="Filtrar por asignación"
+        />
+      </div>
+
+      @if (canFilterByCollaborator()) {
+        <div class="filter-dropdown-item">
+          <sg-select
+            [options]="collaboratorOptions"
+            [value]="activeFilters.collaboratorId"
+            (valueChange)="onFilterChange('collaboratorId', $event)"
+            ariaLabel="Filtrar por responsable"
+          />
+        </div>
+      }
+
+      <div class="filter-dropdown-item">
+        <sg-select
+          [options]="statusOptions"
+          [value]="activeFilters.status"
+          (valueChange)="onFilterChange('status', $event)"
+          ariaLabel="Filtrar por estado"
+        />
+      </div>
+
+      <div class="filter-dropdown-item">
+        <sg-select
+          [options]="dateRangeOptions"
+          [value]="activeFilters.dateRange"
+          (valueChange)="onFilterChange('dateRange', $event)"
+          ariaLabel="Filtrar por fecha"
+        />
+      </div>
+
+      @if (hasActiveFilters) {
+        <button
+          type="button"
+          class="btn-reset-filters"
+          (click)="resetFilters()"
+          title="Restablecer todos los filtros"
+        >
+          <sg-icon name="x" [size]="14" />
+          <span>Limpiar</span>
+        </button>
+      }
+    </div>
+  </section>
+
+  <section class="summary-view-bar">
+    <p class="summary-text">
+      <strong>{{ totalItems() }}</strong> fotografías · 
+      <strong>{{ kpis.pending }}</strong> pendientes de revisión
+    </p>
+
+    <!-- <div class="view-mode-toggle" role="group" aria-label="Modo de visualización">
+      <button
+        type="button"
+        class="btn-view-toggle"
+        [class.btn-view-toggle--active]="viewMode === 'grid'"
+        (click)="setViewMode('grid')"
+        title="Vista en cuadrícula"
+      >
+        <sg-icon name="layout-grid" [size]="16" />
+        <span>Cuadrícula</span>
+      </button>
+
+      <button
+        type="button"
+        class="btn-view-toggle"
+        [class.btn-view-toggle--active]="viewMode === 'list'"
+        (click)="setViewMode('list')"
+        title="Vista en lista"
+      >
+        <sg-icon name="list-check" [size]="16" />
+        <span>Lista</span>
+      </button>
+    </div> -->
+  </section>
+
+  @if (viewMode === 'grid') {
+    @if (paginatedEvidences().length > 0) {
+      <div class="evidence-grid">
+        @for (item of paginatedEvidences(); track item.id) {
+          <article class="evidence-card" (click)="openPreview(item)">
+            <!-- Miniatura fotográfica / Mosaico para múltiples fotos de asignación -->
+            @let photos = getItemPhotos(item);
+            <div class="card-thumb-wrap" [class.card-thumb-wrap--multi]="photos.length > 1">
+              @if (photos.length <= 1) {
+                <img
+                  [src]="item.thumbnailUrl"
+                  [alt]="item.title"
+                  class="card-thumb-img"
+                  loading="lazy"
+                />
+              } @else {
+                <div
+                  class="photos-mosaic"
+                  [class.photos-mosaic--two]="photos.length === 2"
+                  [class.photos-mosaic--three]="photos.length >= 3"
+                >
+                  @for (photo of photos.slice(0, 3); track $index; let idx = $index) {
+                    <div class="mosaic-cell">
+                      <img
+                        [src]="photo"
+                        [alt]="item.title + ' foto ' + (idx + 1)"
+                        class="mosaic-img"
+                        loading="lazy"
+                      />
+                      @if (idx === 2 && photos.length > 3) {
+                        <div class="mosaic-overflow" aria-hidden="true">
+                          <span class="overflow-badge">+{{ photos.length - 3 }}</span>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+
+              <!-- <div class="card-thumb-badge">
+                <sg-badge [variant]="getStatusMeta(item.status).variant">
+                  {{ getStatusMeta(item.status).badgeText }}
+                </sg-badge>
+              </div> -->
+
+              @if (photos.length > 1) {
+                <div class="card-photos-count" title="Total de fotografías vinculadas">
+                  <sg-icon name="image" [size]="12" />
+                  <span>{{ photos.length }} fotos</span>
+                </div>
+              }
+            </div>
+
+            <!-- Información descriptiva -->
+            <div class="card-info">
+              <h3 class="card-title" [title]="item.title">
+                {{ item.title }}
+              </h3>
+
+              <div class="card-context">
+                <p class="context-assignment">
+                  {{ item.assignmentCode }} · {{ item.assignmentTitle }}
+                </p>
+                <p class="context-location">
+                  {{ item.projectName }} / {{ item.areaName }}
+                </p>
+              </div>
+
+              <div class="card-meta-author">
+                <span class="author-name">{{ item.authorName }}</span>
+                <span class="meta-separator">·</span>
+                <span class="meta-date">{{ item.capturedAt | date:'dd MMM yyyy, HH:mm' }}</span>
+              </div>
+
+              <!-- Footer de la tarjeta con acción rápida -->
+              <footer class="card-footer">
+                <sg-badge [variant]="getStatusMeta(item.status).variant">
+                  <sg-icon [name]="getStatusMeta(item.status).icon" [size]="12" />
+                  <span>{{ getStatusMeta(item.status).badgeText }}</span>
+                </sg-badge>
+
+                <button
+                  type="button"
+                  class="btn-card-preview"
+                  (click)="$event.stopPropagation(); openPreview(item)"
+                >
+                  <span>Ver detalle</span>
+                  <sg-icon name="chevron-right" [size]="14" />
+                </button>
+              </footer>
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <!-- Estado vacío -->
+      <div class="empty-state-card">
+        <div class="empty-icon-wrap">
+          <sg-icon name="image" [size]="36" />
+        </div>
+        <h3 class="empty-title">No se encontraron fotografías</h3>
+        <p class="empty-desc">
+          No hay evidencias fotográficas que coincidan con los criterios o filtros seleccionados.
+        </p>
+        @if (hasActiveFilters) {
+          <button
+            type="button"
+            class="btn btn--secondary"
+            (click)="resetFilters()"
+          >
+            Limpiar filtros
+          </button>
+        }
+      </div>
+    }
+  }
+
+  <!-- 5. Biblioteca Fotográfica: Lista / Tabla -->
+  @if (viewMode === 'list') {
+    @if (paginatedEvidences().length > 0) {
+      <div class="evidence-table-card">
+        <table class="evidence-table">
+          <thead>
+            <tr>
+              <th scope="col" class="th-thumb">Foto</th>
+              <th scope="col">Código / Título</th>
+              <th scope="col">Proyecto y Área</th>
+              <th scope="col">Asignación</th>
+              <th scope="col">Colaborador</th>
+              <th scope="col">Fecha</th>
+              <th scope="col">Estado</th>
+              <th scope="col" class="th-actions">Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of paginatedEvidences(); track item.id) {
+              <tr class="table-row" (click)="openPreview(item)">
+                <td class="td-thumb">
+                  <img
+                    [src]="item.thumbnailUrl"
+                    [alt]="item.title"
+                    class="table-thumb-img"
+                  />
+                </td>
+                <td class="td-title">
+                  <span class="code-pill">{{ item.code }}</span>
+                  <strong class="item-title">{{ item.title }}</strong>
+                </td>
+                <td class="td-project">
+                  <span class="project-name">{{ item.projectName }}</span>
+                  <span class="area-sub">{{ item.areaName }}</span>
+                </td>
+                <td class="td-assignment">
+                  <span class="asg-code">{{ item.assignmentCode }}</span>
+                  <span class="asg-title">{{ item.assignmentTitle }}</span>
+                </td>
+                <td class="td-author">
+                  <div class="author-cell">
+                    <span class="author-initials">{{ item.authorInitials }}</span>
+                    <span>{{ item.authorName }}</span>
+                  </div>
+                </td>
+                <td class="td-date">
+                  {{ item.capturedAt | date:'dd MMM yyyy, HH:mm' }}
+                </td>
+                <td class="td-status">
+                  <sg-badge [variant]="getStatusMeta(item.status).variant">
+                    <sg-icon [name]="getStatusMeta(item.status).icon" [size]="12" />
+                    <span>{{ getStatusMeta(item.status).badgeText }}</span>
+                  </sg-badge>
+                </td>
+                <td class="td-actions" (click)="$event.stopPropagation()">
+                  <button
+                    type="button"
+                    class="btn-row-action"
+                    (click)="openPreview(item)"
+                    title="Ver vista previa detallada"
+                  >
+                    <span>Vista previa</span>
+                    <sg-icon name="chevron-right" [size]="14" />
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <!-- Estado vacío para lista -->
+      <div class="empty-state-card">
+        <div class="empty-icon-wrap">
+          <sg-icon name="image" [size]="36" />
+        </div>
+        <h3 class="empty-title">No se encontraron fotografías</h3>
+        <p class="empty-desc">
+          No hay evidencias fotográficas que coincidan con los criterios seleccionados.
+        </p>
+        @if (hasActiveFilters) {
+          <button
+            type="button"
+            class="btn btn--secondary"
+            (click)="resetFilters()"
+          >
+            Limpiar filtros
+          </button>
+        }
+      </div>
+    }
+  }
+
+  <!-- 6. Paginación (Figma 63:63325) -->
+  @if (totalItems() > 0) {
+    <footer class="pagination-bar">
+      <p class="pagination-info">
+        {{ paginationLabel() }}
+      </p>
+
+      <div class="pagination-buttons">
+        <button
+          type="button"
+          class="btn-page"
+          [disabled]="currentPage() === 1"
+          (click)="prevPage()"
+        >
+          Anterior
+        </button>
+
+        @for (pageNum of [].constructor(totalPages()); track $index) {
+          <button
+            type="button"
+            class="btn-page-num"
+            [class.btn-page-num--active]="currentPage() === ($index + 1)"
+            (click)="goToPage($index + 1)"
+          >
+            {{ $index + 1 }}
+          </button>
+        }
+
+        <button
+          type="button"
+          class="btn-page"
+          [disabled]="currentPage() === totalPages()"
+          (click)="nextPage()"
+        >
+          Siguiente
+        </button>
+      </div>
+    </footer>
+  }
+
+  <!-- 7. Modal Tomar Fotografía de Obra -->
+  <sg-take-evidence-modal
+    [isOpen]="isTakeModalOpen()"
+    [isEmployee]="isEmployee()"
+    [projectOptions]="projectOptions"
+    [assignmentOptions]="assignmentOptions"
+    (close)="closeTakeModal()"
+    (createEvidence)="handleCreateEvidence($event)"
+  />
+</div>

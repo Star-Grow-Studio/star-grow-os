@@ -60,12 +60,19 @@
   --color-focus: var(--color-primary);
   --color-focus-ring: color-mix(in srgb, var(--color-primary) 22%, transparent);
 
+  // --- Badges y estados ----------------------------------------------------
+  --color-badge-in-progress-bg: #e7f5ff;
+  --color-badge-in-progress-text: #0284c7;
+  --color-badge-completed-bg: #e6f7f0;
+  --color-badge-completed-text: #059669;
+  --color-badge-pending-bg: #fff4df;
+  --color-badge-pending-text: #b45309;
+  --color-badge-cancelled-bg: #fee2e2;
+  --color-badge-cancelled-text: #b91c1c;
+  --color-badge-not-started-bg: #f1f5f9;
+  --color-badge-not-started-text: #475569;
+
   // --- Datos y gráficas -----------------------------------------------------
-  // Tokens propios de las gráficas: la retícula y los ejes tienen que ser más
-  // discretos que un borde normal, y el tono neutro de una serie no puede
-  // confundirse con el texto. Las series usan los colores semánticos
-  // (primary, success, warning, danger, info, accent) para que un cambio de
-  // marca o de modo se propague solo.
   --color-chart-grid: #{t.$neutral-100};
   --color-chart-axis: #{t.$neutral-400};
   --color-chart-value: #{t.$neutral-600};
@@ -110,19 +117,10 @@
   --shadow-focus: 0 0 0 4px var(--color-focus-ring);
 
   // --- Movimiento -----------------------------------------------------------
-  // Duraciones ya combinadas con su curva: es lo que consume la mayoría de los
-  // componentes (`transition: color var(--transition-fast)`).
   --transition-fast: #{t.$duration-fast} #{t.$easing-standard};
   --transition-base: #{t.$duration-base} #{t.$easing-standard};
   --transition-slow: #{t.$duration-slow} #{t.$easing-emphasized};
 
-  // Curvas sueltas, para animaciones con una duración propia:
-  // `animation: mi-animacion 700ms var(--easing-emphasized) both`.
-  //
-  // OJO: un `var()` sin resolver invalida el shorthand COMPLETO (no sólo el
-  // valor): la animación no llega a existir. Si el elemento se veía gracias a
-  // ella, se queda invisible. Por eso toda curva que se use suelta tiene que
-  // estar declarada aquí. Lo verifica `styles/theme-variables.spec.ts`.
   --easing-standard: #{t.$easing-standard};
   --easing-emphasized: #{t.$easing-emphasized};
   --easing-spring: #{t.$easing-spring};
@@ -174,6 +172,35 @@
   --color-text-muted: #{t.$neutral-400};
   --color-text-subtle: #{t.$neutral-500};
   --color-text-inverse: #{t.$neutral-950};
+
+  // Derivados de marca optimizados para alto contraste en modo oscuro
+  --color-primary-soft: color-mix(in srgb, var(--color-primary) 18%, transparent);
+  --color-primary-softer: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  --color-secondary-soft: color-mix(in srgb, var(--color-secondary) 18%, transparent);
+  --color-accent-soft: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  --color-success-soft: color-mix(in srgb, var(--color-success) 18%, transparent);
+  --color-warning-soft: color-mix(in srgb, var(--color-warning) 20%, transparent);
+  --color-danger-soft: color-mix(in srgb, var(--color-danger) 20%, transparent);
+  --color-info-soft: color-mix(in srgb, var(--color-info) 18%, transparent);
+
+  // Sombras con elevación perceptible sobre superficies oscuras
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 35%);
+  --shadow-sm: 0 1px 3px rgb(0 0 0 / 45%), 0 1px 2px rgb(0 0 0 / 30%);
+  --shadow-md: 0 4px 12px -2px rgb(0 0 0 / 55%), 0 2px 6px -2px rgb(0 0 0 / 40%);
+  --shadow-lg: 0 12px 32px -6px rgb(0 0 0 / 70%), 0 4px 12px -4px rgb(0 0 0 / 50%);
+  --shadow-xl: 0 24px 50px -12px rgb(0 0 0 / 80%);
+
+  // Badges y estados en modo oscuro
+  --color-badge-in-progress-bg: rgba(13, 153, 255, 0.16);
+  --color-badge-in-progress-text: #38bdf8;
+  --color-badge-completed-bg: rgba(16, 185, 129, 0.16);
+  --color-badge-completed-text: #34d399;
+  --color-badge-pending-bg: rgba(245, 158, 11, 0.16);
+  --color-badge-pending-text: #fbbf24;
+  --color-badge-cancelled-bg: rgba(239, 68, 68, 0.16);
+  --color-badge-cancelled-text: #f87171;
+  --color-badge-not-started-bg: rgba(148, 163, 184, 0.16);
+  --color-badge-not-started-text: #94a3b8;
 
   // Sobre fondo oscuro la retícula sube un paso y el área necesita más peso
   // para leerse: el mismo porcentaje se percibe casi transparente.

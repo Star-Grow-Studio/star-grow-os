@@ -40,7 +40,7 @@ export function createDashboardMetrics(summary: DashboardSummary): readonly Dash
       value: summary.activeProjects,
       icon: 'folders',
       tone: 'primary',
-      hint: 'En el portafolio actual',
+      hint: 'Nuestros clientes',
       trend: { label: '+2 este mes', direction: 'up' },
       feature: 'projects',
       permissions: [Permission.PROJECT_VIEW],
@@ -51,7 +51,7 @@ export function createDashboardMetrics(summary: DashboardSummary): readonly Dash
       value: summary.pendingAssignments,
       icon: 'list-check',
       tone: 'warning',
-      hint: 'Pendientes de iniciar',
+      hint: 'Asignaciones a empleados',
       feature: 'assignments',
       permissions: [Permission.ASSIGNMENT_VIEW],
     },
@@ -61,7 +61,7 @@ export function createDashboardMetrics(summary: DashboardSummary): readonly Dash
       value: summary.runningAssignments,
       icon: 'clipboard',
       tone: 'info',
-      hint: 'Trabajo en progreso ahora',
+      hint: 'Asignaciones a empleados',
       feature: 'assignments',
       permissions: [Permission.ASSIGNMENT_VIEW],
     },
@@ -71,7 +71,7 @@ export function createDashboardMetrics(summary: DashboardSummary): readonly Dash
       value: summary.completedAssignments,
       icon: 'check-circle',
       tone: 'success',
-      hint: 'Cerradas este mes',
+      hint: 'Completadas en el periodo',
       trend: { label: '+4 este mes', direction: 'up' },
       feature: 'assignments',
       permissions: [Permission.ASSIGNMENT_VIEW],
@@ -86,22 +86,11 @@ export function createDashboardMetrics(summary: DashboardSummary): readonly Dash
       feature: 'employees',
       permissions: [Permission.EMPLOYEE_VIEW],
     },
-    // {
-    //   id: 'pending-evidence',
-    //   label: 'Evidencias por revisar',
-    //   value: summary.pendingEvidence,
-    //   icon: 'image',
-    //   tone: 'warning',
-    //   hint: 'Esperando validación',
-    //   trend: { label: '-1 desde ayer', direction: 'down' },
-    //   feature: 'evidence',
-    //   permissions: [Permission.EVIDENCE_VIEW],
-    // },
   ];
 }
 
 /**
- * Accesos directos del panel.
+ * Accesos directos del panel según el diseño en Figma.
  *
  * Cada uno exige el permiso de *gestión* correspondiente (no basta con verlo) y
  * que el módulo esté contratado.
@@ -117,9 +106,18 @@ export const DASHBOARD_QUICK_ACTIONS: readonly DashboardQuickAction[] = [
     permissions: [Permission.PROJECT_MANAGE],
   },
   {
+    id: 'assign-activity',
+    label: 'Asignar',
+    description: 'Asigna actividades a colaboradores',
+    icon: 'clipboard',
+    route: APP_URLS.app.assignments,
+    feature: 'assignments',
+    permissions: [Permission.ASSIGNMENT_MANAGE],
+  },
+  {
     id: 'upload-evidence',
     label: 'Registrar evidencia',
-    description: 'Adjunta el avance de una asignación',
+    description: 'Toma una fotografía del avance',
     icon: 'image',
     route: APP_URLS.app.evidence,
     feature: 'evidence',

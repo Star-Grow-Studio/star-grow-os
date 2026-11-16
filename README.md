@@ -25,10 +25,12 @@ empresas cliente (tenants).
 | HTTP | `HttpClient` con interceptores funcionales |
 | PWA | `@angular/service-worker` (manifest + service worker) |
 | Testing | Vitest + jsdom (`ng test`) |
+| Gráficas | Chart.js (`sg-chart` en `src/app/shared/charts`) |
 | Backend | Pendiente de conectar **NestJS + PostgreSQL** |
 
-Sin SSR (decisión de esta etapa) y sin librerías de UI externas: los componentes
-compartidos se construyen sobre los design tokens del proyecto.
+Sin SSR (decisión de esta etapa). Los componentes de interfaz se construyen sobre
+los design tokens del proyecto. Las gráficas usan **Chart.js** a través de
+`sg-chart`: es el estándar para cualquier visualización nueva.
 
 ---
 
@@ -79,7 +81,7 @@ npm run test:watch    # modo watch
 Cubren infraestructura crítica y lógica pura: `TenantService`, `ThemeService`, `authGuard`,
 `tenantGuard`, `PermissionService`, el destino post-login por rol, la navegación del tenant
 (rol + módulos), el acceso del panel (módulos + permisos), el feed de notificaciones, el
-servicio del panel, la geometría de las gráficas del panel, el componente raíz y las
+servicio del panel, las gráficas del panel (Chart.js), el componente raíz y las
 utilidades de color, navegación y fechas.
 
 Notas del entorno de pruebas:

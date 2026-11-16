@@ -1,24 +1,31 @@
-<sg-card title="Acciones rápidas" description="Lo que puedes hacer ahora">
+<div class="quick-actions-card">
+  <div class="quick-actions-card__header">
+    <h3 class="quick-actions-card__title">Accesos rápidos</h3>
+    <span class="quick-actions-card__subtitle">Lo que puedes hacer ahora</span>
+  </div>
+
   @if (actions().length > 0) {
-    <ul class="quick-actions">
+    <ul class="quick-actions-card__grid">
       @for (action of actions(); track action.id) {
         <li>
-          <a class="quick-actions__item" [routerLink]="action.route">
-            <span class="quick-actions__icon" aria-hidden="true">
-              <sg-icon [name]="action.icon" [size]="16" />
-            </span>
+          <a class="quick-actions-card__item" [routerLink]="action.route">
+            <div class="quick-actions-card__left">
+              <span class="quick-actions-card__icon-box" aria-hidden="true">
+                <sg-icon [name]="action.icon" [size]="18" />
+              </span>
 
-            <span class="quick-actions__body">
-              <span class="quick-actions__label">{{ action.label }}</span>
-              <span class="quick-actions__description">{{ action.description }}</span>
-            </span>
+              <div class="quick-actions-card__text">
+                <span class="quick-actions-card__label">{{ action.label }}</span>
+                <span class="quick-actions-card__description">{{ action.description }}</span>
+              </div>
+            </div>
 
-            <sg-icon class="quick-actions__arrow" name="arrow-right" [size]="16" />
+            <sg-icon class="quick-actions-card__arrow" name="chevron-right" [size]="16" />
           </a>
         </li>
       }
     </ul>
   } @else {
-    <p class="quick-actions__empty">Tu rol no tiene acciones directas en este panel.</p>
+    <p class="quick-actions-card__empty">Tu rol no tiene acciones directas en este panel.</p>
   }
-</sg-card>
+</div>

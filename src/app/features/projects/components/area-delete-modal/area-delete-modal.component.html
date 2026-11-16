@@ -1,0 +1,89 @@
+@if (isOpen()) {
+  <div class="modal-overlay" (click)="onClose()"></div>
+
+  <div class="modal-dialog" role="dialog" aria-modal="true">
+    <!-- Header with Icon -->
+    <div
+      class="modal-icon-box"
+      [class.modal-icon-box--warning]="!dependencyCheck().canDelete"
+      [class.modal-icon-box--danger]="dependencyCheck().canDelete"
+    >
+      <sg-icon
+        [name]="dependencyCheck().canDelete ? 'trash' : 'alert'"
+        [size]="24"
+      />
+    </div>
+
+    @if (!dependencyCheck().canDelete) {
+      <!-- Modo Bloqueo por Integridad Referencial -->
+      <h3 class="modal-title">
+        No se puede eliminar {{ isSubarea() ? 'la subárea' : 'el área' }}
+      </h3>
+      <p class="modal-description">
+        <strong>«{{ areaName() }}»</strong> posee dependencias activas registradas en el sistema. Para garantizar la integridad de la información, debes reubicar o resolver primero:
+      </p>
+
+      <ul class="modal-dependencies-list">
+        @if (dependencyCheck().subareasCount > 0) {
+          <li class="modal-dependency-item">
+            <sg-icon name="folder" [size]="15" class="modal-dep-icon" />
+            <span><strong>{{ dependencyCheck().subareasCount }}</strong> subárea(s) dependiente(s)</span>
+          </li>
+        }
+        @if (dependencyCheck().assignmentsCount > 0) {
+          <li class="modal-dependency-item">
+            <sg-icon name="clipboard" [size]="15" class="modal-dep-icon" />
+            <span><strong>{{ dependencyCheck().assignmentsCount }}</strong> asignación(es) operativa(s) en curso</span>
+          </li>
+        }
+        @if (dependencyCheck().tasksCount > 0) {
+          <li class="modal-dependency-item">
+            <sg-icon name="check-circle" [size]="15" class="modal-dep-icon" />
+            <span><strong>{{ dependencyCheck().tasksCount }}</strong> tarea(s) vinculada(s)</span>
+          </li>
+        }
+      </ul>
+
+      <p class="modal-hint">
+        La plataforma no realiza eliminaciones en cascada para evitar pérdidas involuntarias de evidencias o tareas históricas.
+      </p>
+
+      <div class="modal-actions">
+        <button
+          type="button"
+          class="modal-btn modal-btn--primary"
+          (click)="onClose()"
+        >
+          Entendido
+        </button>
+      </div>
+    } @else {
+      <!-- Modo Confirmación Directa -->
+      <h3 class="modal-title">
+        ¿Eliminar {{ isSubarea() ? 'esta subárea' : 'esta área' }}?
+      </h3>
+      <p class="modal-description">
+        ¿Estás seguro de que deseas eliminar permanentemente <strong>«{{ areaName() }}»</strong>? Esta acción liberará la estructura del proyecto y no se podrá deshacer.
+      </p>
+
+      <div class="modal-actions">
+        <button
+          type="button"
+          class="modal-btn modal-btn--secondary"
+          (click)="onClose()"
+        >
+          Cancelar
+        </button>
+
+        <button
+          type="button"
+          class="modal-btn modal-btn--danger"
+          (click)="onConfirm()"
+        >
+          <sg-icon name="trash" [size]="15" />
+          <span>Eliminar definitivamente</span>
+        </button>
+      </div>
+    }
+  </div>
+}

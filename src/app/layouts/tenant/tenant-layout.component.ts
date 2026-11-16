@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  HostListener,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 
 import { userDisplayName } from '@core/auth/models/user.model';
@@ -14,15 +22,22 @@ import { TenantService } from '@core/tenant/services/tenant.service';
 import { UserMenuComponent } from '@layouts/tenant/components/user-menu/user-menu.component';
 import { TenantNavigationService, roleLabel } from '@layouts/tenant/navigation';
 import { AppHeaderComponent } from '@shared/components/app-header/app-header.component';
+import { IconComponent } from '@shared/components/icon/icon.component';
+import type { IconName } from '@shared/components/icon/icon-registry';
 import {
   NotificationsMenuComponent,
   type NotificationMenuEntry,
 } from '@shared/components/notifications-menu/notifications-menu.component';
-import { SearchFieldComponent } from '@shared/components/search-field/search-field.component';
+import {
+  SearchFieldComponent,
+  type QuickSearchSuggestion,
+} from '@shared/components/search-field/search-field.component';
 import { SidebarComponent } from '@shared/components/sidebar/sidebar.component';
 import { APP_URLS } from '@shared/constants/route-paths';
 import { formatRelativeTime } from '@shared/utils/date.util';
-import { flattenNavItems } from '@shared/utils/navigation.util';
+import { flattenNavItems, isNavItemActive, normalizeUrl } from '@shared/utils/navigation.util';
+import { ProjectPickerModalComponent } from '@features/projects/components/project-picker-modal/project-picker-modal.component';
+import { ProjectNavigationCoordinator } from '@features/projects/services/project-navigation-coordinator.service';
 
 /**
  * Layout del área privada del tenant (`/app`).
@@ -30,19 +45,18 @@ import { flattenNavItems } from '@shared/utils/navigation.util';
  * Un único layout sirve a todos los roles y a todos los clientes: la navegación
  * (rol + permisos + módulos contratados), la marca y el contenido se construyen
  * a partir del contexto activo, no de variantes duplicadas.
- *
- * Cada feature se limita a renderizar su página: el sidebar, el navbar y el
- * marco de contenido son siempre los mismos.
  */
 @Component({
   selector: 'sg-tenant-layout',
   imports: [
     RouterOutlet,
     AppHeaderComponent,
+    IconComponent,
     NotificationsMenuComponent,
     SearchFieldComponent,
     SidebarComponent,
     UserMenuComponent,
+    ProjectPickerModalComponent,
   ],
   providers: [TenantNavigationService],
   templateUrl: './tenant-layout.component.html',
@@ -60,11 +74,16 @@ export class TenantLayoutComponent {
   private readonly storage = inject(StorageService);
   private readonly config = inject(AppConfigService);
   private readonly router = inject(Router);
+  private readonly projectCoordinator = inject(ProjectNavigationCoordinator, { optional: true });
+
+  private readonly globalSearchField = viewChild<SearchFieldComponent>('globalSearchField');
 
   /** Drawer de navegación (móvil). */
   protected readonly sidebarOpen = signal(false);
   /** Rail de iconos (escritorio); se recuerda entre sesiones. */
   protected readonly sidebarCollapsed = signal(false);
+  /** Panel desplegable de búsqueda rápida en móvil. */
+  protected readonly mobileSearchOpen = signal(false);
   protected readonly searchTerm = signal('');
 
   protected readonly items = this.navigation.items;
@@ -84,8 +103,70 @@ export class TenantLayoutComponent {
   protected readonly userMeta = computed(() => roleLabel(this.permissionService.primaryRole()));
   protected readonly avatarUrl = computed(() => this.sessionService.user()?.avatarUrl);
 
-  /** Título del navbar: el declarado por la ruta activa. */
-  protected readonly pageTitle = computed(() => this.routeContext.title() || this.brandName());
+  /** Título del navbar: el declarado por la ruta activa (sin sufijos de marca innecesarios). */
+  protected readonly pageTitle = computed(() => {
+    const rawTitle = this.routeContext.title();
+    if (rawTitle) {
+      return rawTitle.replace(/\s*·\s*(OPERA|Star Grow OS)/gi, '').trim();
+    }
+    return this.brandName();
+  });
+
+  /** Icono de sección y ruta padre para enriquecer la cabecera con contexto real. */
+  protected readonly headerContext = computed<{
+    readonly icon?: IconName;
+    readonly parentLabel?: string;
+    readonly parentRoute?: string;
+  }>(() => {
+    const currentUrl = this.routeContext.url();
+    const normalizedCurrent = normalizeUrl(currentUrl);
+    const activeParent = this.items().find((item) => isNavItemActive(item, currentUrl));
+
+    if (!activeParent) {
+      return {};
+    }
+
+    const parentNormalized = normalizeUrl(activeParent.route);
+    const isNestedRoute = normalizedCurrent !== parentNormalized;
+
+    return {
+      icon: activeParent.icon,
+      parentLabel: isNestedRoute ? activeParent.label : undefined,
+      parentRoute: isNestedRoute ? activeParent.route : undefined,
+    };
+  });
+
+  /** Lista plana de accesos rápidos permitidos para la búsqueda del navbar. */
+  protected readonly quickSearchSuggestions = computed<readonly QuickSearchSuggestion[]>(() => {
+    const result: QuickSearchSuggestion[] = [];
+
+    for (const item of this.items()) {
+      if (item.children && item.children.length > 0) {
+        for (const child of item.children) {
+          result.push({
+            id: child.id,
+            label: child.label,
+            route: child.route,
+            queryParams: child.queryParams,
+            icon: child.icon ?? item.icon,
+            group: item.label,
+            action: child.action,
+          });
+        }
+      } else {
+        result.push({
+          id: item.id,
+          label: item.label,
+          route: item.route,
+          queryParams: item.queryParams,
+          icon: item.icon,
+          action: item.action,
+        });
+      }
+    }
+
+    return result;
+  });
 
   /** Idioma y zona horaria del tenant: el formato de fechas depende de ellos. */
   private readonly formatContext = computed(() => {
@@ -113,12 +194,38 @@ export class TenantLayoutComponent {
     this.sidebarCollapsed.set(this.storage.read<boolean>(STORAGE_KEYS.sidebarCollapsed) ?? false);
   }
 
+  @HostListener('document:keydown', ['$event'])
+  protected handleShortcut(event: KeyboardEvent): void {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+
+      // En escritorio el buscador inline siempre está disponible; en móvil abrimos la barra superior.
+      if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+        this.mobileSearchOpen.set(false);
+        this.globalSearchField()?.focusInput();
+      } else {
+        this.openMobileSearch();
+      }
+    } else if (event.key === 'Escape' && this.mobileSearchOpen()) {
+      this.closeMobileSearch();
+    }
+  }
+
   protected toggleSidebar(): void {
     this.sidebarOpen.update((open) => !open);
   }
 
   protected closeSidebar(): void {
     this.sidebarOpen.set(false);
+  }
+
+  protected openMobileSearch(): void {
+    this.mobileSearchOpen.set(true);
+    setTimeout(() => this.globalSearchField()?.focusInput(), 20);
+  }
+
+  protected closeMobileSearch(): void {
+    this.mobileSearchOpen.set(false);
   }
 
   protected handleCollapsedChange(collapsed: boolean): void {
@@ -147,12 +254,27 @@ export class TenantLayoutComponent {
     }
   }
 
+  protected handleSuggestionSelected(suggestion: QuickSearchSuggestion): void {
+    this.searchTerm.set('');
+    this.closeMobileSearch();
+
+    if (suggestion.action === 'projects-areas') {
+      this.projectCoordinator?.handleAreasNavigation('view-areas');
+      return;
+    }
+
+    if (suggestion.action === 'projects-add-area') {
+      this.projectCoordinator?.handleAreasNavigation('create-area');
+      return;
+    }
+
+    void this.router.navigate([suggestion.route], {
+      queryParams: suggestion.queryParams,
+    });
+  }
+
   /**
-   * Búsqueda del navbar.
-   *
-   * Busca en la navegación disponible (ya filtrada por rol, permisos y módulos)
-   * y lleva al usuario a la sección. Cuando exista API de búsqueda, este método
-   * pasará a consultarla sin cambiar la interfaz.
+   * Búsqueda del navbar (respaldo cuando el usuario pulsa Enter manualmente).
    */
   protected submitSearch(query: string): void {
     const term = query.trim().toLowerCase();
@@ -167,6 +289,7 @@ export class TenantLayoutComponent {
 
     if (match) {
       this.searchTerm.set('');
+      this.closeMobileSearch();
       void this.router.navigateByUrl(match.route);
 
       return;

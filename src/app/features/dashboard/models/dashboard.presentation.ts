@@ -73,28 +73,3 @@ export const PROJECT_STATUS_SERIES: readonly ProjectStatusSeries[] = [
   { key: 'cancelled', label: 'Cancelados', tone: 'var(--color-warning)' },
 ];
 
-/** Colores de los puntos de la serie de productividad (uno por día). */
-const PRODUCTIVITY_SERIES_TONES: readonly string[] = [
-  'var(--color-info)',
-  'var(--color-accent)',
-  'var(--color-success)',
-  'var(--color-warning)',
-  'var(--color-primary)',
-  'var(--color-secondary)',
-  'var(--color-danger)',
-];
-
-/** Color del punto y de la leyenda en la posición indicada (rota si hay más días). */
-export function productivityToneAt(index: number): string {
-  return PRODUCTIVITY_SERIES_TONES[index % PRODUCTIVITY_SERIES_TONES.length];
-}
-
-/**
- * Relleno de una barra: degradado vertical desde el tono de la serie (más claro
- * arriba) hacia el propio tono. Se calcula en CSS a partir del token, así que
- * responde igual al branding y al modo claro/oscuro.
- */
-export function barFill(tone: string): string {
-  return `linear-gradient(180deg, color-mix(in srgb, ${tone} 55%, var(--color-surface)) 0%, ${tone} 100%)`;
-}
-

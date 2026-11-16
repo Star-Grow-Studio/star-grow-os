@@ -40,6 +40,12 @@ export const routes: Routes = [
     loadChildren: () => import('@features/auth/routes').then((module) => module.AUTH_ROUTES),
   },
   {
+    // Portal público de solicitudes y novedades (sin autenticación, accesible vía /solicitudes/:slug)
+    path: ROUTE_PATHS.publicRequests,
+    loadChildren: () =>
+      import('@features/requests/public-routes').then((module) => module.PUBLIC_REQUESTS_ROUTES),
+  },
+  {
     path: ROUTE_PATHS.platform,
     canActivate: [authGuard, roleGuard([UserRole.PLATFORM_ADMIN])],
     loadChildren: () => import('@features/platform/routes').then((module) => module.PLATFORM_ROUTES),
@@ -88,6 +94,15 @@ export const routes: Routes = [
         path: ROUTE_PATHS.feedback,
         loadChildren: () =>
           import('@features/feedback/routes').then((module) => module.FEEDBACK_ROUTES),
+      },
+      {
+        path: ROUTE_PATHS.requests,
+        loadChildren: () =>
+          import('@features/requests/routes').then((module) => module.REQUESTS_ROUTES),
+      },
+      {
+        path: 'solicitudes',
+        redirectTo: ROUTE_PATHS.requests,
       },
       {
         path: ROUTE_PATHS.notifications,

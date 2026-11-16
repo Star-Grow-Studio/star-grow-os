@@ -61,19 +61,29 @@ export interface SegmentedOption {
     </div>
   `,
   styles: `
+    :host {
+      display: block;
+      max-width: 100%;
+    }
+
     .segmented {
-      display: inline-flex;
+      display: flex;
+      flex-wrap: wrap;
       gap: var(--space-1);
+      width: fit-content;
+      max-width: 100%;
       padding: var(--space-1);
-      border-radius: var(--radius-full);
+      border-radius: var(--radius-lg);
       background-color: var(--color-surface-muted);
     }
 
     .segmented__item {
       display: inline-flex;
+      flex: 1 1 auto;
       gap: var(--space-2);
       align-items: center;
-      min-height: 2.25rem;
+      justify-content: center;
+      min-height: 2.75rem;
       padding-inline: var(--space-3);
       border: 0;
       border-radius: var(--radius-full);
