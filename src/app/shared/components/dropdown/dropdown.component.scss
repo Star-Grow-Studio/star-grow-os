@@ -18,15 +18,31 @@
   z-index: var(--z-dropdown);
   min-width: min(15rem, calc(100vw - var(--space-8)));
   max-width: min(22rem, calc(100vw - var(--space-6)));
-  max-height: min(24rem, calc(100dvh - var(--layout-header-height) - var(--space-6)));
-  overflow: auto;
+  max-height: min(32rem, calc(100dvh - var(--layout-header-height) - var(--space-6)));
+  overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-soft) transparent;
   padding: var(--space-2);
   border: 1px solid var(--color-border-soft);
   border-radius: var(--radius-lg);
   background-color: var(--color-surface-elevated);
   box-shadow: var(--shadow-lg);
   animation: sg-dropdown-enter var(--transition-fast) both;
+
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--color-border-soft);
+    border-radius: var(--radius-full);
+  }
 }
 
 @keyframes sg-dropdown-enter {

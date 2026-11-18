@@ -35,6 +35,7 @@ export class CameraCaptureModalComponent implements OnDestroy {
 
   // Elementos del DOM para la captura directa
   readonly videoRef = viewChild<ElementRef<HTMLVideoElement>>('videoElement');
+  readonly nativeCameraInputRef = viewChild<ElementRef<HTMLInputElement>>('nativeCameraInput');
 
   // Estados reactivos
   protected readonly state = signal<CameraCaptureState>('requesting');
@@ -45,6 +46,7 @@ export class CameraCaptureModalComponent implements OnDestroy {
   protected readonly hasMultipleCameras = signal<boolean>(false);
   protected readonly isAcquiringGps = signal<boolean>(false);
   protected readonly gpsCoordinates = signal<{ lat: number; lng: number } | null>(null);
+  protected readonly isHttpInsecure = signal<boolean>(false);
 
   private mediaStream: MediaStream | null = null;
 
@@ -73,12 +75,24 @@ export class CameraCaptureModalComponent implements OnDestroy {
     this.state.set('requesting');
     this.errorMessage.set(null);
 
+    const isSecure = typeof window !== 'undefined' ? window.isSecureContext : false;
+    this.isHttpInsecure.set(!isSecure);
+
+    const hasGetUserMedia =
+      typeof navigator !== 'undefined' && typeof navigator.mediaDevices?.getUserMedia === 'function';
+
     // Verificación de disponibilidad de la API de cámara
-    if (!navigator?.mediaDevices?.getUserMedia) {
+    if (!hasGetUserMedia) {
       this.state.set('error');
-      this.errorMessage.set(
-        'Tu navegador o dispositivo no soporta acceso directo a la cámara (WebRTC getUserMedia). Asegúrate de acceder mediante una conexión segura HTTPS.'
-      );
+      if (!isSecure) {
+        this.errorMessage.set(
+          'iOS y navegadores móviles requieren HTTPS para transmitir video WebRTC en vivo. Puedes tomar la fotografía directamente con la cámara de tu dispositivo usando el botón inferior, o acceder mediante una conexión segura HTTPS.'
+        );
+      } else {
+        this.errorMessage.set(
+          'Tu navegador o dispositivo no soporta acceso directo a la cámara (WebRTC getUserMedia). Puedes tomar la foto utilizando la cámara del dispositivo.'
+        );
+      }
       return;
     }
 
@@ -185,15 +199,57 @@ export class CameraCaptureModalComponent implements OnDestroy {
     video.pause();
   }
 
-  /** Permite al operario descartar la foto tomada y volver al flujo en vivo */
+  /**
+   * Dispara directamente la cámara nativa del dispositivo móvil (iOS/Android).
+   * Funciona bajo HTTP y HTTPS sin requerir WebRTC en el navegador.
+   */
+  triggerNativeCamera(): void {
+    const input = this.nativeCameraInputRef()?.nativeElement;
+    if (input) {
+      input.value = '';
+      input.click();
+    }
+  }
+
+  /**
+   * Procesa la imagen capturada por la cámara del dispositivo móvil.
+   */
+  onNativePhotoSelected(event: Event): void {
+    const target = event.target as HTMLInputElement;
+    const file = target?.files?.[0];
+    if (!file) return;
+
+    this.state.set('requesting');
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result as string;
+      this.capturedDataUrl.set(result);
+      this.capturedSizeBytes.set(file.size);
+      this.state.set('captured');
+    };
+    reader.onerror = () => {
+      this.state.set('error');
+      this.errorMessage.set('Ocurrió un error al leer la fotografía capturada desde el dispositivo.');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  /** Permite al operario descartar la foto tomada y volver al flujo en vivo o disparador */
   retakeSnapshot(): void {
     this.capturedDataUrl.set(null);
     this.capturedSizeBytes.set(0);
-    this.state.set('streaming');
 
-    const video = this.videoRef()?.nativeElement;
-    if (video) {
-      video.play().catch(() => {});
+    const hasGetUserMedia =
+      typeof navigator !== 'undefined' && typeof navigator.mediaDevices?.getUserMedia === 'function';
+
+    if (hasGetUserMedia) {
+      this.state.set('streaming');
+      const video = this.videoRef()?.nativeElement;
+      if (video) {
+        video.play().catch(() => {});
+      }
+    } else {
+      this.state.set('error');
     }
   }
 

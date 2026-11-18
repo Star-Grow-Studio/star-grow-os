@@ -60,48 +60,130 @@
 .user-menu__chevron {
   display: none;
   color: var(--color-text-subtle);
+  transition: transform var(--transition-fast);
 
   @include bp.up('lg') {
     display: inline-flex;
   }
 }
 
-// --- Panel --------------------------------------------------------------------
-
-.user-menu__panel {
-  width: min(16rem, calc(100vw - var(--space-6)));
+:host-context(.dropdown--open) .user-menu__chevron {
+  transform: rotate(180deg);
 }
 
+// --- Panel Desplegable (Modal / Menú de Perfil) --------------------------------
+
+.user-menu__panel {
+  width: min(17.5rem, calc(100vw - var(--space-6)));
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  gap: 2px;
+}
+
+// Encabezado compacto
 .user-menu__summary {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  align-items: flex-start;
-  padding: var(--space-3);
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2-5) var(--space-2);
+}
+
+.user-menu__summary-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px;
+}
+
+.user-menu__summary-user {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .user-menu__summary-name {
-  font-size: var(--font-size-md);
+  margin: 0;
+  font-size: var(--font-size-sm);
   font-weight: 600;
   color: var(--color-text-strong);
+  line-height: 1.25;
+  @include m.truncate;
 }
 
 .user-menu__summary-email {
+  margin: 0;
   display: flex;
-  gap: var(--space-1);
   align-items: center;
-  max-width: 100%;
-  color: var(--color-text-muted);
+  gap: var(--space-1);
   font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  line-height: 1.2;
+
+  sg-icon {
+    flex-shrink: 0;
+    color: var(--color-text-subtle);
+  }
+}
+
+.user-menu__summary-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
 }
 
 .user-menu__divider {
   @include m.menu-divider;
   border: 0;
+  margin-block: var(--space-1);
+}
+
+// Navegación
+.user-menu__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .user-menu__item {
   @include m.menu-item;
+  position: relative;
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  gap: 10px;
+  text-decoration: none;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  border: 0;
+  background: transparent;
+  min-height: 2.125rem;
+
+  &:hover {
+    background-color: var(--color-surface-muted);
+    color: var(--color-text-strong);
+
+    .user-menu__item-arrow {
+      transform: translateX(2px);
+      color: var(--color-primary);
+    }
+  }
+
+  &--profile {
+    color: var(--color-primary);
+    font-weight: 500;
+
+    &:hover {
+      background-color: var(--color-primary-soft);
+      color: var(--color-primary);
+    }
+  }
+
+  sg-icon {
+    flex-shrink: 0;
+  }
 }
 
 .user-menu__item-label {
@@ -109,14 +191,25 @@
   min-width: 0;
 }
 
-.user-menu__soon {
-  flex: 0 0 auto;
-  padding-inline: var(--space-2);
-  border-radius: var(--radius-full);
-  background-color: var(--color-surface-muted);
+.user-menu__item-arrow {
   color: var(--color-text-subtle);
-  font-size: var(--font-size-xs);
-  font-weight: 600;
+  flex-shrink: 0;
+  transition: transform var(--transition-fast), color var(--transition-fast);
+}
+
+.user-menu__counter-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-full);
+  background-color: var(--color-badge-pending-bg);
+  color: var(--color-badge-pending-text);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .user-menu__item--danger {
@@ -128,18 +221,18 @@
   }
 }
 
-// --- Preferencias -------------------------------------------------------------
-
+// Apariencia y tema
 .user-menu__appearance {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  align-items: flex-start;
-  padding: var(--space-2) var(--space-3);
+  gap: var(--space-1-5);
+  padding: var(--space-1-5) var(--space-2-5) var(--space-1);
 }
 
 .user-menu__section-label {
   @include type.label;
-
   color: var(--color-text-subtle);
+  font-size: 0.6875rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }

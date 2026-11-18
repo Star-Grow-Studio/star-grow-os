@@ -1,6 +1,16 @@
 @if (isOpen()) {
   <div class="camera-overlay" role="dialog" aria-modal="true" aria-label="Cámara de evidencia en campo">
     <div class="camera-container">
+      <!-- Input para disparo directo con cámara nativa del sistema (100% compatible iOS/Android en HTTP y HTTPS) -->
+      <input
+        #nativeCameraInput
+        type="file"
+        accept="image/*"
+        capture="environment"
+        class="camera-hidden-input"
+        (change)="onNativePhotoSelected($event)"
+      />
+
       <!-- Barra superior de control -->
       <header class="camera-header">
         <button
@@ -19,6 +29,16 @@
         </div>
 
         <div class="camera-header__actions">
+          <button
+            type="button"
+            class="camera-btn camera-btn--icon"
+            (click)="triggerNativeCamera()"
+            title="Usar cámara del dispositivo"
+            aria-label="Usar cámara del dispositivo"
+          >
+            <sg-icon name="camera" [size]="18" />
+          </button>
+
           @if (hasMultipleCameras() && state() === 'streaming') {
             <button
               type="button"
@@ -83,28 +103,44 @@
           </div>
         }
 
-        <!-- Estado de error / permisos denegados -->
+        <!-- Estado de error / permisos denegados / contexto HTTP -->
         @if (state() === 'error') {
           <div class="camera-error-panel">
-            <sg-icon name="alert-circle" [size]="44" class="camera-error-panel__icon" />
-            <h3 class="camera-error-panel__title">Cámara no disponible</h3>
+            <div class="camera-error-panel__badge">
+              <sg-icon [name]="isHttpInsecure() ? 'camera' : 'alert-circle'" [size]="32" class="camera-error-panel__icon" />
+            </div>
+            <h3 class="camera-error-panel__title">
+              {{ isHttpInsecure() ? 'Modo cámara de dispositivo' : 'Cámara en vivo no disponible' }}
+            </h3>
             <p class="camera-error-panel__message">{{ errorMessage() }}</p>
+
             <div class="camera-error-panel__actions">
               <button
                 type="button"
-                class="camera-btn camera-btn--primary"
-                (click)="initCamera()"
+                class="camera-btn camera-btn--primary camera-btn--native"
+                (click)="triggerNativeCamera()"
               >
-                <sg-icon name="refresh" [size]="16" />
-                <span>Reintentar acceso</span>
+                <sg-icon name="camera" [size]="18" />
+                <span>Tomar foto con cámara del dispositivo</span>
               </button>
-              <button
-                type="button"
-                class="camera-btn camera-btn--secondary"
-                (click)="onClose()"
-              >
-                <span>Cerrar</span>
-              </button>
+
+              <div class="camera-error-panel__secondary-actions">
+                <button
+                  type="button"
+                  class="camera-btn camera-btn--secondary"
+                  (click)="initCamera()"
+                >
+                  <sg-icon name="refresh" [size]="15" />
+                  <span>Reintentar en vivo</span>
+                </button>
+                <button
+                  type="button"
+                  class="camera-btn camera-btn--secondary"
+                  (click)="onClose()"
+                >
+                  <span>Cerrar</span>
+                </button>
+              </div>
             </div>
           </div>
         }

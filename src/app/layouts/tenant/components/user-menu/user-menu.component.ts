@@ -6,7 +6,9 @@ import { Router, RouterLink } from '@angular/router';
 import { userDisplayName } from '@core/auth/models/user.model';
 import { AuthService } from '@core/auth/services/auth.service';
 import { SessionService } from '@core/auth/services/session.service';
+import { NotificationFeedService } from '@core/notifications/services/notification-feed.service';
 import { PermissionService } from '@core/permissions/services/permission.service';
+import { TenantService } from '@core/tenant/services/tenant.service';
 import type { ThemeMode } from '@core/theme/models/theme.model';
 import { ThemeService } from '@core/theme/services/theme.service';
 import { roleLabel } from '@layouts/tenant/navigation';
@@ -31,17 +33,11 @@ const THEME_OPTIONS: readonly SegmentedOption[] = [
 ];
 
 /**
- * Menú de cuenta del navbar.
+ * Menú de cuenta del navbar (popover / modal de perfil).
  *
- * Resume quién ha iniciado sesión y su rol, agrupa las acciones de cuenta y
- * ofrece las preferencias de interfaz. La de tema no vive aquí: se delega en
- * `ThemeService`, que aplica y persiste el modo para toda la aplicación (y al
- * que responde también el branding del tenant).
- *
- * «Mi perfil» todavía no tiene vista propia: se muestra deshabilitado con la
- * etiqueta «Pronto» en lugar de simular una navegación que no lleva a ninguna
- * parte. El acceso al área de plataforma sólo aparece para el equipo de Star
- * Grow Studio.
+ * Resume la identidad del usuario activo, estado, rol y tenant,
+ * da acceso directo a su Perfil, Notificaciones y Configuración,
+ * y permite alternar el modo de tema y cerrar sesión.
  */
 @Component({
   selector: 'sg-user-menu',
@@ -65,7 +61,11 @@ export class UserMenuComponent {
   private readonly auth = inject(AuthService);
   private readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
+  private readonly tenantService = inject(TenantService);
+  private readonly feedService = inject(NotificationFeedService);
 
+  protected readonly profileUrl = APP_URLS.app.profile;
+  protected readonly notificationsUrl = APP_URLS.app.notifications;
   protected readonly settingsUrl = APP_URLS.app.settings;
   protected readonly platformUrl = APP_URLS.platform.tenants;
 
@@ -77,17 +77,17 @@ export class UserMenuComponent {
   protected readonly userName = computed(() => {
     const user = this.session.user();
 
-    return user ? userDisplayName(user) : '';
+    return user ? userDisplayName(user) : 'Usuario';
   });
   protected readonly email = computed(() => this.session.user()?.email ?? '');
   protected readonly avatarUrl = computed(() => this.session.user()?.avatarUrl);
   protected readonly roleName = computed(() => roleLabel(this.permissions.primaryRole()));
+  protected readonly tenantName = computed(() => this.tenantService.tenant()?.name ?? '');
+  protected readonly unreadNotificationsCount = this.feedService.unreadCount;
   protected readonly isPlatformAdmin = this.permissions.isPlatformAdmin;
   protected readonly triggerLabel = computed(() => `Cuenta de ${this.userName()}`);
 
   constructor() {
-    // El tema es una preferencia de la aplicación, no de este menú: aquí sólo
-    // se traduce la interacción del usuario.
     this.themeControl.valueChanges
       .pipe(takeUntilDestroyed())
       .subscribe((mode) => this.theme.setThemeMode(mode));

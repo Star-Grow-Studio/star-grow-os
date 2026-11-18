@@ -1,0 +1,556 @@
+<div class="profile-page">
+  <!-- Encabezado de página estandarizado -->
+  <header class="profile-page__header">
+    <div class="profile-page__title-group">
+      <div class="profile-page__title-row">
+        <h1 class="profile-page__title">Mi Perfil</h1>
+        <sg-badge variant="primary">{{ settingsService.profile().roleName }}</sg-badge>
+        <sg-badge variant="success" icon="check-circle">Cuenta Activa</sg-badge>
+      </div>
+      <p class="profile-page__subtitle">
+        Gestiona tu información personal, credenciales de acceso, preferencias y revisa tu actividad en la plataforma.
+      </p>
+    </div>
+
+    <div class="profile-page__header-actions">
+      <sg-button
+        variant="secondary"
+        size="sm"
+        iconStart="bell"
+        routerLink="/app/notifications"
+      >
+        Notificaciones
+      </sg-button>
+
+      <sg-button
+        variant="ghost"
+        size="sm"
+        iconStart="settings"
+        routerLink="/app/settings"
+      >
+        Configuración
+      </sg-button>
+    </div>
+  </header>
+
+  <!-- Pestañas de navegación con Segmented estándar -->
+  <div class="profile-page__nav-container">
+    <div class="profile-page__tabs">
+      <sg-segmented
+        ariaLabel="Pestañas de perfil"
+        [options]="tabOptions"
+        [ngModel]="activeTab()"
+        (ngModelChange)="onSelectTab($event)"
+      />
+    </div>
+
+    <!-- Selector móvil -->
+    <div class="profile-page__mobile-selector">
+      <label class="profile-page__mobile-label">Sección de perfil:</label>
+      <sg-select
+        [options]="mobileTabOptions"
+        [ngModel]="activeTab()"
+        (ngModelChange)="onSelectTab($event)"
+      />
+    </div>
+  </div>
+
+  <!-- Contenido de las pestañas -->
+  <main class="profile-page__content">
+
+    <!-- ===================================================================== -->
+    <!-- 01. Datos Personales -->
+    <!-- ===================================================================== -->
+    @if (activeTab() === 'general') {
+      <div class="profile-page__grid profile-page__grid--2col">
+        <!-- Columna Principal -->
+        <sg-card
+          title="Datos personales"
+          description="Actualiza tu información personal y los datos de contacto visibles para el equipo de trabajo."
+          variant="outlined"
+          padding="lg"
+        >
+          <!-- Foto de perfil y acciones -->
+          <div class="profile-photo-row">
+            <sg-avatar
+              [name]="fullName()"
+              [src]="settingsService.profile().avatarUrl"
+              size="xl"
+            />
+
+            <div class="profile-photo-row__actions">
+              <div class="profile-photo-row__buttons">
+                <label class="profile-upload-trigger">
+                  <sg-button type="button" variant="secondary" size="sm" iconStart="camera">
+                    Cambiar foto
+                  </sg-button>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    class="visually-hidden-input"
+                    (change)="onAvatarChange($event)"
+                  />
+                </label>
+
+                @if (settingsService.profile().avatarUrl) {
+                  <sg-button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    iconStart="trash"
+                    (click)="removeAvatar()"
+                  >
+                    Eliminar
+                  </sg-button>
+                }
+              </div>
+              <p class="profile-photo-row__hint">
+                JPG, GIF o PNG. Tamaño máximo recomendado de 2 MB.
+              </p>
+            </div>
+          </div>
+
+          <!-- Formulario con InputFieldComponent estandarizado -->
+          <form class="profile-form" (ngSubmit)="saveProfile()">
+            <div class="form-row form-row--2col">
+              <sg-input-field
+                label="Nombre"
+                placeholder="Nombre"
+                [(ngModel)]="profileForm.firstName"
+                name="firstName"
+              />
+
+              <sg-input-field
+                label="Apellidos"
+                placeholder="Apellidos"
+                [(ngModel)]="profileForm.lastName"
+                name="lastName"
+              />
+            </div>
+
+            <div class="form-row form-row--2col">
+              <sg-input-field
+                label="Correo electrónico corporativo"
+                type="email"
+                icon="mail"
+                placeholder="correo@empresa.com"
+                [(ngModel)]="profileForm.email"
+                name="email"
+              />
+
+              <sg-input-field
+                label="Teléfono de contacto"
+                type="tel"
+                icon="phone"
+                placeholder="+57 300 000 0000"
+                [(ngModel)]="profileForm.phone"
+                name="phone"
+              />
+            </div>
+
+            <div class="form-row form-row--2col">
+              <sg-input-field
+                label="Cargo / Puesto operativo"
+                placeholder="Ej: Administrador general"
+                icon="building"
+                [(ngModel)]="profileForm.roleTitle"
+                name="roleTitle"
+              />
+
+              <sg-input-field
+                label="Especialidad técnica"
+                placeholder="Ej: Estructuras y Acabados"
+                icon="layers"
+                [(ngModel)]="profileForm.specialty"
+                name="specialty"
+              />
+            </div>
+
+            <div class="form-row">
+              <sg-input-field
+                label="Ubicación / Sede principal"
+                placeholder="Bogotá D.C., Colombia"
+                icon="map-pin"
+                [(ngModel)]="profileForm.location"
+                name="location"
+              />
+            </div>
+
+            <!-- Footer de acciones -->
+            <div class="profile-card-footer">
+              <sg-button type="button" variant="secondary" (click)="cancelProfile()">
+                Restaurar
+              </sg-button>
+              <sg-button type="submit" variant="primary" iconStart="check">
+                Guardar cambios
+              </sg-button>
+            </div>
+          </form>
+        </sg-card>
+
+        <!-- Columna Lateral: Estado de cuenta y credenciales -->
+        <aside class="profile-sidebar-col">
+          <sg-card
+            title="Estado de la cuenta"
+            variant="outlined"
+            padding="md"
+          >
+            <div class="account-status-badge">
+              <sg-badge variant="success" icon="check-circle">
+                {{ settingsService.profile().status === 'active' ? 'Activo' : 'Inactivo' }}
+              </sg-badge>
+            </div>
+
+            <div class="account-details-list">
+              <div class="account-details-item">
+                <span class="account-details-item__label">Código único de usuario</span>
+                <div class="code-copy-row">
+                  <span class="code-copy-row__text">{{ settingsService.profile().userIdCode }}</span>
+                  <sg-icon name="copy" [size]="14" class="code-copy-row__icon" />
+                </div>
+              </div>
+
+              <div class="account-details-item">
+                <span class="account-details-item__label">Rol principal asignado</span>
+                <span class="account-details-item__value">{{ settingsService.profile().roleName }}</span>
+              </div>
+
+              <div class="account-details-item">
+                <span class="account-details-item__label">Fecha de incorporación</span>
+                <span class="account-details-item__value">{{ settingsService.profile().joinDate }}</span>
+              </div>
+
+              <div class="account-details-item">
+                <span class="account-details-item__label">Último acceso al sistema</span>
+                <span class="account-details-item__value">{{ settingsService.profile().lastAccess }}</span>
+              </div>
+
+              <div class="account-details-item">
+                <span class="account-details-item__label">Organización activa</span>
+                <span class="account-details-item__value">{{ tenantName() }}</span>
+              </div>
+            </div>
+          </sg-card>
+        </aside>
+      </div>
+    }
+
+    <!-- ===================================================================== -->
+    <!-- 02. Seguridad y Acceso -->
+    <!-- ===================================================================== -->
+    @if (activeTab() === 'security') {
+      <div class="profile-page__grid profile-page__grid--2col">
+        <div class="profile-page__stack">
+          <!-- Cambio de contraseña -->
+          <sg-card
+            title="Cambio de contraseña"
+            description="Por seguridad, utiliza una contraseña de al menos 8 caracteres con letras y números."
+            variant="outlined"
+            padding="lg"
+          >
+            <form class="profile-form" (ngSubmit)="updatePassword()">
+              <div class="form-row">
+                <sg-input-field
+                  label="Contraseña actual"
+                  type="password"
+                  placeholder="Tu contraseña actual"
+                  icon="lock"
+                  [(ngModel)]="passwordForm.current"
+                  name="currentPassword"
+                />
+              </div>
+
+              <div class="form-row form-row--2col">
+                <sg-input-field
+                  label="Nueva contraseña"
+                  type="password"
+                  placeholder="Mínimo 8 caracteres"
+                  icon="lock"
+                  [(ngModel)]="passwordForm.newPass"
+                  name="newPassword"
+                />
+
+                <sg-input-field
+                  label="Confirmar nueva contraseña"
+                  type="password"
+                  placeholder="Repite la contraseña"
+                  icon="lock"
+                  [(ngModel)]="passwordForm.confirm"
+                  name="confirmPassword"
+                />
+              </div>
+
+              <div class="profile-card-footer">
+                <sg-button type="submit" variant="primary" iconStart="check">
+                  Actualizar contraseña
+                </sg-button>
+              </div>
+            </form>
+          </sg-card>
+
+          <!-- 2FA -->
+          <sg-card
+            title="Autenticación en dos pasos (2FA)"
+            description="Añade una capa adicional de protección a tu cuenta en cada inicio de sesión."
+            variant="outlined"
+            padding="lg"
+          >
+            <div class="security-2fa-row">
+              <div class="security-2fa-info">
+                <div class="security-2fa-header">
+                  <span class="security-2fa-title">Verificación en dos factores</span>
+                  <sg-badge [variant]="settingsService.security().twoFactorEnabled ? 'success' : 'warning'">
+                    {{ settingsService.security().twoFactorEnabled ? 'Activado' : 'Desactivado' }}
+                  </sg-badge>
+                </div>
+                <p class="security-2fa-desc">
+                  Método activo: {{ settingsService.security().twoFactorMethod }}. Se solicitará un código cada vez que inicies sesión en un nuevo dispositivo.
+                </p>
+              </div>
+
+              <sg-switch
+                label="Autenticación en dos factores"
+                [ngModel]="settingsService.security().twoFactorEnabled"
+                (ngModelChange)="toggle2FA()"
+              />
+            </div>
+          </sg-card>
+        </div>
+
+        <!-- Sesiones y dispositivos activos -->
+        <aside class="profile-sidebar-col">
+          <sg-card
+            title="Dispositivos y sesiones activas"
+            description="Equipos con sesión iniciada actualmente."
+            variant="outlined"
+            padding="md"
+          >
+            <div class="sessions-list">
+              @for (s of settingsService.security().activeSessions; track s.id) {
+                <div class="session-card" [class.session-card--current]="s.isCurrent">
+                  <div class="session-card__icon">
+                    <sg-icon [name]="s.icon" [size]="18" />
+                  </div>
+                  <div class="session-card__info">
+                    <div class="session-card__title-row">
+                      <span class="session-card__name">{{ s.deviceName }}</span>
+                      @if (s.isCurrent) {
+                        <sg-badge variant="success">Esta sesión</sg-badge>
+                      }
+                    </div>
+                    <span class="session-card__meta">{{ s.browser }} · {{ s.location }}</span>
+                    <span class="session-card__time">{{ s.lastActive }}</span>
+                  </div>
+                </div>
+              }
+            </div>
+
+            <div class="sessions-card-footer">
+              <sg-button
+                type="button"
+                variant="danger"
+                size="sm"
+                iconStart="log-out"
+                (click)="closeOtherSessions()"
+              >
+                Cerrar las demás sesiones
+              </sg-button>
+            </div>
+          </sg-card>
+        </aside>
+      </div>
+    }
+
+    <!-- ===================================================================== -->
+    <!-- 03. Preferencias y Alertas -->
+    <!-- ===================================================================== -->
+    @if (activeTab() === 'preferences') {
+      <div class="profile-page__grid profile-page__grid--2col">
+        <!-- Formatos Regionales -->
+        <sg-card
+          title="Formatos regionales"
+          description="Ajusta el idioma de la plataforma, el huso horario y el formato de fecha preferido."
+          variant="outlined"
+          padding="lg"
+        >
+          <form class="profile-form" (ngSubmit)="savePreferences()">
+            <div class="form-row">
+              <div class="select-group">
+                <label class="select-group__label">Idioma del sistema</label>
+                <sg-select
+                  [options]="languageOptions"
+                  [(ngModel)]="preferencesForm.locale"
+                  name="locale"
+                />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="select-group">
+                <label class="select-group__label">Zona horaria</label>
+                <sg-select
+                  [options]="timezoneOptions"
+                  [(ngModel)]="preferencesForm.timezone"
+                  name="timezone"
+                />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="select-group">
+                <label class="select-group__label">Formato de fecha</label>
+                <sg-select
+                  [options]="dateFormatOptions"
+                  [(ngModel)]="preferencesForm.dateFormat"
+                  name="dateFormat"
+                />
+              </div>
+            </div>
+
+            <div class="profile-card-footer">
+              <sg-button type="submit" variant="primary" iconStart="check">
+                Guardar preferencias
+              </sg-button>
+            </div>
+          </form>
+        </sg-card>
+
+        <!-- Canales de Notificación -->
+        <aside class="profile-sidebar-col">
+          <sg-card
+            title="Canales de notificación"
+            description="Configura los canales de recepción de avisos."
+            variant="outlined"
+            padding="md"
+          >
+            <div class="channels-list">
+              @for (ch of settingsService.notificationChannels(); track ch.id) {
+                <div class="channel-card">
+                  <span class="channel-card__event">{{ ch.event }}</span>
+                  <div class="channel-card__toggles">
+                    <div class="channel-toggle" title="Recibir por correo">
+                      <sg-icon name="mail" [size]="14" />
+                      <sg-switch
+                        label="Correo"
+                        [ngModel]="ch.email"
+                        (ngModelChange)="toggleChannel(ch.id, 'email')"
+                      />
+                    </div>
+                    <div class="channel-toggle" title="Recibir en la aplicación">
+                      <sg-icon name="bell" [size]="14" />
+                      <sg-switch
+                        label="App"
+                        [ngModel]="ch.inApp"
+                        (ngModelChange)="toggleChannel(ch.id, 'inApp')"
+                      />
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          </sg-card>
+        </aside>
+      </div>
+    }
+
+    <!-- ===================================================================== -->
+    <!-- 04. Actividad y Métricas -->
+    <!-- ===================================================================== -->
+    @if (activeTab() === 'activity') {
+      <div class="profile-page__grid profile-page__grid--2col">
+        <div class="profile-page__stack">
+          <!-- Métricas operativas -->
+          <sg-card
+            title="Indicadores de desempeño"
+            description="Resumen de participación y cumplimiento operativo del colaborador."
+            variant="outlined"
+            padding="lg"
+          >
+            <div class="activity-stats-grid">
+              <div class="activity-stat-box">
+                <span class="activity-stat-box__label">Asignaciones completadas</span>
+                <span class="activity-stat-box__value">4</span>
+                <span class="activity-stat-box__hint">Periodo actual</span>
+              </div>
+
+              <div class="activity-stat-box">
+                <span class="activity-stat-box__label">Evidencias aprobadas</span>
+                <span class="activity-stat-box__value">12</span>
+                <span class="activity-stat-box__hint">100% conformes</span>
+              </div>
+
+              <div class="activity-stat-box">
+                <span class="activity-stat-box__label">Puntualidad en SLA</span>
+                <span class="activity-stat-box__value text-success">98.5%</span>
+                <span class="activity-stat-box__hint">Cumplimiento óptimo</span>
+              </div>
+
+              <div class="activity-stat-box">
+                <span class="activity-stat-box__label">Proyectos activos</span>
+                <span class="activity-stat-box__value text-primary">3</span>
+                <span class="activity-stat-box__hint">Asignado actualmente</span>
+              </div>
+            </div>
+          </sg-card>
+
+          <!-- Timeline de auditoría -->
+          <sg-card
+            title="Historial de actividad reciente"
+            description="Registro cronológico de accesos y actualizaciones en tu cuenta."
+            variant="outlined"
+            padding="lg"
+          >
+            <div class="timeline-list">
+              @for (act of activityLog; track act.id) {
+                <div class="timeline-item">
+                  <div class="timeline-item__badge" [class]="'timeline-item__badge--' + act.tone">
+                    <sg-icon [name]="act.icon" [size]="16" />
+                  </div>
+                  <div class="timeline-item__body">
+                    <div class="timeline-item__head">
+                      <h4 class="timeline-item__title">{{ act.title }}</h4>
+                      <time class="timeline-item__time">{{ act.time }}</time>
+                    </div>
+                    <p class="timeline-item__desc">{{ act.description }}</p>
+                  </div>
+                </div>
+              }
+            </div>
+          </sg-card>
+        </div>
+
+        <!-- Enlaces directos -->
+        <aside class="profile-sidebar-col">
+          <sg-card title="Accesos rápidos" variant="outlined" padding="md">
+            <div class="quick-links">
+              <a class="quick-link" routerLink="/app/assignments">
+                <sg-icon name="list-check" [size]="16" />
+                <span>Mis asignaciones</span>
+                <sg-icon name="chevron-right" [size]="14" class="quick-link__arrow" />
+              </a>
+
+              <a class="quick-link" routerLink="/app/evidence">
+                <sg-icon name="image" [size]="16" />
+                <span>Evidencias subidas</span>
+                <sg-icon name="chevron-right" [size]="14" class="quick-link__arrow" />
+              </a>
+
+              <a class="quick-link" routerLink="/app/notifications">
+                <sg-icon name="bell" [size]="16" />
+                <span>Notificaciones pendientes</span>
+                <sg-icon name="chevron-right" [size]="14" class="quick-link__arrow" />
+              </a>
+
+              <a class="quick-link" routerLink="/app/settings">
+                <sg-icon name="settings" [size]="16" />
+                <span>Configuración de empresa</span>
+                <sg-icon name="chevron-right" [size]="14" class="quick-link__arrow" />
+              </a>
+            </div>
+          </sg-card>
+        </aside>
+      </div>
+    }
+
+  </main>
+</div>

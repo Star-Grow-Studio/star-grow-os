@@ -1,1 +1,2 @@
-export { NOTIFICATIONS_ROUTES } from './routes';
+export * from './routes';
+export * from './pages/notifications/notifications.page';

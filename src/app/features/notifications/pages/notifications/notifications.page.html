@@ -1,0 +1,253 @@
+<div class="notifications-page">
+  <!-- Encabezado de la página -->
+  <header class="notifications-page__header">
+    <div class="notifications-page__title-group">
+      <div class="notifications-page__title-row">
+        <h1 class="notifications-page__title">Notificaciones</h1>
+        @if (unreadCount() > 0) {
+          <sg-badge variant="primary">{{ unreadCount() }} sin leer</sg-badge>
+        }
+      </div>
+      <p class="notifications-page__subtitle">
+        Historial centralizado de avisos, vencimientos de asignaciones, evidencias de proyectos y alertas de la organización.
+      </p>
+    </div>
+
+    <div class="notifications-page__actions">
+      <sg-button
+        variant="ghost"
+        size="sm"
+        iconStart="refresh"
+        (click)="refreshFeed()"
+        ariaLabel="Actualizar lista de notificaciones"
+      >
+        Actualizar
+      </sg-button>
+
+      <sg-button
+        variant="secondary"
+        size="sm"
+        iconStart="check"
+        [disabled]="unreadCount() === 0"
+        (click)="markAllAsRead()"
+      >
+        Marcar todas leídas
+      </sg-button>
+    </div>
+  </header>
+
+  <!-- Métricas estandarizadas con Opera Metric Card -->
+  <section class="notifications-page__metrics" aria-label="Resumen de notificaciones">
+    <sg-opera-metric-card
+      label="Total registradas"
+      [value]="totalCount()"
+      hint="Historial acumulado"
+      icon="bell"
+      [isPrimary]="false"
+    />
+
+    <sg-opera-metric-card
+      label="Nuevas sin leer"
+      [value]="unreadCount()"
+      hint="Pendientes de revisión"
+      icon="sparkles"
+      [isPrimary]="unreadCount() > 0"
+    />
+
+    <sg-opera-metric-card
+      label="Alertas y avisos"
+      [value]="actionableCount()"
+      hint="Atención requerida"
+      icon="alert"
+      [isPrimary]="false"
+    />
+
+    <sg-opera-metric-card
+      label="Leídas / Resueltas"
+      [value]="readCount()"
+      hint="Procesadas en el feed"
+      icon="check-circle"
+      [isPrimary]="false"
+    />
+  </section>
+
+  <!-- Barra de Filtros y Búsqueda -->
+  <div class="notifications-page__controls">
+    <div class="notifications-page__segmented-wrap">
+      <sg-segmented
+        ariaLabel="Filtrar notificaciones por categoría"
+        [options]="tabOptions()"
+        [ngModel]="activeTab()"
+        (ngModelChange)="onTabChange($event)"
+      />
+    </div>
+
+    <div class="notifications-page__search-wrap">
+      <div class="notifications-page__search-input">
+        <sg-icon name="search" [size]="16" class="notifications-page__search-icon" />
+        <input
+          type="text"
+          class="notifications-page__native-search"
+          placeholder="Buscar por título o contenido…"
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+          aria-label="Buscar notificaciones"
+        />
+        @if (searchQuery()) {
+          <button
+            type="button"
+            class="notifications-page__clear-btn"
+            (click)="searchQuery.set('')"
+            aria-label="Limpiar búsqueda"
+          >
+            <sg-icon name="x" [size]="14" />
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido principal: listado de notificaciones -->
+  <main class="notifications-page__content">
+    @if (feed.loading()) {
+      <div class="notifications-page__skeletons" aria-busy="true" aria-live="polite">
+        @for (row of [1, 2, 3, 4]; track row) {
+          <div class="notifications-page__skeleton-card">
+            <sg-skeleton width="2.5rem" height="2.5rem" radius="var(--radius-md)" />
+            <div class="notifications-page__skeleton-lines">
+              <sg-skeleton width="30%" height="1rem" />
+              <sg-skeleton width="70%" height="0.875rem" />
+            </div>
+          </div>
+        }
+      </div>
+    } @else if (displayedItems().length === 0) {
+      <sg-empty-state
+        title="No se encontraron notificaciones"
+        [description]="searchQuery() || activeTab() !== 'all'
+          ? 'No hay elementos que coincidan con los filtros y término de búsqueda actuales.'
+          : 'Estás al día. No tienes notificaciones pendientes en este momento.'"
+      >
+        <div class="notifications-page__empty-actions">
+          @if (searchQuery() || activeTab() !== 'all') {
+            <sg-button variant="secondary" size="sm" iconStart="refresh" (click)="clearFilters()">
+              Limpiar filtros
+            </sg-button>
+          } @else {
+            <sg-button variant="secondary" size="sm" iconStart="refresh" (click)="refreshFeed()">
+              Comprobar de nuevo
+            </sg-button>
+          }
+        </div>
+      </sg-empty-state>
+    } @else {
+      <!-- Secciones agrupadas cronológicamente -->
+      @for (group of groupedSections(); track group.key) {
+        <section class="notifications-group" [attr.aria-label]="group.label">
+          <header class="notifications-group__header">
+            <h2 class="notifications-group__title">{{ group.label }}</h2>
+            <span class="notifications-group__count">({{ group.items.length }})</span>
+          </header>
+
+          <div class="notifications-group__list">
+            @for (item of group.items; track item.id) {
+              <article
+                class="notification-card"
+                [class.notification-card--unread]="!item.read"
+              >
+                <!-- Icono de tono semántico -->
+                <div
+                  class="notification-card__icon"
+                  [class]="'notification-card__icon--' + item.tone"
+                  aria-hidden="true"
+                >
+                  <sg-icon [name]="item.iconName" [size]="20" />
+                </div>
+
+                <!-- Cuerpo principal de la notificación -->
+                <div class="notification-card__body">
+                  <div class="notification-card__header-row">
+                    <div class="notification-card__title-group">
+                      @if (!item.read) {
+                        <sg-badge variant="primary">Nueva</sg-badge>
+                      }
+                      <h3 class="notification-card__title">{{ item.title }}</h3>
+                      <sg-badge [variant]="item.badgeVariant">{{ item.toneLabel }}</sg-badge>
+                    </div>
+
+                    <time [attr.datetime]="item.occurredAt" class="notification-card__time">
+                      <sg-icon name="clock" [size]="12" />
+                      <span>{{ item.formattedTime }}</span>
+                    </time>
+                  </div>
+
+                  @if (item.description) {
+                    <p class="notification-card__desc">{{ item.description }}</p>
+                  }
+
+                  <!-- Barra de acciones -->
+                  <div class="notification-card__actions-row">
+                    @if (item.route) {
+                      <sg-button
+                        variant="secondary"
+                        size="sm"
+                        iconEnd="arrow-right"
+                        [routerLink]="item.route"
+                        (click)="toggleRead(item)"
+                      >
+                        Abrir recurso
+                      </sg-button>
+                    }
+
+                    <div class="notification-card__micro-actions">
+                      <sg-button
+                        variant="ghost"
+                        size="sm"
+                        [iconStart]="item.read ? 'check-circle' : 'check'"
+                        (click)="toggleRead(item, $event)"
+                      >
+                        {{ item.read ? 'Leída' : 'Marcar leída' }}
+                      </sg-button>
+
+                      <sg-button
+                        variant="ghost"
+                        size="sm"
+                        iconStart="trash"
+                        (click)="dismiss(item, $event)"
+                      >
+                        Descartar
+                      </sg-button>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
+        </section>
+      }
+    }
+  </main>
+
+  <!-- Banner inferior de configuración de alertas -->
+  <aside class="notifications-page__footer-card">
+    <sg-card variant="outlined" padding="md">
+      <div class="notifications-page__footer-banner">
+        <div class="notifications-page__footer-info">
+          <div class="notifications-page__footer-icon">
+            <sg-icon name="settings" [size]="20" />
+          </div>
+          <div>
+            <h4 class="notifications-page__footer-title">¿Deseas personalizar tus alertas?</h4>
+            <p class="notifications-page__footer-desc">
+              Configura qué eventos generan correos electrónicos o avisos en la aplicación desde tus preferencias.
+            </p>
+          </div>
+        </div>
+
+        <sg-button variant="secondary" size="sm" iconEnd="arrow-right" routerLink="/app/settings">
+          Ir a configuración de alertas
+        </sg-button>
+      </div>
+    </sg-card>
+  </aside>
+</div>

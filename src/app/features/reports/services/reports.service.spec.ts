@@ -71,9 +71,6 @@ describe('ReportsService', () => {
       periodStart: '2026-11-01',
       periodEnd: '2026-11-14',
       format: 'PDF',
-      includeEvidences: true,
-      includeMetrics: true,
-      includeSignatures: true,
     };
 
     const created = service.generateReport(dto);

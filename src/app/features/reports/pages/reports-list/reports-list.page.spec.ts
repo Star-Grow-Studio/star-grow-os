@@ -56,9 +56,6 @@ describe('ReportsListPage', () => {
       periodStart: '2026-10-01',
       periodEnd: '2026-10-31',
       format: 'PDF',
-      includeEvidences: true,
-      includeMetrics: true,
-      includeSignatures: true,
     };
 
     page.openGenerateModal();

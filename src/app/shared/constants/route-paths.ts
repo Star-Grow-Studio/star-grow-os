@@ -24,6 +24,7 @@ export const ROUTE_PATHS = {
   requests: 'novedades',
   publicRequests: 'solicitudes',
   notifications: 'notifications',
+  profile: 'profile',
   settings: 'settings',
   forbidden: 'no-autorizado',
   tenantUnavailable: 'tenant-no-disponible',
@@ -59,6 +60,7 @@ export const APP_URLS = {
     feedback: `/${ROUTE_PATHS.app}/${ROUTE_PATHS.feedback}`,
     requests: `/${ROUTE_PATHS.app}/${ROUTE_PATHS.requests}`,
     notifications: `/${ROUTE_PATHS.app}/${ROUTE_PATHS.notifications}`,
+    profile: `/${ROUTE_PATHS.app}/${ROUTE_PATHS.profile}`,
     settings: `/${ROUTE_PATHS.app}/${ROUTE_PATHS.settings}`,
   },
   publicRequests: {

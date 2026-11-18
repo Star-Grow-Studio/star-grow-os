@@ -25,7 +25,7 @@ sg-card {
   gap: var(--space-3);
   align-items: center;
   justify-content: space-between;
-  padding-block: var(--space-3);
+  padding: 10px;
 
   // Separador muy sutil: la lista se lee por filas sin cuadricularla.
   &:not(:last-child) {
@@ -43,9 +43,9 @@ sg-card {
 
 .recent-projects__name {
   min-width: 0;
-  color: var(--color-text-strong);
+  color: var(--color-text-muted);
   font-size: var(--font-size-md);
-  font-weight: 600;
+  font-weight: 400;
   @include m.truncate;
 }
 
