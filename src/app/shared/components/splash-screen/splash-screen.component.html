@@ -1,0 +1,26 @@
+<div
+  class="splash-screen"
+  [class.splash-screen--visible]="visible()"
+  role="status"
+  aria-live="polite"
+  [attr.aria-hidden]="!visible()"
+  [attr.aria-label]="message()"
+>
+  <div class="splash-screen__stack">
+    <div class="splash-screen__brand">
+      <svg
+        class="splash-screen__star"
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path d="M12 2L14.35 9.65L22 12L14.35 14.35L12 22L9.65 14.35L2 12L9.65 9.65Z" />
+      </svg>
+      <span class="splash-screen__wordmark">
+        {{ brandName() }}
+      </span>
+    </div>
+    <div class="splash-screen__line" aria-hidden="true"></div>
+    <p class="splash-screen__label">{{ message() }}</p>
+  </div>
+</div>

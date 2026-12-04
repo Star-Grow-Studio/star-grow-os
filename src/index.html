@@ -14,8 +14,152 @@
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icons/icon-192x192.png" />
+    <style>
+      .sg-boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background-color: #f6f8fc;
+        color: #141a24;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        transition: opacity 0.24s ease, visibility 0.24s ease;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        .sg-boot-splash {
+          background-color: #0a0e15;
+          color: #eef1f7;
+        }
+      }
+
+      .sg-boot-splash--hidden {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      .sg-boot-splash__stack {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .sg-boot-splash__brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .sg-boot-splash__star {
+        width: 24px;
+        height: 24px;
+        color: #4f46e5;
+        animation: sg-boot-star 2.6s ease-in-out infinite;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        .sg-boot-splash__star {
+          color: #7f74ee;
+        }
+      }
+
+      .sg-boot-splash__wordmark {
+        font-size: 19px;
+        font-weight: 600;
+        letter-spacing: -0.025em;
+      }
+
+      .sg-boot-splash__os {
+        font-weight: 400;
+        opacity: 0.55;
+      }
+
+      .sg-boot-splash__line {
+        position: relative;
+        width: 96px;
+        height: 1.5px;
+        border-radius: 999px;
+        background-color: rgba(108, 118, 137, 0.2);
+        overflow: hidden;
+      }
+
+      .sg-boot-splash__line::after {
+        content: '';
+        position: absolute;
+        inset-block: 0;
+        left: 0;
+        width: 38%;
+        background-color: currentColor;
+        opacity: 0.75;
+        animation: sg-boot-sweep 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      }
+
+      .sg-boot-splash__label {
+        margin: 0;
+        font-size: 12.5px;
+        letter-spacing: 0.01em;
+        opacity: 0.58;
+      }
+
+      @keyframes sg-boot-star {
+        0%,
+        100% {
+          transform: rotate(0deg) scale(1);
+        }
+        50% {
+          transform: rotate(45deg) scale(0.92);
+        }
+      }
+
+      @keyframes sg-boot-sweep {
+        0% {
+          transform: translateX(-110%);
+        }
+        100% {
+          transform: translateX(280%);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .sg-boot-splash,
+        .sg-boot-splash__star,
+        .sg-boot-splash__line::after {
+          animation: none;
+          transition: none;
+        }
+      }
+    </style>
   </head>
   <body>
+    <div
+      id="sg-boot-splash"
+      class="sg-boot-splash"
+      role="status"
+      aria-live="polite"
+      aria-label="Iniciando Star Grow OS"
+    >
+      <div class="sg-boot-splash__stack">
+        <div class="sg-boot-splash__brand">
+          <svg
+            class="sg-boot-splash__star"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path d="M12 2L14.35 9.65L22 12L14.35 14.35L12 22L9.65 14.35L2 12L9.65 9.65Z" />
+          </svg>
+          <span class="sg-boot-splash__wordmark">
+            Star Grow <span class="sg-boot-splash__os">OS</span>
+          </span>
+        </div>
+        <div class="sg-boot-splash__line" aria-hidden="true"></div>
+        <p class="sg-boot-splash__label">Iniciando…</p>
+      </div>
+    </div>
     <app-root></app-root>
     <noscript>Star Grow OS necesita JavaScript habilitado para funcionar.</noscript>
   </body>

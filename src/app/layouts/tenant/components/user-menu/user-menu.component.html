@@ -67,6 +67,13 @@
         <span class="user-menu__item-label">Configuración</span>
       </a>
 
+      @if (hasMultipleContexts()) {
+        <a role="menuitem" class="user-menu__item" [routerLink]="selectContextUrl">
+          <sg-icon name="repeat" [size]="16" />
+          <span class="user-menu__item-label">Cambiar de espacio</span>
+        </a>
+      }
+
       @if (isPlatformAdmin()) {
         <a role="menuitem" class="user-menu__item" [routerLink]="platformUrl">
           <sg-icon name="external-link" [size]="16" />

@@ -68,6 +68,7 @@ export class UserMenuComponent {
   protected readonly notificationsUrl = APP_URLS.app.notifications;
   protected readonly settingsUrl = APP_URLS.app.settings;
   protected readonly platformUrl = APP_URLS.platform.tenants;
+  protected readonly selectContextUrl = APP_URLS.auth.selectContext;
 
   protected readonly themeOptions = THEME_OPTIONS;
   protected readonly themeControl = new FormControl<ThemeMode>(this.theme.themeMode(), {
@@ -81,8 +82,13 @@ export class UserMenuComponent {
   });
   protected readonly email = computed(() => this.session.user()?.email ?? '');
   protected readonly avatarUrl = computed(() => this.session.user()?.avatarUrl);
-  protected readonly roleName = computed(() => roleLabel(this.permissions.primaryRole()));
-  protected readonly tenantName = computed(() => this.tenantService.tenant()?.name ?? '');
+  protected readonly roleName = computed(
+    () => this.session.backendRole()?.name ?? roleLabel(this.permissions.primaryRole()),
+  );
+  protected readonly tenantName = computed(
+    () => this.session.backendTenant()?.name ?? this.tenantService.tenant()?.name ?? '',
+  );
+  protected readonly hasMultipleContexts = computed(() => this.session.contexts().length > 1);
   protected readonly unreadNotificationsCount = this.feedService.unreadCount;
   protected readonly isPlatformAdmin = this.permissions.isPlatformAdmin;
   protected readonly triggerLabel = computed(() => `Cuenta de ${this.userName()}`);

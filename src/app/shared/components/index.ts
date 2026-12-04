@@ -44,6 +44,7 @@ export {
 } from './select/select.component';
 export { SidebarComponent } from './sidebar/sidebar.component';
 export { SkeletonComponent } from './skeleton/skeleton.component';
+export { SplashScreenComponent } from './splash-screen/splash-screen.component';
 export {
   StatCardComponent,
   type StatTone,
