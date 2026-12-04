@@ -1,0 +1,248 @@
+<header class="plans__header">
+  <div class="plans__heading">
+    <h1 class="plans__title">Planes</h1>
+    <p class="plans__subtitle">
+      Configura la oferta comercial, límites operativos y módulos incluidos para las empresas.
+    </p>
+  </div>
+
+  <sg-button variant="primary" iconStart="plus" (click)="openCreateModal()">
+    Nuevo plan
+  </sg-button>
+</header>
+
+<section class="plans__metrics" aria-label="Resumen de planes">
+  @for (metric of metrics(); track metric.label) {
+    <sg-stat-card
+      [label]="metric.label"
+      [value]="metric.value"
+      [icon]="metric.icon"
+      [tone]="metric.tone"
+      [hint]="metric.hint"
+    />
+  }
+</section>
+
+<section class="plans__toolbar" aria-label="Búsqueda y filtros">
+  <sg-text-field
+    class="plans__search"
+    label="Buscar plan"
+    placeholder="Nombre o código interno"
+    icon="search"
+    [formControl]="searchControl"
+  />
+
+  <sg-segmented
+    ariaLabel="Filtrar planes por estado"
+    [options]="filters"
+    [formControl]="filterControl"
+  />
+</section>
+
+@if (loading()) {
+  <div class="plans__list" aria-busy="true" aria-live="polite">
+    @for (row of skeletonRows; track row) {
+      <div class="plans__skeleton">
+        <span class="sg-skeleton plans__skeleton-title"></span>
+        <span class="sg-skeleton plans__skeleton-text"></span>
+      </div>
+    }
+  </div>
+} @else if (hasResults()) {
+  <div class="plans__list">
+    <p class="plans__count">
+      {{ filteredPlans().length }} de {{ plans().length }} planes
+    </p>
+
+    <div class="plans-table">
+      <sg-data-table
+        [columns]="columns"
+        [data]="filteredPlans()"
+        [trackBy]="trackPlan"
+        emptyMessage="No hay planes configurados."
+      >
+        <ng-template let-plan>
+          <td class="plans-table__cell">
+            <div class="plans-table__identity">
+              <span class="plans-table__name">{{ plan.name }}</span>
+              <code class="plans-table__code">{{ plan.code }}</code>
+            </div>
+          </td>
+
+          <td class="plans-table__cell">
+            @if (plan.isActive) {
+              <sg-badge variant="success" icon="check-circle">Activo</sg-badge>
+            } @else {
+              <sg-badge variant="neutral" icon="lock">Inactivo</sg-badge>
+            }
+          </td>
+
+          <td class="plans-table__cell">
+            <span class="sg-numeric plans-table__metric">{{ plan.maxUsers }}</span>
+          </td>
+
+          <td class="plans-table__cell">
+            <span class="sg-numeric plans-table__metric">{{ plan.maxProjects }}</span>
+          </td>
+
+          <td class="plans-table__cell">
+            <span class="sg-numeric plans-table__metric">{{ storageLabel(plan) }}</span>
+          </td>
+
+          <td class="plans-table__cell">
+            @if (plan.modules.length > 0) {
+              <div class="plans-table__modules">
+                @for (mod of plan.modules; track mod.code) {
+                  <sg-badge variant="primary">{{ mod.name }}</sg-badge>
+                }
+              </div>
+            } @else {
+              <span class="plans-table__muted">Sin módulos</span>
+            }
+          </td>
+
+          <td class="plans-table__cell plans-table__cell--center">
+            <span class="sg-numeric plans-table__metric">{{ plan.tenantsCount }}</span>
+          </td>
+
+          <td class="plans-table__cell plans-table__cell--actions">
+            <div class="plans-table__actions">
+              <sg-button
+                variant="secondary"
+                size="sm"
+                iconStart="pencil"
+                (click)="openEditModal(plan)"
+              >
+                Editar
+              </sg-button>
+
+              @if (plan.isActive) {
+                <sg-button
+                  variant="ghost"
+                  size="sm"
+                  iconStart="lock"
+                  [disabled]="togglingPlanId() === plan.id"
+                  (click)="openDeactivateModal(plan)"
+                >
+                  Desactivar
+                </sg-button>
+              } @else {
+                <sg-button
+                  variant="primary"
+                  size="sm"
+                  iconStart="check-circle"
+                  [disabled]="togglingPlanId() === plan.id"
+                  [loading]="togglingPlanId() === plan.id"
+                  (click)="activatePlan(plan)"
+                >
+                  Activar
+                </sg-button>
+              }
+            </div>
+          </td>
+        </ng-template>
+      </sg-data-table>
+    </div>
+  </div>
+} @else {
+  <sg-empty-state
+    [title]="hasFilters() ? 'Ningún plan coincide con la búsqueda' : 'Todavía no hay planes'"
+    [description]="
+      hasFilters()
+        ? 'Prueba con otro nombre o limpia los filtros para ver todos los planes.'
+        : 'Crea el primer plan comercial para asignarlo a tus empresas.'
+    "
+  >
+    @if (hasFilters()) {
+      <sg-button variant="secondary" iconStart="x" (click)="clearFilters()">
+        Limpiar filtros
+      </sg-button>
+    } @else {
+      <sg-button variant="primary" iconStart="plus" (click)="openCreateModal()">
+        Nuevo plan
+      </sg-button>
+    }
+  </sg-empty-state>
+}
+
+<sg-plan-form-modal
+  [isOpen]="formModalOpen()"
+  [plan]="editingPlan()"
+  [availableModules]="assignableModules()"
+  (closed)="closeFormModal()"
+  (saved)="onPlanSaved($event)"
+/>
+
+@if (confirmDeactivatePlan(); as plan) {
+  <div class="modal-backdrop" role="presentation" (click)="closeDeactivateModal()">
+    <div
+      class="modal-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="deactivate-plan-modal-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="modal-dialog__header">
+        <div class="modal-dialog__heading">
+          <span class="modal-dialog__icon" aria-hidden="true">
+            <sg-icon name="alert" [size]="18" />
+          </span>
+
+          <div>
+            <h2 id="deactivate-plan-modal-title" class="modal-dialog__title">
+              Desactivar plan
+            </h2>
+            <p class="modal-dialog__subtitle">{{ plan.name }} ({{ plan.code }})</p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="modal-dialog__close"
+          [disabled]="togglingPlanId() !== null"
+          (click)="closeDeactivateModal()"
+          aria-label="Cerrar confirmación"
+        >
+          <sg-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      <div class="modal-dialog__body">
+        <p class="modal-dialog__copy">
+          Al desactivar el plan <strong>{{ plan.name }}</strong>, dejará de estar disponible para nuevas empresas hasta que vuelvas a activarlo.
+        </p>
+
+        @if (plan.tenantsCount > 0) {
+          <div class="modal-dialog__blocker" role="alert">
+            <sg-icon name="alert" [size]="16" />
+            <span>
+              Este plan tiene <strong>{{ plan.tenantsCount }}</strong>
+              {{ plan.tenantsCount === 1 ? 'empresa activa asignada' : 'empresas activas asignadas' }}.
+              Cámbialas de plan antes de desactivarlo.
+            </span>
+          </div>
+        }
+      </div>
+
+      <div class="modal-dialog__footer">
+        <sg-button
+          variant="secondary"
+          [disabled]="togglingPlanId() !== null"
+          (click)="closeDeactivateModal()"
+        >
+          Cancelar
+        </sg-button>
+
+        <sg-button
+          variant="danger"
+          iconStart="lock"
+          [disabled]="plan.tenantsCount > 0 || togglingPlanId() !== null"
+          [loading]="togglingPlanId() === plan.id"
+          (click)="confirmDeactivate()"
+        >
+          Confirmar y desactivar
+        </sg-button>
+      </div>
+    </div>
+  </div>
+}

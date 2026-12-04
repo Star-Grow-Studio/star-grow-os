@@ -1,0 +1,307 @@
+<header class="features__header">
+  <div class="features__heading">
+    <h1 class="features__title">Módulos</h1>
+    <p class="features__subtitle">
+      Catálogo real sincronizado con el sistema de acceso: inspecciona permisos y define en qué
+      planes comerciales está disponible cada módulo.
+    </p>
+  </div>
+</header>
+
+<section class="features__metrics" aria-label="Resumen del catálogo">
+  @for (metric of metrics(); track metric.label) {
+    <sg-stat-card
+      [label]="metric.label"
+      [value]="metric.value"
+      [icon]="metric.icon"
+      [tone]="metric.tone"
+      [hint]="metric.hint"
+    />
+  }
+</section>
+
+<section class="features__toolbar" aria-label="Búsqueda y filtros">
+  <sg-text-field
+    class="features__search"
+    label="Buscar módulo"
+    placeholder="Nombre, código o permiso"
+    icon="search"
+    [formControl]="searchControl"
+  />
+
+  <sg-segmented
+    ariaLabel="Filtrar módulos por tipo"
+    [options]="filters"
+    [formControl]="filterControl"
+  />
+</section>
+
+@if (loading()) {
+  <div class="features__list" aria-busy="true" aria-live="polite">
+    @for (row of skeletonRows; track row) {
+      <div class="features__skeleton">
+        <span class="sg-skeleton features__skeleton-title"></span>
+        <span class="sg-skeleton features__skeleton-text"></span>
+      </div>
+    }
+  </div>
+} @else if (hasResults()) {
+  <div class="features__list">
+    <p class="features__count">
+      {{ filteredCatalog().length }} de {{ catalog().length }} módulos
+    </p>
+
+    <div class="features-table">
+      <sg-data-table
+        [columns]="columns"
+        [data]="filteredCatalog()"
+        [trackBy]="trackModule"
+        emptyMessage="No hay módulos sincronizados."
+      >
+        <ng-template let-mod>
+          <td class="features-table__cell">
+            <div class="features-table__identity">
+              <div class="features-table__title-row">
+                <span class="features-table__name">{{ mod.name }}</span>
+                <code class="features-table__code">{{ mod.code }}</code>
+              </div>
+
+              @if (mod.description) {
+                <p class="features-table__desc">{{ mod.description }}</p>
+              }
+            </div>
+          </td>
+
+          <td class="features-table__cell">
+            @if (mod.assignable) {
+              <sg-badge variant="primary" icon="layers">Contratable</sg-badge>
+            } @else if (mod.scope === 'platform') {
+              <sg-badge variant="info" icon="shield">Plataforma</sg-badge>
+            } @else {
+              <sg-badge variant="neutral" icon="lock">Núcleo</sg-badge>
+            }
+          </td>
+
+          <td class="features-table__cell features-table__cell--center">
+            <span class="sg-numeric features-table__metric">{{ mod.permissions.length }}</span>
+          </td>
+
+          <td class="features-table__cell">
+            @if (!mod.assignable) {
+              <span class="features-table__muted">Siempre activo por rol</span>
+            } @else if (mod.plans.length > 0) {
+              <div class="features-table__plans">
+                @for (plan of mod.plans; track plan.id) {
+                  <sg-badge [variant]="plan.isActive ? 'success' : 'neutral'">
+                    {{ plan.name }}
+                  </sg-badge>
+                }
+              </div>
+            } @else {
+              <span class="features-table__muted">Sin asignar</span>
+            }
+          </td>
+
+          <td class="features-table__cell features-table__cell--actions">
+            <div class="features-table__actions">
+              <sg-button
+                variant="ghost"
+                size="sm"
+                iconStart="shield"
+                (click)="openPermissionsModal(mod)"
+              >
+                Permisos
+              </sg-button>
+
+              @if (mod.assignable) {
+                <sg-button
+                  variant="secondary"
+                  size="sm"
+                  iconStart="credit-card"
+                  (click)="openPlansModal(mod)"
+                >
+                  Planes
+                </sg-button>
+              }
+            </div>
+          </td>
+        </ng-template>
+      </sg-data-table>
+    </div>
+  </div>
+} @else {
+  <sg-empty-state
+    [title]="hasFilters() ? 'Ningún módulo coincide con la búsqueda' : 'No hay módulos registrados'"
+    [description]="
+      hasFilters()
+        ? 'Prueba con otro término o limpia los filtros.'
+        : 'El catálogo se sincroniza automáticamente desde el backend.'
+    "
+  >
+    @if (hasFilters()) {
+      <sg-button variant="secondary" iconStart="x" (click)="clearFilters()">
+        Limpiar filtros
+      </sg-button>
+    }
+  </sg-empty-state>
+}
+
+@if (editingModule(); as mod) {
+  <div class="modal-backdrop" role="presentation" (click)="closePlansModal()">
+    <div
+      class="modal-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="module-plans-modal-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="modal-dialog__header">
+        <div>
+          <h2 id="module-plans-modal-title" class="modal-dialog__title">
+            Disponibilidad por plan
+          </h2>
+          <p class="modal-dialog__subtitle">{{ mod.name }} (<code>{{ mod.code }}</code>)</p>
+        </div>
+
+        <button
+          type="button"
+          class="modal-dialog__close"
+          [disabled]="savingPlans()"
+          (click)="closePlansModal()"
+          aria-label="Cerrar modal"
+        >
+          <sg-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      <div class="modal-dialog__body">
+        <p class="modal-dialog__copy">
+          Selecciona los planes que incluirán el módulo <strong>{{ mod.name }}</strong>.
+        </p>
+
+        <div class="module-plans__list">
+          @for (plan of plans(); track plan.id) {
+            <div
+              class="module-plans__item"
+              [class.module-plans__item--selected]="isPlanSelected(plan.id)"
+            >
+              <div class="module-plans__info">
+                <span class="module-plans__name">
+                  {{ plan.name }}
+                  @if (!plan.isActive) {
+                    <span class="module-plans__inactive">· Inactivo</span>
+                  }
+                </span>
+                <span class="module-plans__meta">
+                  {{ plan.tenantsCount }}
+                  {{ plan.tenantsCount === 1 ? 'empresa asignada' : 'empresas asignadas' }}
+                </span>
+              </div>
+
+              <sg-switch
+                [label]="'Incluir en ' + plan.name"
+                [caption]="isPlanSelected(plan.id) ? 'Incluido' : 'No incluido'"
+                [ngModel]="isPlanSelected(plan.id)"
+                [ngModelOptions]="{ standalone: true }"
+                (ngModelChange)="togglePlan(plan.id, $event)"
+              />
+            </div>
+          }
+        </div>
+
+        @if (needsRemovalConfirm()) {
+          <div class="module-plans__warning" role="alert">
+            <div class="module-plans__warning-text">
+              <sg-icon name="alert" [size]="18" />
+              <span>
+                Retirar este módulo afectará de inmediato a
+                <strong>{{ removedAffectedTenants() }}</strong>
+                {{ removedAffectedTenants() === 1 ? 'empresa activa' : 'empresas activas' }}.
+              </span>
+            </div>
+
+            <sg-checkbox
+              label="Confirmo retirar el módulo de los planes desmarcados"
+              [formControl]="confirmRemovalControl"
+            />
+          </div>
+        }
+      </div>
+
+      <div class="modal-dialog__footer">
+        <sg-button
+          variant="secondary"
+          [disabled]="savingPlans()"
+          (click)="closePlansModal()"
+        >
+          Cancelar
+        </sg-button>
+
+        <sg-button
+          variant="primary"
+          iconEnd="check"
+          [disabled]="!canSavePlans()"
+          [loading]="savingPlans()"
+          (click)="saveModulePlans()"
+        >
+          Guardar cambios
+        </sg-button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (permissionsModule(); as mod) {
+  <div class="modal-backdrop" role="presentation" (click)="closePermissionsModal()">
+    <div
+      class="modal-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="module-perms-modal-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="modal-dialog__header">
+        <div>
+          <h2 id="module-perms-modal-title" class="modal-dialog__title">
+            Permisos de {{ mod.name }}
+          </h2>
+          <p class="modal-dialog__subtitle">
+            Código del módulo: <code>{{ mod.code }}</code> (solo lectura)
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="modal-dialog__close"
+          (click)="closePermissionsModal()"
+          aria-label="Cerrar permisos"
+        >
+          <sg-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      <div class="modal-dialog__body">
+        <ul class="perms-list">
+          @for (perm of mod.permissions; track perm.code) {
+            <li class="perms-list__item">
+              <div class="perms-list__info">
+                <span class="perms-list__name">{{ perm.name }}</span>
+                <code class="perms-list__code">{{ perm.code }}</code>
+              </div>
+
+              <sg-badge [variant]="perm.type === 'module_access' ? 'primary' : 'neutral'">
+                {{ perm.type === 'module_access' ? 'Acceso' : 'Acción' }}
+              </sg-badge>
+            </li>
+          }
+        </ul>
+      </div>
+
+      <div class="modal-dialog__footer">
+        <sg-button variant="secondary" (click)="closePermissionsModal()">
+          Cerrar
+        </sg-button>
+      </div>
+    </div>
+  </div>
+}

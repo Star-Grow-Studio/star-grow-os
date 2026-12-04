@@ -1,0 +1,163 @@
+@if (isOpen()) {
+  <div class="modal-backdrop" role="presentation" (click)="close()">
+    <div
+      class="modal-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="plan-form-modal-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="modal-dialog__header">
+        <div>
+          <h2 id="plan-form-modal-title" class="modal-dialog__title">{{ title() }}</h2>
+          <p class="modal-dialog__subtitle">
+            @if (isEditMode()) {
+              Ajusta capacidad, límites y módulos asignados al plan.
+            } @else {
+              Define capacidad operativa y módulos disponibles para nuevas empresas.
+            }
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="modal-dialog__close"
+          [disabled]="saving()"
+          (click)="close()"
+          aria-label="Cerrar modal de plan"
+        >
+          <sg-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      <form class="modal-dialog__form" (ngSubmit)="submit()">
+        <div class="modal-dialog__body">
+          <div class="plan-form__grid">
+            <sg-text-field
+              label="Nombre comercial"
+              placeholder="Ej. Plan Empresarial"
+              [required]="true"
+              [error]="nameError()"
+              [formControl]="form.controls.name"
+            />
+
+            <sg-text-field
+              label="Código interno"
+              placeholder="ej. enterprise"
+              autocomplete="off"
+              [required]="true"
+              [icon]="isEditMode() ? 'lock' : undefined"
+              [readonly]="isEditMode()"
+              [hint]="codeHint()"
+              [error]="codeError()"
+              [formControl]="form.controls.code"
+            />
+          </div>
+
+          <div class="plan-form__limits">
+            <sg-text-field
+              label="Usuarios máximos"
+              type="number"
+              [min]="1"
+              [max]="1000000"
+              [required]="true"
+              [error]="maxUsersError()"
+              [formControl]="form.controls.maxUsers"
+            />
+
+            <sg-text-field
+              label="Proyectos máximos"
+              type="number"
+              [min]="0"
+              [max]="1000000"
+              [required]="true"
+              [error]="maxProjectsError()"
+              [formControl]="form.controls.maxProjects"
+            />
+
+            <sg-text-field
+              label="Almacenamiento"
+              type="number"
+              suffix="GB"
+              [min]="0"
+              [max]="100000"
+              [required]="true"
+              [error]="storageGbError()"
+              [formControl]="form.controls.storageGb"
+            />
+          </div>
+
+          <fieldset class="plan-form__modules">
+            <legend class="plan-form__legend">Módulos incluidos en el plan</legend>
+
+            @if (availableModules().length > 0) {
+              <div class="plan-form__module-list">
+                @for (mod of availableModules(); track mod.code) {
+                  <div
+                    class="plan-form__module"
+                    [class.plan-form__module--selected]="isModuleSelected(mod.code)"
+                  >
+                    <div class="plan-form__module-info">
+                      <span class="plan-form__module-name">{{ mod.name }}</span>
+                      @if (mod.description) {
+                        <span class="plan-form__module-desc">{{ mod.description }}</span>
+                      }
+                    </div>
+
+                    <sg-switch
+                      [label]="'Incluir ' + mod.name"
+                      [caption]="isModuleSelected(mod.code) ? 'Incluido' : 'No incluido'"
+                      [ngModel]="isModuleSelected(mod.code)"
+                      [ngModelOptions]="{ standalone: true }"
+                      (ngModelChange)="toggleModule(mod.code, $event)"
+                    />
+                  </div>
+                }
+              </div>
+            } @else {
+              <p class="plan-form__empty">No hay módulos asignables disponibles en el catálogo.</p>
+            }
+          </fieldset>
+
+          @if (needsRemovalConfirm()) {
+            <div class="plan-form__warning" role="alert">
+              <div class="plan-form__warning-text">
+                <sg-icon name="alert" [size]="18" />
+                <span>
+                  Quitar módulos afectará de inmediato a
+                  <strong>{{ plan()?.tenantsCount }}</strong>
+                  {{ plan()?.tenantsCount === 1 ? 'empresa activa' : 'empresas activas' }} con este plan.
+                </span>
+              </div>
+
+              <sg-checkbox
+                label="Confirmo retirar los módulos seleccionados de este plan"
+                [formControl]="confirmRemovalControl"
+              />
+            </div>
+          }
+        </div>
+
+        <div class="modal-dialog__footer">
+          <sg-button
+            variant="secondary"
+            [disabled]="saving()"
+            (click)="close()"
+          >
+            Cancelar
+          </sg-button>
+
+          <sg-button
+            type="submit"
+            variant="primary"
+            iconEnd="check"
+            [disabled]="!canSubmit()"
+            [loading]="saving()"
+          >
+            {{ submitLabel() }}
+          </sg-button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

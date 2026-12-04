@@ -1,9 +1,10 @@
 import type { Routes } from '@angular/router';
 
-import { createPlaceholderRoute } from '@shared/utils/placeholder-routes.util';
 import { PlatformLayoutComponent } from '@layouts/platform/platform-layout.component';
 import { ROUTE_PATHS } from '@shared/constants/route-paths';
 
+import { provideModulesApi } from './services/modules-api.providers';
+import { providePlansApi } from './services/plans-api.providers';
 import { provideTenantsApi } from './services/tenants-api.providers';
 
 /** Subrutas del área de empresas. */
@@ -12,14 +13,14 @@ const TENANTS_SEGMENT = ROUTE_PATHS.tenants;
 /**
  * Rutas del área de plataforma (equipo Star Grow Studio).
  *
- * El puerto de empresas se provee aquí para que lista, ficha y asistente
- * compartan instancia (y, con backend simulado, los cambios se vean al volver).
+ * Los puertos de empresas, planes y módulos se proveen aquí para que las
+ * vistas del área compartan instancia.
  */
 export const PLATFORM_ROUTES: Routes = [
   {
     path: ROUTE_PATHS.root,
     component: PlatformLayoutComponent,
-    providers: [provideTenantsApi()],
+    providers: [provideTenantsApi(), providePlansApi(), provideModulesApi()],
     children: [
       {
         path: ROUTE_PATHS.root,
@@ -56,19 +57,18 @@ export const PLATFORM_ROUTES: Routes = [
           ),
         title: 'Ficha de empresa',
       },
-      createPlaceholderRoute({
+      {
         path: ROUTE_PATHS.plans,
+        loadComponent: () =>
+          import('./pages/plans/plans.page').then((module) => module.PlansPage),
         title: 'Planes',
-        description:
-          'Aquí vivirá la gestión comercial de los planes: precios, módulos incluidos y límites.',
-      }),
-      createPlaceholderRoute({
+      },
+      {
         path: ROUTE_PATHS.features,
+        loadComponent: () =>
+          import('./pages/features/features.page').then((module) => module.FeaturesPage),
         title: 'Módulos',
-        description:
-          'Aquí vivirá el catálogo de módulos de la plataforma y su disponibilidad por plan.',
-      }),
+      },
     ],
   },
 ];
-
