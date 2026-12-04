@@ -35,6 +35,16 @@ export interface GlobalFeatureFlags {
    * mientras el backend NestJS no esté disponible. Nunca activar en producción.
    */
   readonly useMockBackend: boolean;
+  /**
+   * Permite desacoplar el puerto de autenticación del resto de mocks mientras
+   * se conectan progresivamente los módulos reales de la API (`api-stos`).
+   */
+  readonly useMockAuth?: boolean;
+  /**
+   * Permite conectar el CRUD de empresas de plataforma (`/platform/tenants`)
+   * contra `api-stos` de forma independiente.
+   */
+  readonly useMockPlatformTenants?: boolean;
 }
 
 /** Configuración de resolución de tenant. */

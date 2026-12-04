@@ -12,12 +12,13 @@
 
 import type { Routes } from '@angular/router';
 
-import { authGuard, guestGuard, homeGuard } from '@core/auth/guards/auth.guard';
+import { authGuard, homeGuard } from '@core/auth/guards/auth.guard';
 import { roleGuard } from '@core/permissions/guards/role.guard';
 import { UserRole } from '@core/permissions/models/role.model';
 import { tenantGuard } from '@core/tenant/guards/tenant.guard';
 import { tenantResolver } from '@core/tenant/resolvers/tenant.resolver';
 import { TenantLayoutComponent } from '@layouts/tenant/tenant-layout.component';
+import { AuthLayoutComponent } from '@layouts/auth/auth-layout.component';
 import { StatusPageComponent } from '@shared/components/status-page/status-page.component';
 import { APP_URLS, ROUTE_PATHS } from '@shared/constants/route-paths';
 
@@ -33,11 +34,26 @@ export const routes: Routes = [
   },
   {
     path: ROUTE_PATHS.auth,
-    canActivate: [guestGuard],
     // El resolver es opcional aquí: aporta la marca del tenant al login sin
-    // bloquear el acceso si no se puede cargar.
+    // bloquear el acceso si no se puede cargar. Los guards se aplican por ruta hija
+    // para permitir `/auth/select-context` y `/auth/change-password` con sesión parcial.
     resolve: { tenantConfig: tenantResolver },
     loadChildren: () => import('@features/auth/routes').then((module) => module.AUTH_ROUTES),
+  },
+  {
+    path: ROUTE_PATHS.acceptInvitation,
+    component: AuthLayoutComponent,
+    resolve: { tenantConfig: tenantResolver },
+    children: [
+      {
+        path: ROUTE_PATHS.root,
+        loadComponent: () =>
+          import('@features/auth/pages/accept-invitation/accept-invitation.page').then(
+            (module) => module.AcceptInvitationPage,
+          ),
+        title: 'Aceptar invitación',
+      },
+    ],
   },
   {
     // Portal público de solicitudes y novedades (sin autenticación, accesible vía /solicitudes/:slug)

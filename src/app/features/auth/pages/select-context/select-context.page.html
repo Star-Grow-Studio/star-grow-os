@@ -1,0 +1,77 @@
+<div class="auth-split">
+  <div class="auth-split__form-section">
+    <div class="auth-split__brand">
+      <span class="auth-split__brand-text">SGOS</span>
+    </div>
+
+    <div class="auth-split__content">
+      <div class="auth-card">
+        <header class="auth-card__header">
+          <h1 class="auth-card__title">¿Con qué espacio deseas ingresar?</h1>
+          <p class="auth-card__subtitle">
+            @if (userEmail()) {
+              Sesión iniciada como <strong>{{ userEmail() }}</strong>. Selecciona tu contexto de trabajo.
+            } @else {
+              Selecciona la empresa o el panel de plataforma con el que deseas trabajar.
+            }
+          </p>
+        </header>
+
+        @if (errorMessage()) {
+          <div class="auth-card__alert" role="alert" aria-live="polite">
+            <sg-icon name="alert" [size]="18" />
+            <span>{{ errorMessage() }}</span>
+          </div>
+        }
+
+        <div class="context-list">
+          @for (option of contexts(); track contextKey(option)) {
+            <button
+              type="button"
+              class="context-option"
+              [class.context-option--active]="isCurrentContext(option)"
+              [disabled]="submittingKey() !== null"
+              (click)="select(option)"
+            >
+              <span class="context-option__icon">
+                <sg-icon [name]="option.type === 'platform' ? 'shield' : 'building'" [size]="22" />
+              </span>
+              <span class="context-option__body">
+                <span class="context-option__title">
+                  {{ option.type === 'platform' ? 'Panel de Plataforma' : option.name }}
+                </span>
+                <span class="context-option__meta">
+                  {{ option.type === 'platform' ? 'Administración global de Star Grow Studio' : 'Empresa · ' + option.slug }}
+                </span>
+              </span>
+              <span class="context-option__action">
+                @if (submittingKey() === contextKey(option)) {
+                  Ingresando…
+                } @else if (isCurrentContext(option)) {
+                  Activo
+                } @else {
+                  <sg-icon name="arrow-right" [size]="18" />
+                }
+              </span>
+            </button>
+          } @empty {
+            <p class="auth-card__empty">
+              No encontramos contextos disponibles para tu cuenta. Cierra sesión e intenta nuevamente.
+            </p>
+          }
+        </div>
+
+        <div class="auth-card__footer">
+          <sg-button type="button" variant="ghost" size="md" (click)="signOut()">
+            <sg-icon name="log-out" [size]="16" />
+            Cerrar sesión
+          </sg-button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="auth-split__hero-section">
+    <sg-login-hero />
+  </div>
+</div>

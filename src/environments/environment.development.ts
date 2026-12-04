@@ -2,7 +2,8 @@ import type { AppConfig } from '@core/config/models/app-config.model';
 
 /**
  * Entorno de desarrollo local (`ng serve`).
- * Usa el backend simulado para poder validar la arquitectura sin API.
+ * Conecta la autenticación contra la API real (`api-stos`) manteniendo simulados
+ * los módulos de negocio que aún no existen en el backend.
  */
 export const environment: AppConfig = {
   appName: 'Star Grow OS',
@@ -16,6 +17,8 @@ export const environment: AppConfig = {
   },
   features: {
     useMockBackend: true,
+    useMockAuth: false,
+    useMockPlatformTenants: false,
   },
   tenant: {
     strategy: 'hostname',

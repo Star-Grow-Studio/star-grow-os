@@ -45,7 +45,17 @@ export class AppConfigService {
 
   /** Indica si un feature flag global está activo. */
   isEnabled(flag: keyof GlobalFeatureFlags): boolean {
-    return this.config.features[flag];
+    return Boolean(this.config.features[flag]);
+  }
+
+  /** Indica si la autenticación usa el backend simulado en lugar de `api-stos`. */
+  get useMockAuth(): boolean {
+    return this.config.features.useMockAuth ?? this.config.features.useMockBackend;
+  }
+
+  /** Indica si el CRUD de empresas de plataforma usa mocks en lugar de `api-stos`. */
+  get useMockPlatformTenants(): boolean {
+    return this.config.features.useMockPlatformTenants ?? this.config.features.useMockBackend;
   }
 
   /**

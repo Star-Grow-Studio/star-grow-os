@@ -3,9 +3,9 @@ import { TitleStrategy } from '@angular/router';
 import type { EnvironmentProviders, Provider } from '@angular/core';
 
 import { AuthApi } from '@core/auth/services/auth-api';
+import { AuthService } from '@core/auth/services/auth.service';
 import { HttpAuthApi } from '@core/auth/services/http-auth-api.service';
 import { MockAuthApi } from '@core/auth/mocks/mock-auth-api.service';
-import { SessionService } from '@core/auth/services/session.service';
 import type { AppConfig } from '@core/config/models/app-config.model';
 import { APP_CONFIG } from '@core/config/services/app-config.service';
 import { GlobalErrorHandlerService } from '@core/error-handler/services/global-error-handler.service';
@@ -26,15 +26,15 @@ import { TenantResolver } from '@core/tenant/services/tenant-resolver';
  * según la configuración del entorno. Las features nunca eligen implementación.
  */
 export function provideCore(config: AppConfig): (Provider | EnvironmentProviders)[] {
+  const useMockAuth = config.features.useMockAuth ?? config.features.useMockBackend;
+
   return [
     { provide: APP_CONFIG, useValue: config },
     { provide: ErrorHandler, useClass: GlobalErrorHandlerService },
     { provide: TitleStrategy, useClass: BrandedTitleStrategy },
 
-    // Restaura la sesión persistida antes de que arranque el router.
-    provideAppInitializer(() => {
-      inject(SessionService).restore();
-    }),
+    // Restaura y revalida la sesión persistida antes de que arranque el router.
+    provideAppInitializer(() => inject(AuthService).initializeSession()),
 
     // Estrategia de resolución del tenant (por ahora sólo hostname).
     { provide: TenantResolver, useClass: HostnameTenantResolver },
@@ -43,7 +43,7 @@ export function provideCore(config: AppConfig): (Provider | EnvironmentProviders
     config.features.useMockBackend
       ? { provide: TenantGateway, useClass: MockTenantGateway }
       : { provide: TenantGateway, useClass: HttpTenantGateway },
-    config.features.useMockBackend
+    useMockAuth
       ? { provide: AuthApi, useClass: MockAuthApi }
       : { provide: AuthApi, useClass: HttpAuthApi },
     config.features.useMockBackend

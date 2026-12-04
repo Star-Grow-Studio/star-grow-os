@@ -1,13 +1,15 @@
 /**
- * Forma del cuerpo de error que devolverá la API NestJS.
+ * Forma del cuerpo de error que devuelve la API NestJS.
  * Se define de forma opcional/tolerante: el frontend nunca confía en que
  * exista ni en su contenido.
  */
 export interface ApiErrorResponse {
-  /** Código funcional estable (por ejemplo `TENANT_NOT_FOUND`). */
+  /** Código funcional estable (por ejemplo `PASSWORD_CHANGE_REQUIRED`). */
   readonly code?: string;
-  /** Mensaje (puede ser técnico; se registra, no siempre se muestra). */
-  readonly message?: string;
+  /** Mensaje devuelto por NestJS (cadena o lista de validaciones). */
+  readonly message?: string | readonly string[];
+  /** Código de estado HTTP incluido por NestJS. */
+  readonly statusCode?: number;
   /** Errores por campo para formularios. */
   readonly fieldErrors?: Readonly<Record<string, readonly string[]>>;
 }
@@ -20,5 +22,9 @@ export function isApiErrorResponse(value: unknown): value is ApiErrorResponse {
 
   const candidate = value as ApiErrorResponse;
 
-  return typeof candidate.code === 'string' || typeof candidate.message === 'string';
+  return (
+    typeof candidate.code === 'string' ||
+    typeof candidate.message === 'string' ||
+    Array.isArray(candidate.message)
+  );
 }

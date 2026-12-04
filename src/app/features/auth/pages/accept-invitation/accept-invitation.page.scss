@@ -1,0 +1,7 @@
+@use '../forgot-password/forgot-password.page.scss';
+
+.invite-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}

@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 
+import type { AuthSessionPayload } from '@core/auth/models/session.model';
+import type { DemoAccount } from '@core/auth/mocks/mock-auth-api.service';
 import { AuthService } from '@core/auth/services/auth.service';
 import { AppConfigService } from '@core/config/services/app-config.service';
 import { landingUrlForRoles } from '@core/permissions/constants/role-landing';
-import { QUERY_PARAMS } from '@shared/constants/route-paths';
+import { APP_URLS, QUERY_PARAMS } from '@shared/constants/route-paths';
 import { isAppError } from '@shared/models/app-error.model';
-import type { DemoAccount } from '@core/auth/mocks/mock-auth-api.service';
-import type { User } from '@core/auth/models/user.model';
 
 import { LoginFormComponent } from '../../components/login-form/login-form.component';
 import { LoginHeroComponent } from '../../components/login-hero/login-hero.component';
@@ -44,7 +44,7 @@ export class LoginPage {
   protected readonly demoAccounts = signal<readonly DemoAccount[]>([]);
 
   constructor() {
-    if (this.config.isEnabled('useMockBackend')) {
+    if (this.config.useMockAuth) {
       void this.loadDemoAccounts();
     }
   }
@@ -58,18 +58,31 @@ export class LoginPage {
     this.errorMessage.set(null);
 
     this.authService.login(formData).subscribe({
-      next: (user: User) => {
+      next: (payload: AuthSessionPayload) => {
+        this.submitting.set(false);
+
+        if (payload.mustChangePassword) {
+          void this.router.navigateByUrl(APP_URLS.auth.changePassword);
+          return;
+        }
+
+        if (payload.ctx === 'none' || !payload.activeContext) {
+          void this.router.navigateByUrl(APP_URLS.auth.selectContext);
+          return;
+        }
+
         const returnUrl = this.route.snapshot.queryParamMap.get(QUERY_PARAMS.redirect);
-        const destination = returnUrl && returnUrl.startsWith('/')
-          ? returnUrl
-          : landingUrlForRoles(user.roles);
+        const destination =
+          returnUrl && returnUrl.startsWith('/')
+            ? returnUrl
+            : landingUrlForRoles(payload.user.roles);
 
         void this.router.navigateByUrl(destination);
       },
       error: (error: unknown) => {
         this.submitting.set(false);
         this.errorMessage.set(
-          isAppError(error) ? error.userMessage : 'No se pudo iniciar sesión. Comprueba tus datos.'
+          isAppError(error) ? error.userMessage : 'No se pudo iniciar sesión. Comprueba tus datos.',
         );
       },
     });

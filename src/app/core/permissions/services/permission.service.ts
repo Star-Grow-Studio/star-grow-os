@@ -9,7 +9,8 @@ import { SessionService } from '@core/auth/services/session.service';
  * Resolución de permisos y roles del usuario activo.
  *
  * No guarda estado propio: deriva todo de `SessionService` (fuente única).
- * Si la API no envía permisos, se aplica la matriz por defecto de roles.
+ * Expone tanto los permisos tipados del frontend como los códigos efectivos y
+ * módulos devueltos por `GET /api/me/access` en `api-stos`.
  */
 @Injectable({ providedIn: 'root' })
 export class PermissionService {
@@ -24,6 +25,18 @@ export class PermissionService {
 
     return explicit.length > 0 ? explicit : permissionsForRoles(this.session.roles());
   });
+
+  /** Permisos crudos devueltos por `/api/me/access` (`api-stos`). */
+  readonly backendPermissions = computed<readonly string[]>(() =>
+    typeof this.session.backendPermissions === 'function'
+      ? this.session.backendPermissions()
+      : [],
+  );
+
+  /** Módulos incluidos en el plan devueltos por `/api/me/access` (`api-stos`). */
+  readonly backendModules = computed<readonly string[]>(() =>
+    typeof this.session.backendModules === 'function' ? this.session.backendModules() : [],
+  );
 
   /** Rol principal (el de mayor privilegio) del usuario activo. */
   readonly primaryRole = computed<UserRole | null>(() => {
@@ -48,5 +61,15 @@ export class PermissionService {
   /** `true` si posee todos los permisos indicados. */
   hasAllPermissions(permissions: readonly Permission[]): boolean {
     return permissions.every((permission) => this.permissions().includes(permission));
+  }
+
+  /** Comprueba un permiso del catálogo de `api-stos` (ej. `invoices:create`). */
+  hasBackendPermission(permission: string): boolean {
+    return this.backendPermissions().includes(permission);
+  }
+
+  /** Comprueba si el plan del tenant incluye el módulo indicado (ej. `sales`). */
+  hasBackendModule(moduleCode: string): boolean {
+    return this.backendModules().includes(moduleCode);
   }
 }

@@ -17,6 +17,10 @@
       <div sgHeaderActions class="app-shell__actions">
         <sg-badge variant="info">{{ version() }}</sg-badge>
 
+        @if (hasMultipleContexts()) {
+          <a class="app-shell__signout" [routerLink]="selectContextUrl">Cambiar espacio</a>
+        }
+
         <button type="button" class="app-shell__signout" (click)="signOut()">Salir</button>
       </div>
     </sg-app-header>
@@ -26,4 +30,3 @@
     </main>
   </div>
 </div>
-

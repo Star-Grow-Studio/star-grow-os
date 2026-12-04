@@ -9,9 +9,12 @@ import {
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
+import { AuthService } from '@core/auth/services/auth.service';
 import { SessionService } from '@core/auth/services/session.service';
+import { AppConfigService } from '@core/config/services/app-config.service';
 import { NotificationService } from '@core/notifications/services/notification.service';
 import { TenantService } from '@core/tenant/services/tenant.service';
+import { isAppError } from '@shared/models/app-error.model';
 import {
   AvatarComponent,
   BadgeComponent,
@@ -72,6 +75,8 @@ export class ProfilePage {
   readonly sessionService: SessionService;
   readonly notificationService: NotificationService;
   readonly tenantService?: TenantService;
+  private readonly authService?: AuthService;
+  private readonly configService?: AppConfigService;
 
   readonly activeTab = signal<ProfileTab>('general');
 
@@ -224,6 +229,18 @@ export class ProfilePage {
       }
     }
 
+    try {
+      this.authService = inject(AuthService);
+    } catch {
+      this.authService = undefined;
+    }
+
+    try {
+      this.configService = inject(AppConfigService);
+    } catch {
+      this.configService = undefined;
+    }
+
     this.resetProfileForm();
     this.resetPreferencesForm();
   }
@@ -316,6 +333,53 @@ export class ProfilePage {
 
   // --- Acciones de Seguridad ---
   updatePassword(): void {
+    if (this.authService && this.configService && !this.configService.useMockAuth) {
+      const { current, newPass, confirm } = this.passwordForm;
+      if (!current || !newPass || !confirm) {
+        this.notificationService.push({
+          severity: 'error',
+          title: 'Error de validación',
+          message: 'Por favor completa todos los campos de contraseña.',
+        });
+        return;
+      }
+      if (newPass.length < 10) {
+        this.notificationService.push({
+          severity: 'error',
+          title: 'Contraseña insegura',
+          message: 'La nueva contraseña debe tener al menos 10 caracteres.',
+        });
+        return;
+      }
+      if (newPass !== confirm) {
+        this.notificationService.push({
+          severity: 'error',
+          title: 'Error de validación',
+          message: 'Las contraseñas no coinciden.',
+        });
+        return;
+      }
+
+      this.authService.changePassword({ currentPassword: current, newPassword: newPass }).subscribe({
+        next: () => {
+          this.passwordForm = { current: '', newPass: '', confirm: '' };
+          this.notificationService.push({
+            severity: 'success',
+            title: 'Contraseña actualizada',
+            message: 'Tu contraseña se cambió correctamente.',
+          });
+        },
+        error: (error: unknown) => {
+          this.notificationService.push({
+            severity: 'error',
+            title: 'No se pudo cambiar la contraseña',
+            message: isAppError(error) ? error.userMessage : 'Inténtalo nuevamente.',
+          });
+        },
+      });
+      return;
+    }
+
     const res = this.settingsService.updatePassword(
       this.passwordForm.current,
       this.passwordForm.newPass,

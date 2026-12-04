@@ -1,25 +1,58 @@
 import { Injectable, inject } from '@angular/core';
-import { catchError, finalize, map, of, throwError, type Observable } from 'rxjs';
+import {
+  catchError,
+  finalize,
+  firstValueFrom,
+  map,
+  of,
+  shareReplay,
+  switchMap,
+  tap,
+  throwError,
+  type Observable,
+} from 'rxjs';
 
+import type { AuthCredentials } from '@core/auth/models/auth-credentials.model';
+import type {
+  AcceptInvitationPayload,
+  AuthMessageResponse,
+  AuthSessionContextSnapshot,
+  AuthSessionPayload,
+  AuthTokens,
+  ChangePasswordPayload,
+  ClaimInvitationResponse,
+  ContextOption,
+  ForgotPasswordPayload,
+  InvitationPreviewResponse,
+  ResetPasswordPayload,
+  SelectContextPayload,
+} from '@core/auth/models/session.model';
+import type { User } from '@core/auth/models/user.model';
 import { AuthApi } from '@core/auth/services/auth-api';
 import { SessionService } from '@core/auth/services/session.service';
-import type { AuthCredentials } from '@core/auth/models/auth-credentials.model';
-import type { AuthTokens } from '@core/auth/models/session.model';
-import type { User } from '@core/auth/models/user.model';
+import { isTokenExpiringSoon } from '@core/auth/utils/auth-mapper';
+import { AppConfigService } from '@core/config/services/app-config.service';
 import { userMessageFor } from '@core/http/handlers/error-normalizer';
-import { createAppError } from '@shared/models/app-error.model';
+import { SplashService } from '@core/loading/services/splash.service';
+import { TenantService } from '@core/tenant/services/tenant.service';
+import { createAppError, isAppError } from '@shared/models/app-error.model';
 
 /**
  * Orquestador de autenticación.
  *
- * Traduce intenciones de la interfaz (login, logout, refresco) en llamadas al
- * puerto `AuthApi` y mantiene `SessionService` sincronizado. No guarda estado
- * propio: la sesión vive en `SessionService`.
+ * Traduce intenciones de la interfaz (login, selección de contexto, refresco
+ * en vuelo único, cambio/recuperación de contraseña, logout) en llamadas al
+ * puerto `AuthApi` y mantiene `SessionService` y `TenantService` sincronizados.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly api = inject(AuthApi);
   private readonly session = inject(SessionService);
+  private readonly config = inject(AppConfigService);
+  private readonly tenantService = inject(TenantService, { optional: true });
+  private readonly splash = inject(SplashService, { optional: true });
+
+  private refreshInFlight$: Observable<AuthTokens> | null = null;
 
   /** Usuario activo (o `null`). */
   readonly user = this.session.user;
@@ -27,26 +60,117 @@ export class AuthService {
   /** `true` si hay una sesión vigente. */
   readonly isAuthenticated = this.session.isAuthenticated;
 
-  /** Inicia sesión y persiste la sesión resultante. */
-  login(credentials: AuthCredentials): Observable<User> {
-    return this.api.login(credentials).pipe(
-      map((payload) => {
-        const session = this.session.setSession(payload, { persistent: credentials.remember });
+  /**
+   * Restaura la sesión persistida al arrancar la app.
+   * Si hay `refreshToken` y el access token expiró (o está por expirar), renueva
+   * y recarga `/me` + `/me/access` antes de activar las rutas.
+   */
+  async initializeSession(): Promise<void> {
+    this.session.restore();
 
-        return session.user;
+    if (this.config.useMockAuth || !this.session.isAuthenticated()) {
+      return;
+    }
+
+    const accessToken = this.session.accessToken();
+    const refreshToken = this.session.refreshToken();
+
+    try {
+      if ((!accessToken || isTokenExpiringSoon(accessToken)) && refreshToken) {
+        await firstValueFrom(this.refreshOnce());
+      }
+
+      if (this.session.accessToken()) {
+        await firstValueFrom(this.loadSessionContext());
+        if (this.session.contexts().length === 0) {
+          await firstValueFrom(this.loadContexts());
+        }
+      }
+    } catch (error) {
+      // Si el token ya no es válido (401/403), limpiar la sesión; si es un fallo
+      // transitorio de red, conservar la sesión restaurada sin bloquear el arranque.
+      if (isAppError(error) && (error.kind === 'unauthorized' || error.kind === 'forbidden')) {
+        this.session.clear();
+        this.tenantService?.clearTenant();
+      }
+    }
+  }
+
+  /** Inicia sesión y persiste la sesión resultante (incluyendo `contexts` y `activeContext`). */
+  login(credentials: AuthCredentials): Observable<AuthSessionPayload> {
+    return this.api.login(credentials).pipe(
+      tap((payload) => {
+        this.tenantService?.clearTenant();
+        this.tenantService?.setBackendTenant?.(payload.tenant ?? null);
+        this.session.setSession(payload, { persistent: credentials.remember });
       }),
     );
   }
 
   /**
-   * Cierra la sesión.
-   * Un fallo del endpoint nunca debe impedir el cierre local.
+   * Selecciona o cambia el contexto activo (`platform` o un `tenant`).
+   * Limpia la caché del tenant y permisos previos y carga `/me` + `/me/access`.
+   */
+  selectContext(option: ContextOption): Observable<AuthSessionContextSnapshot> {
+    const payload: SelectContextPayload =
+      option.type === 'platform'
+        ? { type: 'platform' }
+        : { type: 'tenant', tenantId: option.tenantId };
+
+    return this.api.selectContext(payload).pipe(
+      switchMap((tokens) => {
+        this.tenantService?.clearTenant();
+        this.session.clearAccess();
+        this.session.updateTokens(tokens);
+
+        return this.api.loadSessionContext().pipe(
+          tap((snapshot) => {
+            this.tenantService?.setBackendTenant?.(snapshot.tenant);
+            this.session.applyContextSnapshot(snapshot, option);
+          }),
+        );
+      }),
+    );
+  }
+
+  /**
+   * Cierra la sesión en el backend (si hay token) y limpia estado local y de tenant.
+   * Muestra el splash screen de cierre de sesión y nunca impide el cierre local si falla la red.
    */
   logout(): Observable<void> {
-    return this.api.logout().pipe(
+    const startedAt = Date.now();
+    this.splash?.show('Cerrando sesión…');
+
+    const hasToken = Boolean(this.session.accessToken());
+    const remoteLogout$ = hasToken ? this.api.logout() : of(undefined);
+
+    return remoteLogout$.pipe(
       catchError(() => of(undefined)),
-      finalize(() => this.session.clear()),
+      finalize(() => {
+        this.session.clear();
+        this.tenantService?.clearTenant();
+        const remaining = Math.max(0, 480 - (Date.now() - startedAt));
+        this.splash?.hideAfter(remaining);
+      }),
     );
+  }
+
+  /**
+   * Renovación en vuelo único (`single-flight`).
+   * Garantiza que múltiples peticiones 401 concurrentes compartan un único
+   * `POST /auth/refresh` para evitar la detección de robo por rotación de token.
+   */
+  refreshOnce(): Observable<AuthTokens> {
+    if (!this.refreshInFlight$) {
+      this.refreshInFlight$ = this.refreshSession().pipe(
+        finalize(() => {
+          this.refreshInFlight$ = null;
+        }),
+        shareReplay(1),
+      );
+    }
+
+    return this.refreshInFlight$;
   }
 
   /** Renueva los tokens; si falla, invalida la sesión local. */
@@ -65,6 +189,7 @@ export class AuthService {
       }),
       catchError((error: unknown) => {
         this.session.clear();
+        this.tenantService?.clearTenant();
 
         return throwError(() => error);
       }),
@@ -73,11 +198,70 @@ export class AuthService {
 
   /** Recarga el perfil del usuario activo desde la API. */
   loadCurrentUser(): Observable<User> {
-    return this.api.loadCurrentUser().pipe(
-      map((user) => {
-        this.session.patchUser(user);
+    return this.loadSessionContext().pipe(map((snapshot) => snapshot.user));
+  }
 
-        return user;
+  /** Recarga `/me` y `/me/access` (si el contexto y la contraseña lo permiten). */
+  loadSessionContext(): Observable<AuthSessionContextSnapshot> {
+    return this.api.loadSessionContext().pipe(
+      tap((snapshot) => {
+        this.tenantService?.setBackendTenant?.(snapshot.tenant);
+        this.session.applyContextSnapshot(snapshot);
+      }),
+    );
+  }
+
+  /** Recarga la lista de contextos disponibles desde `GET /auth/contexts`. */
+  loadContexts(): Observable<readonly ContextOption[]> {
+    return this.api.listContexts().pipe(
+      tap((contexts) => {
+        this.session.setContexts(contexts);
+      }),
+    );
+  }
+
+  /** Cambia la contraseña de la sesión actual (obligatoria o voluntaria) y actualiza tokens. */
+  changePassword(payload: ChangePasswordPayload): Observable<AuthSessionContextSnapshot> {
+    return this.api.changePassword(payload).pipe(
+      switchMap((tokens) => {
+        this.session.updateTokens(tokens);
+
+        return this.loadSessionContext();
+      }),
+    );
+  }
+
+  /** Solicita código OTP de recuperación de contraseña por email. */
+  forgotPassword(payload: ForgotPasswordPayload): Observable<AuthMessageResponse> {
+    return this.api.forgotPassword(payload);
+  }
+
+  /** Restablece la contraseña usando el código OTP de 6 dígitos. */
+  resetPassword(payload: ResetPasswordPayload): Observable<AuthMessageResponse> {
+    return this.api.resetPassword(payload);
+  }
+
+  /** Consulta los detalles públicos de una invitación antes de aceptarla. */
+  previewInvitation(token: string): Observable<InvitationPreviewResponse> {
+    return this.api.previewInvitation(token);
+  }
+
+  /** Acepta una invitación creando una cuenta nueva y abriendo sesión. */
+  acceptInvitation(payload: AcceptInvitationPayload): Observable<AuthSessionPayload> {
+    return this.api.acceptInvitation(payload).pipe(
+      tap((sessionPayload) => {
+        this.tenantService?.clearTenant();
+        this.tenantService?.setBackendTenant?.(sessionPayload.tenant ?? null);
+        this.session.setSession(sessionPayload, { persistent: true });
+      }),
+    );
+  }
+
+  /** Reclama una invitación con la sesión autenticada actual y actualiza sus contextos. */
+  claimInvitation(token: string): Observable<ClaimInvitationResponse> {
+    return this.api.claimInvitation(token).pipe(
+      tap((res) => {
+        this.session.setContexts(res.contexts);
       }),
     );
   }

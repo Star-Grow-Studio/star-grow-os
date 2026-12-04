@@ -1,0 +1,156 @@
+<div class="auth-split">
+  <div class="auth-split__form-section">
+    <div class="auth-split__brand">
+      <span class="auth-split__brand-text">SGOS</span>
+    </div>
+
+    <div class="auth-split__content">
+      <div class="auth-card">
+        @if (loading()) {
+          <header class="auth-card__header">
+            <h1 class="auth-card__title">Verificando invitación…</h1>
+            <p class="auth-card__subtitle">Estamos validando los datos de tu acceso.</p>
+          </header>
+        } @else if (preview(); as inv) {
+          <header class="auth-card__header">
+            <h1 class="auth-card__title">Únete a {{ inv.tenantName }}</h1>
+            <p class="auth-card__subtitle">
+              Fuiste invitado como <strong>{{ inv.roleName }}</strong> con el correo
+              <strong>{{ inv.email }}</strong>.
+            </p>
+          </header>
+
+          @if (errorMessage()) {
+            <div class="auth-card__alert" role="alert" aria-live="polite">
+              <sg-icon name="alert" [size]="18" />
+              <span>{{ errorMessage() }}</span>
+            </div>
+          }
+
+          @if (!inv.userExists) {
+            <form class="auth-card__fields" [formGroup]="registerForm" (ngSubmit)="submitAcceptNew()" novalidate>
+              <div class="invite-row">
+                <sg-input-field
+                  label="Nombre"
+                  placeholder="Tu nombre"
+                  autocomplete="given-name"
+                  formControlName="firstName"
+                  [error]="firstNameError"
+                />
+                <sg-input-field
+                  label="Apellidos"
+                  placeholder="Tus apellidos"
+                  autocomplete="family-name"
+                  formControlName="lastName"
+                  [error]="lastNameError"
+                />
+              </div>
+
+              <sg-input-field
+                label="Contraseña"
+                type="password"
+                placeholder="Mínimo 10 caracteres"
+                autocomplete="new-password"
+                icon="lock"
+                formControlName="password"
+                [error]="registerPasswordError"
+              />
+
+              <sg-input-field
+                label="Confirmar contraseña"
+                type="password"
+                placeholder="Repite tu contraseña"
+                autocomplete="new-password"
+                icon="lock"
+                formControlName="confirmPassword"
+                [error]="registerConfirmError"
+              />
+
+              <div class="auth-card__actions">
+                <sg-button
+                  type="submit"
+                  variant="primary"
+                  size="lg"
+                  [fullWidth]="true"
+                  [loading]="submitting()"
+                  [disabled]="submitting()"
+                >
+                  Crear cuenta y entrar
+                </sg-button>
+              </div>
+            </form>
+          } @else if (isEmailMismatch()) {
+            <div class="auth-card__alert" role="alert">
+              <sg-icon name="alert" [size]="18" />
+              <span>
+                Tienes sesión activa como <strong>{{ currentUserEmail() }}</strong>, pero esta invitación pertenece a <strong>{{ inv.email }}</strong>.
+              </span>
+            </div>
+
+            <div class="auth-card__actions">
+              <sg-button type="button" variant="primary" size="lg" [fullWidth]="true" (click)="switchAccount()">
+                <sg-icon name="log-out" [size]="16" />
+                Cerrar sesión y entrar con {{ inv.email }}
+              </sg-button>
+            </div>
+          } @else if (isAuthenticated()) {
+            <div class="auth-card__actions">
+              <sg-button
+                type="button"
+                variant="primary"
+                size="lg"
+                [fullWidth]="true"
+                [loading]="submitting()"
+                [disabled]="submitting()"
+                (click)="submitClaimAuthenticated()"
+              >
+                Aceptar invitación y entrar
+              </sg-button>
+            </div>
+          } @else {
+            <form class="auth-card__fields" [formGroup]="claimLoginForm" (ngSubmit)="submitLoginAndClaim()" novalidate>
+              <sg-input-field
+                label="Contraseña de tu cuenta"
+                type="password"
+                placeholder="Ingresa tu contraseña"
+                autocomplete="current-password"
+                icon="lock"
+                formControlName="password"
+                [error]="claimPasswordError"
+              />
+
+              <div class="auth-card__actions">
+                <sg-button
+                  type="submit"
+                  variant="primary"
+                  size="lg"
+                  [fullWidth]="true"
+                  [loading]="submitting()"
+                  [disabled]="submitting()"
+                >
+                  Iniciar sesión y aceptar
+                </sg-button>
+              </div>
+            </form>
+          }
+        } @else {
+          <header class="auth-card__header">
+            <h1 class="auth-card__title">Invitación no disponible</h1>
+            <p class="auth-card__subtitle">{{ errorMessage() }}</p>
+          </header>
+
+          <div class="auth-card__footer">
+            <a [routerLink]="loginUrl" class="auth-card__back-link">
+              <sg-icon name="arrow-left" [size]="16" />
+              Ir al inicio de sesión
+            </a>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="auth-split__hero-section">
+    <sg-login-hero />
+  </div>
+</div>

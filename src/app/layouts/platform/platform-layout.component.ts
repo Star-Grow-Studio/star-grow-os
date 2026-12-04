@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterOutlet } from '@angular/router';
 
 import { userDisplayName } from '@core/auth/models/user.model';
 import { AuthService } from '@core/auth/services/auth.service';
@@ -22,7 +22,7 @@ import { PLATFORM_NAVIGATION } from './navigation/platform.navigation';
  */
 @Component({
   selector: 'sg-platform-layout',
-  imports: [RouterOutlet, AppHeaderComponent, BadgeComponent, SidebarComponent],
+  imports: [RouterOutlet, RouterLink, AppHeaderComponent, BadgeComponent, SidebarComponent],
   templateUrl: './platform-layout.component.html',
   styleUrl: './platform-layout.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,6 +40,10 @@ export class PlatformLayoutComponent {
   protected readonly items = PLATFORM_NAVIGATION;
   protected readonly brandName = this.config.appName;
   protected readonly version = computed(() => `v${this.config.value.version}`);
+  protected readonly selectContextUrl = APP_URLS.auth.selectContext;
+  protected readonly hasMultipleContexts = computed(
+    () => this.sessionService.contexts().length > 1,
+  );
   protected readonly userName = computed(() => {
     const user = this.sessionService.user();
 

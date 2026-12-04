@@ -6,50 +6,80 @@ import { landingUrlForRoles } from '@core/permissions/constants/role-landing';
 import { APP_URLS, QUERY_PARAMS } from '@shared/constants/route-paths';
 
 /**
- * Protege el área privada: exige sesión vigente.
- *
- * Devuelve un `UrlTree` (no navega) para que la redirección ocurra dentro del
- * ciclo del router y se conserve la URL solicitada en `?redirect=`.
+ * Protege el área privada: exige sesión vigente, contraseña actualizada y
+ * un contexto operativo seleccionado (`platform` o `tenant`).
  */
 export const authGuard: CanActivateFn = (_route, state) => {
   const session = inject(SessionService);
   const router = inject(Router);
 
-  if (session.isAuthenticated()) {
-    return true;
+  if (!session.isAuthenticated()) {
+    return router.createUrlTree([APP_URLS.auth.login], {
+      queryParams: { [QUERY_PARAMS.redirect]: state.url },
+    });
   }
 
-  return router.createUrlTree([APP_URLS.auth.login], {
-    queryParams: { [QUERY_PARAMS.redirect]: state.url },
-  });
+  if (typeof session.mustChangePassword === 'function' && session.mustChangePassword()) {
+    return router.createUrlTree([APP_URLS.auth.changePassword]);
+  }
+
+  if (typeof session.ctx === 'function' && session.ctx() === 'none') {
+    return router.createUrlTree([APP_URLS.auth.selectContext]);
+  }
+
+  return true;
 };
 
 /**
- * Protege las vistas públicas de autenticación: si ya hay sesión, lleva al
- * usuario al inicio de su rol en lugar de mostrar el login.
+ * Protege vistas públicas de autenticación (`login`, `forgot-password`):
+ * si ya hay sesión, redirige al paso pendiente (cambio de clave / selección
+ * de contexto) o al inicio del rol.
  */
 export const guestGuard: CanActivateFn = () => {
   const session = inject(SessionService);
   const router = inject(Router);
 
-  return session.isAuthenticated()
-    ? router.createUrlTree([landingUrlForRoles(session.roles())])
-    : true;
+  if (!session.isAuthenticated()) {
+    return true;
+  }
+
+  return router.createUrlTree([resolveAuthenticatedDestination(session)]);
 };
 
 /**
- * Resuelve la raíz `/`: cada rol aterriza en su área y una visita sin sesión
- * pasa por el login (que después devuelve al usuario a su propio inicio).
- *
- * Es un guard y no un `redirectTo` fijo porque el destino depende de la sesión,
- * y el router no permite combinar `redirectTo` con guards.
+ * Exige estar autenticado para completar pasos intermedios de `/auth`
+ * (`select-context`, `change-password`).
+ */
+export const pendingAuthGuard: CanActivateFn = () => {
+  const session = inject(SessionService);
+  const router = inject(Router);
+
+  return session.isAuthenticated() ? true : router.createUrlTree([APP_URLS.auth.login]);
+};
+
+/**
+ * Resuelve la raíz `/`: si no hay sesión va al login; si hay pasos pendientes
+ * redirige a ellos; si está lista, aterriza en el área del rol.
  */
 export const homeGuard: CanActivateFn = () => {
   const session = inject(SessionService);
   const router = inject(Router);
 
-  return session.isAuthenticated()
-    ? router.createUrlTree([landingUrlForRoles(session.roles())])
-    : router.createUrlTree([APP_URLS.auth.login]);
+  if (!session.isAuthenticated()) {
+    return router.createUrlTree([APP_URLS.auth.login]);
+  }
+
+  return router.createUrlTree([resolveAuthenticatedDestination(session)]);
 };
 
+function resolveAuthenticatedDestination(session: SessionService): string {
+  if (typeof session.mustChangePassword === 'function' && session.mustChangePassword()) {
+    return APP_URLS.auth.changePassword;
+  }
+
+  if (typeof session.ctx === 'function' && session.ctx() === 'none') {
+    return APP_URLS.auth.selectContext;
+  }
+
+  return landingUrlForRoles(session.roles());
+}

@@ -8,8 +8,10 @@ import {
   signal,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
 import { ButtonComponent, CheckboxComponent, IconComponent, InputFieldComponent } from '@shared/components';
+import { APP_URLS } from '@shared/constants/route-paths';
 import type { LoginFormData } from '../../models/login-form.model';
 
 interface LoginFormControls {
@@ -26,7 +28,7 @@ const DEFAULT_MIN_PASSWORD_LENGTH = 4;
  */
 @Component({
   selector: 'sg-login-form',
-  imports: [ReactiveFormsModule, IconComponent, InputFieldComponent, CheckboxComponent, ButtonComponent],
+  imports: [ReactiveFormsModule, RouterLink, IconComponent, InputFieldComponent, CheckboxComponent, ButtonComponent],
   templateUrl: './login-form.component.html',
   styleUrl: './login-form.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,6 +40,7 @@ export class LoginFormComponent {
 
   @Output() readonly formSubmitted = new EventEmitter<LoginFormData>();
 
+  protected readonly forgotPasswordUrl = APP_URLS.auth.forgotPassword;
   protected readonly formSubmittedAttempt = signal(false);
 
   protected readonly form = new FormGroup<LoginFormControls>({

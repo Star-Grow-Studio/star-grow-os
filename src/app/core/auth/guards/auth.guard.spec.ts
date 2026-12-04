@@ -17,9 +17,19 @@ import { QUERY_PARAMS } from '@shared/constants/route-paths';
 class FakeSessionService {
   authenticated = false;
   readonly roles = signal<readonly UserRole[]>([]);
+  readonly mustChange = signal(false);
+  readonly context = signal<'none' | 'platform' | 'tenant'>('tenant');
 
   isAuthenticated(): boolean {
     return this.authenticated;
+  }
+
+  mustChangePassword(): boolean {
+    return this.mustChange();
+  }
+
+  ctx(): 'none' | 'platform' | 'tenant' {
+    return this.context();
   }
 }
 
@@ -63,6 +73,20 @@ describe('guards de navegación', () => {
       expect(result).toBeInstanceOf(UrlTree);
       expect((result as UrlTree).queryParams[QUERY_PARAMS.redirect]).toBe('/app/projects');
     });
+
+    it('redirige a cambio de contraseña cuando mustChangePassword es true', () => {
+      session.authenticated = true;
+      session.mustChange.set(true);
+
+      expect(redirectedTo(runGuard(authGuard))).toBe('/auth/change-password');
+    });
+
+    it('redirige a selección de contexto cuando ctx es none', () => {
+      session.authenticated = true;
+      session.context.set('none');
+
+      expect(redirectedTo(runGuard(authGuard))).toBe('/auth/select-context');
+    });
   });
 
   describe('guestGuard', () => {
@@ -105,5 +129,3 @@ describe('guards de navegación', () => {
     });
   });
 });
-
-

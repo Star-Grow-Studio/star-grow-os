@@ -8,6 +8,10 @@ export const ROUTE_PATHS = {
   root: '',
   auth: 'auth',
   login: 'login',
+  selectContext: 'select-context',
+  changePassword: 'change-password',
+  forgotPassword: 'forgot-password',
+  acceptInvitation: 'accept-invitation',
   platform: 'platform',
   tenants: 'tenants',
   plans: 'plans',
@@ -41,7 +45,11 @@ export const QUERY_PARAMS = {
 export const APP_URLS = {
   auth: {
     login: `/${ROUTE_PATHS.auth}/${ROUTE_PATHS.login}`,
+    selectContext: `/${ROUTE_PATHS.auth}/${ROUTE_PATHS.selectContext}`,
+    changePassword: `/${ROUTE_PATHS.auth}/${ROUTE_PATHS.changePassword}`,
+    forgotPassword: `/${ROUTE_PATHS.auth}/${ROUTE_PATHS.forgotPassword}`,
   },
+  acceptInvitation: `/${ROUTE_PATHS.acceptInvitation}`,
   platform: {
     root: `/${ROUTE_PATHS.platform}`,
     tenants: `/${ROUTE_PATHS.platform}/${ROUTE_PATHS.tenants}`,

@@ -10,6 +10,9 @@ import { HttpContext, HttpContextToken } from '@angular/common/http';
 /** Omite la cabecera de autenticación (login, refresh, recursos públicos). */
 export const SKIP_AUTH = new HttpContextToken<boolean>(() => false);
 
+/** Evita reintentos infinitos tras renovar el access token ante un 401. */
+export const SKIP_AUTH_REFRESH = new HttpContextToken<boolean>(() => false);
+
 /** Omite la cabecera de identificación del tenant. */
 export const SKIP_TENANT = new HttpContextToken<boolean>(() => false);
 
@@ -22,6 +25,7 @@ export const SKIP_LOADING = new HttpContextToken<boolean>(() => false);
 /** Opciones admitidas por `createHttpContext`. */
 export interface HttpContextOptions {
   readonly skipAuth?: boolean;
+  readonly skipAuthRefresh?: boolean;
   readonly skipTenant?: boolean;
   readonly silentError?: boolean;
   readonly skipLoading?: boolean;
@@ -36,6 +40,10 @@ export function createHttpContext(options: HttpContextOptions): HttpContext {
 
   if (options.skipAuth) {
     context.set(SKIP_AUTH, true);
+  }
+
+  if (options.skipAuthRefresh) {
+    context.set(SKIP_AUTH_REFRESH, true);
   }
 
   if (options.skipTenant) {

@@ -52,18 +52,34 @@ export function toAppError(error: unknown): AppError {
 export function mapHttpErrorToAppError(response: HttpErrorResponse): AppError {
   const kind = resolveKind(response.status);
   const payload = isApiErrorResponse(response.error) ? response.error : null;
-  const validationMessage = kind === 'validation' ? payload?.message : undefined;
+  const rawMessage = extractPayloadMessage(payload?.message);
+  const preserveBackendMessage =
+    kind === 'validation' ||
+    kind === 'forbidden' ||
+    (kind === 'unauthorized' && rawMessage !== undefined && rawMessage !== 'Unauthorized');
 
   return createAppError({
     kind,
-    userMessage: validationMessage ?? USER_MESSAGES[kind],
+    userMessage: preserveBackendMessage && rawMessage ? rawMessage : USER_MESSAGES[kind],
     // `response.message` incluye detalles de transporte; sólo va al log.
-    technicalMessage: payload?.message ?? response.message ?? `HTTP ${response.status}`,
+    technicalMessage: rawMessage ?? response.message ?? `HTTP ${response.status}`,
     status: response.status,
     code: payload?.code,
     fieldErrors: payload?.fieldErrors,
     cause: response,
   });
+}
+
+function extractPayloadMessage(message: string | readonly string[] | undefined): string | undefined {
+  if (typeof message === 'string') {
+    const trimmed = message.trim();
+    return trimmed.length > 0 ? trimmed : undefined;
+  }
+  if (Array.isArray(message) && message.length > 0) {
+    const joined = message.filter((item): item is string => typeof item === 'string').join(' · ').trim();
+    return joined.length > 0 ? joined : undefined;
+  }
+  return undefined;
 }
 
 /** Mensaje de usuario asociado a una categoría de error. */

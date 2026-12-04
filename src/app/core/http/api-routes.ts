@@ -9,7 +9,18 @@ export const API_ROUTES = {
     login: '/auth/login',
     logout: '/auth/logout',
     refresh: '/auth/refresh',
-    me: '/auth/me',
+    selectContext: '/auth/select-context',
+    contexts: '/auth/contexts',
+    passwordChange: '/auth/password/change',
+    passwordForgot: '/auth/password/forgot',
+    passwordReset: '/auth/password/reset',
+    invitationPreview: '/auth/invitations/preview',
+    invitationAccept: '/auth/invitations/accept',
+    invitationClaim: '/auth/invitations/claim',
+  },
+  me: {
+    profile: '/me',
+    access: '/me/access',
   },
   tenants: {
     /** Configuración completa (branding, features, settings) del tenant. */
@@ -43,10 +54,22 @@ export const API_ROUTES = {
     /** Listado y alta de empresas (área de plataforma). */
     tenants: '/platform/tenants',
     tenant: (slug: string): string => `/platform/tenants/${encodeURIComponent(slug)}`,
+    tenantSuspend: (slug: string): string => `/platform/tenants/${encodeURIComponent(slug)}/suspend`,
+    tenantReactivate: (slug: string): string => `/platform/tenants/${encodeURIComponent(slug)}/reactivate`,
+    tenantCancel: (slug: string): string => `/platform/tenants/${encodeURIComponent(slug)}/cancel`,
     /**
      * Comprobación de disponibilidad de subdominio.
      * Nota para el backend: debe registrarse antes que `/platform/tenants/:slug`.
      */
     tenantAvailability: '/platform/tenants/availability',
+    /** Gestión de planes comerciales y catálogo de módulos asignables. */
+    plans: '/platform/plans',
+    plan: (id: string): string => `/platform/plans/${encodeURIComponent(id)}`,
+    planModules: (id: string): string => `/platform/plans/${encodeURIComponent(id)}/modules`,
+    planActivate: (id: string): string => `/platform/plans/${encodeURIComponent(id)}/activate`,
+    planDeactivate: (id: string): string => `/platform/plans/${encodeURIComponent(id)}/deactivate`,
+    modules: '/platform/modules',
+    modulesCatalog: '/platform/modules/catalog',
+    modulePlans: (code: string): string => `/platform/modules/${encodeURIComponent(code)}/plans`,
   },
 } as const;

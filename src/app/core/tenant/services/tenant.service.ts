@@ -63,6 +63,7 @@ export class TenantService {
 
   private readonly state = signal<TenantState>(INITIAL_STATE);
   private inFlight: Promise<Tenant> | null = null;
+  private backendTenantOverride: { readonly id: string; readonly name: string; readonly slug: string } | null = null;
 
   readonly tenant = computed(() => this.state().tenant);
   readonly tenantId = computed(() => this.state().tenant?.id ?? null);
@@ -229,8 +230,16 @@ export class TenantService {
     }
   }
 
+  /** Registra la identidad real del tenant recibida desde `GET /api/me`. */
+  setBackendTenant(
+    tenant: { readonly id: string; readonly name: string; readonly slug: string } | null,
+  ): void {
+    this.backendTenantOverride = tenant;
+  }
+
   /** Vacía el contexto del tenant y restablece el tema por defecto. */
   clearTenant(): void {
+    this.backendTenantOverride = null;
     this.state.set(INITIAL_STATE);
     this.theme.reset();
   }
@@ -241,9 +250,22 @@ export class TenantService {
     try {
       const identifier = await this.resolver.resolve();
       const config = await firstValueFrom(this.gateway.loadConfig(identifier));
-      this.setConfig(config);
+      const backendTenant = this.backendTenantOverride;
+      const mergedConfig: TenantConfig =
+        backendTenant && backendTenant.slug === config.tenant.slug
+          ? {
+              ...config,
+              tenant: {
+                ...config.tenant,
+                id: backendTenant.id,
+                name: backendTenant.name,
+                slug: backendTenant.slug,
+              },
+            }
+          : config;
+      this.setConfig(mergedConfig);
 
-      return config.tenant;
+      return mergedConfig.tenant;
     } catch (error) {
       const appError = createAppError({
         kind: 'tenant-unavailable',

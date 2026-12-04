@@ -1,13 +1,19 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 
 import type {
+  AuthSessionContextSnapshot,
   AuthSessionPayload,
   AuthTokens,
+  BackendRole,
+  BackendTenantSummary,
+  ContextOption,
   Session,
+  SessionContext,
 } from '@core/auth/models/session.model';
 import type { User } from '@core/auth/models/user.model';
+import { jwtExpirationIso } from '@core/auth/utils/auth-mapper';
 import type { Permission } from '@core/permissions/models/permission.model';
-import type { UserRole } from '@core/permissions/models/role.model';
+import { UserRole } from '@core/permissions/models/role.model';
 import { STORAGE_KEYS } from '@core/storage/storage-keys';
 import type { StorageTarget } from '@core/storage/models/storage.model';
 import { StorageService } from '@core/storage/services/storage.service';
@@ -21,11 +27,11 @@ export interface SetSessionOptions {
 const MILLISECONDS_PER_SECOND = 1000;
 
 /**
- * Estado de la sesión: ÚNICA fuente de verdad de usuario, tokens y vigencia.
+ * Estado de la sesión: ÚNICA fuente de verdad de usuario, tokens, contexto y vigencia.
  *
  * Persiste en `localStorage` o `sessionStorage` según la preferencia del
- * usuario. Nota de seguridad: con el backend real se evaluará migrar a cookies
- * `httpOnly` gestionadas por la API (ver docs/architecture.md).
+ * usuario. En modo conectado a `api-stos`, conserva los `contexts` devueltos
+ * en el login y los permisos/módulos efectivos cargados desde `/api/me/access`.
  */
 @Injectable({ providedIn: 'root' })
 export class SessionService {
@@ -46,9 +52,45 @@ export class SessionService {
   readonly permissions = computed<readonly Permission[]>(() => this.user()?.permissions ?? []);
   readonly isAuthenticated = computed(() => isSessionActive(this.sessionState()));
 
+  /** Contexto activo de `api-stos` (`none`, `platform` o `tenant`). */
+  readonly ctx = computed<SessionContext>(() => {
+    const current = this.sessionState();
+    if (!current) {
+      return 'none';
+    }
+    if (current.ctx) {
+      return current.ctx;
+    }
+    // Compatibilidad con sesiones mock/tests antiguos que no declaran `ctx`.
+    return current.user.roles.includes(UserRole.PLATFORM_ADMIN) ? 'platform' : 'tenant';
+  });
+
+  readonly contexts = computed<readonly ContextOption[]>(
+    () => this.sessionState()?.contexts ?? [],
+  );
+  readonly activeContext = computed<ContextOption | null>(
+    () => this.sessionState()?.activeContext ?? null,
+  );
+  readonly mustChangePassword = computed<boolean>(
+    () => this.sessionState()?.mustChangePassword ?? false,
+  );
+  readonly backendPermissions = computed<readonly string[]>(
+    () => this.sessionState()?.backendPermissions ?? [],
+  );
+  readonly backendModules = computed<readonly string[]>(
+    () => this.sessionState()?.backendModules ?? [],
+  );
+  readonly backendRole = computed<BackendRole | null>(
+    () => this.sessionState()?.backendRole ?? null,
+  );
+  readonly backendTenant = computed<BackendTenantSummary | null>(
+    () => this.sessionState()?.tenant ?? null,
+  );
+
   /**
    * Restaura la sesión persistida. Se ejecuta durante el arranque de la app.
-   * Un token expirado se descarta para evitar estados inconsistentes.
+   * Si existe `refreshToken`, permite restaurar aunque el `accessToken` de 15 min
+   * haya expirado para renovarlo inmediatamente al inicializar.
    */
   restore(): void {
     this.restoreFrom('local') ?? this.restoreFrom('session');
@@ -63,6 +105,14 @@ export class SessionService {
       tokens: payload.tokens,
       issuedAt: issuedAt.toISOString(),
       expiresAt: calculateExpiration(issuedAt, payload.tokens),
+      ctx: payload.ctx,
+      contexts: payload.contexts,
+      activeContext: payload.activeContext,
+      mustChangePassword: payload.mustChangePassword,
+      backendRole: payload.backendRole,
+      tenant: payload.tenant,
+      backendPermissions: payload.backendPermissions,
+      backendModules: payload.backendModules,
     };
 
     this.persistence.set(persistent ? 'local' : 'session');
@@ -72,7 +122,7 @@ export class SessionService {
     return session;
   }
 
-  /** Actualiza los tokens (por ejemplo tras un refresh). */
+  /** Actualiza los tokens (por ejemplo tras un refresh, select-context o change-password). */
   updateTokens(tokens: AuthTokens): void {
     const current = this.sessionState();
 
@@ -80,7 +130,13 @@ export class SessionService {
       return;
     }
 
-    const session: Session = { ...current, tokens };
+    const issuedAt = new Date();
+    const session: Session = {
+      ...current,
+      tokens,
+      issuedAt: issuedAt.toISOString(),
+      expiresAt: calculateExpiration(issuedAt, tokens) ?? current.expiresAt,
+    };
     this.sessionState.set(session);
     this.persist(session);
   }
@@ -94,6 +150,74 @@ export class SessionService {
     }
 
     const session: Session = { ...current, user };
+    this.sessionState.set(session);
+    this.persist(session);
+  }
+
+  /** Actualiza la instantánea de contexto, rol, tenant y permisos efectivos desde `/me` y `/me/access`. */
+  applyContextSnapshot(
+    snapshot: AuthSessionContextSnapshot,
+    activeContext?: ContextOption | null,
+  ): void {
+    const current = this.sessionState();
+
+    if (!current) {
+      return;
+    }
+
+    const resolvedActiveContext =
+      activeContext !== undefined
+        ? activeContext
+        : snapshot.ctx === 'platform'
+          ? ({ type: 'platform' } as const)
+          : snapshot.ctx === 'tenant' && snapshot.tenant
+            ? ({
+                type: 'tenant',
+                tenantId: snapshot.tenant.id,
+                name: snapshot.tenant.name,
+                slug: snapshot.tenant.slug,
+              } as const)
+            : null;
+
+    const session: Session = {
+      ...current,
+      user: snapshot.user,
+      ctx: snapshot.ctx,
+      activeContext: resolvedActiveContext,
+      mustChangePassword: snapshot.mustChangePassword,
+      backendRole: snapshot.backendRole,
+      tenant: snapshot.tenant,
+      backendPermissions: snapshot.backendPermissions,
+      backendModules: snapshot.backendModules,
+    };
+    this.sessionState.set(session);
+    this.persist(session);
+  }
+
+  /** Actualiza la lista de contextos disponibles del usuario. */
+  setContexts(contexts: readonly ContextOption[]): void {
+    const current = this.sessionState();
+    if (!current) {
+      return;
+    }
+
+    const session: Session = { ...current, contexts };
+    this.sessionState.set(session);
+    this.persist(session);
+  }
+
+  /** Limpia los permisos y contexto activo sin cerrar tokens (útil antes de cambiar de contexto). */
+  clearAccess(): void {
+    const current = this.sessionState();
+    if (!current) {
+      return;
+    }
+
+    const session: Session = {
+      ...current,
+      backendPermissions: [],
+      backendModules: [],
+    };
     this.sessionState.set(session);
     this.persist(session);
   }
@@ -134,10 +258,18 @@ export class SessionService {
   }
 }
 
-/** Una sesión es válida si existe y no ha expirado (o no declara expiración). */
+/**
+ * Una sesión es válida si existe y:
+ * - posee un `refreshToken` (permite renovar un `accessToken` expirado), o
+ * - su `accessToken` aún no expiró (o no declara expiración).
+ */
 function isSessionActive(session: Session | null): boolean {
   if (!session) {
     return false;
+  }
+
+  if (session.tokens.refreshToken) {
+    return true;
   }
 
   if (!session.expiresAt) {
@@ -147,11 +279,11 @@ function isSessionActive(session: Session | null): boolean {
   return new Date(session.expiresAt).getTime() > Date.now();
 }
 
-/** Calcula la expiración a partir de `expiresIn` (segundos). */
+/** Calcula la expiración a partir de `expiresIn` (segundos) o del claim `exp` del JWT. */
 function calculateExpiration(issuedAt: Date, tokens: AuthTokens): string | null {
-  if (typeof tokens.expiresIn !== 'number' || tokens.expiresIn <= 0) {
-    return null;
+  if (typeof tokens.expiresIn === 'number' && tokens.expiresIn > 0) {
+    return new Date(issuedAt.getTime() + tokens.expiresIn * MILLISECONDS_PER_SECOND).toISOString();
   }
 
-  return new Date(issuedAt.getTime() + tokens.expiresIn * MILLISECONDS_PER_SECOND).toISOString();
+  return jwtExpirationIso(tokens.accessToken);
 }

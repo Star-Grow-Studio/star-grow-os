@@ -5,14 +5,16 @@ import { catchError, throwError } from 'rxjs';
 
 import { SessionService } from '@core/auth/services/session.service';
 import { AppErrorHandlerService } from '@core/error-handler/services/app-error-handler.service';
-import { SILENT_ERROR } from '@core/http/http-context.tokens';
+import { SILENT_ERROR, SKIP_AUTH } from '@core/http/http-context.tokens';
 import { APP_URLS, ROUTE_PATHS } from '@shared/constants/route-paths';
 
 /**
  * Manejo transversal de errores HTTP.
  *
  * Normaliza cualquier fallo a `AppError`, lo registra y decide si se comunica
- * al usuario. Ante un 401 cierra la sesión local y redirige al login.
+ * al usuario. Ante un `401` definitivo (sin posibilidad de refresh) cierra la
+ * sesión local y redirige al login; ante `403 PASSWORD_CHANGE_REQUIRED` o
+ * contexto pendiente redirige al paso correspondiente.
  */
 export const errorInterceptor: HttpInterceptorFn = (request, next) => {
   const errorHandler = inject(AppErrorHandlerService);
@@ -25,9 +27,15 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
         silent: request.context.get(SILENT_ERROR),
       });
 
-      if (appError.kind === 'unauthorized') {
+      if (appError.kind === 'unauthorized' && !request.context.get(SKIP_AUTH)) {
         session.clear();
-        redirectToLogin(router);
+        redirectTo(router, APP_URLS.auth.login);
+      } else if (appError.kind === 'forbidden') {
+        if (appError.code === 'PASSWORD_CHANGE_REQUIRED') {
+          redirectTo(router, APP_URLS.auth.changePassword);
+        } else if (appError.technicalMessage === 'Debes seleccionar un contexto') {
+          redirectTo(router, APP_URLS.auth.selectContext);
+        }
       }
 
       // Se propaga el error normalizado: los consumidores siempre reciben AppError.
@@ -36,12 +44,11 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
   );
 };
 
-/** Redirige al login evitando bucles si ya estamos en el área de autenticación. */
-function redirectToLogin(router: Router): void {
+/** Redirige evitando bucles si ya estamos dentro del área de autenticación. */
+function redirectTo(router: Router, targetUrl: string): void {
   if (router.url.startsWith(`/${ROUTE_PATHS.auth}`)) {
     return;
   }
 
-  void router.navigateByUrl(APP_URLS.auth.login);
+  void router.navigateByUrl(targetUrl);
 }
-
