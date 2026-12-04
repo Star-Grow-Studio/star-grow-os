@@ -1,9 +1,10 @@
 @use 'breakpoints' as bp;
+@use 'mixins' as m;
 
 :host {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-5);
 }
 
 .tenants__header {
@@ -74,12 +75,137 @@
 .tenants__list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 
 .tenants__count {
   font-size: var(--font-size-sm);
   color: var(--color-text-subtle);
+}
+
+.tenants-table {
+  ::ng-deep .sg-table {
+    table-layout: auto;
+    width: 100%;
+    min-width: 44rem;
+
+    @include bp.up('lg') {
+      min-width: 0;
+    }
+  }
+}
+
+.tenants-table__cell {
+  padding: 0.75rem 0.875rem;
+  vertical-align: middle;
+
+  &--interactive {
+    cursor: pointer;
+  }
+
+  &--actions {
+    text-align: end;
+    white-space: nowrap;
+  }
+}
+
+.tenants-table__company {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.tenants-table__identity {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.tenants-table__name {
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  color: var(--color-text-strong);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:hover {
+    color: var(--color-primary);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+    border-radius: var(--radius-xs);
+  }
+}
+
+.tenants-table__domain {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tenants-table__usage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-width: 6.5rem;
+}
+
+.tenants-table__ratio {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-strong);
+}
+
+.tenants-table__bar {
+  display: block;
+  height: 0.25rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface-muted);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: var(--radius-full);
+    background-color: var(--color-primary);
+  }
+}
+
+.tenants-table__date {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.tenants-table__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-primary);
+  text-decoration: none;
+  transition: transform var(--transition-fast);
+
+  &:hover {
+    text-decoration: none;
+    transform: translateX(2px);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+    border-radius: var(--radius-xs);
+  }
 }
 
 .tenants__skeleton {
@@ -93,8 +219,8 @@
 }
 
 .tenants__skeleton-avatar {
-  width: 3.5rem;
-  height: 3.5rem;
+  width: 2.75rem;
+  height: 2.75rem;
   border-radius: var(--radius-base);
   flex: 0 0 auto;
 }

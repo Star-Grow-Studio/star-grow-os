@@ -13,7 +13,7 @@ import type { IconName } from '@shared/components/icon/icon-registry';
 import { createFieldId } from '@shared/utils/id.util';
 
 /** Tipos de entrada admitidos por el campo de texto. */
-export type TextFieldType = 'text' | 'email' | 'url' | 'tel' | 'password';
+export type TextFieldType = 'text' | 'email' | 'url' | 'tel' | 'password' | 'number';
 
 /**
  * Campo de texto del design system.
@@ -46,6 +46,9 @@ export class TextFieldComponent implements ControlValueAccessor {
   /** Texto fijo al final del control (por ejemplo `.stargrowos.com`). */
   readonly suffix = input<string | undefined>();
   readonly required = input(false);
+  readonly readonly = input(false);
+  readonly min = input<number | undefined>();
+  readonly max = input<number | undefined>();
   readonly maxLength = input<number | undefined>();
 
   protected readonly controlId = createFieldId('text');
@@ -89,6 +92,10 @@ export class TextFieldComponent implements ControlValueAccessor {
   }
 
   protected handleInput(event: Event): void {
+    if (this.readonly() || this.disabled()) {
+      return;
+    }
+
     const target = event.target;
 
     if (!(target instanceof HTMLInputElement)) {

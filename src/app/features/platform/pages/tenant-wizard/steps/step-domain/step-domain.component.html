@@ -18,13 +18,15 @@
         placeholder="aurora"
         autocomplete="off"
         [required]="true"
+        [icon]="wizard.isEditMode() ? 'lock' : undefined"
+        [readonly]="wizard.isEditMode()"
         [suffix]="'.' + domainSuffix"
         [hint]="wizard.subdomainHint()"
         [error]="wizard.subdomainError()"
         [formControl]="wizard.domainForm.controls.subdomain"
       />
 
-      @if (suggestion(); as alternative) {
+      @if (!wizard.isEditMode() && suggestion(); as alternative) {
         <div class="domain__suggestion">
           <p class="domain__suggestion-text">
             <strong>{{ alternative }}.{{ domainSuffix }}</strong> está libre.

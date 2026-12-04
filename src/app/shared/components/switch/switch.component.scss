@@ -23,6 +23,7 @@
 
 .switch__track {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   width: 2.75rem;
   height: 1.5rem;
@@ -46,9 +47,12 @@
 }
 
 .switch__caption {
+  min-width: 4.75rem;
   font-size: var(--font-size-sm);
   font-weight: 600;
   color: var(--color-text-muted);
+  text-align: start;
+  white-space: nowrap;
   transition: color var(--transition-fast);
 }
 

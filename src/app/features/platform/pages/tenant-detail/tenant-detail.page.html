@@ -43,9 +43,58 @@
 
     <div class="detail__actions">
       <sg-button variant="secondary" iconStart="copy" (click)="copyUrl()">Copiar dirección</sg-button>
-      <sg-button variant="primary" iconStart="settings" [routerLink]="editUrl()">
-        Editar configuración
-      </sg-button>
+
+      @if (canSuspend()) {
+        <sg-button
+          variant="secondary"
+          iconStart="alert"
+          [disabled]="changingStatus()"
+          (click)="openConfirmModal('suspend')"
+        >
+          Suspender
+        </sg-button>
+      }
+
+      @if (canReactivate()) {
+        <sg-button
+          variant="secondary"
+          iconStart="check-circle"
+          [disabled]="changingStatus()"
+          [loading]="pendingAction() === 'reactivate'"
+          (click)="runStatusAction('reactivate')"
+        >
+          Reactivar
+        </sg-button>
+      }
+
+      @if (canArchive()) {
+        <sg-button
+          variant="ghost"
+          iconStart="lock"
+          [disabled]="changingStatus()"
+          (click)="openConfirmModal('cancel')"
+        >
+          Archivar
+        </sg-button>
+      }
+
+      @if (canUnarchive()) {
+        <sg-button
+          variant="primary"
+          iconStart="refresh"
+          [disabled]="changingStatus()"
+          [loading]="pendingAction() === 'unarchive'"
+          (click)="runStatusAction('unarchive')"
+        >
+          Desarchivar
+        </sg-button>
+      }
+
+      @if (canEdit()) {
+        <sg-button variant="primary" iconStart="settings" [routerLink]="editUrl()">
+          Editar configuración
+        </sg-button>
+      }
     </div>
   </header>
 
@@ -136,4 +185,81 @@
       </sg-card>
     </div>
   </div>
+
+  @if (confirmModal(); as modal) {
+    <div
+      class="modal-backdrop"
+      role="presentation"
+      (click)="closeConfirmModal()"
+    >
+      <div
+        class="modal-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="critical-tenant-modal-title"
+        aria-describedby="critical-tenant-modal-description"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="modal-dialog__header">
+          <div class="modal-dialog__heading">
+            <span class="modal-dialog__icon" aria-hidden="true">
+              <sg-icon name="alert" [size]="18" />
+            </span>
+
+            <div>
+              <h2 id="critical-tenant-modal-title" class="modal-dialog__title">
+                {{ modal.title }}
+              </h2>
+              <p class="modal-dialog__subtitle">{{ current.name }}</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="modal-dialog__close"
+            [disabled]="changingStatus()"
+            (click)="closeConfirmModal()"
+            aria-label="Cerrar confirmación"
+          >
+            <sg-icon name="x" [size]="18" />
+          </button>
+        </div>
+
+        <form class="modal-dialog__form" (ngSubmit)="confirmCriticalAction()">
+          <div class="modal-dialog__body">
+            <p id="critical-tenant-modal-description" class="modal-dialog__copy">
+              {{ modal.descriptionPrefix }}<strong>{{ current.name }}</strong>{{ modal.descriptionSuffix }}
+            </p>
+
+            <sg-text-field
+              label="Motivo (opcional)"
+              [placeholder]="modal.placeholder"
+              [maxLength]="statusReasonMaxLength"
+              [formControl]="statusReasonControl"
+            />
+          </div>
+
+          <div class="modal-dialog__footer">
+            <sg-button
+              variant="secondary"
+              [disabled]="changingStatus()"
+              (click)="closeConfirmModal()"
+            >
+              Cancelar
+            </sg-button>
+
+            <sg-button
+              type="submit"
+              variant="danger"
+              [iconStart]="modal.icon"
+              [disabled]="changingStatus()"
+              [loading]="pendingAction() === modal.action"
+            >
+              {{ modal.confirmLabel }}
+            </sg-button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
 }

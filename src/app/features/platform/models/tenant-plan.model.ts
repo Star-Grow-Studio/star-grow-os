@@ -70,15 +70,24 @@ export const TENANT_PLANS: readonly TenantPlan[] = [
 /** Plan por defecto al crear una empresa. */
 export const DEFAULT_PLAN_ID: TenantPlanId = 'professional';
 
-/** Devuelve el plan indicado. */
-export function planById(id: TenantPlanId): TenantPlan {
+/** Devuelve el plan indicado (o el plan básico como respaldo seguro para códigos legacy como `starter`). */
+export function planById(id: string): TenantPlan {
   const plan = TENANT_PLANS.find((candidate) => candidate.id === id);
 
-  if (!plan) {
-    throw new Error(`Plan desconocido: ${id}`);
+  if (plan) {
+    return plan;
   }
 
-  return plan;
+  return TENANT_PLANS[0];
+}
+
+/** Normaliza códigos de plan externos (`starter` → `basic`) a un `TenantPlanId` conocido. */
+export function normalizePlanId(code: string | null | undefined): TenantPlanId {
+  if (code && isTenantPlanId(code)) {
+    return code;
+  }
+
+  return 'basic';
 }
 
 /** Type guard de `TenantPlanId`. */

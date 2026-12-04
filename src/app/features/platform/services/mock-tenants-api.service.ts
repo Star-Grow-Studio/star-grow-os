@@ -8,7 +8,7 @@ import type {
   TenantSummary,
 } from '../models/tenant-summary.model';
 import { createSeedTenants } from './tenant-seed';
-import { TenantsApi } from './tenants-api';
+import { TenantsApi, type TenantStatusAction } from './tenants-api';
 
 /** Latencia simulada de red (ms). */
 const MOCK_LATENCY_MS = 320;
@@ -88,6 +88,26 @@ export class MockTenantsApi extends TenantsApi {
       limits: draft.limits,
       settings: draft.settings,
     };
+
+    this.tenants = this.tenants.map((tenant) => (tenant.slug === slug ? updated : tenant));
+
+    return of(updated).pipe(delay(MOCK_LATENCY_MS));
+  }
+
+  override changeStatus(slug: string, action: TenantStatusAction): Observable<TenantSummary> {
+    const current = this.find(slug);
+
+    if (!current) {
+      return throwError(() => new Error('La empresa no existe.'));
+    }
+
+    const nextStatus =
+      action === 'suspend'
+        ? 'suspended'
+        : action === 'reactivate' || action === 'unarchive'
+          ? 'active'
+          : 'archived';
+    const updated: TenantSummary = { ...current, status: nextStatus };
 
     this.tenants = this.tenants.map((tenant) => (tenant.slug === slug ? updated : tenant));
 

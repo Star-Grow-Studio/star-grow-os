@@ -56,6 +56,51 @@ function describeSaveFailure(error: unknown): string {
   return 'No pudimos guardar la empresa. Inténtalo de nuevo.';
 }
 
+/** Serialización determinista del borrador para detectar cambios reales en edición. */
+function serializeTenantDraft(draft: TenantDraft): string {
+  const features = Object.fromEntries(
+    TENANT_FEATURE_CATALOG.map((definition) => [definition.key, draft.features[definition.key] === true]),
+  );
+
+  return JSON.stringify({
+    name: draft.name,
+    legalName: draft.legalName,
+    contactEmail: draft.contactEmail,
+    sector: draft.sector,
+    slug: draft.slug,
+    plan: draft.plan,
+    branding: {
+      logoUrl: draft.branding.logoUrl ?? '',
+      colors: {
+        primary: draft.branding.colors.primary,
+        secondary: draft.branding.colors.secondary,
+        accent: draft.branding.colors.accent,
+        success: draft.branding.colors.success,
+        warning: draft.branding.colors.warning,
+        danger: draft.branding.colors.danger,
+      },
+      borderRadius: draft.branding.borderRadius ?? DEFAULT_BORDER_RADIUS,
+      themeMode: draft.branding.themeMode ?? 'system',
+    },
+    features,
+    limits: {
+      users: Number(draft.limits.users),
+      projects: Number(draft.limits.projects),
+      storageGb: Number(draft.limits.storageGb),
+    },
+    settings: {
+      locale: draft.settings.locale,
+      timezone: draft.settings.timezone,
+      currency: draft.settings.currency,
+      dateFormat: draft.settings.dateFormat,
+    },
+    domain: {
+      subdomain: draft.domain.subdomain,
+      customDomain: draft.domain.customDomain ?? '',
+    },
+  });
+}
+
 /** Crea el registro de interruptores de módulos a partir del catálogo. */
 function createFeaturesRecord(): FormRecord<FormControl<boolean>> {
   const controls: Record<string, FormControl<boolean>> = {};
@@ -110,6 +155,7 @@ export class TenantWizardService {
   readonly subdomainCheck = signal<AvailabilityCheck>({ status: 'idle' });
   private readonly originalSlug = signal<string | null>(null);
   private readonly originalSubdomain = signal<string | null>(null);
+  private readonly initialSnapshot = signal<string | null>(null);
   private subdomainEdited = false;
 
   // --- Formularios ----------------------------------------------------------
@@ -290,10 +336,38 @@ export class TenantWizardService {
   readonly currentStepValid = computed(() => this.stepValidity()[this.stepIndex()] ?? false);
 
   /** Borrador consolidado: única entrada del resumen y del envío. */
-  readonly draft = computed<TenantDraft>(() => this.buildDraft());
+  readonly draft = computed<TenantDraft>(() =>
+    this.composeDraft(
+      this.informationValues(),
+      this.identityValues(),
+      this.configurationValues(),
+      this.domainValues(),
+      this.featureValues(),
+    ),
+  );
+
+  /** True únicamente cuando el usuario ha realizado cambios reales respecto al estado cargado. */
+  readonly hasChanges = computed<boolean>(() => {
+    const baseline = this.initialSnapshot();
+
+    if (!this.isEditMode() || baseline === null) {
+      return false;
+    }
+
+    return serializeTenantDraft(this.draft()) !== baseline;
+  });
+
+  /** Habilitación del botón "Guardar cambios" en edición. */
+  readonly canSaveChanges = computed<boolean>(
+    () => this.isEditMode() && this.hasChanges() && this.allStepsValid() && !this.submitting(),
+  );
 
   // --- Mensajes de identificadores -----------------------------------------
   readonly slugError = computed<string | undefined>(() => {
+    if (this.isEditMode()) {
+      return undefined;
+    }
+
     const slug = this.informationValues().slug.trim();
 
     if (slug.length > 0 && !SLUG_PATTERN.test(slug.toLowerCase())) {
@@ -308,6 +382,10 @@ export class TenantWizardService {
   });
 
   readonly slugHint = computed<string | undefined>(() => {
+    if (this.isEditMode()) {
+      return 'El identificador interno no se puede modificar después de crear la empresa.';
+    }
+
     const slug = this.informationValues().slug.trim().toLowerCase();
 
     if (SLUG_PATTERN.test(slug)) {
@@ -324,6 +402,10 @@ export class TenantWizardService {
   });
 
   readonly subdomainError = computed<string | undefined>(() => {
+    if (this.isEditMode()) {
+      return undefined;
+    }
+
     const subdomain = this.domainValues().subdomain.trim();
 
     if (subdomain.length > 0 && !SLUG_PATTERN.test(subdomain.toLowerCase())) {
@@ -338,6 +420,10 @@ export class TenantWizardService {
   });
 
   readonly subdomainHint = computed<string | undefined>(() => {
+    if (this.isEditMode()) {
+      return 'El subdominio de acceso es permanente y no puede cambiarse en edición.';
+    }
+
     const subdomain = this.domainValues().subdomain.trim().toLowerCase();
 
     if (SLUG_PATTERN.test(subdomain)) {
@@ -353,8 +439,9 @@ export class TenantWizardService {
     return `Tus usuarios entrarán desde ${PLATFORM_DOMAIN}.`;
   });
 
-  readonly subdomainSuggestion = computed(() => this.subdomainCheck().suggestion);
-
+  readonly subdomainSuggestion = computed(() =>
+    this.isEditMode() ? undefined : this.subdomainCheck().suggestion,
+  );
 
   // --- Navegación entre pasos ----------------------------------------------
   /** Salta a un paso si la ruta previa ya es válida (o si retrocede). */
@@ -363,7 +450,7 @@ export class TenantWizardService {
       return;
     }
 
-    if (index > this.stepIndex() && !this.isPathValid(index)) {
+    if (!this.isEditMode() && index > this.stepIndex() && !this.isPathValid(index)) {
       return;
     }
 
@@ -449,6 +536,10 @@ export class TenantWizardService {
   }
 
   applySubdomainSuggestion(): void {
+    if (this.isEditMode()) {
+      return;
+    }
+
     const suggestion = this.subdomainSuggestion();
 
     if (!suggestion) {
@@ -462,7 +553,7 @@ export class TenantWizardService {
   // --- Comprobaciones de disponibilidad ------------------------------------
   /** El slug es la fuente por defecto de la dirección pública. */
   private syncSubdomain(slug: string): void {
-    if (this.subdomainEdited) {
+    if (this.isEditMode() || this.subdomainEdited) {
       return;
     }
 
@@ -490,7 +581,9 @@ export class TenantWizardService {
     );
 
     subdomain$.pipe(takeUntilDestroyed()).subscribe(() => {
-      this.subdomainEdited = true;
+      if (!this.isEditMode()) {
+        this.subdomainEdited = true;
+      }
     });
 
     subdomain$
@@ -500,6 +593,12 @@ export class TenantWizardService {
 
   /** Comprueba el identificador interno (paso Información). */
   private runSlugCheck(rawSlug: string): void {
+    if (this.isEditMode()) {
+      this.slugCheck.set({ status: 'available' });
+
+      return;
+    }
+
     const slug = rawSlug.trim().toLowerCase();
 
     if (!SLUG_PATTERN.test(slug)) {
@@ -547,6 +646,12 @@ export class TenantWizardService {
 
   /** Comprueba la dirección pública (paso Dominio). */
   private runSubdomainCheck(rawSubdomain: string): void {
+    if (this.isEditMode()) {
+      this.subdomainCheck.set({ status: 'available' });
+
+      return;
+    }
+
     const subdomain = rawSubdomain.trim().toLowerCase();
 
     if (!SLUG_PATTERN.test(subdomain)) {
@@ -575,6 +680,10 @@ export class TenantWizardService {
   // --- Envío ---------------------------------------------------------------
   async submit(): Promise<void> {
     if (!this.allStepsValid() || this.submitting()) {
+      return;
+    }
+
+    if (this.isEditMode() && !this.hasChanges()) {
       return;
     }
 
@@ -663,6 +772,9 @@ export class TenantWizardService {
     this.subdomainEdited = tenant.domain.subdomain !== tenant.slug;
     this.plan.set(tenant.plan);
 
+    this.informationForm.controls.slug.enable({ emitEvent: false });
+    this.domainForm.controls.subdomain.enable({ emitEvent: false });
+
     this.informationForm.reset({
       name: tenant.name,
       legalName: tenant.legalName ?? '',
@@ -697,6 +809,21 @@ export class TenantWizardService {
 
     this.applyFeatures(tenant.features);
     this.applyPlanLimits(tenant.plan);
+
+    // Campos críticos inmutables una vez creada la empresa.
+    this.informationForm.controls.slug.disable({ emitEvent: false });
+    this.domainForm.controls.subdomain.disable({ emitEvent: false });
+    this.slugCheck.set({ status: 'available' });
+    this.subdomainCheck.set({ status: 'available' });
+
+    const baselineDraft = this.composeDraft(
+      this.informationForm.getRawValue(),
+      this.identityForm.getRawValue(),
+      this.configurationForm.getRawValue(),
+      this.domainForm.getRawValue(),
+      this.featuresForm.getRawValue(),
+    );
+    this.initialSnapshot.set(serializeTenantDraft(baselineDraft));
   }
 
   /** Aplica los módulos guardados (respetando lo incluido en el plan). */
@@ -725,12 +852,16 @@ export class TenantWizardService {
     this.mode.set('create');
     this.originalSlug.set(null);
     this.originalSubdomain.set(null);
+    this.initialSnapshot.set(null);
     this.subdomainEdited = false;
     this.stepIndex.set(0);
     this.submitted.set(false);
     this.submitting.set(false);
     this.result.set(null);
     this.plan.set(DEFAULT_PLAN_ID);
+
+    this.informationForm.controls.slug.enable({ emitEvent: false });
+    this.domainForm.controls.subdomain.enable({ emitEvent: false });
 
     this.informationForm.reset({
       name: '',
@@ -768,12 +899,13 @@ export class TenantWizardService {
   }
 
   /** Consolida formularios y selecciones en el contrato de la API. */
-  private buildDraft(): TenantDraft {
-    const information = this.informationValues();
-    const identity = this.identityValues();
-    const configuration = this.configurationValues();
-    const domain = this.domainValues();
-
+  private composeDraft(
+    information: ReturnType<TenantWizardService['informationForm']['getRawValue']>,
+    identity: ReturnType<TenantWizardService['identityForm']['getRawValue']>,
+    configuration: ReturnType<TenantWizardService['configurationForm']['getRawValue']>,
+    domain: ReturnType<TenantWizardService['domainForm']['getRawValue']>,
+    features: Record<string, boolean>,
+  ): TenantDraft {
     return {
       name: information.name.trim(),
       legalName: information.legalName.trim(),
@@ -794,7 +926,7 @@ export class TenantWizardService {
         themeMode: identity.themeMode,
       },
       plan: this.plan(),
-      features: normalizeTenantFeatures(this.featureValues()),
+      features: normalizeTenantFeatures(features),
       limits: {
         users: configuration.users,
         projects: configuration.projects,
@@ -813,4 +945,3 @@ export class TenantWizardService {
     };
   }
 }
-

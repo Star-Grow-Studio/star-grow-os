@@ -99,6 +99,9 @@
 
 .sg-card__body {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
 }
 
 .sg-card__footer:not(:empty) {

@@ -15,17 +15,17 @@
             <sg-icon [name]="definition.icon" [size]="18" />
           </span>
 
-          <span class="module__titles">
-            <span class="module__name">{{ definition.label }}</span>
-            <span class="module__description">{{ definition.description }}</span>
-          </span>
-
           <sg-switch
             [label]="definition.label"
             [caption]="stateCaption(definition.key)"
             [formControl]="controlFor(definition.key)"
           />
         </header>
+
+        <div class="module__body">
+          <h3 class="module__name">{{ definition.label }}</h3>
+          <p class="module__description">{{ definition.description }}</p>
+        </div>
 
         <footer class="module__meta">
           <sg-badge

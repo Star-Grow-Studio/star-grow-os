@@ -1,49 +1,57 @@
 @if (wizard.submitted()) {
   <section class="success">
-    <span class="success__icon" aria-hidden="true">
-      <sg-icon name="check-circle" [size]="30" />
-    </span>
+    <header class="success__header">
+      <span class="success__icon" aria-hidden="true">
+        <sg-icon name="check-circle" [size]="26" />
+      </span>
 
-    <h1 class="success__title">
-      {{ wizard.isEditMode() ? 'Cambios guardados' : 'Empresa creada' }}
-    </h1>
+      <div class="success__heading">
+        <h1 class="success__title">
+          {{ wizard.isEditMode() ? 'Cambios guardados' : 'Empresa creada' }}
+        </h1>
 
-    <p class="success__text">
-      <strong>{{ wizard.result()?.name }}</strong> ya está configurada para utilizar Star Grow OS.
-    </p>
+        <p class="success__text">
+          <strong>{{ wizard.result()?.name }}</strong> ya está configurada para utilizar Star Grow OS.
+        </p>
+      </div>
+    </header>
 
-    <sg-card class="success__card" variant="outlined" padding="lg">
-      <sg-tenant-brand-preview
-        [name]="wizard.result()?.name ?? wizard.displayName()"
-        [logoUrl]="wizard.result()?.branding?.logoUrl"
-        [accessUrl]="resultUrl()"
-        [colors]="wizard.result()?.branding?.colors ?? wizard.brandColors()"
-        [borderRadius]="wizard.result()?.branding?.borderRadius ?? wizard.brandRadius()"
-        [themeMode]="wizard.result()?.branding?.themeMode ?? wizard.brandThemeMode()"
-      />
-
-      <div class="success__details">
-        <div class="success__row">
-          <span class="success__label">Dirección</span>
-          <span class="step__link-value">{{ resultUrl() }}</span>
+    <sg-card class="success__card" variant="outlined" padding="md">
+      <div class="success__body">
+        <div class="success__preview">
+          <sg-tenant-brand-preview
+            [name]="wizard.result()?.name ?? wizard.displayName()"
+            [logoUrl]="wizard.result()?.branding?.logoUrl"
+            [accessUrl]="resultUrl()"
+            [colors]="wizard.result()?.branding?.colors ?? wizard.brandColors()"
+            [borderRadius]="wizard.result()?.branding?.borderRadius ?? wizard.brandRadius()"
+            [themeMode]="wizard.result()?.branding?.themeMode ?? wizard.brandThemeMode()"
+          />
         </div>
 
-        <div class="success__row">
-          <span class="success__label">Plan</span>
+        <div class="success__details">
+          <div class="success__row">
+            <span class="success__label">Dirección</span>
+            <span class="step__link-value">{{ resultUrl() }}</span>
+          </div>
 
-          @if (resultPlan(); as plan) {
-            <sg-badge variant="primary" [icon]="'star'">{{ plan.name }}</sg-badge>
-          }
-        </div>
+          <div class="success__row">
+            <span class="success__label">Plan</span>
 
-        <div class="success__row success__row--stack">
-          <span class="success__label">Módulos activos</span>
-
-          <span class="step__chips">
-            @for (label of resultFeatureLabels(); track label) {
-              <sg-badge variant="success" [icon]="'check'">{{ label }}</sg-badge>
+            @if (resultPlan(); as plan) {
+              <sg-badge variant="primary" [icon]="'star'">{{ plan.name }}</sg-badge>
             }
-          </span>
+          </div>
+
+          <div class="success__row success__row--stack">
+            <span class="success__label">Módulos activos</span>
+
+            <span class="step__chips">
+              @for (label of resultFeatureLabels(); track label) {
+                <sg-badge variant="success" [icon]="'check'">{{ label }}</sg-badge>
+              }
+            </span>
+          </div>
         </div>
       </div>
 
@@ -76,17 +84,40 @@
     </div>
 
     <div class="wizard__actions">
-      <sg-button variant="ghost" (click)="wizard.goToTenants()">Cancelar</sg-button>
+      @if (wizard.isEditMode()) {
+        @if (!wizard.isLastStep()) {
+          <sg-button
+            variant="secondary"
+            iconEnd="arrow-right"
+            [disabled]="!wizard.currentStepValid()"
+            (click)="wizard.next()"
+          >
+            Continuar
+          </sg-button>
+        }
 
-      @if (!wizard.isLastStep()) {
         <sg-button
           variant="primary"
-          iconEnd="arrow-right"
-          [disabled]="!wizard.currentStepValid()"
-          (click)="wizard.next()"
+          iconEnd="check"
+          [loading]="wizard.submitting()"
+          [disabled]="!wizard.canSaveChanges()"
+          (click)="submit()"
         >
-          Continuar
+          Guardar cambios
         </sg-button>
+      } @else {
+        <sg-button variant="ghost" (click)="wizard.goToTenants()">Cancelar</sg-button>
+
+        @if (!wizard.isLastStep()) {
+          <sg-button
+            variant="primary"
+            iconEnd="arrow-right"
+            [disabled]="!wizard.currentStepValid()"
+            (click)="wizard.next()"
+          >
+            Continuar
+          </sg-button>
+        }
       }
     </div>
   </header>
@@ -160,14 +191,14 @@
             variant="primary"
             iconEnd="check"
             [loading]="wizard.submitting()"
-            [disabled]="!wizard.allStepsValid()"
+            [disabled]="wizard.isEditMode() ? !wizard.canSaveChanges() : !wizard.allStepsValid()"
             (click)="submit()"
           >
             {{ wizard.submitLabel() }}
           </sg-button>
         } @else {
           <sg-button
-            variant="primary"
+            [variant]="wizard.isEditMode() ? 'secondary' : 'primary'"
             iconEnd="arrow-right"
             [disabled]="!wizard.currentStepValid()"
             (click)="wizard.next()"
@@ -189,11 +220,6 @@
         [borderRadius]="wizard.brandRadius()"
         [themeMode]="wizard.brandThemeMode()"
       />
-
-      <p class="wizard__aside-note">
-        La vista previa usa el mismo sistema de tokens que la aplicación: lo que ves aquí es lo
-        que verán los usuarios de la empresa.
-      </p>
     </aside>
   </div>
 }

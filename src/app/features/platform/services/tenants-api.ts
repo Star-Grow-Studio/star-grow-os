@@ -6,6 +6,9 @@ import type {
   TenantSummary,
 } from '../models/tenant-summary.model';
 
+/** Acciones de ciclo de vida soportadas para un tenant desde plataforma. */
+export type TenantStatusAction = 'suspend' | 'reactivate' | 'cancel' | 'unarchive';
+
 /**
  * Puerto de acceso a las empresas de la plataforma.
  *
@@ -13,17 +16,23 @@ import type {
  * consume; la elección de implementación se hace en
  * `tenants-api.providers.ts` según el entorno.
  *
- * Contrato previsto en la API NestJS:
- * - `GET    /platform/tenants`
- * - `GET    /platform/tenants/:slug`
- * - `POST   /platform/tenants`
- * - `PUT    /platform/tenants/:slug`
- * - `GET    /platform/tenants/availability?subdomain=…`
+ * Contratos de `api-stos`:
+ * - `GET  /platform/tenants`
+ * - `GET  /platform/tenants/availability?subdomain=…`
+ * - `GET  /platform/tenants/:idOrSlug`
+ * - `POST /platform/tenants`
+ * - `PUT  /platform/tenants/:idOrSlug`
+ * - `POST /platform/tenants/:idOrSlug/suspend | reactivate | cancel`
  */
 export abstract class TenantsApi {
   abstract list(): Observable<readonly TenantSummary[]>;
   abstract get(slug: string): Observable<TenantSummary | null>;
   abstract create(draft: TenantDraft): Observable<TenantSummary>;
   abstract update(slug: string, draft: TenantDraft): Observable<TenantSummary>;
+  abstract changeStatus(
+    slug: string,
+    action: TenantStatusAction,
+    reason?: string,
+  ): Observable<TenantSummary>;
   abstract checkSubdomainAvailability(subdomain: string): Observable<AvailabilityCheck>;
 }

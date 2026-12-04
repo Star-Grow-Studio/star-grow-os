@@ -1,10 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import type { TenantStatus } from '@core/tenant/models/tenant.model';
+import { BadgeComponent } from '@shared/components/badge/badge.component';
+import { BrandLogoComponent } from '@shared/components/brand-logo/brand-logo.component';
 import { ButtonComponent } from '@shared/components/button/button.component';
+import { DataTableComponent, type DataColumn } from '@shared/components/data-table/data-table.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import type { IconName } from '@shared/components/icon/icon-registry';
@@ -13,14 +17,17 @@ import { StatCardComponent, type StatTone } from '@shared/components/stat-card/s
 import { TextFieldComponent } from '@shared/components/text-field/text-field.component';
 import { APP_URLS } from '@shared/constants/route-paths';
 
+import { planById, type TenantPlan } from '../../models/tenant-plan.model';
 import {
   TENANT_STATUS_FILTERS,
   isTenantStatusFilter,
+  statusPresentation,
   type TenantStatusFilter,
+  type TenantStatusPresentation,
 } from '../../models/tenant-status.presentation';
 import type { TenantSummary } from '../../models/tenant-summary.model';
+import { tenantUrl } from '../../models/tenant-wizard.model';
 import { TenantsApi } from '../../services/tenants-api';
-import { TenantListItemComponent } from './components/tenant-list-item/tenant-list-item.component';
 
 /** Métrica mostrada en la cabecera. */
 interface TenantMetric {
@@ -31,24 +38,38 @@ interface TenantMetric {
   readonly hint: string;
 }
 
-const SKELETON_ROWS = [0, 1, 2];
+const SKELETON_ROWS = [0, 1, 2, 3];
+const PERCENT_MAX = 100;
+
+const TENANT_COLUMNS: readonly DataColumn<TenantSummary>[] = [
+  { key: 'company', header: 'Empresa', width: '30%' },
+  { key: 'status', header: 'Estado', width: '13%' },
+  { key: 'plan', header: 'Plan', width: '12%' },
+  { key: 'users', header: 'Usuarios', width: '11%' },
+  { key: 'projects', header: 'Proyectos', width: '11%' },
+  { key: 'created', header: 'Alta', width: '12%' },
+  { key: 'actions', header: '', width: '11%', align: 'right' },
+];
 
 /**
  * Centro de control de empresas.
  *
- * No es una tabla administrativa: combina métricas, búsqueda, filtros y cards
- * accionables. El filtrado es local (el backend recibirá los criterios cuando
- * exista paginación real).
+ * Muestra métricas globales, búsqueda, filtro por estado y tabla organizada de
+ * organizaciones con acceso directo a cada ficha.
  */
 @Component({
   selector: 'sg-tenants-page',
   imports: [
+    BadgeComponent,
+    BrandLogoComponent,
     ButtonComponent,
+    DataTableComponent,
     EmptyStateComponent,
+    IconComponent,
     ReactiveFormsModule,
+    RouterLink,
     SegmentedComponent,
     StatCardComponent,
-    TenantListItemComponent,
     TextFieldComponent,
   ],
   templateUrl: './tenants.page.html',
@@ -57,10 +78,13 @@ const SKELETON_ROWS = [0, 1, 2];
 })
 export class TenantsPage {
   private readonly api = inject(TenantsApi);
+  private readonly router = inject(Router);
 
   protected readonly createUrl = `${APP_URLS.platform.tenants}/new`;
   protected readonly filters = TENANT_STATUS_FILTERS;
+  protected readonly columns = TENANT_COLUMNS;
   protected readonly skeletonRows = SKELETON_ROWS;
+  protected readonly trackTenant = (tenant: TenantSummary): string => tenant.id;
 
   protected readonly tenants = signal<readonly TenantSummary[]>([]);
   protected readonly loading = signal(true);
@@ -157,6 +181,49 @@ export class TenantsPage {
   protected clearFilters(): void {
     this.searchControl.setValue('');
     this.filterControl.setValue('all');
+  }
+
+  protected detailUrl(tenant: TenantSummary): string {
+    return `${APP_URLS.platform.tenants}/${tenant.slug}`;
+  }
+
+  protected domainLabel(tenant: TenantSummary): string {
+    return tenantUrl(tenant.domain.subdomain);
+  }
+
+  protected statusFor(tenant: TenantSummary): TenantStatusPresentation {
+    return statusPresentation(tenant.status);
+  }
+
+  protected planFor(tenant: TenantSummary): TenantPlan {
+    return planById(tenant.plan);
+  }
+
+  protected utilization(used: number, limit: number): number {
+    if (limit <= 0) {
+      return 0;
+    }
+
+    return Math.min(Math.round((used / limit) * PERCENT_MAX), PERCENT_MAX);
+  }
+
+  protected createdLabel(tenant: TenantSummary): string {
+    const date = new Date(tenant.createdAt);
+
+    if (Number.isNaN(date.getTime())) {
+      return '—';
+    }
+
+    return new Intl.DateTimeFormat('es', { dateStyle: 'medium' }).format(date);
+  }
+
+  protected openTenant(tenant: TenantSummary, event: MouseEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('a, button')) {
+      return;
+    }
+
+    void this.router.navigateByUrl(this.detailUrl(tenant));
   }
 
   private async load(): Promise<void> {

@@ -46,6 +46,8 @@
         label="Identificador interno"
         placeholder="aurora"
         autocomplete="off"
+        [icon]="wizard.isEditMode() ? 'lock' : undefined"
+        [readonly]="wizard.isEditMode()"
         [hint]="wizard.slugHint()"
         [required]="true"
         [error]="wizard.slugError()"

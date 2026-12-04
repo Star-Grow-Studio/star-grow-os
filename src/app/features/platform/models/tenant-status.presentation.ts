@@ -57,10 +57,10 @@ export const TENANT_STATUS_FILTERS: readonly { readonly value: TenantStatusFilte
     { value: 'active', label: 'Activas' },
     { value: 'trial', label: 'En prueba' },
     { value: 'suspended', label: 'Suspendidas' },
+    { value: 'archived', label: 'Archivadas' },
   ];
 
 /** Type guard del filtro recibido desde el grupo segmentado. */
 export function isTenantStatusFilter(value: string): value is TenantStatusFilter {
   return TENANT_STATUS_FILTERS.some((filter) => filter.value === value);
 }
-

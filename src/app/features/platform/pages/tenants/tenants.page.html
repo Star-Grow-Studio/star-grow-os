@@ -58,9 +58,84 @@
       {{ filteredTenants().length }} de {{ tenants().length }} empresas
     </p>
 
-    @for (tenant of filteredTenants(); track tenant.id) {
-      <sg-tenant-list-item [tenant]="tenant" />
-    }
+    <div class="tenants-table">
+      <sg-data-table
+        [columns]="columns"
+        [data]="filteredTenants()"
+        [trackBy]="trackTenant"
+        emptyMessage="No hay empresas para mostrar."
+      >
+        <ng-template let-tenant>
+          <td class="tenants-table__cell tenants-table__cell--interactive" (click)="openTenant(tenant, $event)">
+            <div class="tenants-table__company">
+              <sg-brand-logo
+                [name]="tenant.name"
+                [logoUrl]="tenant.branding.logoUrl"
+                [color]="tenant.branding.colors.primary"
+                [showName]="false"
+                size="md"
+                tone="soft"
+              />
+
+              <div class="tenants-table__identity">
+                <a class="tenants-table__name" [routerLink]="detailUrl(tenant)">
+                  {{ tenant.name }}
+                </a>
+                <span class="tenants-table__domain">
+                  <sg-icon name="globe" [size]="12" />
+                  {{ domainLabel(tenant) }}
+                </span>
+              </div>
+            </div>
+          </td>
+
+          <td class="tenants-table__cell tenants-table__cell--interactive" (click)="openTenant(tenant, $event)">
+            <sg-badge [variant]="statusFor(tenant).tone" [icon]="statusFor(tenant).icon">
+              {{ statusFor(tenant).label }}
+            </sg-badge>
+          </td>
+
+          <td class="tenants-table__cell tenants-table__cell--interactive" (click)="openTenant(tenant, $event)">
+            <sg-badge variant="primary" [icon]="'star'">
+              {{ planFor(tenant).name }}
+            </sg-badge>
+          </td>
+
+          <td class="tenants-table__cell tenants-table__cell--interactive" (click)="openTenant(tenant, $event)">
+            <div class="tenants-table__usage">
+              <span class="sg-numeric tenants-table__ratio">
+                {{ tenant.usage.users }}/{{ tenant.limits.users }}
+              </span>
+              <span class="tenants-table__bar" aria-hidden="true">
+                <span [style.width.%]="utilization(tenant.usage.users, tenant.limits.users)"></span>
+              </span>
+            </div>
+          </td>
+
+          <td class="tenants-table__cell tenants-table__cell--interactive" (click)="openTenant(tenant, $event)">
+            <div class="tenants-table__usage">
+              <span class="sg-numeric tenants-table__ratio">
+                {{ tenant.usage.projects }}/{{ tenant.limits.projects }}
+              </span>
+              <span class="tenants-table__bar" aria-hidden="true">
+                <span [style.width.%]="utilization(tenant.usage.projects, tenant.limits.projects)"></span>
+              </span>
+            </div>
+          </td>
+
+          <td class="tenants-table__cell tenants-table__cell--interactive" (click)="openTenant(tenant, $event)">
+            <span class="tenants-table__date">{{ createdLabel(tenant) }}</span>
+          </td>
+
+          <td class="tenants-table__cell tenants-table__cell--actions">
+            <a class="tenants-table__cta" [routerLink]="detailUrl(tenant)">
+              Ver ficha
+              <sg-icon name="arrow-right" [size]="15" />
+            </a>
+          </td>
+        </ng-template>
+      </sg-data-table>
+    </div>
   </div>
 } @else {
   <sg-empty-state
