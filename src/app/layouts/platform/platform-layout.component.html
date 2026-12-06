@@ -5,7 +5,7 @@
     [brandName]="brandName"
     [items]="items"
     [userName]="userName()"
-    userMeta="Equipo Star Grow Studio"
+    [userMeta]="userMeta()"
     [userAvatarUrl]="avatarUrl()"
     ariaLabel="Navegación de plataforma"
     (closed)="closeSidebar()"
@@ -13,15 +13,32 @@
   />
 
   <div class="app-shell__main">
-    <sg-app-header title="Plataforma" (menuToggled)="toggleSidebar()">
-      <div sgHeaderActions class="app-shell__actions">
-        <sg-badge variant="info">{{ version() }}</sg-badge>
+    <sg-app-header
+      [title]="pageTitle()"
+      [icon]="headerContext().icon"
+      [parentLabel]="headerContext().parentLabel"
+      [parentRoute]="headerContext().parentRoute"
+      (menuToggled)="toggleSidebar()"
+    >
+      <div sgHeaderActions class="app-shell__actions platform-layout__actions">
+        <sg-badge class="platform-layout__env" variant="info" icon="shield">
+          {{ version() }}
+        </sg-badge>
 
         @if (hasMultipleContexts()) {
-          <a class="app-shell__signout" [routerLink]="selectContextUrl">Cambiar espacio</a>
+          <a
+            class="platform-layout__switch"
+            [routerLink]="selectContextUrl"
+            title="Cambiar entre plataforma y empresas"
+          >
+            <sg-icon name="repeat" [size]="15" />
+            <span class="platform-layout__switch-label">Cambiar espacio</span>
+          </a>
         }
 
-        <button type="button" class="app-shell__signout" (click)="signOut()">Salir</button>
+        <span class="platform-layout__divider" aria-hidden="true"></span>
+
+        <sg-user-menu mode="platform" />
       </div>
     </sg-app-header>
 

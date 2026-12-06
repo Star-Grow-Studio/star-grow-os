@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -35,9 +35,9 @@ const THEME_OPTIONS: readonly SegmentedOption[] = [
 /**
  * Menú de cuenta del navbar (popover / modal de perfil).
  *
- * Resume la identidad del usuario activo, estado, rol y tenant,
- * da acceso directo a su Perfil, Notificaciones y Configuración,
- * y permite alternar el modo de tema y cerrar sesión.
+ * Resume la identidad del usuario activo, estado, rol y contexto (tenant o
+ * plataforma), da acceso directo a sus secciones clave y permite alternar el
+ * modo de tema o cerrar sesión.
  */
 @Component({
   selector: 'sg-user-menu',
@@ -56,6 +56,8 @@ const THEME_OPTIONS: readonly SegmentedOption[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UserMenuComponent {
+  readonly mode = input<'tenant' | 'platform'>('tenant');
+
   private readonly session = inject(SessionService);
   private readonly permissions = inject(PermissionService);
   private readonly auth = inject(AuthService);
@@ -68,6 +70,8 @@ export class UserMenuComponent {
   protected readonly notificationsUrl = APP_URLS.app.notifications;
   protected readonly settingsUrl = APP_URLS.app.settings;
   protected readonly platformUrl = APP_URLS.platform.tenants;
+  protected readonly plansUrl = APP_URLS.platform.plans;
+  protected readonly featuresUrl = APP_URLS.platform.features;
   protected readonly selectContextUrl = APP_URLS.auth.selectContext;
 
   protected readonly themeOptions = THEME_OPTIONS;
@@ -75,6 +79,7 @@ export class UserMenuComponent {
     nonNullable: true,
   });
 
+  protected readonly isPlatformMode = computed(() => this.mode() === 'platform');
   protected readonly userName = computed(() => {
     const user = this.session.user();
 
