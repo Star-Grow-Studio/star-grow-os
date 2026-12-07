@@ -1,283 +1,256 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, catchError, forkJoin, map, of, switchMap, tap, type Observable } from 'rxjs';
+
 import { StorageService, STORAGE_KEYS } from '@core/storage';
-import type { ProjectItem, ProjectSummaryKPIs } from '../models/project.model';
 
-const MOCK_PROJECTS: readonly ProjectItem[] = [
-  {
-    id: 'p-1',
-    code: 'P-1042',
-    name: 'Conjunto Residencial Nuvolí 53',
-    client: 'Grupo Nuvolí',
-    owner: 'Carlos Pérez',
-    status: 'in_progress',
-    progress: 68,
-    startDate: '02 Octubre, 2026',
-    endDate: '30 Noviembre, 2026',
-    description:
-      'Coordinación y seguimiento de obra residencial, control de entregables y documentación para Grupo Nuvolí.',
-    tasksTotal: 18,
-    tasksCompleted: 12,
-    tasksInProgress: 4,
-    tasksPending: 2,
-    tasks: [
-      {
-        id: 't-1',
-        name: 'Validar planos de instalaciones',
-        assignee: 'Laura Gómez',
-        dueDate: '20 Oct',
-        status: 'in_progress',
-      },
-      {
-        id: 't-2',
-        name: 'Revisar evidencias de cimentación',
-        assignee: 'Carlos Pérez',
-        dueDate: '22 Oct',
-        status: 'pending',
-      },
-      {
-        id: 't-3',
-        name: 'Consolidar informe semanal',
-        assignee: 'Andrés Ruiz',
-        dueDate: '23 Oct',
-        status: 'in_progress',
-      },
-      {
-        id: 't-4',
-        name: 'Aprobar cronograma de obra',
-        assignee: 'Andrés Ruiz',
-        dueDate: '16 Oct',
-        status: 'completed',
-      },
-    ],
-    photos: [
-      {
-        id: 'ph-1',
-        code: 'FOT-024',
-        area: 'Nivel 2',
-        date: '27 Oct 2026 · 09:42',
-        imageUrl: '/assets/images/auth/login-hero-preview.png',
-      },
-      {
-        id: 'ph-2',
-        code: 'FOT-023',
-        area: 'Acceso principal',
-        date: '26 Oct 2026 · 14:10',
-        imageUrl: '/assets/images/auth/login-hero-card.png',
-      },
-      {
-        id: 'ph-3',
-        code: 'FOT-022',
-        area: 'Nivel 1',
-        date: '25 Oct 2026 · 11:05',
-        imageUrl: '/assets/images/auth/login-hero-preview.png',
-      },
-    ],
-    team: [
-      {
-        id: 'tm-1',
-        name: 'Carlos Pérez',
-        initials: 'CP',
-        role: 'Responsable del proyecto',
-        taskCount: 6,
-        colorBg: '#e7f5ff',
-        colorText: '#0d99ff',
-      },
-      {
-        id: 'tm-2',
-        name: 'Laura Gómez',
-        initials: 'LG',
-        role: 'Coordinación técnica',
-        taskCount: 7,
-        colorBg: '#e6f7f0',
-        colorText: '#109b74',
-      },
-      {
-        id: 'tm-3',
-        name: 'Andrés Ruiz',
-        initials: 'AR',
-        role: 'Supervisión de obra',
-        taskCount: 5,
-        colorBg: '#f8efe2',
-        colorText: '#8c6b3d',
-      },
-    ],
-    activities: [
-      {
-        id: 'act-1',
-        title: 'Laura Gómez tomó una fotografía',
-        detail: 'FOT-024 · 27 Oct, 09:42',
-        type: 'photo',
-      },
-      {
-        id: 'act-2',
-        title: 'Andrés Ruiz completó una tarea',
-        detail: 'Aprobar cronograma de obra · 16 Oct, 17:30',
-        type: 'task_completed',
-      },
-      {
-        id: 'act-3',
-        title: 'Carlos Pérez asignó una actividad',
-        detail: 'Revisar cimentación · 15 Oct, 11:15',
-        type: 'assignment',
-      },
-    ],
-  },
-  {
-    id: 'p-2',
-    code: 'P-1045',
-    name: 'CC Portal Del Prado',
-    client: 'Portal Del Prado S.A.S',
-    owner: 'Laura Gómez',
-    status: 'in_progress',
-    progress: 0,
-    startDate: '10 Octubre, 2026',
-    endDate: '15 Diciembre, 2026',
-    description: 'Ampliación zona comercial y mantenimiento preventivo estructural.',
-    tasksTotal: 0,
-    tasksCompleted: 0,
-    tasksInProgress: 0,
-    tasksPending: 0,
-    tasks: [],
-    photos: [],
-    team: [],
-    activities: [],
-  },
-  {
-    id: 'p-3',
-    code: 'P-1038',
-    name: 'Torre Empresarial',
-    client: 'Inversiones Metropolitanas',
-    owner: 'Andrés Ruiz',
-    status: 'completed',
-    progress: 100,
-    startDate: '01 Jul',
-    endDate: '15 Sep',
-    description: 'Remodelación de acabados y puesta en marcha de sistemas contra incendio.',
-    tasksTotal: 24,
-    tasksCompleted: 24,
-    tasksInProgress: 0,
-    tasksPending: 0,
-  },
-  {
-    id: 'p-4',
-    code: 'P-1050',
-    name: 'Teatro Amira de la Rosa',
-    client: 'Secretaría de Cultura',
-    owner: 'Carlos Pérez',
-    status: 'in_progress',
-    progress: 15,
-    startDate: '20 Oct',
-    endDate: '30 Ene',
-    description: 'Restauración arquitectónica y aislamiento acústico.',
-    tasksTotal: 30,
-    tasksCompleted: 4,
-    tasksInProgress: 6,
-    tasksPending: 20,
-  },
-  {
-    id: 'p-5',
-    code: 'P-1052',
-    name: 'Hospital Barranquilla',
-    client: 'Red Hospitalaria Distrital',
-    owner: 'Laura Gómez',
-    status: 'not_started',
-    progress: 0,
-    startDate: '01 Nov',
-    endDate: '28 Feb',
-    description: 'Adecuación de nueva ala de consulta externa y salas de cirugía.',
-    tasksTotal: 15,
-    tasksCompleted: 0,
-    tasksInProgress: 0,
-    tasksPending: 15,
-  },
-];
+import type {
+  ArchivedProject,
+  CreateProjectInput,
+  ProjectExtras,
+  ProjectFacets,
+  ProjectItem,
+  ProjectListQuery,
+  ProjectPage,
+  ProjectSummaryKPIs,
+  ProjectsSummary,
+  UpdateProjectInput,
+} from '../models/project.model';
+import { ProjectPhotosService } from './project-photos.service';
+import { ProjectsApi } from './projects-api';
 
-@Injectable({
-  providedIn: 'root',
-})
+export type ProjectsLoadState = 'idle' | 'loading' | 'ready' | 'error';
+
+export const DEFAULT_PROJECT_QUERY: ProjectListQuery = {
+  sortBy: 'createdAt',
+  sortDir: 'desc',
+  limit: 20,
+  offset: 0,
+};
+
+const EMPTY_SUMMARY: ProjectsSummary = {
+  total: 0,
+  completed: 0,
+  completedPercentage: 0,
+  attention: 0,
+  byStatus: { in_progress: 0, completed: 0, not_started: 0, cancelled: 0 },
+};
+const EMPTY_FACETS: ProjectFacets = { clients: [], owners: [] };
+
+/** Campos que la API aún no gestiona; se guardan en el cliente por id. */
+const EXTRA_KEYS = [
+  'tasksTotal',
+  'tasksCompleted',
+  'tasksInProgress',
+  'tasksPending',
+  'tasks',
+  'team',
+  'activities',
+] as const satisfies readonly (keyof ProjectExtras)[];
+
+type ExtrasById = Readonly<Record<string, ProjectExtras>>;
+
+/**
+ * Estado y casos de uso de proyectos.
+ *
+ * Fachada reactiva sobre el puerto `ProjectsApi`: las páginas leen signals y llaman a
+ * métodos; no conocen HTTP ni mocks. El listado se pide al servidor (filtros, orden y
+ * paginación); aquí solo se guarda el resultado.
+ */
+@Injectable({ providedIn: 'root' })
 export class ProjectsService {
-  private readonly storage = this.resolveStorage();
-  private readonly _projects = signal<readonly ProjectItem[]>(this.loadInitialProjects());
-  readonly projects = this._projects.asReadonly();
+  private readonly api = inject(ProjectsApi);
+  private readonly photos = inject(ProjectPhotosService);
+  private readonly storage = inject(StorageService, { optional: true });
 
-  readonly kpis = signal<ProjectSummaryKPIs>(this.computeKPIs(this._projects()));
+  private readonly _items = signal<readonly ProjectItem[]>([]);
+  private readonly _current = signal<ProjectItem | null>(null);
+  private readonly _total = signal(0);
+  private readonly _query = signal<ProjectListQuery>(DEFAULT_PROJECT_QUERY);
+  private readonly _state = signal<ProjectsLoadState>('idle');
+  private readonly _summary = signal<ProjectsSummary>(EMPTY_SUMMARY);
+  private readonly _facets = signal<ProjectFacets>(EMPTY_FACETS);
+  private readonly _extras = signal<ExtrasById>(this.loadExtras());
+  private readonly loadRequests = new Subject<ProjectListQuery>();
 
-  getProjectById(id: string): ProjectItem | undefined {
-    return this._projects().find((p) => p.id === id);
-  }
-
-  addProject(newProject: Omit<ProjectItem, 'id'>): ProjectItem {
-    const created: ProjectItem = {
-      ...newProject,
-      id: `p-${Date.now()}`,
-      tasksTotal: newProject.tasksTotal ?? 0,
-      tasksCompleted: newProject.tasksCompleted ?? 0,
-      tasksInProgress: newProject.tasksInProgress ?? 0,
-      tasksPending: newProject.tasksPending ?? 0,
+  /** Proyectos de la página actual del listado. */
+  readonly projects = computed(() => this._items().map((p) => this.withExtras(p)));
+  /** Proyecto abierto en el detalle. */
+  readonly current = computed(() => {
+    const project = this._current();
+    return project ? this.withExtras(project) : null;
+  });
+  /** Total que cumple los filtros actuales (no solo los de la página). */
+  readonly total = this._total.asReadonly();
+  readonly query = this._query.asReadonly();
+  readonly state = this._state.asReadonly();
+  readonly facets = this._facets.asReadonly();
+  readonly summary = this._summary.asReadonly();
+  readonly kpis = computed<ProjectSummaryKPIs>(() => {
+    const { total, completed, completedPercentage, attention } = this._summary();
+    return {
+      totalProjects: total,
+      completedCount: completed,
+      completedPercentage,
+      attentionCount: attention,
+      attentionDetail: `${attention} requieren seguimiento`,
     };
+  });
 
-    this._projects.update((current) => [created, ...current]);
-    this.persistAndRefresh();
-    return created;
+  constructor() {
+    // `switchMap` descarta la respuesta de una consulta si ya se lanzó otra más reciente
+    // (escritura rápida en el buscador, cambios de filtro seguidos).
+    this.loadRequests
+      .pipe(
+        tap(() => this._state.set('loading')),
+        switchMap((query) =>
+          this.api.list(query).pipe(
+            tap((page) => {
+              this._items.set(page.items);
+              this._total.set(page.total);
+            }),
+            map(() => 'ready' as const),
+            // El interceptor ya notificó el error; aquí solo se refleja en el estado.
+            catchError(() => of('error' as const)),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((state) => this._state.set(state));
   }
 
-  updateProject(id: string, updates: Partial<ProjectItem>): ProjectItem | undefined {
-    return this.mutateProject(id, (p) => ({ ...p, ...updates }));
+  // ── Lectura ────────────────────────────────────────────────────────────────
+
+  /**
+   * Pide el listado aplicando `patch` sobre la consulta vigente. Al cambiar filtros u
+   * orden vuelve a la primera página, salvo que `patch` indique `offset`.
+   */
+  load(patch: Partial<ProjectListQuery> = {}): void {
+    const query: ProjectListQuery = {
+      ...this._query(),
+      ...patch,
+      ...('offset' in patch ? {} : { offset: 0 }),
+    };
+    this._query.set(query);
+    this.loadRequests.next(query);
   }
 
+  /** Repite la consulta actual (p. ej. tras archivar o para reintentar). */
+  refresh(): void {
+    this.loadRequests.next(this._query());
+  }
+
+  /** KPIs y valores de los filtros. Se piden aparte del listado porque no dependen de él. */
+  loadOverview(): void {
+    forkJoin({ summary: this.api.summary(), facets: this.api.facets() })
+      .pipe(catchError(() => of(null)))
+      .subscribe((overview) => {
+        if (!overview) return;
+        this._summary.set(overview.summary);
+        this._facets.set(overview.facets);
+      });
+  }
+
+  /**
+   * Consulta puntual que no toca el listado compartido. Para selectores y buscadores
+   * auxiliares que no deben heredar (ni alterar) los filtros de la pantalla de proyectos.
+   */
+  search(query: ProjectListQuery): Observable<ProjectPage> {
+    return this.api.list(query);
+  }
+
+  loadProject(id: string): Observable<ProjectItem> {
+    return this.api.get(id).pipe(tap((project) => this._current.set(project)));
+  }
+
+  /** Busca primero en el detalle abierto y luego en la página del listado. */
+  getProjectById(id: string): ProjectItem | undefined {
+    const current = this.current();
+    return current?.id === id ? current : this.projects().find((p) => p.id === id);
+  }
+
+  // ── Escritura ──────────────────────────────────────────────────────────────
+
+  create(input: CreateProjectInput): Observable<ProjectItem> {
+    return this.api.create(input).pipe(
+      tap((created) => {
+        this._current.set(created);
+        this.loadOverview();
+      }),
+    );
+  }
+
+  update(id: string, input: UpdateProjectInput): Observable<ProjectItem> {
+    return this.api.update(id, input).pipe(
+      tap((updated) => {
+        this._items.update((items) => items.map((p) => (p.id === id ? updated : p)));
+        if (this._current()?.id === id) this._current.set(updated);
+        this.loadOverview();
+      }),
+    );
+  }
+
+  archive(id: string): Observable<ArchivedProject> {
+    return this.api.archive(id).pipe(
+      tap(() => {
+        const wasListed = this._items().some((p) => p.id === id);
+        this._items.update((items) => items.filter((p) => p.id !== id));
+        if (wasListed) this._total.update((total) => Math.max(0, total - 1));
+        if (this._current()?.id === id) this._current.set(null);
+        this.dropExtras(id);
+        this.loadOverview();
+      }),
+    );
+  }
+
+  // ── Datos locales (aún sin API) ────────────────────────────────────────────
+
+  /**
+   * Aplica un cambio a tareas, fotos, equipo o actividad del proyecto. Esos datos no
+   * viajan a `api-stos`: se guardan en el cliente por id hasta que se migren.
+   */
   mutateProject(
     id: string,
     updater: (project: ProjectItem) => ProjectItem,
   ): ProjectItem | undefined {
-    let updated: ProjectItem | undefined;
-    this._projects.update((current) =>
-      current.map((p) => {
-        if (p.id !== id) return p;
-        const next = updater(p);
-        if (next !== p) {
-          updated = next;
-        }
-        return next;
-      }),
+    const base = this.getProjectById(id);
+    if (!base) return undefined;
+
+    const next = updater(base);
+    if (next === base) return base;
+
+    const extras = Object.fromEntries(EXTRA_KEYS.map((key) => [key, next[key]])) as ProjectExtras;
+    this.saveExtras({ ...this._extras(), [id]: extras });
+    return this.getProjectById(id);
+  }
+
+  /** Une los datos locales y las fotos del servidor (ya cargadas) al proyecto. */
+  private withExtras(project: ProjectItem): ProjectItem {
+    const extras = this._extras()[project.id];
+    const photos = this.photos.photosOf(project.id);
+    if (!extras && !photos) return project;
+    return { ...project, ...extras, ...(photos ? { photos } : {}) };
+  }
+
+  private dropExtras(id: string): void {
+    const { [id]: _removed, ...rest } = this._extras();
+    this.saveExtras(rest);
+  }
+
+  private saveExtras(extras: ExtrasById): void {
+    this._extras.set(extras);
+    this.storage?.write(STORAGE_KEYS.projectExtras, extras);
+  }
+
+  private loadExtras(): ExtrasById {
+    const stored = this.storage?.read<Record<string, ProjectExtras & { photos?: unknown }>>(
+      STORAGE_KEYS.projectExtras,
     );
-
-    if (updated) {
-      this.persistAndRefresh();
-    }
-    return updated;
-  }
-
-  private persistAndRefresh(): void {
-    this.storage?.write(STORAGE_KEYS.projects, this._projects());
-    this.kpis.set(this.computeKPIs(this._projects()));
-  }
-
-  private computeKPIs(all: readonly ProjectItem[]): ProjectSummaryKPIs {
-    const completed = all.filter((p) => p.status === 'completed').length;
-    const attention = all.filter((p) => p.status === 'not_started' || p.status === 'cancelled').length;
-
-    return {
-      totalProjects: all.length,
-      completedCount: completed,
-      completedPercentage: all.length > 0 ? Math.round((completed / all.length) * 100) : 0,
-      attentionCount: attention,
-      attentionDetail: `${attention} requieren seguimiento`,
-    };
-  }
-
-  private resolveStorage(): StorageService | null {
-    try {
-      return inject(StorageService, { optional: true });
-    } catch {
-      return null;
-    }
-  }
-
-  private loadInitialProjects(): readonly ProjectItem[] {
-    const stored = this.storage?.read<readonly ProjectItem[]>(STORAGE_KEYS.projects);
-    if (Array.isArray(stored) && stored.length > 0 && stored.every((item) => typeof item?.id === 'string')) {
-      return stored;
-    }
-    return MOCK_PROJECTS;
+    if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return {};
+    // Las fotos ya no se guardan aquí (viven en el servidor): se descartan las imágenes
+    // base64 de versiones anteriores, que solo ocupaban el cupo del navegador.
+    return Object.fromEntries(
+      Object.entries(stored).map(([id, { photos: _legacy, ...rest }]) => [id, rest as ProjectExtras]),
+    );
   }
 }

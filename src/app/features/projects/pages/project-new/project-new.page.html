@@ -30,7 +30,7 @@
         [disabled]="isSubmitting()"
       >
         <sg-icon name="check" [size]="16" />
-        <span>Guardar proyecto</span>
+        <span>{{ isSubmitting() ? 'Guardando…' : 'Guardar proyecto' }}</span>
       </button>
     </div>
   </header>
@@ -41,6 +41,17 @@
       <span>{{ error }}</span>
     </div>
   }
+
+  <sg-confirm-dialog
+    [isOpen]="leaveRequest() !== null"
+    tone="warning"
+    title="¿Salir sin guardar?"
+    message="Lo que escribiste y las fotografías elegidas se perderán."
+    confirmLabel="Salir sin guardar"
+    cancelLabel="Seguir editando"
+    (cancelled)="resolveLeave(false)"
+    (confirmed)="resolveLeave(true)"
+  />
 
   <!-- Main 2-Column Content Grid -->
   <div class="project-new-page__grid">
@@ -56,47 +67,83 @@
         <div class="project-form-card__body">
           <div class="project-form-card__row project-form-card__row--2">
             <div class="form-group">
-              <label class="form-group__label">
-                Nombre del proyecto <span class="form-group__required">*</span>
+              <label class="form-group__label" [for]="fieldIds.name">
+                Nombre del proyecto <span class="form-group__required" aria-hidden="true">*</span>
               </label>
               <input
+                [id]="fieldIds.name"
                 type="text"
                 class="form-group__input"
-                placeholder="Ej. Conjunto Residencial Nuvolí 53"
+                [class.form-group__input--invalid]="fieldError('name')"
+                placeholder="Ej. Remodelación sede norte"
+                maxlength="200"
+                autocomplete="off"
+                required
+                [attr.aria-invalid]="fieldError('name') ? 'true' : null"
+                [attr.aria-describedby]="fieldError('name') ? 'project-name-error' : null"
                 [ngModel]="name()"
                 (ngModelChange)="name.set($event)"
+                (blur)="touch('name')"
+                (keydown.enter)="submit()"
               />
+              @if (fieldError('name'); as error) {
+                <p id="project-name-error" class="form-group__error" role="alert">{{ error }}</p>
+              }
             </div>
 
             <div class="form-group">
-              <label class="form-group__label">Código del proyecto</label>
+              <label class="form-group__label" [for]="fieldIds.code">
+                Código del proyecto <span class="form-group__required" aria-hidden="true">*</span>
+              </label>
               <input
+                [id]="fieldIds.code"
                 type="text"
                 class="form-group__input"
+                [class.form-group__input--invalid]="fieldError('code')"
+                maxlength="50"
+                autocomplete="off"
+                required
+                [attr.aria-invalid]="fieldError('code') ? 'true' : null"
+                [attr.aria-describedby]="fieldError('code') ? 'project-code-error' : 'project-code-hint'"
                 [ngModel]="code()"
-                (ngModelChange)="code.set($event)"
+                (ngModelChange)="onCodeChanged($event)"
+                (blur)="touch('code')"
+                (keydown.enter)="submit()"
               />
+              @if (fieldError('code'); as error) {
+                <p id="project-code-error" class="form-group__error" role="alert">{{ error }}</p>
+              } @else {
+                <p id="project-code-hint" class="form-group__hint">
+                  Único en tu empresa. Te sugerimos uno, pero puedes cambiarlo.
+                </p>
+              }
             </div>
           </div>
 
           <div class="project-form-card__row project-form-card__row--2">
             <div class="form-group">
-              <label class="form-group__label">
-                Cliente o contratante <span class="form-group__required">*</span>
+              <label class="form-group__label" [for]="fieldIds.client">
+                Cliente o contratante <span class="form-group__required" aria-hidden="true">*</span>
               </label>
               <input
+                [id]="fieldIds.client"
                 type="text"
                 class="form-group__input"
-                placeholder="Ej. Grupo Nuvolí"
+                [class.form-group__input--invalid]="fieldError('client')"
+                placeholder="Empresa o persona que contrata el proyecto"
+                maxlength="200"
+                autocomplete="off"
+                required
+                [attr.aria-invalid]="fieldError('client') ? 'true' : null"
+                [attr.aria-describedby]="fieldError('client') ? 'project-client-error' : null"
                 [ngModel]="client()"
                 (ngModelChange)="client.set($event)"
-                list="client-suggestions"
+                (blur)="touch('client')"
+                (keydown.enter)="submit()"
               />
-              <datalist id="client-suggestions">
-                @for (c of clientSuggestions; track c) {
-                  <option [value]="c"></option>
-                }
-              </datalist>
+              @if (fieldError('client'); as error) {
+                <p id="project-client-error" class="form-group__error" role="alert">{{ error }}</p>
+              }
             </div>
 
             <div class="form-group">
@@ -121,25 +168,70 @@
         <div class="project-form-card__body">
           <div class="project-form-card__row project-form-card__row--2">
             <div class="form-group">
-              <label class="form-group__label">Responsable del proyecto</label>
-              <sg-select
-                [options]="ownerOptions"
-                [value]="owner()"
-                (valueChange)="owner.set($event)"
+              <label class="form-group__label" [for]="fieldIds.owner">
+                Responsable del proyecto <span class="form-group__required" aria-hidden="true">*</span>
+              </label>
+              <input
+                [id]="fieldIds.owner"
+                type="text"
+                class="form-group__input"
+                [class.form-group__input--invalid]="fieldError('owner')"
+                placeholder="Nombre y apellido"
+                maxlength="200"
+                autocomplete="off"
+                required
+                [attr.aria-invalid]="fieldError('owner') ? 'true' : null"
+                [attr.aria-describedby]="fieldError('owner') ? 'project-owner-error' : null"
+                [ngModel]="owner()"
+                (ngModelChange)="owner.set($event)"
+                (blur)="touch('owner')"
+                (keydown.enter)="submit()"
               />
+              @if (fieldError('owner'); as error) {
+                <p id="project-owner-error" class="form-group__error" role="alert">{{ error }}</p>
+              }
             </div>
 
             <div class="form-group">
-              <label class="form-group__label">Cronograma estimado (Inicio y fin)</label>
-              <sg-date-range-picker
-                [initialStartDate]="startDate()"
-                [initialEndDate]="endDate()"
-                [fullWidth]="true"
-                align="right"
-                labelPrefix=""
-                (rangeChange)="onProjectDatesChanged($event)"
+              <label class="form-group__label" [for]="fieldIds.ownerEmail">Correo del responsable</label>
+              <input
+                [id]="fieldIds.ownerEmail"
+                type="email"
+                class="form-group__input"
+                [class.form-group__input--invalid]="fieldError('ownerEmail')"
+                placeholder="nombre@empresa.com"
+                inputmode="email"
+                autocomplete="off"
+                [attr.maxlength]="emailMaxLength"
+                [attr.aria-invalid]="fieldError('ownerEmail') ? 'true' : null"
+                [attr.aria-describedby]="fieldError('ownerEmail') ? 'project-owner-email-error' : 'project-owner-email-hint'"
+                [ngModel]="ownerEmail()"
+                (ngModelChange)="ownerEmail.set($event)"
+                (blur)="touch('ownerEmail')"
+                (keydown.enter)="submit()"
               />
+              @if (fieldError('ownerEmail'); as error) {
+                <p id="project-owner-email-error" class="form-group__error" role="alert">{{ error }}</p>
+              } @else {
+                <p id="project-owner-email-hint" class="form-group__hint">
+                  Opcional. Lo usaremos para enviarle notificaciones del proyecto.
+                </p>
+              }
             </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-group__label">Cronograma estimado (inicio y fin)</label>
+            <sg-date-range-picker
+              [initialStartDate]="startDateValue()"
+              [initialEndDate]="endDateValue()"
+              [fullWidth]="true"
+              labelPrefix=""
+              (rangeChange)="onProjectDatesChanged($event)"
+            />
+            @if (fieldError('dates'); as error) {
+              <p class="form-group__error" role="alert">{{ error }}</p>
+            }
           </div>
         </div>
       </div>
@@ -153,14 +245,19 @@
 
         <div class="project-form-card__body">
           <div class="form-group">
-            <label class="form-group__label">Descripción general</label>
+            <label class="form-group__label" for="project-description">Descripción general</label>
             <textarea
+              id="project-description"
               class="form-group__textarea"
               rows="4"
-              placeholder="Coordinación y seguimiento del proyecto, control de entregables y documentación técnica..."
+              placeholder="Alcance, entregables y notas relevantes del proyecto"
+              [attr.maxlength]="descriptionMaxLength"
               [ngModel]="description()"
               (ngModelChange)="description.set($event)"
             ></textarea>
+            <p class="form-group__hint form-group__hint--end">
+              {{ description().length }} / {{ descriptionMaxLength }}
+            </p>
           </div>
         </div>
       </div>
@@ -176,6 +273,9 @@
           </div>
           <p class="project-form-card__subtitle">
             Carga fotos del proyecto, planos o evidencias iniciales
+          </p>
+          <p class="form-group__hint">
+            Se guardan en el servidor al crear el proyecto. Formatos: PNG, JPG o WEBP, de hasta 10 MB cada una.
           </p>
         </div>
 
@@ -207,7 +307,7 @@
             <p class="photo-dropzone__text">
               <span class="photo-dropzone__highlight">Haz clic para subir</span> o arrastra y suelta imágenes
             </p>
-            <span class="photo-dropzone__hint">PNG, JPG, WEBP hasta 10MB</span>
+            <span class="photo-dropzone__hint">PNG, JPG o WEBP · máx. 10 MB</span>
           </div>
 
           <!-- Uploaded Photos List -->

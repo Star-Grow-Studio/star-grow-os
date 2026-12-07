@@ -125,6 +125,8 @@ export class ProjectAreasPage {
     this.route.paramMap.subscribe((params) => {
       const id = params.get('id') || '';
       this.projectId.set(id);
+      // Garantiza el proyecto aunque se entre directo a la URL; el interceptor avisa si falla.
+      if (id) this.projectsService.loadProject(id).subscribe({ error: () => undefined });
 
       // Expand all by default so user can immediately view subareas
       const initialIds = new Set(

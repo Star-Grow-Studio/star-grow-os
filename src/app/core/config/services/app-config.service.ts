@@ -58,6 +58,11 @@ export class AppConfigService {
     return this.config.features.useMockPlatformTenants ?? this.config.features.useMockBackend;
   }
 
+  /** Indica si el CRUD de proyectos usa mocks en lugar de `api-stos`. */
+  get useMockProjects(): boolean {
+    return this.config.features.useMockProjects ?? this.config.features.useMockBackend;
+  }
+
   /**
    * Construye la URL absoluta de un recurso de la API a partir de un path
    * relativo. Evita URLs literales en los servicios.

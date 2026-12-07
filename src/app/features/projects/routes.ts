@@ -11,6 +11,8 @@ export const PROJECTS_ROUTES: Routes = [
     path: 'new',
     loadComponent: () =>
       import('./pages/project-new/project-new.page').then((m) => m.ProjectNewPage),
+    // Salir con datos sin guardar pide confirmación (ver `ProjectNewPage.canLeave`).
+    canDeactivate: [(page: { canLeave(): boolean | Promise<boolean> }) => page.canLeave()],
     title: 'Nuevo proyecto',
   },
   {

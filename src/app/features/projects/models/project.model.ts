@@ -1,4 +1,13 @@
-export type ProjectStatus = 'in_progress' | 'completed' | 'not_started' | 'cancelled';
+export const PROJECT_STATUSES = ['in_progress', 'completed', 'not_started', 'cancelled'] as const;
+export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
+
+/** Etiqueta visible de cada estado. Única fuente para tablas, filtros y formularios. */
+export const PROJECT_STATUS_LABELS: Readonly<Record<ProjectStatus, string>> = {
+  in_progress: 'En curso',
+  completed: 'Completado',
+  not_started: 'Sin iniciar',
+  cancelled: 'Cancelado',
+};
 
 export interface ProjectSummaryKPIs {
   readonly totalProjects: number;
@@ -86,9 +95,13 @@ export interface ProjectItem {
   readonly name: string;
   readonly client: string;
   readonly owner: string;
+  /** Correo del responsable (destino de las notificaciones). Opcional. */
+  readonly ownerEmail?: string;
   readonly status: ProjectStatus;
   readonly progress: number;
+  /** Fecha ISO `YYYY-MM-DD` (sin zona horaria). Para mostrarla, usar `sgProjectDate`. */
   readonly startDate: string;
+  /** Fecha ISO `YYYY-MM-DD` (sin zona horaria). */
   readonly endDate: string;
   readonly description?: string;
   readonly tasksTotal?: number;
@@ -99,4 +112,92 @@ export interface ProjectItem {
   readonly photos?: readonly ProjectPhoto[];
   readonly team?: readonly ProjectTeamMember[];
   readonly activities?: readonly ProjectActivityEvent[];
+}
+
+/**
+ * Datos del proyecto que `api-stos` todavía no gestiona. Viven en el cliente
+ * (por id) hasta que sus módulos se migren al backend.
+ */
+export type ProjectExtras = Pick<
+  ProjectItem,
+  | 'tasksTotal'
+  | 'tasksCompleted'
+  | 'tasksInProgress'
+  | 'tasksPending'
+  | 'tasks'
+  | 'team'
+  | 'activities'
+>;
+
+// ── Contrato del CRUD ────────────────────────────────────────────────────────
+
+export type ProjectSortField =
+  | 'createdAt'
+  | 'name'
+  | 'code'
+  | 'client'
+  | 'owner'
+  | 'status'
+  | 'progress'
+  | 'startDate'
+  | 'endDate';
+
+export type SortDirection = 'asc' | 'desc';
+
+/** Parámetros del listado. Los filtros se resuelven en el servidor. */
+export interface ProjectListQuery {
+  readonly search?: string;
+  readonly status?: ProjectStatus;
+  readonly client?: string;
+  readonly owner?: string;
+  readonly sortBy?: ProjectSortField;
+  readonly sortDir?: SortDirection;
+  readonly limit: number;
+  readonly offset: number;
+}
+
+export interface ProjectPage {
+  readonly items: readonly ProjectItem[];
+  /** Total de proyectos que cumplen el filtro (no solo los de esta página). */
+  readonly total: number;
+  readonly limit: number;
+  readonly offset: number;
+}
+
+export interface ProjectsSummary {
+  readonly total: number;
+  readonly completed: number;
+  readonly completedPercentage: number;
+  readonly attention: number;
+  readonly byStatus: Readonly<Record<ProjectStatus, number>>;
+}
+
+export interface ProjectFacets {
+  readonly clients: readonly string[];
+  readonly owners: readonly string[];
+}
+
+export interface CreateProjectInput {
+  readonly code: string;
+  readonly name: string;
+  readonly client: string;
+  readonly owner: string;
+  readonly ownerEmail?: string;
+  readonly status?: ProjectStatus;
+  readonly progress?: number;
+  readonly startDate: string;
+  readonly endDate: string;
+  readonly description?: string;
+}
+
+/** Parcial: lo no enviado no cambia. `description: null` y `ownerEmail: null` los vacían. */
+export type UpdateProjectInput = Partial<Omit<CreateProjectInput, 'description' | 'ownerEmail'>> & {
+  readonly description?: string | null;
+  /** `null` quita el correo. */
+  readonly ownerEmail?: string | null;
+};
+
+export interface ArchivedProject {
+  readonly id: string;
+  readonly archivedAt: string;
 }

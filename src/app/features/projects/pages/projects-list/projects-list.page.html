@@ -9,14 +9,16 @@
     </div>
 
     <div class="projects-page__actions">
-      <button
-        type="button"
-        class="projects-page__btn projects-page__btn--secondary"
-        (click)="openFilterDrawer()"
-      >
-        <sg-icon name="filter" [size]="18" />
-        <span>Filtrar</span>
-      </button>
+      @if (!isPristineEmpty()) {
+        <button
+          type="button"
+          class="projects-page__btn projects-page__btn--secondary"
+          (click)="openFilterDrawer()"
+        >
+          <sg-icon name="filter" [size]="18" />
+          <span>Filtrar</span>
+        </button>
+      }
 
       <a
         routerLink="/app/projects/new"
@@ -40,7 +42,7 @@
 
     <sg-opera-metric-card
       label="En curso"
-      [value]="filteredProjects().length"
+      [value]="summary().byStatus.in_progress"
       hint="En ejecución"
       icon="clock"
     />
@@ -61,6 +63,7 @@
   </section>
 
   <!-- Toolbar: Search & Quick Filters -->
+  @if (!isPristineEmpty()) {
   <div class="projects-toolbar">
     <div class="projects-toolbar__search">
       <sg-icon name="search" [size]="18" class="projects-toolbar__search-icon" />
@@ -69,7 +72,7 @@
         class="projects-toolbar__search-input"
         placeholder="Buscar proyectos..."
         [ngModel]="searchQuery()"
-        (ngModelChange)="searchQuery.set($event)"
+        (ngModelChange)="onSearchChanged($event)"
       />
     </div>
 
@@ -81,7 +84,7 @@
           [fullWidth]="false"
           [options]="clientSelectOptions()"
           [value]="selectedClient()"
-          (valueChange)="selectedClient.set($event)"
+          (valueChange)="onClientChanged($event)"
         />
       </div>
 
@@ -92,7 +95,7 @@
           [fullWidth]="false"
           [options]="ownerSelectOptions()"
           [value]="selectedOwner()"
-          (valueChange)="selectedOwner.set($event)"
+          (valueChange)="onOwnerChanged($event)"
         />
       </div>
 
@@ -103,11 +106,13 @@
           [fullWidth]="false"
           [options]="statusSelectOptions"
           [value]="selectedStatus()"
-          (valueChange)="selectedStatus.set($event)"
+          (valueChange)="onStatusChanged($event)"
         />
       </div>
     </div>
   </div>
+
+  }
 
   <!-- Projects View: Table -->
   <div class="projects-table-view">
@@ -116,18 +121,90 @@
         <table class="projects-table">
           <thead>
             <tr>
-              <th>Proyecto</th>
-              <th>Cliente</th>
+              <th [attr.aria-sort]="ariaSort('name')">
+                <button type="button" class="projects-table__sort" (click)="toggleSort('name')">
+                  <span>Proyecto</span>
+                  @if (isSortedBy('name')) {
+                    <sg-icon
+                      name="chevron-down"
+                      [size]="14"
+                      class="projects-table__sort-icon"
+                      [class.projects-table__sort-icon--asc]="isSortAscending()"
+                    />
+                  }
+                </button>
+              </th>
+              <th [attr.aria-sort]="ariaSort('client')">
+                <button type="button" class="projects-table__sort" (click)="toggleSort('client')">
+                  <span>Cliente</span>
+                  @if (isSortedBy('client')) {
+                    <sg-icon
+                      name="chevron-down"
+                      [size]="14"
+                      class="projects-table__sort-icon"
+                      [class.projects-table__sort-icon--asc]="isSortAscending()"
+                    />
+                  }
+                </button>
+              </th>
               <th>Responsable</th>
-              <th>Estado</th>
-              <th>Avance</th>
-              <th>Inicio</th>
-              <th>Fin</th>
+              <th [attr.aria-sort]="ariaSort('status')">
+                <button type="button" class="projects-table__sort" (click)="toggleSort('status')">
+                  <span>Estado</span>
+                  @if (isSortedBy('status')) {
+                    <sg-icon
+                      name="chevron-down"
+                      [size]="14"
+                      class="projects-table__sort-icon"
+                      [class.projects-table__sort-icon--asc]="isSortAscending()"
+                    />
+                  }
+                </button>
+              </th>
+              <th [attr.aria-sort]="ariaSort('progress')">
+                <button type="button" class="projects-table__sort" (click)="toggleSort('progress')">
+                  <span>Avance</span>
+                  @if (isSortedBy('progress')) {
+                    <sg-icon
+                      name="chevron-down"
+                      [size]="14"
+                      class="projects-table__sort-icon"
+                      [class.projects-table__sort-icon--asc]="isSortAscending()"
+                    />
+                  }
+                </button>
+              </th>
+              <th [attr.aria-sort]="ariaSort('startDate')">
+                <button type="button" class="projects-table__sort" (click)="toggleSort('startDate')">
+                  <span>Inicio</span>
+                  @if (isSortedBy('startDate')) {
+                    <sg-icon
+                      name="chevron-down"
+                      [size]="14"
+                      class="projects-table__sort-icon"
+                      [class.projects-table__sort-icon--asc]="isSortAscending()"
+                    />
+                  }
+                </button>
+              </th>
+              <th [attr.aria-sort]="ariaSort('endDate')">
+                <button type="button" class="projects-table__sort" (click)="toggleSort('endDate')">
+                  <span>Fin</span>
+                  @if (isSortedBy('endDate')) {
+                    <sg-icon
+                      name="chevron-down"
+                      [size]="14"
+                      class="projects-table__sort-icon"
+                      [class.projects-table__sort-icon--asc]="isSortAscending()"
+                    />
+                  }
+                </button>
+              </th>
               <th class="projects-table__th--actions">Acciones</th>
             </tr>
           </thead>
           <tbody>
-            @for (project of filteredProjects(); track project.id; let idx = $index) {
+            @for (project of projects(); track project.id; let idx = $index) {
               <tr class="projects-table__row" (click)="navigateToDetail(project.id)">
                 <td class="projects-table__cell--project">
                   <span class="projects-table__name">{{ project.name }}</span>
@@ -158,10 +235,10 @@
                   </div>
                 </td>
                 <td>
-                  <span class="projects-table__date">{{ project.startDate }}</span>
+                  <span class="projects-table__date">{{ project.startDate | sgProjectDate }}</span>
                 </td>
                 <td>
-                  <span class="projects-table__date">{{ project.endDate }}</span>
+                  <span class="projects-table__date">{{ project.endDate | sgProjectDate }}</span>
                 </td>
                 <td class="projects-table__cell--actions" (click)="$event.stopPropagation()">
                   <div class="projects-actions-wrapper">
@@ -177,7 +254,7 @@
                     @if (activeMenuProjectId() === project.id) {
                       <div
                         class="projects-action-menu"
-                        [class.projects-action-menu--upward]="idx >= filteredProjects().length - 2 && filteredProjects().length > 2"
+                        [class.projects-action-menu--upward]="idx >= projects().length - 2 && projects().length > 2"
                       >
                         <button
                           type="button"
@@ -215,7 +292,7 @@
                         <button
                           type="button"
                           class="projects-action-menu__item projects-action-menu__item--danger"
-                          (click)="triggerArchive(project.id, $event)"
+                          (click)="triggerArchive(project, $event)"
                         >
                           <sg-icon name="x" [size]="15" />
                           <span>Archivar proyecto</span>
@@ -226,10 +303,97 @@
                 </td>
               </tr>
             } @empty {
-              <tr>
-                <td colspan="8" class="projects-table__empty">
-                  <sg-icon name="folders" [size]="32" />
-                  <p>No se encontraron proyectos con los filtros seleccionados.</p>
+              <tr class="projects-table__state-row">
+                <td colspan="8" class="projects-empty">
+                  @switch (emptyKind()) {
+                    @case ('loading') {
+                      <div class="projects-skeleton" role="status" aria-label="Cargando proyectos">
+                        @for (row of skeletonRows; track row) {
+                          <div class="projects-skeleton__row">
+                            <sg-skeleton width="28%" height="14px" />
+                            <sg-skeleton width="16%" height="14px" />
+                            <sg-skeleton width="14%" height="14px" />
+                            <sg-skeleton width="10%" height="22px" radius="999px" />
+                            <sg-skeleton width="12%" height="8px" radius="999px" />
+                          </div>
+                        }
+                      </div>
+                    }
+                    @case ('error') {
+                      <div class="projects-empty__body" role="alert">
+                        <span class="projects-empty__icon projects-empty__icon--danger">
+                          <sg-icon name="alert" [size]="28" />
+                        </span>
+                        <h2 class="projects-empty__title">No pudimos cargar los proyectos</h2>
+                        <p class="projects-empty__text">
+                          Revisa tu conexión e inténtalo de nuevo. Si el problema continúa, avisa al administrador.
+                        </p>
+                        <button type="button" class="projects-empty__btn projects-empty__btn--primary" (click)="retry()">
+                          Reintentar
+                        </button>
+                      </div>
+                    }
+                    @case ('no-results') {
+                      <div class="projects-empty__body" role="status">
+                        <span class="projects-empty__icon"><sg-icon name="search" [size]="28" /></span>
+                        <h2 class="projects-empty__title">Ningún proyecto coincide</h2>
+                        <p class="projects-empty__text">
+                          Prueba con otra búsqueda o quita alguno de los filtros aplicados.
+                        </p>
+                        <ul class="projects-empty__chips" aria-label="Filtros aplicados">
+                          @for (chip of activeFilterChips(); track chip.key) {
+                            <li>
+                              <button
+                                type="button"
+                                class="projects-empty__chip"
+                                (click)="removeFilter(chip.key)"
+                                [attr.aria-label]="'Quitar filtro ' + chip.label + ': ' + chip.value"
+                              >
+                                <span class="projects-empty__chip-label">{{ chip.label }}:</span>
+                                <span>{{ chip.value }}</span>
+                                <sg-icon name="x" [size]="12" />
+                              </button>
+                            </li>
+                          }
+                        </ul>
+                        <button type="button" class="projects-empty__btn projects-empty__btn--primary" (click)="clearFilters()">
+                          Limpiar todos los filtros
+                        </button>
+                      </div>
+                    }
+                    @case ('out-of-range') {
+                      <div class="projects-empty__body" role="status">
+                        <span class="projects-empty__icon"><sg-icon name="folders" [size]="28" /></span>
+                        <h2 class="projects-empty__title">Esta página ya no tiene proyectos</h2>
+                        <p class="projects-empty__text">
+                          El listado cambió desde que la abriste. Tienes {{ total() }} proyectos en total.
+                        </p>
+                        <button type="button" class="projects-empty__btn projects-empty__btn--primary" (click)="goToFirstPage()">
+                          Volver a la primera página
+                        </button>
+                      </div>
+                    }
+                    @default {
+                      <div class="projects-empty__body">
+                        <span class="projects-empty__icon projects-empty__icon--brand">
+                          <sg-icon name="folders" [size]="28" />
+                        </span>
+                        <h2 class="projects-empty__title">Aún no tienes proyectos</h2>
+                        <p class="projects-empty__text">
+                          Crea tu primer proyecto para organizar en un solo lugar sus áreas, tareas, equipo y fotografías.
+                        </p>
+                        <a routerLink="/app/projects/new" class="projects-empty__btn projects-empty__btn--primary">
+                          <sg-icon name="plus" [size]="16" />
+                          <span>Crear primer proyecto</span>
+                        </a>
+                        <ul class="projects-empty__hints">
+                          <li>Define cliente, responsable y cronograma</li>
+                          <li>Divide el proyecto en áreas y subáreas</li>
+                          <li>Asigna actividades y adjunta evidencias</li>
+                        </ul>
+                      </div>
+                    }
+                  }
                 </td>
               </tr>
             }
@@ -238,11 +402,34 @@
       </div>
 
       <!-- Table Footer -->
+      @if (!isPristineEmpty() && emptyKind() !== 'loading' && emptyKind() !== 'error') {
       <div class="projects-table-card__footer">
-        <span class="projects-table-card__total">
-          Mostrando {{ filteredProjects().length }} de {{ allProjects().length }} proyectos
+        <span class="projects-table-card__total" aria-live="polite">
+          Mostrando {{ rangeFrom() }}–{{ rangeTo() }} de {{ total() }} proyectos
         </span>
+
+        <div class="projects-pager">
+          <button
+            type="button"
+            class="projects-pager__btn"
+            [disabled]="!canGoPrev() || isLoading()"
+            (click)="prevPage()"
+            aria-label="Página anterior"
+          >
+            <sg-icon name="chevron-left" [size]="16" />
+          </button>
+          <button
+            type="button"
+            class="projects-pager__btn"
+            [disabled]="!canGoNext() || isLoading()"
+            (click)="nextPage()"
+            aria-label="Página siguiente"
+          >
+            <sg-icon name="chevron-right" [size]="16" />
+          </button>
+        </div>
       </div>
+      }
     </div>
   </div>
 
@@ -251,9 +438,17 @@
     [isOpen]="isFilterDrawerOpen()"
     title="Filtrar proyectos"
     disclaimer="Los filtros seleccionados se aplicarán al listado de proyectos actual."
-    [groups]="filterGroups"
+    [groups]="filterGroups()"
     [initialState]="activeFilters()"
     (closed)="closeFilterDrawer()"
     (filterApplied)="handleFilterApplied($event)"
+  />
+
+  <sg-project-archive-modal
+    [isOpen]="archiveTarget() !== null"
+    [projectName]="archiveTarget()?.name ?? ''"
+    [isBusy]="isArchiving()"
+    (closeModal)="cancelArchive()"
+    (confirmArchive)="confirmArchive()"
   />
 </div>

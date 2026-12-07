@@ -11,7 +11,7 @@
   <nav class="project-detail__breadcrumb" aria-label="Ruta de navegación">
     <a routerLink="/app/projects" class="project-detail__breadcrumb-link">Proyectos</a>
     <span class="project-detail__breadcrumb-sep">/</span>
-    <span class="project-detail__breadcrumb-current">{{ project().code }}</span>
+    <span class="project-detail__breadcrumb-current">{{ project()?.code }}</span>
   </nav>
 
   @if (project(); as p) {
@@ -37,6 +37,15 @@
         >
           <sg-icon name="pencil" [size]="16" />
           <span>Editar proyecto</span>
+        </button>
+
+        <button
+          type="button"
+          class="project-detail__btn project-detail__btn--secondary"
+          (click)="openArchiveModal()"
+        >
+          <sg-icon name="x" [size]="16" />
+          <span>Archivar</span>
         </button>
 
         <a
@@ -385,19 +394,35 @@
         </div>
       </aside>
     </div>
-  }
 
   <!-- Edit Project Drawer / Slide-Over Component -->
   <sg-project-edit-drawer
-    [project]="project()"
+    [project]="p"
     [isOpen]="isEditDrawerOpen()"
+    [isSaving]="isSavingEdit()"
+    [errorMessage]="editError()"
     (closeDrawer)="closeEditDrawer()"
     (saveChanges)="onSaveProjectEdits($event)"
   />
 
+  <!-- Confirmación de eliminaciones (fotografías y tareas) -->
+  @if (deleteCopy(); as copy) {
+    <sg-confirm-dialog
+      [isOpen]="true"
+      [title]="copy.title"
+      [subject]="copy.subject"
+      [message]="copy.message"
+      [confirmLabel]="copy.confirmLabel"
+      [busyLabel]="copy.busyLabel"
+      [busy]="isDeleting()"
+      (cancelled)="cancelDelete()"
+      (confirmed)="confirmDelete()"
+    />
+  }
+
   <!-- Create Tasks Drawer / Bottom Sheet -->
   <sg-project-tasks-drawer
-    [project]="project()"
+    [project]="p"
     [isOpen]="isTasksDrawerOpen()"
     (closeDrawer)="closeTasksDrawer()"
     (tasksSaved)="onTasksSaved($event)"
@@ -405,7 +430,7 @@
 
   <!-- Upload & Capture Photos Drawer / Bottom Sheet -->
   <sg-project-photos-drawer
-    [project]="project()"
+    [project]="p"
     [isOpen]="isPhotosDrawerOpen()"
     (closeDrawer)="closePhotosDrawer()"
     (photosSaved)="onPhotosSaved($event)"
@@ -413,11 +438,34 @@
 
   <!-- Assign / Manage Team Drawer / Bottom Sheet -->
   <sg-project-team-drawer
-    [project]="project()"
+    [project]="p"
     [isOpen]="isTeamDrawerOpen()"
     (closeDrawer)="closeTeamDrawer()"
     (teamSaved)="onTeamSaved($event)"
   />
+
+  <sg-project-archive-modal
+    [isOpen]="isArchiveModalOpen()"
+    [projectName]="p.name"
+    [isBusy]="isArchiving()"
+    (closeModal)="closeArchiveModal()"
+    (confirmArchive)="confirmArchive()"
+  />
+  } @else if (loadState() === 'loading') {
+    <p class="project-detail__state" role="status">Cargando proyecto…</p>
+  } @else if (loadState() === 'not-found') {
+    <div class="project-detail__state">
+      <sg-icon name="folders" [size]="32" />
+      <p>No encontramos este proyecto. Puede haber sido archivado.</p>
+      <a routerLink="/app/projects" class="project-detail__btn project-detail__btn--secondary">Volver a proyectos</a>
+    </div>
+  } @else {
+    <div class="project-detail__state">
+      <sg-icon name="alert" [size]="32" />
+      <p>No pudimos cargar el proyecto.</p>
+      <button type="button" class="project-detail__btn project-detail__btn--secondary" (click)="retryLoad()">Reintentar</button>
+    </div>
+  }
 
   <!-- Photo Lightbox Modal -->
   @if (selectedPhoto(); as photo) {

@@ -3,20 +3,25 @@ import {
   Component,
   HostListener,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
+import { catchError, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
 
+import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confirm-dialog.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
+import { ProjectPhotosService } from '../../services/project-photos.service';
 import { ProjectsService } from '../../services/projects.service';
+import { projectErrorMessage, projectFileErrorMessage } from '../../utils/project-errors.util';
 import {
-  applyAddProjectPhotos,
   applyAddProjectTasks,
-  applyDeleteProjectPhoto,
   applyDeleteProjectTask,
+  applyPhotosUploadedActivity,
   applySaveProjectTeam,
   applyUpdateProjectTaskStatus,
 } from '../../utils/project-mutations.util';
@@ -30,6 +35,8 @@ import type {
   ProjectTaskStatus,
   SaveProjectTeamMemberDto,
 } from '../../models/project.model';
+import { PROJECT_STATUS_LABELS } from '../../models/project.model';
+import { ProjectArchiveModalComponent } from '../../components/project-archive-modal/project-archive-modal.component';
 import {
   ProjectEditDrawerComponent,
   type ProjectEditPayload,
@@ -41,6 +48,10 @@ import { ProjectTeamDrawerComponent } from '../../components/project-team-drawer
 
 const DEFAULT_VISIBLE_TASKS = 5;
 
+type PendingDelete =
+  | { readonly kind: 'photo'; readonly photo: ProjectPhoto }
+  | { readonly kind: 'task'; readonly task: ProjectTask };
+
 @Component({
   selector: 'sg-project-detail-page',
   standalone: true,
@@ -48,11 +59,13 @@ const DEFAULT_VISIBLE_TASKS = 5;
     CommonModule,
     RouterLink,
     IconComponent,
+    ConfirmDialogComponent,
     ProjectEditDrawerComponent,
     ProjectOverviewCardComponent,
     ProjectTasksDrawerComponent,
     ProjectPhotosDrawerComponent,
     ProjectTeamDrawerComponent,
+    ProjectArchiveModalComponent,
   ],
   templateUrl: './project-detail.page.html',
   styleUrl: './project-detail.page.scss',
@@ -60,17 +73,76 @@ const DEFAULT_VISIBLE_TASKS = 5;
 })
 export class ProjectDetailPage {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly projectsService = inject(ProjectsService);
+  private readonly photosService = inject(ProjectPhotosService);
   private readonly routeParams = toSignal(this.route.paramMap);
+  private readonly queryParams = toSignal(this.route.queryParamMap);
 
-  // Active project based on reactive route parameter :id
-  protected readonly project = computed<ProjectItem>(() => {
-    const id = this.routeParams()?.get('id') || 'p-1';
-    const found = this.projectsService.getProjectById(id);
-    if (found) return found;
+  protected readonly projectId = computed(() => this.routeParams()?.get('id') ?? '');
 
-    return this.projectsService.projects()[0];
+  /** Estado de la carga del proyecto de la ruta. */
+  protected readonly loadState = signal<'loading' | 'ready' | 'not-found' | 'error'>('loading');
+
+  // Proyecto de la ruta. Ignora el que quedó cargado de una visita anterior.
+  protected readonly project = computed<ProjectItem | null>(() => {
+    const current = this.projectsService.current();
+    return current?.id === this.projectId() ? current : null;
   });
+
+  // Edición
+  protected readonly isSavingEdit = signal(false);
+  protected readonly editError = signal<string | null>(null);
+
+  // Archivado
+  protected readonly isArchiveModalOpen = signal(false);
+  protected readonly isArchiving = signal(false);
+
+  /** `?edit=1` (desde el menú del listado) abre el drawer en cuanto el proyecto carga. */
+  private editRequested = this.route.snapshot.queryParamMap.has('edit');
+
+  constructor() {
+    this.route.paramMap
+      .pipe(
+        map((params) => params.get('id') ?? ''),
+        distinctUntilChanged(),
+        tap(() => this.loadState.set('loading')),
+        switchMap((id) =>
+          this.projectsService.loadProject(id).pipe(
+            // Las fotos se piden aparte: si fallan, el proyecto se muestra igual.
+            tap(() => this.loadPhotos(id)),
+            map(() => 'ready' as const),
+            // El interceptor ya notificó; aquí solo se decide qué pantalla mostrar.
+            catchError((error: { kind?: string }) =>
+              of(error.kind === 'not-found' ? ('not-found' as const) : ('error' as const)),
+            ),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((state) => this.loadState.set(state));
+
+    effect(() => {
+      if (this.project() && untracked(() => this.editRequested) && this.queryParams()?.has('edit')) {
+        this.editRequested = false;
+        this.isEditDrawerOpen.set(true);
+      }
+    });
+  }
+
+  protected retryLoad(): void {
+    this.loadState.set('loading');
+    this.projectsService
+      .loadProject(this.projectId())
+      .pipe(
+        tap(() => this.loadPhotos(this.projectId())),
+        map(() => 'ready' as const),
+        catchError((error: { kind?: string }) =>
+          of(error.kind === 'not-found' ? ('not-found' as const) : ('error' as const)),
+        ),
+      )
+      .subscribe((state) => this.loadState.set(state));
+  }
 
   // Drawers & Modals
   protected readonly isEditDrawerOpen = signal(false);
@@ -78,13 +150,15 @@ export class ProjectDetailPage {
   protected readonly isPhotosDrawerOpen = signal(false);
   protected readonly isTeamDrawerOpen = signal(false);
   protected readonly selectedPhoto = signal<ProjectPhoto | null>(null);
+  protected readonly pendingDelete = signal<PendingDelete | null>(null);
+  protected readonly isDeleting = signal(false);
   protected readonly showAllTasks = signal(false);
   protected readonly editToastMessage = signal<string | null>(null);
 
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly visibleTasks = computed<readonly ProjectTask[]>(() => {
-    const tasks = this.project().tasks ?? [];
+    const tasks = this.project()?.tasks ?? [];
     if (this.showAllTasks() || tasks.length <= DEFAULT_VISIBLE_TASKS) {
       return tasks;
     }
@@ -92,12 +166,14 @@ export class ProjectDetailPage {
   });
 
   protected readonly hasHiddenTasks = computed<boolean>(() => {
-    const tasks = this.project().tasks ?? [];
+    const tasks = this.project()?.tasks ?? [];
     return tasks.length > DEFAULT_VISIBLE_TASKS;
   });
 
   @HostListener('document:keydown.escape')
   protected onEscapeKey(): void {
+    // Con una confirmación abierta, Esc la cancela a ella (lo maneja el diálogo), no al visor.
+    if (this.pendingDelete()) return;
     if (this.selectedPhoto()) {
       this.closePhotoLightbox();
     }
@@ -109,20 +185,57 @@ export class ProjectDetailPage {
 
   protected closeEditDrawer(): void {
     this.isEditDrawerOpen.set(false);
+    this.editError.set(null);
   }
 
   protected onSaveProjectEdits(payload: ProjectEditPayload): void {
-    const p = this.project();
-    this.projectsService.updateProject(p.id, {
-      owner: payload.owner,
-      startDate: payload.startDate,
-      endDate: payload.endDate,
-      status: payload.status,
-      description: payload.description.trim(),
-    });
+    if (this.isSavingEdit()) return;
 
-    this.closeEditDrawer();
-    this.showToast('Proyecto actualizado con éxito');
+    this.isSavingEdit.set(true);
+    this.editError.set(null);
+    this.projectsService
+      .update(this.projectId(), {
+        ...payload,
+        // Vacío = quitar la descripción / el correo.
+        description: payload.description || null,
+        ownerEmail: payload.ownerEmail || null,
+      })
+      .subscribe({
+        next: () => {
+          this.isSavingEdit.set(false);
+          this.closeEditDrawer();
+          this.showToast('Proyecto actualizado con éxito');
+        },
+        error: (error) => {
+          this.isSavingEdit.set(false);
+          this.editError.set(projectErrorMessage(error));
+        },
+      });
+  }
+
+  // --- Archivar ---
+
+  protected openArchiveModal(): void {
+    this.isArchiveModalOpen.set(true);
+  }
+
+  protected closeArchiveModal(): void {
+    this.isArchiveModalOpen.set(false);
+  }
+
+  protected confirmArchive(): void {
+    if (this.isArchiving()) return;
+
+    this.isArchiving.set(true);
+    this.projectsService.archive(this.projectId()).subscribe({
+      next: () => {
+        this.isArchiving.set(false);
+        this.isArchiveModalOpen.set(false);
+        void this.router.navigate(['/app/projects']);
+      },
+      // El interceptor ya avisó del error; el modal queda abierto para reintentar.
+      error: () => this.isArchiving.set(false),
+    });
   }
 
   // --- Tasks Drawer & Inline Task Actions ---
@@ -136,11 +249,11 @@ export class ProjectDetailPage {
   }
 
   protected onTasksSaved(tasks: readonly CreateProjectTaskDto[]): void {
-    const p = this.project();
+    const id = this.projectId();
     let createdCount = 0;
     let firstTaskName = '';
 
-    this.projectsService.mutateProject(p.id, (current) => {
+    this.projectsService.mutateProject(id, (current) => {
       const result = applyAddProjectTasks(current, tasks);
       createdCount = result.created.length;
       firstTaskName = result.created[0]?.name ?? '';
@@ -160,7 +273,7 @@ export class ProjectDetailPage {
     event.stopPropagation();
     const nextStatus: ProjectTaskStatus =
       task.status === 'completed' ? 'pending' : 'completed';
-    this.projectsService.mutateProject(this.project().id, (current) =>
+    this.projectsService.mutateProject(this.projectId(), (current) =>
       applyUpdateProjectTaskStatus(current, task.id, nextStatus),
     );
   }
@@ -172,18 +285,75 @@ export class ProjectDetailPage {
       in_progress: 'completed',
       completed: 'pending',
     };
-    this.projectsService.mutateProject(this.project().id, (current) =>
+    this.projectsService.mutateProject(this.projectId(), (current) =>
       applyUpdateProjectTaskStatus(current, task.id, order[task.status]),
     );
   }
 
+  // --- Eliminaciones (acciones críticas: siempre piden confirmación) ---
+
+  /** Pide confirmar antes de borrar una tarea; el borrado real ocurre en `confirmDelete`. */
   protected removeTask(task: ProjectTask, event: Event): void {
     event.stopPropagation();
-    this.projectsService.mutateProject(this.project().id, (current) =>
-      applyDeleteProjectTask(current, task.id),
-    );
-    this.showToast(`Tarea «${task.name}» eliminada`);
+    this.pendingDelete.set({ kind: 'task', task });
   }
+
+  protected cancelDelete(): void {
+    if (!this.isDeleting()) this.pendingDelete.set(null);
+  }
+
+  protected confirmDelete(): void {
+    const pending = this.pendingDelete();
+    if (!pending || this.isDeleting()) return;
+
+    if (pending.kind === 'task') {
+      this.projectsService.mutateProject(this.projectId(), (current) =>
+        applyDeleteProjectTask(current, pending.task.id),
+      );
+      this.pendingDelete.set(null);
+      this.showToast(`Tarea «${pending.task.name}» eliminada`);
+      return;
+    }
+
+    const { photo } = pending;
+    this.isDeleting.set(true);
+    this.photosService.remove(this.projectId(), photo.id).subscribe({
+      next: () => {
+        this.isDeleting.set(false);
+        this.pendingDelete.set(null);
+        if (this.selectedPhoto()?.id === photo.id) this.selectedPhoto.set(null);
+        this.showToast(`Fotografía ${photo.code} eliminada`);
+      },
+      error: (error) => {
+        // Se cierra la confirmación y se explica el motivo; la foto sigue en su sitio.
+        this.isDeleting.set(false);
+        this.pendingDelete.set(null);
+        this.showToast(`No se pudo eliminar ${photo.code}: ${projectFileErrorMessage(error)}`);
+      },
+    });
+  }
+
+  /** Textos del diálogo según lo que se vaya a eliminar. */
+  protected readonly deleteCopy = computed(() => {
+    const pending = this.pendingDelete();
+    if (!pending) return null;
+    return pending.kind === 'photo'
+      ? {
+          title: '¿Eliminar esta fotografía?',
+          subject: `${pending.photo.code} · ${pending.photo.area}`,
+          message:
+            'se borrará de forma definitiva del servidor y no se podrá recuperar. La eliminación queda registrada en la auditoría.',
+          confirmLabel: 'Eliminar fotografía',
+          busyLabel: 'Eliminando…',
+        }
+      : {
+          title: '¿Eliminar esta tarea?',
+          subject: `«${pending.task.name}»`,
+          message: 'se quitará del proyecto y el avance se recalculará sin ella.',
+          confirmLabel: 'Eliminar tarea',
+          busyLabel: 'Eliminando…',
+        };
+  });
 
   protected toggleShowAllTasks(): void {
     this.showAllTasks.update((curr) => !curr);
@@ -200,24 +370,31 @@ export class ProjectDetailPage {
   }
 
   protected onPhotosSaved(photos: readonly CreateProjectPhotoDto[]): void {
-    const p = this.project();
-    let createdCount = 0;
-    let firstCode = '';
-
-    this.projectsService.mutateProject(p.id, (current) => {
-      const result = applyAddProjectPhotos(current, photos);
-      createdCount = result.created.length;
-      firstCode = result.created[0]?.code ?? '';
-      return result.project;
-    });
-
+    const id = this.projectId();
     this.closePhotosDrawer();
+    if (photos.length === 0) return;
+    this.showToast(photos.length === 1 ? 'Subiendo fotografía…' : `Subiendo ${photos.length} fotografías…`);
 
-    if (createdCount === 1) {
-      this.showToast(`Fotografía ${firstCode} subida al proyecto`);
-    } else if (createdCount > 1) {
-      this.showToast(`${createdCount} fotografías subidas al proyecto`);
-    }
+    this.photosService.upload(id, photos).subscribe(({ uploaded, failed }) => {
+      if (uploaded.length > 0) {
+        this.projectsService.mutateProject(id, (current) => applyPhotosUploadedActivity(current, uploaded));
+      }
+      const first = failed[0];
+      if (first) {
+        const extra = failed.length > 1 ? ` (y ${failed.length - 1} más)` : '';
+        this.showToast(`No se pudo subir «${first.fileName}»${extra}: ${first.message}`);
+      } else if (uploaded.length === 1) {
+        this.showToast(`Fotografía ${uploaded[0].code} subida al proyecto`);
+      } else {
+        this.showToast(`${uploaded.length} fotografías subidas al proyecto`);
+      }
+    });
+  }
+
+  private loadPhotos(projectId: string): void {
+    this.photosService.load(projectId).subscribe({
+      error: (error) => this.showToast(`No se pudieron cargar las fotografías: ${projectFileErrorMessage(error)}`),
+    });
   }
 
   protected openPhotoLightbox(photo: ProjectPhoto): void {
@@ -230,13 +407,7 @@ export class ProjectDetailPage {
 
   protected removePhoto(photo: ProjectPhoto, event?: Event): void {
     event?.stopPropagation();
-    this.projectsService.mutateProject(this.project().id, (current) =>
-      applyDeleteProjectPhoto(current, photo.id),
-    );
-    if (this.selectedPhoto()?.id === photo.id) {
-      this.selectedPhoto.set(null);
-    }
-    this.showToast(`Fotografía ${photo.code} eliminada`);
+    this.pendingDelete.set({ kind: 'photo', photo });
   }
 
   // --- Team Drawer Actions ---
@@ -250,11 +421,11 @@ export class ProjectDetailPage {
   }
 
   protected onTeamSaved(members: readonly SaveProjectTeamMemberDto[]): void {
-    const p = this.project();
+    const id = this.projectId();
     let savedCount = 0;
     let firstMemberName = '';
 
-    this.projectsService.mutateProject(p.id, (current) => {
+    this.projectsService.mutateProject(id, (current) => {
       const result = applySaveProjectTeam(current, members);
       savedCount = result.saved.length;
       firstMemberName = result.saved[0]?.name ?? '';
@@ -284,16 +455,7 @@ export class ProjectDetailPage {
   }
 
   protected getStatusLabel(status: ProjectStatus): string {
-    switch (status) {
-      case 'in_progress':
-        return 'En curso';
-      case 'completed':
-        return 'Completado';
-      case 'not_started':
-        return 'Sin iniciar';
-      case 'cancelled':
-        return 'Cancelado';
-    }
+    return PROJECT_STATUS_LABELS[status];
   }
 
   protected getStatusClass(status: ProjectStatus): string {

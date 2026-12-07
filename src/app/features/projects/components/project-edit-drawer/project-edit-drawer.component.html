@@ -11,7 +11,7 @@
         <div class="project-edit-drawer__title-group">
           <h2 class="project-edit-drawer__title">Editar proyecto</h2>
           <p class="project-edit-drawer__subtitle">
-            Actualiza las fechas, responsable y estado operativo
+            Actualiza los datos, fechas, responsable y estado operativo
           </p>
         </div>
         <button
@@ -25,12 +25,71 @@
       </div>
 
       <div class="project-edit-drawer__body">
+        @if (validationError() ?? errorMessage(); as error) {
+          <p class="edit-form-group__error" role="alert">{{ error }}</p>
+        }
+
         <div class="edit-form-group">
-          <label class="edit-form-group__label">Responsable del proyecto</label>
-          <sg-select
-            [options]="ownerOptions"
-            [value]="owner()"
-            (valueChange)="owner.set($event)"
+          <label class="edit-form-group__label" for="edit-project-name">Nombre del proyecto</label>
+          <input
+            id="edit-project-name"
+            type="text"
+            class="edit-form-group__input"
+            maxlength="200"
+            [ngModel]="name()"
+            (ngModelChange)="name.set($event)"
+          />
+        </div>
+
+        <div class="edit-form-group">
+          <label class="edit-form-group__label" for="edit-project-code">Código</label>
+          <input
+            id="edit-project-code"
+            type="text"
+            class="edit-form-group__input"
+            maxlength="50"
+            [ngModel]="code()"
+            (ngModelChange)="code.set($event)"
+          />
+        </div>
+
+        <div class="edit-form-group">
+          <label class="edit-form-group__label" for="edit-project-client">Cliente o contratante</label>
+          <input
+            id="edit-project-client"
+            type="text"
+            class="edit-form-group__input"
+            maxlength="200"
+            [ngModel]="client()"
+            (ngModelChange)="client.set($event)"
+          />
+        </div>
+
+        <div class="edit-form-group">
+          <label class="edit-form-group__label" for="edit-project-owner">Responsable del proyecto</label>
+          <input
+            id="edit-project-owner"
+            type="text"
+            class="edit-form-group__input"
+            maxlength="200"
+            autocomplete="off"
+            [ngModel]="owner()"
+            (ngModelChange)="owner.set($event)"
+          />
+        </div>
+
+        <div class="edit-form-group">
+          <label class="edit-form-group__label" for="edit-project-owner-email">Correo del responsable</label>
+          <input
+            id="edit-project-owner-email"
+            type="email"
+            class="edit-form-group__input"
+            inputmode="email"
+            autocomplete="off"
+            placeholder="nombre@empresa.com"
+            [attr.maxlength]="emailMaxLength"
+            [ngModel]="ownerEmail()"
+            (ngModelChange)="ownerEmail.set($event)"
           />
         </div>
 
@@ -44,10 +103,24 @@
         </div>
 
         <div class="edit-form-group">
+          <label class="edit-form-group__label" for="edit-project-progress">Avance (%)</label>
+          <input
+            id="edit-project-progress"
+            type="number"
+            class="edit-form-group__input"
+            min="0"
+            max="100"
+            step="1"
+            [ngModel]="progress()"
+            (ngModelChange)="onProgressChanged($event)"
+          />
+        </div>
+
+        <div class="edit-form-group">
           <label class="edit-form-group__label">Fechas del proyecto (Inicio y fin estimada)</label>
           <sg-date-range-picker
-            [initialStartDate]="startDate()"
-            [initialEndDate]="endDate()"
+            [initialStartDate]="startDateValue()"
+            [initialEndDate]="endDateValue()"
             [fullWidth]="true"
             labelPrefix=""
             (rangeChange)="onDatesRangeChanged($event)"
@@ -69,6 +142,7 @@
         <button
           type="button"
           class="project-edit-drawer__btn project-edit-drawer__btn--secondary"
+          [disabled]="isSaving()"
           (click)="onClose()"
         >
           Cancelar
@@ -76,9 +150,10 @@
         <button
           type="button"
           class="project-edit-drawer__btn project-edit-drawer__btn--primary"
+          [disabled]="isSaving()"
           (click)="onSave()"
         >
-          Guardar cambios
+          {{ isSaving() ? 'Guardando…' : 'Guardar cambios' }}
         </button>
       </div>
     </aside>

@@ -21,6 +21,7 @@ import { provideCore } from './core/core.providers';
 import { routes } from './app.routes';
 import { AssignmentBridgeService } from '@core/assignments-bridge/assignment-bridge.service';
 import { AssignmentsService } from '@features/assignments/services/assignments.service';
+import { provideProjectsApi } from '@features/projects/services/projects-api.providers';
 
 /**
  * Arranque de Star Grow OS.
@@ -34,6 +35,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideCore(environment),
     { provide: AssignmentBridgeService, useExisting: AssignmentsService },
+    provideProjectsApi(),
     provideRouter(
       routes,
       withComponentInputBinding(),

@@ -50,6 +50,21 @@ export const API_ROUTES = {
     publicSubmit: (slug: string): string => `/public/requests-portal/${encodeURIComponent(slug)}/submit`,
     publicTracking: (token: string): string => `/public/requests-tracking/${encodeURIComponent(token)}`,
   },
+  projects: {
+    /** Listado (GET, con filtros/orden/paginación) y alta (POST). */
+    list: '/projects',
+    /** KPIs del portafolio. */
+    summary: '/projects/summary',
+    /** Valores distintos de cliente y responsable (para filtros). */
+    facets: '/projects/facets',
+    /** Detalle (GET), edición (PATCH) y archivado (DELETE). */
+    detail: (id: string): string => `/projects/${encodeURIComponent(id)}`,
+    /** Fotos del proyecto: listado (GET) y subida multipart (POST). */
+    photos: (id: string): string => `/projects/${encodeURIComponent(id)}/photos`,
+    /** Una foto: edición (PATCH) y borrado (DELETE). */
+    photo: (id: string, photoId: string): string =>
+      `/projects/${encodeURIComponent(id)}/photos/${encodeURIComponent(photoId)}`,
+  },
   platform: {
     /** Listado y alta de empresas (área de plataforma). */
     tenants: '/platform/tenants',

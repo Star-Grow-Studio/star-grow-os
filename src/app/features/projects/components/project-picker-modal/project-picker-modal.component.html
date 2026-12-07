@@ -54,14 +54,14 @@
           class="modal-search__input"
           placeholder="Buscar por nombre, código o cliente…"
           [ngModel]="searchQuery()"
-          (ngModelChange)="searchQuery.set($event)"
+          (ngModelChange)="onSearchChanged($event)"
           autofocus
         />
         @if (searchQuery().length > 0) {
           <button
             type="button"
             class="modal-search__clear"
-            (click)="searchQuery.set('')"
+            (click)="onSearchChanged('')"
             aria-label="Limpiar búsqueda"
           >
             <sg-icon name="x" [size]="14" />
@@ -145,7 +145,7 @@
     <!-- Modal Footer -->
     <div class="modal-footer">
       <span class="modal-footer__count">
-        Mostrando {{ filteredProjects().length }} de {{ allProjects().length }} proyectos
+        Mostrando {{ filteredProjects().length }} de {{ total() }} proyectos
       </span>
 
       <button

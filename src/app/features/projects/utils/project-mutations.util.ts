@@ -1,5 +1,4 @@
 import type {
-  CreateProjectPhotoDto,
   CreateProjectTaskDto,
   ProjectActivityEvent,
   ProjectItem,
@@ -143,67 +142,29 @@ export function applyDeleteProjectTask(project: ProjectItem, taskId: string): Pr
   };
 }
 
-export function applyAddProjectPhotos(
+/**
+ * Registra en la actividad del proyecto que se subieron fotos. Las fotos en sí viven en el
+ * servidor (`ProjectPhotosService`); la actividad sigue siendo local hasta que se migre.
+ */
+export function applyPhotosUploadedActivity(
   project: ProjectItem,
-  dtos: readonly CreateProjectPhotoDto[],
-): { readonly project: ProjectItem; readonly created: readonly ProjectPhoto[] } {
-  if (dtos.length === 0) {
-    return { project, created: [] };
-  }
+  uploaded: readonly ProjectPhoto[],
+  actor?: string,
+): ProjectItem {
+  if (uploaded.length === 0) return project;
 
-  const now = Date.now();
-  const formattedDate = formatTimestamp(true);
-  const existingPhotos = project.photos ?? [];
-  let nextSeq = extractMaxPhotoSequence(existingPhotos);
-
-  const created: ProjectPhoto[] = dtos.map((dto, idx) => {
-    nextSeq += 1;
-    return {
-      id: `ph-${now}-${idx + 1}`,
-      code: `FOT-${String(nextSeq).padStart(3, '0')}`,
-      area: dto.area.trim() || 'Área general',
-      date: formattedDate,
-      imageUrl: dto.imageUrl,
-      caption: dto.caption?.trim() || undefined,
-      uploadedBy: dto.uploadedBy?.trim() || project.owner,
-      fileName: dto.fileName,
-      sizeLabel: dto.sizeLabel,
-    };
-  });
-
-  const actor = created[0].uploadedBy || project.owner;
-  const count = created.length;
+  const count = uploaded.length;
+  const who = actor?.trim() || project.owner;
   const activity: ProjectActivityEvent = {
     id: nextActivityId(),
-    title: count === 1 ? `${actor} subió una fotografía` : `${actor} subió ${count} fotografías`,
+    title: count === 1 ? `${who} subió una fotografía` : `${who} subió ${count} fotografías`,
     detail:
       count === 1
-        ? `${created[0].code} (${created[0].area}) · ${formatTimestamp(false)}`
-        : `${created[0].code}–${created[count - 1].code} · ${formatTimestamp(false)}`,
+        ? `${uploaded[0].code} (${uploaded[0].area}) · ${formatTimestamp(false)}`
+        : `${uploaded[0].code}–${uploaded[count - 1].code} · ${formatTimestamp(false)}`,
     type: 'photo',
   };
-
-  return {
-    created,
-    project: {
-      ...project,
-      photos: [...created, ...existingPhotos],
-      activities: [activity, ...(project.activities ?? [])].slice(0, 12),
-    },
-  };
-}
-
-export function applyDeleteProjectPhoto(project: ProjectItem, photoId: string): ProjectItem {
-  const existingPhotos = project.photos ?? [];
-  const nextPhotos = existingPhotos.filter((ph) => ph.id !== photoId);
-  if (nextPhotos.length === existingPhotos.length) {
-    return project;
-  }
-
-  return {
-    ...project,
-    photos: nextPhotos,
-  };
+  return { ...project, activities: [activity, ...(project.activities ?? [])].slice(0, 12) };
 }
 
 export function applySaveProjectTeam(
@@ -378,20 +339,6 @@ function extractInitials(fullName: string): string {
   if (parts.length === 0) return 'SG';
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
-
-function extractMaxPhotoSequence(photos: readonly ProjectPhoto[]): number {
-  let max = 0;
-  for (const photo of photos) {
-    const match = photo.code.match(/(\d+)$/);
-    if (match) {
-      const num = Number.parseInt(match[1], 10);
-      if (!Number.isNaN(num) && num > max) {
-        max = num;
-      }
-    }
-  }
-  return max;
 }
 
 function formatShortDueDate(isoDate: string): string {
