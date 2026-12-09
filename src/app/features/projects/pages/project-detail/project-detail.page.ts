@@ -3,6 +3,7 @@ import {
   Component,
   HostListener,
   computed,
+  viewChild,
   effect,
   inject,
   signal,
@@ -11,10 +12,19 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { catchError, distinctUntilChanged, map, of, switchMap, tap } from 'rxjs';
+import { catchError, concatMap, distinctUntilChanged, from, map, of, switchMap, tap, toArray } from 'rxjs';
 
 import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confirm-dialog.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
+import type { AppError } from '@shared/models/app-error.model';
+import {
+  groupPhotos,
+  ProjectPhotoGalleryComponent,
+} from '../../components/project-photo-gallery/project-photo-gallery.component';
+import { PhotoMoveModalComponent } from '../../components/photo-move-modal/photo-move-modal.component';
+import { ProjectMembersModalComponent } from '../../components/project-members-modal/project-members-modal.component';
+import { AreasService } from '../../services/areas.service';
+import { ProjectPermissionsService } from '../../services/project-permissions.service';
 import { ProjectPhotosService } from '../../services/project-photos.service';
 import { ProjectsService } from '../../services/projects.service';
 import { projectErrorMessage, projectFileErrorMessage } from '../../utils/project-errors.util';
@@ -64,6 +74,9 @@ type PendingDelete =
     ProjectOverviewCardComponent,
     ProjectTasksDrawerComponent,
     ProjectPhotosDrawerComponent,
+    ProjectPhotoGalleryComponent,
+    PhotoMoveModalComponent,
+    ProjectMembersModalComponent,
     ProjectTeamDrawerComponent,
     ProjectArchiveModalComponent,
   ],
@@ -76,6 +89,7 @@ export class ProjectDetailPage {
   private readonly router = inject(Router);
   private readonly projectsService = inject(ProjectsService);
   private readonly photosService = inject(ProjectPhotosService);
+  private readonly areasService = inject(AreasService);
   private readonly routeParams = toSignal(this.route.paramMap);
   private readonly queryParams = toSignal(this.route.queryParamMap);
 
@@ -89,6 +103,10 @@ export class ProjectDetailPage {
     const current = this.projectsService.current();
     return current?.id === this.projectId() ? current : null;
   });
+
+  protected readonly permissions = inject(ProjectPermissionsService);
+  protected readonly canManage = computed(() => this.project()?.canManage !== false);
+  protected readonly isMembersModalOpen = signal(false);
 
   // Edición
   protected readonly isSavingEdit = signal(false);
@@ -123,7 +141,7 @@ export class ProjectDetailPage {
       .subscribe((state) => this.loadState.set(state));
 
     effect(() => {
-      if (this.project() && untracked(() => this.editRequested) && this.queryParams()?.has('edit')) {
+      if (this.project() && this.canManage() && untracked(() => this.editRequested) && this.queryParams()?.has('edit')) {
         this.editRequested = false;
         this.isEditDrawerOpen.set(true);
       }
@@ -148,6 +166,30 @@ export class ProjectDetailPage {
   protected readonly isEditDrawerOpen = signal(false);
   protected readonly isTasksDrawerOpen = signal(false);
   protected readonly isPhotosDrawerOpen = signal(false);
+
+  // Galería. `?area=<id>` (desde la pantalla de áreas) lleva a su bloque.
+  protected readonly targetAreaId = this.route.snapshot.queryParamMap.get('area');
+  private readonly gallery = viewChild(ProjectPhotoGalleryComponent);
+  protected readonly uploadAreaId = signal<string | null>(null);
+  protected readonly droppedFiles = signal<readonly File[]>([]);
+  protected readonly movingPhotos = signal<readonly ProjectPhoto[]>([]);
+  protected readonly isMoving = signal(false);
+  protected readonly areas = computed(() => this.areasService.getHierarchyByProject(this.projectId()));
+  protected readonly uploadProgress = computed(() => this.photosService.progressOf(this.projectId()));
+
+  private readonly photos = computed(() => {
+    const labels = this.areaLabels();
+    return (this.project()?.photos ?? []).map((p) => this.withAreaLabel(p, labels));
+  });
+  protected readonly photoGroups = computed(() => groupPhotos(this.areas(), this.photos()));
+  /** Orden de la galería, para pasar de foto en el visor. */
+  private readonly orderedPhotos = computed(() =>
+    this.photoGroups().flatMap((g) => [...g.photos, ...g.subgroups.flatMap((s) => s.photos)]),
+  );
+  protected readonly selectedIndex = computed(() =>
+    this.orderedPhotos().findIndex((p) => p.id === this.selectedPhoto()?.id),
+  );
+  protected readonly photoCount = computed(() => this.orderedPhotos().length);
   protected readonly isTeamDrawerOpen = signal(false);
   protected readonly selectedPhoto = signal<ProjectPhoto | null>(null);
   protected readonly pendingDelete = signal<PendingDelete | null>(null);
@@ -177,6 +219,13 @@ export class ProjectDetailPage {
     if (this.selectedPhoto()) {
       this.closePhotoLightbox();
     }
+  }
+
+  protected onMembersSaved(total: number): void {
+    this.isMembersModalOpen.set(false);
+    this.showToast(
+      total === 1 ? '1 persona tiene acceso al proyecto' : `${total} personas tienen acceso al proyecto`,
+    );
   }
 
   protected openEditDrawer(): void {
@@ -361,7 +410,74 @@ export class ProjectDetailPage {
 
   // --- Photos Drawer & Lightbox Actions ---
 
-  protected onUploadPhotos(): void {
+  protected onMovePhotos(areaId: string | null): void {
+    const projectId = this.projectId();
+    const photos = this.movingPhotos().filter((p) => (p.areaId ?? null) !== areaId);
+    const destination = this.areaLabels().get(areaId ?? '') ?? 'Sin área';
+    this.isMoving.set(true);
+
+    from(photos)
+      .pipe(
+        // Una a una: si alguna falla, las demás se mueven igual y se informa.
+        concatMap((photo) =>
+          this.photosService.move(projectId, photo.id, areaId).pipe(
+            map(() => null),
+            catchError((error: AppError) => of(projectFileErrorMessage(error))),
+          ),
+        ),
+        toArray(),
+      )
+      .subscribe((results) => {
+        const errors = results.filter((r): r is string => r !== null);
+        const moved = results.length - errors.length;
+        this.isMoving.set(false);
+        this.movingPhotos.set([]);
+        this.gallery()?.clearSelection();
+        this.showToast(
+          errors.length
+            ? `No se pudieron mover ${errors.length} de ${results.length}: ${errors[0]}`
+            : `${moved === 1 ? '1 foto movida' : `${moved} fotos movidas`} a ${destination}`,
+        );
+      });
+  }
+
+  protected stepPhoto(offset: number): void {
+    const next = this.orderedPhotos()[this.selectedIndex() + offset];
+    if (next) this.selectedPhoto.set(next);
+  }
+
+  protected moveFromLightbox(photo: ProjectPhoto): void {
+    this.closePhotoLightbox();
+    this.movingPhotos.set([photo]);
+  }
+
+  @HostListener('document:keydown.arrowleft')
+  protected onArrowLeft(): void {
+    if (this.selectedPhoto() && !this.pendingDelete()) this.stepPhoto(-1);
+  }
+
+  @HostListener('document:keydown.arrowright')
+  protected onArrowRight(): void {
+    if (this.selectedPhoto() && !this.pendingDelete()) this.stepPhoto(1);
+  }
+
+  protected dismissUploadProgress(): void {
+    this.photosService.dismissProgress(this.projectId());
+  }
+
+  private areaLabels(): ReadonlyMap<string, string> {
+    return new Map(this.areasService.optionsOf(this.projectId()).map((o) => [o.value, o.label]));
+  }
+
+  /** Nombre vigente del área: un renombre se refleja solo. */
+  private withAreaLabel(photo: ProjectPhoto, labels: ReadonlyMap<string, string>): ProjectPhoto {
+    const label = photo.areaId ? labels.get(photo.areaId) : undefined;
+    return label ? { ...photo, area: label } : photo;
+  }
+
+  protected onUploadPhotos(areaId: string | null = null, files: readonly File[] = []): void {
+    this.uploadAreaId.set(areaId);
+    this.droppedFiles.set(files);
     this.isPhotosDrawerOpen.set(true);
   }
 
@@ -377,7 +493,10 @@ export class ProjectDetailPage {
 
     this.photosService.upload(id, photos).subscribe(({ uploaded, failed }) => {
       if (uploaded.length > 0) {
-        this.projectsService.mutateProject(id, (current) => applyPhotosUploadedActivity(current, uploaded));
+        this.projectsService.mutateProject(id, (current) => applyPhotosUploadedActivity(
+          current,
+          uploaded.map((p) => this.withAreaLabel(p, this.areaLabels())),
+        ));
       }
       const first = failed[0];
       if (first) {
@@ -392,6 +511,7 @@ export class ProjectDetailPage {
   }
 
   private loadPhotos(projectId: string): void {
+    this.areasService.load(projectId).subscribe({ error: () => undefined });
     this.photosService.load(projectId).subscribe({
       error: (error) => this.showToast(`No se pudieron cargar las fotografías: ${projectFileErrorMessage(error)}`),
     });

@@ -12,13 +12,18 @@ export interface AreaEntity {
   readonly updatedAt: string;
 }
 
+/** Área tal como la entrega el puerto, con sus dependencias. */
+export interface AreaRecord extends AreaEntity {
+  readonly photosCount: number;
+  readonly assignmentsCount: number;
+  readonly tasksCount: number;
+}
+
 /**
  * Modelo de presentación con jerarquía y metadatos de dependencias.
  */
-export interface AreaItem extends AreaEntity {
+export interface AreaItem extends AreaRecord {
   readonly subareas: readonly AreaItem[];
-  readonly assignmentsCount: number;
-  readonly tasksCount: number;
 }
 
 /**

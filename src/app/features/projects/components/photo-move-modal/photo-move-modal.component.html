@@ -1,0 +1,59 @@
+<div class="move-backdrop" (click)="cancel()">
+  <div
+    class="move"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="move-title"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="move__header">
+      <h2 id="move-title" class="move__title">Mover {{ subject() }}</h2>
+      <button type="button" class="move__close" aria-label="Cerrar" (click)="cancel()">
+        <sg-icon name="x" [size]="16" />
+      </button>
+    </header>
+
+    <fieldset class="move__list">
+      <legend class="move__legend">Elige la nueva ubicación</legend>
+      @for (destination of destinations(); track destination.id) {
+        @let current = isCurrent(destination.id);
+        <label
+          class="move__option"
+          [class.move__option--sub]="destination.isSubarea"
+          [class.move__option--selected]="choice() === destination.id"
+          [class.move__option--current]="current"
+        >
+          <input
+            type="radio"
+            name="destination"
+            [value]="destination.id"
+            [checked]="choice() === destination.id"
+            [disabled]="current"
+            (change)="choice.set(destination.id)"
+          />
+          <span class="move__name">{{ destination.name }}</span>
+          @if (current) {
+            <span class="move__tag">Ubicación actual</span>
+          }
+        </label>
+      }
+    </fieldset>
+
+    <footer class="move__footer">
+      <p class="move__summary" aria-live="polite">
+        @if (target(); as t) {
+          Se moverá a <strong>{{ t.path }}</strong>
+        }
+      </p>
+      <button type="button" class="move__btn" (click)="cancel()" [disabled]="busy()">Cancelar</button>
+      <button
+        type="button"
+        class="move__btn move__btn--primary"
+        [disabled]="!target() || busy()"
+        (click)="confirm()"
+      >
+        {{ busy() ? 'Moviendo…' : 'Mover' }}
+      </button>
+    </footer>
+  </div>
+</div>

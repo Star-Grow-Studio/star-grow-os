@@ -1,4 +1,5 @@
 export { API_ROUTES } from './api-routes';
+export { ApiService, type ApiRequestOptions } from './api.service';
 export {
   createHttpContext,
   SILENT_ERROR,

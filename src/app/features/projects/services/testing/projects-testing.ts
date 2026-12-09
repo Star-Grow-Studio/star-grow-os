@@ -146,13 +146,22 @@ export class FakePhotosApi extends ProjectPhotosApi {
     const created: ProjectPhoto = {
       id: `ph-${this.seq}`,
       code: `FOT-${this.seq}`,
-      area: photo.area ?? 'Área general',
+      areaId: photo.areaId,
+      area: 'Área general',
       date: '',
       imageUrl: `http://files/${this.seq}`,
       fileName: photo.fileName,
     };
     this.stored = [...this.stored, created];
     return of(created);
+  }
+
+  readonly moved: { photoId: string; areaId: string | null }[] = [];
+
+  override move(_projectId: string, photoId: string, areaId: string | null): Observable<ProjectPhoto> {
+    this.moved.push({ photoId, areaId });
+    const photo = this.stored.find((p) => p.id === photoId)!;
+    return of({ ...photo, areaId: areaId ?? undefined });
   }
 
   override remove(_projectId: string, photoId: string): Observable<void> {

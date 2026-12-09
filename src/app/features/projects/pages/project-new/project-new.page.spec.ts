@@ -199,18 +199,18 @@ describe('ProjectNewPage', () => {
       const PHOTO = `data:image/jpeg;base64,${btoa('contenido')}`;
       const stage = (names: string[]) => {
         const page = fixture.componentInstance as unknown as { photos: { set(v: unknown[]): void } };
-        page.photos.set(names.map((name, i) => ({ id: `s-${i}`, previewUrl: PHOTO, name, sizeLabel: '1 KB', code: `F${i}`, area: 'Fachada' })));
+        page.photos.set(names.map((name, i) => ({ id: `s-${i}`, previewUrl: PHOTO, name, sizeLabel: '1 KB', code: `F${i}` })));
         fixture.detectChanges();
       };
 
-      it('sube cada foto al servidor con su área y luego abre el detalle', () => {
+      it('sube cada foto al servidor y luego abre el detalle', () => {
         const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
         stage(['a.jpg', 'b.jpg']);
         fillRequired();
         save();
 
         expect(photosApi.uploads.map((u) => u.photo.fileName)).toEqual(['a.jpg', 'b.jpg']);
-        expect(photosApi.uploads[0]).toMatchObject({ projectId: 'p-new', photo: { area: 'Fachada' } });
+        expect(photosApi.uploads[0]).toMatchObject({ projectId: 'p-new' });
         expect(photosApi.uploads[0].photo.file.size).toBeGreaterThan(0);
         expect(navigate).toHaveBeenCalledWith(['/app/projects', 'p-new']);
       });

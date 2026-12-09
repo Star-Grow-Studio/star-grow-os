@@ -20,6 +20,10 @@ import {
   type AreaFormPayload,
 } from '../../components/area-form-drawer/area-form-drawer.component';
 import { AreaDeleteModalComponent } from '../../components/area-delete-modal/area-delete-modal.component';
+import { ProjectPhotosDrawerComponent } from '../../components/project-photos-drawer/project-photos-drawer.component';
+import { ProjectPhotosService } from '../../services/project-photos.service';
+import type { CreateProjectPhotoDto } from '../../models/project.model';
+import type { AppError } from '@shared/models/app-error.model';
 
 @Component({
   selector: 'sg-project-areas',
@@ -31,6 +35,7 @@ import { AreaDeleteModalComponent } from '../../components/area-delete-modal/are
     IconComponent,
     AreaFormDrawerComponent,
     AreaDeleteModalComponent,
+    ProjectPhotosDrawerComponent,
   ],
   templateUrl: './project-areas.page.html',
   styleUrl: './project-areas.page.scss',
@@ -41,10 +46,21 @@ export class ProjectAreasPage {
   private readonly projectsService = inject(ProjectsService);
   private readonly areasService = inject(AreasService);
 
+  private readonly photosService = inject(ProjectPhotosService);
+
   readonly projectId = signal<string>('');
+  readonly loadState = signal<'loading' | 'ready' | 'error'>('loading');
+  /** Área desde la que se están subiendo fotos (`null` = panel cerrado). */
+  readonly photoAreaId = signal<string | null>(null);
   readonly project = computed<ProjectItem | undefined>(() =>
     this.projectsService.getProjectById(this.projectId()),
   );
+
+  /** El permiso de edición lo informa el detalle, no el listado. */
+  readonly canManage = computed(() => {
+    const current = this.projectsService.current();
+    return current?.id !== this.projectId() || current.canManage !== false;
+  });
 
   readonly searchQuery = signal('');
   readonly expandedAreaIds = signal<Set<string>>(new Set());
@@ -127,18 +143,43 @@ export class ProjectAreasPage {
       this.projectId.set(id);
       // Garantiza el proyecto aunque se entre directo a la URL; el interceptor avisa si falla.
       if (id) this.projectsService.loadProject(id).subscribe({ error: () => undefined });
-
-      // Expand all by default so user can immediately view subareas
-      const initialIds = new Set(
-        this.areasService.getHierarchyByProject(id).map((a) => a.id),
-      );
-      this.expandedAreaIds.set(initialIds);
+      if (id) this.loadAreas();
     });
 
     this.route.queryParamMap.subscribe((qp) => {
       if (qp.get('action') === 'new-area') {
         setTimeout(() => this.openCreateArea(), 50);
       }
+    });
+  }
+
+  protected loadAreas(): void {
+    this.loadState.set('loading');
+    this.areasService.load(this.projectId()).subscribe({
+      next: () => {
+        this.loadState.set('ready');
+        // Todo expandido para ver las subáreas de entrada.
+        this.expandAll();
+      },
+      error: () => this.loadState.set('error'),
+    });
+  }
+
+  // --- Photos ---
+
+  protected onPhotosSaved(photos: readonly CreateProjectPhotoDto[]): void {
+    const projectId = this.projectId();
+    this.photoAreaId.set(null);
+    if (!photos.length) return;
+    this.showToast(photos.length === 1 ? 'Subiendo fotografía…' : `Subiendo ${photos.length} fotografías…`);
+    this.photosService.upload(projectId, photos).subscribe(({ uploaded, failed }) => {
+      this.showToast(
+        failed.length
+          ? `No se pudo subir ${failed[0].fileName}: ${failed[0].message}`
+          : `${uploaded.length} fotografía(s) subida(s).`,
+      );
+      // Actualiza los conteos por área.
+      this.areasService.load(projectId).subscribe({ error: () => undefined });
     });
   }
 
@@ -229,33 +270,23 @@ export class ProjectAreasPage {
     const editId = this.drawerEditId();
     const mode = this.drawerMode();
 
-    if (editId) {
-      // Update
-      this.areasService.updateArea(editId, {
-        name: payload.name,
-        description: payload.description,
-      });
-      this.showToast(`«${payload.name}» actualizada exitosamente.`);
-    } else {
-      // Create Area or Subarea
-      const parentId = this.drawerParentId();
-      this.areasService.createArea({
-        projectId: this.projectId(),
-        name: payload.name,
-        description: payload.description,
-        parentId,
-      });
+    const projectId = this.projectId();
+    const parentId = this.drawerParentId();
+    const request = editId
+      ? this.areasService.updateArea(projectId, editId, payload)
+      : this.areasService.createArea({ projectId, parentId, ...payload });
+    const kind = mode.endsWith('subarea') ? 'Subárea' : 'Área';
 
-      if (parentId) {
-        // Auto-expand parent so new subarea is visible
-        this.expandedAreaIds.update((s) => new Set(s).add(parentId));
-        this.showToast(`Subárea «${payload.name}» creada exitosamente.`);
-      } else {
-        this.showToast(`Área «${payload.name}» creada exitosamente.`);
-      }
-    }
-
-    this.closeDrawer();
+    request.subscribe({
+      next: () => {
+        // Expande el padre para que la subárea nueva quede visible.
+        if (!editId && parentId) this.expandedAreaIds.update((s) => new Set(s).add(parentId));
+        this.showToast(`${kind} «${payload.name}» ${editId ? 'actualizada' : 'creada'} exitosamente.`);
+        this.closeDrawer();
+      },
+      // El panel queda abierto para no perder lo escrito.
+      error: (error: AppError) => this.showToast(error.userMessage),
+    });
   }
 
   // --- Delete Modal actions ---
@@ -280,12 +311,10 @@ export class ProjectAreasPage {
     const name = this.deleteTargetName();
     if (!id) return;
 
-    const result = this.areasService.deleteArea(id);
-    if (result.success) {
-      this.showToast(`«${name}» eliminada correctamente.`);
-    } else {
-      this.showToast(result.message || 'Error al eliminar el registro.');
-    }
+    this.areasService.deleteArea(this.projectId(), id).subscribe({
+      next: () => this.showToast(`«${name}» eliminada correctamente.`),
+      error: (error: AppError) => this.showToast(error.userMessage),
+    });
 
     this.closeDeleteModal();
   }

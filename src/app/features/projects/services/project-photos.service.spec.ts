@@ -8,7 +8,7 @@ import { ProjectPhotosService } from './project-photos.service';
 import { FakePhotosApi } from './testing/projects-testing';
 
 const DATA_URL = `data:image/jpeg;base64,${btoa('contenido')}`;
-const dto = (fileName: string, area = 'Fachada') => ({ area, imageUrl: DATA_URL, fileName });
+const dto = (fileName: string, areaId = 'area-1') => ({ areaId, imageUrl: DATA_URL, fileName });
 
 describe('ProjectPhotosService', () => {
   let api: FakePhotosApi;
@@ -39,7 +39,7 @@ describe('ProjectPhotosService', () => {
     expect(api.uploads).toHaveLength(2);
     expect(api.uploads[0].photo.file.type).toBe('image/jpeg');
     expect(api.uploads[0].photo.file.size).toBe(9);
-    expect(api.uploads[0].photo).toMatchObject({ fileName: 'uno.jpg', area: 'Fachada' });
+    expect(api.uploads[0].photo).toMatchObject({ fileName: 'uno.jpg', areaId: 'area-1' });
     expect(service.photosOf('p-1')?.map((p) => p.fileName)).toEqual(['dos.jpg', 'uno.jpg']);
     expect(result).toMatchObject({ failed: [] });
   });

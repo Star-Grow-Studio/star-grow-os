@@ -92,7 +92,7 @@ export class AssignmentDetailPage {
       case UserRole.TENANT_ADMIN:
         return 'Administrador';
       case UserRole.OWNER:
-        return 'Propietario';
+        return 'Responsable del proyecto';
       case UserRole.EMPLOYEE:
         return 'Colaborador en campo';
       default:

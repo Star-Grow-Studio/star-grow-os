@@ -49,14 +49,14 @@ describe('HttpProjectPhotosApi', () => {
   it('sube como multipart (campos y luego el archivo) y silencia el aviso automático', () => {
     let created: { id: string } | undefined;
     api
-      .upload('p-1', { file: new Blob(['x'], { type: 'image/png' }), fileName: 'a.png', area: ' Fachada ', caption: '' })
+      .upload('p-1', { file: new Blob(['x'], { type: 'image/png' }), fileName: 'a.png', areaId: 'area-1', caption: '' })
       .subscribe((r) => (created = r));
 
     const req = http.expectOne(`${BASE}/projects/p-1/photos`);
     expect(req.request.method).toBe('POST');
     expect(req.request.context.get(SILENT_ERROR)).toBe(true);
     const body = req.request.body as FormData;
-    expect(body.get('area')).toBe('Fachada');
+    expect(body.get('areaId')).toBe('area-1');
     expect(body.has('caption')).toBe(false);
     expect((body.get('files') as File).name).toBe('a.png');
     expect([...body.keys()].at(-1)).toBe('files');

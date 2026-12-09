@@ -21,7 +21,8 @@ export class MockProjectPhotosApi extends ProjectPhotosApi {
     const created: ProjectPhoto = {
       id,
       code: photoCode(`${this.sequence.toString(16).padStart(4, '0')}${id}`),
-      area: photo.area?.trim() || 'Área general',
+      areaId: photo.areaId,
+      area: 'Área general',
       date: formatPhotoDate(new Date().toISOString()),
       imageUrl: URL.createObjectURL(photo.file),
       caption: photo.caption?.trim() || undefined,
@@ -30,6 +31,14 @@ export class MockProjectPhotosApi extends ProjectPhotosApi {
     };
     this.byProject.set(projectId, [...(this.byProject.get(projectId) ?? []), created]);
     return of(created);
+  }
+
+  override move(projectId: string, photoId: string, areaId: string | null): Observable<ProjectPhoto> {
+    const photos = (this.byProject.get(projectId) ?? []).map((p) =>
+      p.id === photoId ? { ...p, areaId: areaId ?? undefined } : p,
+    );
+    this.byProject.set(projectId, photos);
+    return of(photos.find((p) => p.id === photoId)!);
   }
 
   override remove(projectId: string, photoId: string): Observable<void> {

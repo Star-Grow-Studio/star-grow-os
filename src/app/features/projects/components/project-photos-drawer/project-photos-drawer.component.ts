@@ -10,6 +10,7 @@ import {
   input,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -32,14 +33,8 @@ interface StagedPhotoItem {
 
 type CameraModeState = 'closed' | 'requesting' | 'streaming' | 'captured' | 'error';
 
-const STANDARD_PHOTO_AREAS: readonly string[] = [
-  'Área general',
-  'Acceso principal',
-  'Fachada',
-  'Estructura',
-  'Nivel 1',
-  'Nivel 2',
-];
+/** Valor del selector para "sin área". */
+const GENERAL_AREA = '__general__';
 
 const MAX_IMAGE_DIMENSION = 1440;
 const JPEG_QUALITY = 0.82;
@@ -57,6 +52,10 @@ export class ProjectPhotosDrawerComponent implements OnDestroy {
 
   readonly isOpen = input<boolean>(false);
   readonly project = input.required<ProjectItem>();
+  /** Área preseleccionada al abrir el panel desde un área. */
+  readonly initialAreaId = input<string | null>(null);
+  /** Archivos arrastrados sobre la galería: entran ya seleccionados. */
+  readonly initialFiles = input<readonly File[]>([]);
 
   readonly closeDrawer = output<void>();
   readonly photosSaved = output<readonly CreateProjectPhotoDto[]>();
@@ -66,7 +65,7 @@ export class ProjectPhotosDrawerComponent implements OnDestroy {
   private readonly nativeCameraInputRef = viewChild<ElementRef<HTMLInputElement>>('nativeCameraInput');
 
   protected readonly stagedPhotos = signal<readonly StagedPhotoItem[]>([]);
-  protected readonly defaultArea = signal<string>('Área general');
+  protected readonly defaultArea = signal<string>(GENERAL_AREA);
   protected readonly isDragging = signal<boolean>(false);
   protected readonly isProcessingFiles = signal<boolean>(false);
   protected readonly errorMessage = signal<string | null>(null);
@@ -81,32 +80,10 @@ export class ProjectPhotosDrawerComponent implements OnDestroy {
 
   private mediaStream: MediaStream | null = null;
 
-  protected readonly areaOptions = computed<readonly SelectOption[]>(() => {
-    const projectId = this.project().id;
-    const hierarchy = this.areasService.getHierarchyByProject(projectId);
-    const seen = new Set<string>();
-    const options: SelectOption[] = [];
-
-    const addOption = (label: string) => {
-      const normalized = label.trim();
-      if (!normalized || seen.has(normalized.toLowerCase())) return;
-      seen.add(normalized.toLowerCase());
-      options.push({ value: normalized, label: normalized });
-    };
-
-    for (const area of hierarchy) {
-      addOption(area.name);
-      for (const sub of area.subareas) {
-        addOption(`${area.name} · ${sub.name}`);
-      }
-    }
-
-    for (const fallback of STANDARD_PHOTO_AREAS) {
-      addOption(fallback);
-    }
-
-    return options;
-  });
+  protected readonly areaOptions = computed<readonly SelectOption[]>(() => [
+    { value: GENERAL_AREA, label: 'Área general' },
+    ...this.areasService.optionsOf(this.project().id),
+  ]);
 
   protected readonly primaryButtonLabel = computed<string>(() => {
     const count = this.stagedPhotos().length;
@@ -118,7 +95,10 @@ export class ProjectPhotosDrawerComponent implements OnDestroy {
   constructor() {
     effect(() => {
       if (this.isOpen()) {
-        this.resetState();
+        untracked(() => {
+          this.resetState();
+          if (this.initialFiles().length) void this.processFiles([...this.initialFiles()]);
+        });
       } else {
         this.stopCameraStream();
         this.cameraState.set('closed');
@@ -371,7 +351,7 @@ export class ProjectPhotosDrawerComponent implements OnDestroy {
     }
 
     const dtos: CreateProjectPhotoDto[] = items.map((item) => ({
-      area: item.area,
+      areaId: item.area === GENERAL_AREA ? undefined : item.area,
       imageUrl: item.previewUrl,
       caption: item.caption.trim() || undefined,
       fileName: item.fileName,
@@ -534,8 +514,7 @@ export class ProjectPhotosDrawerComponent implements OnDestroy {
     this.cameraError.set(null);
     this.capturedPreviewUrl.set(null);
 
-    const opts = this.areaOptions();
-    this.defaultArea.set(opts[0]?.value || 'Área general');
+    this.defaultArea.set(this.initialAreaId() || GENERAL_AREA);
   }
 
   private stopCameraStream(): void {

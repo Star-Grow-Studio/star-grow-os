@@ -21,7 +21,7 @@
           <sg-icon name="calendar" [size]="16" class="project-overview-card__meta-icon" />
           <div class="project-overview-card__meta-text">
             <span class="project-overview-card__meta-label">Fecha de inicio</span>
-            <span class="project-overview-card__meta-val">{{ p.startDate }}</span>
+            <span class="project-overview-card__meta-val">{{ p.startDate | sgProjectDate }}</span>
           </div>
         </div>
 
@@ -29,7 +29,7 @@
           <sg-icon name="calendar" [size]="16" class="project-overview-card__meta-icon" />
           <div class="project-overview-card__meta-text">
             <span class="project-overview-card__meta-label">Fecha de fin</span>
-            <span class="project-overview-card__meta-val">{{ p.endDate }}</span>
+            <span class="project-overview-card__meta-val">{{ p.endDate | sgProjectDate }}</span>
           </div>
         </div>
       </div>

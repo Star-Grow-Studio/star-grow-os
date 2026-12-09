@@ -20,13 +20,15 @@
         </button>
       }
 
-      <a
-        routerLink="/app/projects/new"
-        class="projects-page__btn projects-page__btn--primary"
-      >
-        <sg-icon name="plus" [size]="18" />
-        <span>Nuevo proyecto</span>
-      </a>
+      @if (permissions.canCreate()) {
+        <a
+          routerLink="/app/projects/new"
+          class="projects-page__btn projects-page__btn--primary"
+        >
+          <sg-icon name="plus" [size]="18" />
+          <span>Nuevo proyecto</span>
+        </a>
+      }
     </div>
   </header>
 
@@ -272,31 +274,37 @@
                           <sg-icon name="layers" [size]="15" />
                           <span>Áreas y subáreas</span>
                         </button>
-                        <button
-                          type="button"
-                          class="projects-action-menu__item"
-                          (click)="triggerEdit(project.id, $event)"
-                        >
-                          <sg-icon name="pencil" [size]="15" />
-                          <span>Editar proyecto</span>
-                        </button>
-                        <button
-                          type="button"
-                          class="projects-action-menu__item"
-                          (click)="triggerAssign(project.id, $event)"
-                        >
-                          <sg-icon name="clipboard" [size]="15" />
-                          <span>Asignar actividad</span>
-                        </button>
+                        @if (permissions.canUpdate()) {
+                          <button
+                            type="button"
+                            class="projects-action-menu__item"
+                            (click)="triggerEdit(project.id, $event)"
+                          >
+                            <sg-icon name="pencil" [size]="15" />
+                            <span>Editar proyecto</span>
+                          </button>
+                        }
+                        @if (permissions.canUpdate()) {
+                          <button
+                            type="button"
+                            class="projects-action-menu__item"
+                            (click)="triggerAssign(project.id, $event)"
+                          >
+                            <sg-icon name="clipboard" [size]="15" />
+                            <span>Asignar actividad</span>
+                          </button>
+                        }
                         <div class="projects-action-menu__sep"></div>
-                        <button
-                          type="button"
-                          class="projects-action-menu__item projects-action-menu__item--danger"
-                          (click)="triggerArchive(project, $event)"
-                        >
-                          <sg-icon name="x" [size]="15" />
-                          <span>Archivar proyecto</span>
-                        </button>
+                        @if (permissions.canArchive()) {
+                          <button
+                            type="button"
+                            class="projects-action-menu__item projects-action-menu__item--danger"
+                            (click)="triggerArchive(project, $event)"
+                          >
+                            <sg-icon name="x" [size]="15" />
+                            <span>Archivar proyecto</span>
+                          </button>
+                        }
                       </div>
                     }
                   </div>
@@ -382,10 +390,12 @@
                         <p class="projects-empty__text">
                           Crea tu primer proyecto para organizar en un solo lugar sus áreas, tareas, equipo y fotografías.
                         </p>
-                        <a routerLink="/app/projects/new" class="projects-empty__btn projects-empty__btn--primary">
-                          <sg-icon name="plus" [size]="16" />
-                          <span>Crear primer proyecto</span>
-                        </a>
+                        @if (permissions.canCreate()) {
+                          <a routerLink="/app/projects/new" class="projects-empty__btn projects-empty__btn--primary">
+                            <sg-icon name="plus" [size]="16" />
+                            <span>Crear primer proyecto</span>
+                          </a>
+                        }
                         <ul class="projects-empty__hints">
                           <li>Define cliente, responsable y cronograma</li>
                           <li>Divide el proyecto en áreas y subáreas</li>

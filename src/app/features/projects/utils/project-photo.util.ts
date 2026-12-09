@@ -35,6 +35,8 @@ export function toProjectPhoto(dto: PhotoFileDto, resolveUrl: (path: string) => 
   return {
     id: dto.id,
     code: photoCode(dto.id),
+    areaId: dto.metadata['areaId'] || undefined,
+    // `area` (texto) solo existe en fotos anteriores a las áreas.
     area: dto.metadata['area'] || DEFAULT_AREA,
     date: formatPhotoDate(dto.createdAt),
     imageUrl: resolveUrl(dto.url),

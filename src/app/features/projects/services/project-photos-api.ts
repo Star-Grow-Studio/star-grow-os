@@ -6,7 +6,7 @@ import type { ProjectPhoto } from '../models/project.model';
 export interface PhotoUpload {
   readonly file: Blob;
   readonly fileName: string;
-  readonly area?: string;
+  readonly areaId?: string;
   readonly caption?: string;
 }
 
@@ -19,5 +19,7 @@ export abstract class ProjectPhotosApi {
   /** Más antiguas primero. */
   abstract list(projectId: string): Observable<readonly ProjectPhoto[]>;
   abstract upload(projectId: string, photo: PhotoUpload): Observable<ProjectPhoto>;
+  /** `null` deja la foto sin área. */
+  abstract move(projectId: string, photoId: string, areaId: string | null): Observable<ProjectPhoto>;
   abstract remove(projectId: string, photoId: string): Observable<void>;
 }

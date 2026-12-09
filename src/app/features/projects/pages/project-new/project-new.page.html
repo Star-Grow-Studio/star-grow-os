@@ -332,13 +332,6 @@
                     <span class="uploaded-photo-item__name" [title]="photo.name">{{ photo.name }}</span>
 
                     <div class="uploaded-photo-item__area-row">
-                      <sg-select
-                        size="sm"
-                        [fullWidth]="false"
-                        [options]="photoAreaOptions"
-                        [value]="photo.area"
-                        (valueChange)="updatePhotoArea(photo.id, $event)"
-                      />
                       <span class="uploaded-photo-item__size">{{ photo.sizeLabel }}</span>
                     </div>
                   </div>

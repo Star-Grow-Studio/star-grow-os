@@ -1,0 +1,50 @@
+<div class="move-backdrop" (click)="cancel()">
+  <div
+    class="move"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="members-title"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="move__header">
+      <h2 id="members-title" class="move__title">Personas asignadas</h2>
+      <button type="button" class="move__close" aria-label="Cerrar" (click)="cancel()">
+        <sg-icon name="x" [size]="16" />
+      </button>
+    </header>
+
+    <fieldset class="move__list">
+      <legend class="move__legend">Responsables y colaboradores marcados pueden ver este proyecto</legend>
+      @if (members(); as list) {
+        @for (member of list; track member.userId) {
+          <label class="move__option" [class.move__option--selected]="selected().has(member.userId)">
+            <input
+              type="checkbox"
+              [checked]="selected().has(member.userId)"
+              (change)="toggle(member.userId)"
+            />
+            <span class="move__name">{{ member.name }} · {{ member.email }}</span>
+            <span class="move__tag">{{ member.role }}</span>
+          </label>
+        } @empty {
+          <p class="move__summary">La empresa aún no tiene responsables ni colaboradores.</p>
+        }
+      } @else if (!error()) {
+        <p class="move__summary" role="status">Cargando personas…</p>
+      }
+    </fieldset>
+
+    <footer class="move__footer">
+      <p class="move__summary" role="alert">{{ error() }}</p>
+      <button type="button" class="move__btn" (click)="cancel()" [disabled]="busy()">Cancelar</button>
+      <button
+        type="button"
+        class="move__btn move__btn--primary"
+        [disabled]="!members() || busy()"
+        (click)="save()"
+      >
+        {{ busy() ? 'Guardando…' : 'Guardar' }}
+      </button>
+    </footer>
+  </div>
+</div>

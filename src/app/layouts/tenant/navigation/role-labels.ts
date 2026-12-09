@@ -4,7 +4,7 @@ import { UserRole } from '@core/permissions/models/role.model';
 export const ROLE_LABELS: Readonly<Record<UserRole, string>> = {
   [UserRole.PLATFORM_ADMIN]: 'Administrador de plataforma',
   [UserRole.TENANT_ADMIN]: 'Administrador',
-  [UserRole.OWNER]: 'Propietario',
+  [UserRole.OWNER]: 'Responsable del proyecto',
   [UserRole.EMPLOYEE]: 'Colaborador',
 };
 

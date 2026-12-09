@@ -30,29 +30,44 @@
       </div>
 
       <div class="project-detail__actions">
-        <button
-          type="button"
-          class="project-detail__btn project-detail__btn--secondary"
-          (click)="openEditDrawer()"
-        >
-          <sg-icon name="pencil" [size]="16" />
-          <span>Editar proyecto</span>
-        </button>
+        @if (canManage()) {
+          <button
+            type="button"
+            class="project-detail__btn project-detail__btn--secondary"
+            (click)="openEditDrawer()"
+          >
+            <sg-icon name="pencil" [size]="16" />
+            <span>Editar proyecto</span>
+          </button>
+        }
 
-        <button
-          type="button"
-          class="project-detail__btn project-detail__btn--secondary"
-          (click)="openArchiveModal()"
-        >
-          <sg-icon name="x" [size]="16" />
-          <span>Archivar</span>
-        </button>
+        @if (permissions.canArchive()) {
+          <button
+            type="button"
+            class="project-detail__btn project-detail__btn--secondary"
+            (click)="openArchiveModal()"
+          >
+            <sg-icon name="x" [size]="16" />
+            <span>Archivar</span>
+          </button>
+        }
+
+        @if (permissions.canAssignMembers()) {
+          <button
+            type="button"
+            class="project-detail__btn project-detail__btn--secondary"
+            (click)="isMembersModalOpen.set(true)"
+          >
+            <sg-icon name="users" [size]="16" />
+            <span>Asignar acceso</span>
+          </button>
+        }
 
         <a
           [routerLink]="['/app/projects', p.id, 'areas']"
           class="project-detail__btn project-detail__btn--primary"
         >
-          <sg-icon name="plus" [size]="16" />
+          <sg-icon name="folder" [size]="16" />
           <span>Áreas y subáreas</span>
         </a>
       </div>
@@ -88,14 +103,16 @@
                     {{ showAllTasks() ? 'Ver menos' : 'Ver las ' + (p.tasks || []).length }}
                   </button>
                 }
-                <button
-                  type="button"
-                  class="project-card__action-btn"
-                  (click)="onCreateTask()"
-                >
-                  <sg-icon name="plus" [size]="14" />
-                  <span>Agregar tareas</span>
-                </button>
+                @if (canManage()) {
+                  <button
+                    type="button"
+                    class="project-card__action-btn"
+                    (click)="onCreateTask()"
+                  >
+                    <sg-icon name="plus" [size]="14" />
+                    <span>Agregar tareas</span>
+                  </button>
+                }
               </div>
             }
           </div>
@@ -109,14 +126,16 @@
               <p class="project-empty-state__description">
                 Organiza las actividades y entregables del proyecto para dar inicio al seguimiento técnico.
               </p>
-              <button
-                type="button"
-                class="project-empty-state__btn"
-                (click)="onCreateTask()"
-              >
-                <sg-icon name="plus" [size]="15" />
-                <span>Crear tareas para el proyecto</span>
-              </button>
+              @if (canManage()) {
+                <button
+                  type="button"
+                  class="project-empty-state__btn"
+                  (click)="onCreateTask()"
+                >
+                  <sg-icon name="plus" [size]="15" />
+                  <span>Crear tareas para el proyecto</span>
+                </button>
+              }
             </div>
           } @else {
             <!-- Table Header Columns (Desktop) -->
@@ -141,6 +160,7 @@
                       class="task-toggle-btn"
                       [class.task-toggle-btn--completed]="task.status === 'completed'"
                       (click)="toggleTaskComplete(task, $event)"
+                      [disabled]="!canManage()"
                       [attr.aria-label]="task.status === 'completed' ? 'Marcar como pendiente' : 'Marcar como completada'"
                       [title]="task.status === 'completed' ? 'Marcar como pendiente' : 'Marcar como completada'"
                     >
@@ -170,21 +190,24 @@
                       class="task-badge task-badge--interactive"
                       [ngClass]="getTaskStatusClass(task.status)"
                       (click)="cycleTaskStatus(task, $event)"
+                      [disabled]="!canManage()"
                       title="Clic para cambiar estado"
                     >
                       {{ getTaskStatusLabel(task.status) }}
                     </button>
                   </div>
 
-                  <button
-                    type="button"
-                    class="project-task-row__delete"
-                    (click)="removeTask(task, $event)"
-                    [attr.aria-label]="'Eliminar tarea ' + task.name"
-                    title="Eliminar tarea"
-                  >
-                    <sg-icon name="trash" [size]="14" />
-                  </button>
+                  @if (canManage()) {
+                    <button
+                      type="button"
+                      class="project-task-row__delete"
+                      (click)="removeTask(task, $event)"
+                      [attr.aria-label]="'Eliminar tarea ' + task.name"
+                      title="Eliminar tarea"
+                    >
+                      <sg-icon name="trash" [size]="14" />
+                    </button>
+                  }
                 </div>
               }
             </div>
@@ -209,7 +232,7 @@
               }
             </div>
 
-            @if ((p.photos || []).length > 0) {
+            @if (canManage() && (photoCount() > 0 || areas().length)) {
               <button
                 type="button"
                 class="project-card__action-btn"
@@ -221,7 +244,30 @@
             }
           </div>
 
-          @if ((p.photos || []).length === 0) {
+          @if (uploadProgress(); as progress) {
+            <div class="upload-status" role="status">
+              <div class="upload-status__row">
+                <span>
+                  @if (progress.done < progress.total) {
+                    Subiendo {{ progress.done + 1 }} de {{ progress.total }}…
+                  } @else {
+                    {{ progress.total - progress.failed.length }} de {{ progress.total }} fotos subidas
+                  }
+                </span>
+                @if (progress.done >= progress.total) {
+                  <button type="button" class="project-card__header-link-btn" (click)="dismissUploadProgress()">
+                    Cerrar
+                  </button>
+                }
+              </div>
+              <progress class="upload-status__bar" [max]="progress.total" [value]="progress.done"></progress>
+              @for (failure of progress.failed; track $index) {
+                <p class="upload-status__error">{{ failure.fileName }}: {{ failure.message }}</p>
+              }
+            </div>
+          }
+
+          @if (photoCount() === 0 && !areas().length) {
             <div class="project-empty-state">
               <div class="project-empty-state__icon-box project-empty-state__icon-box--cyan">
                 <sg-icon name="image" [size]="28" />
@@ -230,54 +276,28 @@
               <p class="project-empty-state__description">
                 Documenta el avance y estado del proyecto subiendo fotografías y evidencias por área.
               </p>
-              <button
-                type="button"
-                class="project-empty-state__btn"
-                (click)="onUploadPhotos()"
-              >
-                <sg-icon name="plus" [size]="15" />
-                <span>Subir fotos del proyecto</span>
-              </button>
-            </div>
-          } @else {
-            <div class="project-photos-grid">
-              @for (photo of p.photos || []; track photo.id) {
-                <div
-                  class="photo-card"
-                  (click)="openPhotoLightbox(photo)"
-                  (keydown.enter)="openPhotoLightbox(photo)"
-                  (keydown.space)="$event.preventDefault(); openPhotoLightbox(photo)"
-                  role="button"
-                  tabindex="0"
-                  [attr.aria-label]="'Ver fotografía ' + photo.code + ' de ' + photo.area"
+              @if (canManage()) {
+                <button
+                  type="button"
+                  class="project-empty-state__btn"
+                  (click)="onUploadPhotos()"
                 >
-                  <div class="photo-card__preview">
-                    @if (photo.imageUrl) {
-                      <img [src]="photo.imageUrl" [alt]="photo.code" class="photo-card__img" />
-                    } @else {
-                      <sg-icon name="image" [size]="28" class="photo-card__placeholder-icon" />
-                    }
-
-                    <button
-                      type="button"
-                      class="photo-card__delete-btn"
-                      (click)="removePhoto(photo, $event)"
-                      [attr.aria-label]="'Eliminar fotografía ' + photo.code"
-                      title="Eliminar fotografía"
-                    >
-                      <sg-icon name="trash" [size]="13" />
-                    </button>
-                  </div>
-                  <div class="photo-card__meta">
-                    <span class="photo-card__code">{{ photo.code }} · {{ photo.area }}</span>
-                    @if (photo.caption) {
-                      <span class="photo-card__caption">{{ photo.caption }}</span>
-                    }
-                    <span class="photo-card__date">{{ photo.date }}</span>
-                  </div>
-                </div>
+                  <sg-icon name="plus" [size]="15" />
+                  <span>Subir fotos del proyecto</span>
+                </button>
               }
             </div>
+          } @else {
+            <sg-project-photo-gallery
+              [groups]="photoGroups()"
+              [hasAreas]="areas().length > 0"
+              [readonly]="!canManage()"
+              [focusAreaId]="targetAreaId"
+              (upload)="onUploadPhotos($event.areaId, $event.files)"
+              (open)="openPhotoLightbox($event)"
+              (remove)="removePhoto($event)"
+              (move)="movingPhotos.set($event)"
+            />
           }
         </div>
       </div>
@@ -295,14 +315,16 @@
             </div>
 
             @if ((p.team || []).length > 0) {
-              <button
-                type="button"
-                class="project-card__action-btn"
-                (click)="onAssignTeam()"
-              >
-                <sg-icon name="users" [size]="14" />
-                <span>Gestionar</span>
-              </button>
+              @if (canManage()) {
+                <button
+                  type="button"
+                  class="project-card__action-btn"
+                  (click)="onAssignTeam()"
+                >
+                  <sg-icon name="users" [size]="14" />
+                  <span>Gestionar</span>
+                </button>
+              }
             }
           </div>
 
@@ -315,14 +337,16 @@
               <p class="project-empty-state__description">
                 Incorpora miembros al proyecto para delegar responsabilidades y seguimiento.
               </p>
-              <button
-                type="button"
-                class="project-empty-state__btn"
-                (click)="onAssignTeam()"
-              >
-                <sg-icon name="plus" [size]="15" />
-                <span>Asignar equipo de trabajo</span>
-              </button>
+              @if (canManage()) {
+                <button
+                  type="button"
+                  class="project-empty-state__btn"
+                  (click)="onAssignTeam()"
+                >
+                  <sg-icon name="plus" [size]="15" />
+                  <span>Asignar equipo de trabajo</span>
+                </button>
+              }
             </div>
           } @else {
             <div class="team-list">
@@ -432,6 +456,8 @@
   <sg-project-photos-drawer
     [project]="p"
     [isOpen]="isPhotosDrawerOpen()"
+    [initialAreaId]="uploadAreaId()"
+    [initialFiles]="droppedFiles()"
     (closeDrawer)="closePhotosDrawer()"
     (photosSaved)="onPhotosSaved($event)"
   />
@@ -467,6 +493,24 @@
     </div>
   }
 
+  @if (isMembersModalOpen()) {
+    <sg-project-members-modal
+      [projectId]="projectId()"
+      (closeModal)="isMembersModalOpen.set(false)"
+      (saved)="onMembersSaved($event)"
+    />
+  }
+
+  @if (movingPhotos().length) {
+    <sg-photo-move-modal
+      [photos]="movingPhotos()"
+      [areas]="areas()"
+      [busy]="isMoving()"
+      (closeModal)="movingPhotos.set([])"
+      (confirmMove)="onMovePhotos($event)"
+    />
+  }
+
   <!-- Photo Lightbox Modal -->
   @if (selectedPhoto(); as photo) {
     <div
@@ -493,7 +537,25 @@
         </header>
 
         <div class="photo-lightbox__image-wrap">
-          <img [src]="photo.imageUrl" [alt]="photo.code" class="photo-lightbox__img" />
+          <button
+            type="button"
+            class="photo-lightbox__nav photo-lightbox__nav--prev"
+            aria-label="Foto anterior"
+            [disabled]="selectedIndex() <= 0"
+            (click)="stepPhoto(-1)"
+          >
+            <sg-icon name="chevron-left" [size]="20" />
+          </button>
+          <img [src]="photo.imageUrl" [alt]="photo.fileName ?? photo.code" class="photo-lightbox__img" />
+          <button
+            type="button"
+            class="photo-lightbox__nav photo-lightbox__nav--next"
+            aria-label="Foto siguiente"
+            [disabled]="selectedIndex() >= photoCount() - 1"
+            (click)="stepPhoto(1)"
+          >
+            <sg-icon name="chevron-right" [size]="20" />
+          </button>
         </div>
 
         <footer class="photo-lightbox__footer">
@@ -504,14 +566,23 @@
             <span class="photo-lightbox__date">{{ photo.date }}</span>
           </div>
 
-          <button
-            type="button"
-            class="photo-lightbox__delete"
-            (click)="removePhoto(photo)"
-          >
-            <sg-icon name="trash" [size]="15" />
-            <span>Eliminar</span>
-          </button>
+          @if (canManage() && areas().length) {
+            <button type="button" class="project-card__action-btn" (click)="moveFromLightbox(photo)">
+              <sg-icon name="folder" [size]="15" />
+              <span>Mover</span>
+            </button>
+          }
+
+          @if (canManage()) {
+            <button
+              type="button"
+              class="photo-lightbox__delete"
+              (click)="removePhoto(photo)"
+            >
+              <sg-icon name="trash" [size]="15" />
+              <span>Eliminar</span>
+            </button>
+          }
         </footer>
       </div>
     </div>

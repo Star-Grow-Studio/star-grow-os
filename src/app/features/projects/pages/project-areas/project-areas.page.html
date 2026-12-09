@@ -45,14 +45,16 @@
           <span>Volver al proyecto</span>
         </a>
 
-        <button
-          type="button"
-          class="project-areas__btn project-areas__btn--primary"
-          (click)="openCreateArea()"
-        >
-          <sg-icon name="plus" [size]="16" />
-          <span>Nueva área principal</span>
-        </button>
+        @if (canManage()) {
+          <button
+            type="button"
+            class="project-areas__btn project-areas__btn--primary"
+            (click)="openCreateArea()"
+          >
+            <sg-icon name="plus" [size]="16" />
+            <span>Nueva área principal</span>
+          </button>
+        }
       </div>
     </header>
 
@@ -125,7 +127,16 @@
     </div>
 
     <!-- Visualización Jerárquica -->
-    @if (kpis().totalStructures === 0) {
+    @if (loadState() === 'loading') {
+      <p role="status">Cargando áreas…</p>
+    } @else if (loadState() === 'error') {
+      <div class="project-areas__empty-search" role="alert">
+        <p class="project-areas__empty-search-desc">No pudimos cargar las áreas.</p>
+        <button type="button" class="project-areas__btn project-areas__btn--secondary" (click)="loadAreas()">
+          Reintentar
+        </button>
+      </div>
+    } @else if (kpis().totalStructures === 0) {
       <!-- Estado Vacío: Proyecto sin áreas -->
       <div class="project-areas__empty-state">
         <div class="project-areas__empty-icon">
@@ -135,14 +146,16 @@
         <p class="project-areas__empty-desc">
           Organiza el proyecto en sectores, pisos, torres o frentes de trabajo para asignar tareas y controlar las evidencias fotográficas de manera estructurada.
         </p>
-        <button
-          type="button"
-          class="project-areas__btn project-areas__btn--primary"
-          (click)="openCreateArea()"
-        >
-          <sg-icon name="plus" [size]="16" />
-          <span>Crear primera área</span>
-        </button>
+        @if (canManage()) {
+          <button
+            type="button"
+            class="project-areas__btn project-areas__btn--primary"
+            (click)="openCreateArea()"
+          >
+            <sg-icon name="plus" [size]="16" />
+            <span>Crear primera área</span>
+          </button>
+        }
       </div>
     } @else if (filteredHierarchy().length === 0) {
       <!-- Estado Vacío: Búsqueda sin coincidencias -->
@@ -219,35 +232,64 @@
 
               <!-- Acciones Contextuales del Área Principal -->
               <div class="area-card__actions" (click)="$event.stopPropagation()">
-                <button
-                  type="button"
-                  class="action-btn action-btn--subarea"
-                  (click)="openCreateSubarea(area)"
-                  title="Agregar subárea dentro de este espacio"
-                >
-                  <sg-icon name="plus" [size]="14" />
-                  <span class="action-btn__text">Agregar subárea</span>
-                </button>
+                @if (canManage()) {
+                  <button
+                    type="button"
+                    class="action-btn action-btn--subarea"
+                    (click)="openCreateSubarea(area)"
+                    title="Agregar subárea dentro de este espacio"
+                  >
+                    <sg-icon name="plus" [size]="14" />
+                    <span class="action-btn__text">Agregar subárea</span>
+                  </button>
+                }
 
-                <button
-                  type="button"
+                @if (canManage()) {
+                  <button
+                    type="button"
+                    class="action-btn action-btn--edit"
+                    (click)="photoAreaId.set(area.id)"
+                    title="Subir fotos a esta área"
+                    [attr.aria-label]="'Subir fotos a ' + area.name"
+                  >
+                    <sg-icon name="camera" [size]="14" />
+                  </button>
+                }
+
+                <a
                   class="action-btn action-btn--edit"
-                  (click)="openEditArea(area)"
-                  title="Editar área"
-                  aria-label="Editar área"
+                  [routerLink]="['/app/projects', projectId()]"
+                  [queryParams]="{ area: area.id }"
+                  title="Ver fotos de la área"
+                  [attr.aria-label]="'Ver fotos de ' + area.name"
                 >
-                  <sg-icon name="pencil" [size]="14" />
-                </button>
+                  <sg-icon name="image" [size]="14" />
+                  <span>{{ area.photosCount }}</span>
+                </a>
 
-                <button
-                  type="button"
-                  class="action-btn action-btn--delete"
-                  (click)="openDeleteModal(area, false)"
-                  title="Eliminar área"
-                  aria-label="Eliminar área"
-                >
-                  <sg-icon name="trash" [size]="14" />
-                </button>
+                @if (canManage()) {
+                  <button
+                    type="button"
+                    class="action-btn action-btn--edit"
+                    (click)="openEditArea(area)"
+                    title="Editar área"
+                    aria-label="Editar área"
+                  >
+                    <sg-icon name="pencil" [size]="14" />
+                  </button>
+                }
+
+                @if (canManage()) {
+                  <button
+                    type="button"
+                    class="action-btn action-btn--delete"
+                    (click)="openDeleteModal(area, false)"
+                    title="Eliminar área"
+                    aria-label="Eliminar área"
+                  >
+                    <sg-icon name="trash" [size]="14" />
+                  </button>
+                }
               </div>
             </div>
 
@@ -257,14 +299,16 @@
                 @if (area.subareas.length === 0) {
                   <div class="subareas-empty">
                     <span class="subareas-empty__text">Esta área aún no tiene subáreas registradas.</span>
-                    <button
-                      type="button"
-                      class="subareas-empty__btn"
-                      (click)="openCreateSubarea(area)"
-                    >
-                      <sg-icon name="plus" [size]="13" />
-                      <span>Agregar primera subárea</span>
-                    </button>
+                    @if (canManage()) {
+                      <button
+                        type="button"
+                        class="subareas-empty__btn"
+                        (click)="openCreateSubarea(area)"
+                      >
+                        <sg-icon name="plus" [size]="13" />
+                        <span>Agregar primera subárea</span>
+                      </button>
+                    }
                   </div>
                 } @else {
                   <div class="subareas-list">
@@ -302,25 +346,52 @@
 
                         <!-- Acciones Contextuales de Subárea -->
                         <div class="subarea-actions">
-                          <button
-                            type="button"
-                            class="action-btn action-btn--edit"
-                            (click)="openEditSubarea(sub, area.name)"
-                            title="Editar subárea"
-                            aria-label="Editar subárea"
-                          >
-                            <sg-icon name="pencil" [size]="13" />
-                          </button>
+                          @if (canManage()) {
+                            <button
+                              type="button"
+                              class="action-btn action-btn--edit"
+                              (click)="photoAreaId.set(sub.id)"
+                              title="Subir fotos a esta subárea"
+                              [attr.aria-label]="'Subir fotos a ' + sub.name"
+                            >
+                              <sg-icon name="camera" [size]="13" />
+                            </button>
+                          }
 
-                          <button
-                            type="button"
-                            class="action-btn action-btn--delete"
-                            (click)="openDeleteModal(sub, true)"
-                            title="Eliminar subárea"
-                            aria-label="Eliminar subárea"
+                          <a
+                            class="action-btn action-btn--edit"
+                            [routerLink]="['/app/projects', projectId()]"
+                            [queryParams]="{ area: sub.id }"
+                            title="Ver fotos de la subárea"
+                            [attr.aria-label]="'Ver fotos de ' + sub.name"
                           >
-                            <sg-icon name="trash" [size]="13" />
-                          </button>
+                            <sg-icon name="image" [size]="13" />
+                            <span>{{ sub.photosCount }}</span>
+                          </a>
+
+                          @if (canManage()) {
+                            <button
+                              type="button"
+                              class="action-btn action-btn--edit"
+                              (click)="openEditSubarea(sub, area.name)"
+                              title="Editar subárea"
+                              aria-label="Editar subárea"
+                            >
+                              <sg-icon name="pencil" [size]="13" />
+                            </button>
+                          }
+
+                          @if (canManage()) {
+                            <button
+                              type="button"
+                              class="action-btn action-btn--delete"
+                              (click)="openDeleteModal(sub, true)"
+                              title="Eliminar subárea"
+                              aria-label="Eliminar subárea"
+                            >
+                              <sg-icon name="trash" [size]="13" />
+                            </button>
+                          }
                         </div>
                       </div>
                     }
@@ -354,6 +425,16 @@
     (closeDrawer)="closeDrawer()"
     (submitForm)="handleFormSubmit($event)"
   />
+
+  @if (project(); as p) {
+    <sg-project-photos-drawer
+      [project]="p"
+      [initialAreaId]="photoAreaId()"
+      [isOpen]="photoAreaId() !== null"
+      (closeDrawer)="photoAreaId.set(null)"
+      (photosSaved)="onPhotosSaved($event)"
+    />
+  }
 
   <!-- Modal para Eliminación Segura -->
   <sg-area-delete-modal

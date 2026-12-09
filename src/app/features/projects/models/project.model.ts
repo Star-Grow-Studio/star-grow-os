@@ -49,6 +49,9 @@ export interface CreateProjectTaskDto {
 export interface ProjectPhoto {
   readonly id: string;
   readonly code: string;
+  /** Área o subárea vinculada; sin ella la foto es general. */
+  readonly areaId?: string;
+  /** Nombre a mostrar. */
   readonly area: string;
   readonly date: string;
   readonly imageUrl: string;
@@ -59,7 +62,7 @@ export interface ProjectPhoto {
 }
 
 export interface CreateProjectPhotoDto {
-  readonly area: string;
+  readonly areaId?: string;
   readonly imageUrl: string;
   readonly caption?: string;
   readonly fileName?: string;
@@ -90,6 +93,8 @@ export interface ProjectActivityEvent {
 }
 
 export interface ProjectItem {
+  /** `false`: el usuario solo puede consultarlo. Lo informa el detalle de la API. */
+  readonly canManage?: boolean;
   readonly id: string;
   readonly code: string;
   readonly name: string;

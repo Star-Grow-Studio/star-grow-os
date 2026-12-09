@@ -62,7 +62,6 @@ interface UploadedProjectPhotoItem {
   name: string;
   sizeLabel: string;
   code: string;
-  area: string;
 }
 
 @Component({
@@ -182,15 +181,6 @@ export class ProjectNewPage implements AfterViewInit {
     { value: 'in_progress', label: 'En curso' },
     { value: 'not_started', label: 'Sin iniciar' },
   ];
-  protected readonly photoAreaOptions: readonly SelectOption[] = [
-    { value: 'Acceso principal', label: 'Acceso principal' },
-    { value: 'Nivel 1', label: 'Nivel 1' },
-    { value: 'Nivel 2', label: 'Nivel 2' },
-    { value: 'Fachada', label: 'Fachada' },
-    { value: 'Estructura', label: 'Estructura' },
-    { value: 'Área general', label: 'Área general' },
-  ];
-
   constructor() {
     this.projectsService.loadOverview();
     // Rellena el código mientras el usuario no lo haya tocado.
@@ -288,7 +278,6 @@ export class ProjectNewPage implements AfterViewInit {
           name: file.name,
           sizeLabel,
           code,
-          area: 'Área general',
         };
 
         this.photos.update((curr) => [...curr, newPhoto]);
@@ -296,12 +285,6 @@ export class ProjectNewPage implements AfterViewInit {
 
       reader.readAsDataURL(file);
     });
-  }
-
-  protected updatePhotoArea(photoId: string, newArea: string): void {
-    this.photos.update((curr) =>
-      curr.map((p) => (p.id === photoId ? { ...p, area: newArea } : p)),
-    );
   }
 
   protected removePhoto(photoId: string): void {
@@ -367,7 +350,6 @@ export class ProjectNewPage implements AfterViewInit {
     if (staged.length === 0) return goToDetail();
 
     const dtos: CreateProjectPhotoDto[] = staged.map((p) => ({
-      area: p.area,
       imageUrl: p.previewUrl,
       fileName: p.name,
     }));

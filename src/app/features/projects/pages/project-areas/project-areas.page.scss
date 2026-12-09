@@ -408,6 +408,7 @@
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
+  text-decoration: none;
 
   &:hover {
     background-color: var(--color-surface-muted);

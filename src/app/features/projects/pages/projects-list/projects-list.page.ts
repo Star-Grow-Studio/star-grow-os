@@ -32,6 +32,7 @@ import {
 } from '../../models/project.model';
 import { ProjectDatePipe } from '../../pipes/project-date.pipe';
 import { ProjectsService } from '../../services/projects.service';
+import { ProjectPermissionsService } from '../../services/project-permissions.service';
 
 const ALL = 'all';
 const SEARCH_DEBOUNCE_MS = 300;
@@ -64,6 +65,7 @@ interface FilterChip {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProjectsListPage {
+  protected readonly permissions = inject(ProjectPermissionsService);
   private readonly router = inject(Router);
   private readonly projectsService = inject(ProjectsService);
   private readonly destroyRef = inject(DestroyRef);

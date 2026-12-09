@@ -26,7 +26,7 @@ export class HttpProjectPhotosApi extends ProjectPhotosApi {
 
   override upload(projectId: string, photo: PhotoUpload): Observable<ProjectPhoto> {
     const body = new FormData();
-    if (photo.area?.trim()) body.append('area', photo.area.trim());
+    if (photo.areaId) body.append('areaId', photo.areaId);
     if (photo.caption?.trim()) body.append('caption', photo.caption.trim());
     // El archivo va al final: así el servidor ya conoce los campos de texto al recibirlo.
     body.append('files', photo.file, photo.fileName);
@@ -34,6 +34,12 @@ export class HttpProjectPhotosApi extends ProjectPhotosApi {
     return this.http
       .post<PhotoFileDto[]>(this.url(API_ROUTES.projects.photos(projectId)), body, { context: SILENT })
       .pipe(map(([file]) => this.toPhoto(file)));
+  }
+
+  override move(projectId: string, photoId: string, areaId: string | null): Observable<ProjectPhoto> {
+    return this.http
+      .patch<PhotoFileDto>(this.url(API_ROUTES.projects.photo(projectId, photoId)), { areaId }, { context: SILENT })
+      .pipe(map((file) => this.toPhoto(file)));
   }
 
   override remove(projectId: string, photoId: string): Observable<void> {

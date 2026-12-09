@@ -1,8 +1,11 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { AppConfigService } from '@core/config/services/app-config.service';
 import { StorageService } from '@core/storage';
 
 import { ProjectPhotosApi } from '../../services/project-photos-api';
@@ -46,6 +49,9 @@ describe('ProjectDetailPage: eliminaciones críticas', () => {
       imports: [ProjectDetailPage],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: AppConfigService, useValue: { apiUrlFor: (path: string) => path } },
         { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'p-1' })), snapshot: { queryParamMap: convertToParamMap({}) }, queryParamMap: of(convertToParamMap({})) } },
         { provide: ProjectsApi, useValue: api },
         { provide: ProjectPhotosApi, useValue: photosApi },
@@ -60,6 +66,11 @@ describe('ProjectDetailPage: eliminaciones críticas', () => {
   });
 
   describe('fotografías', () => {
+    it('sin áreas no ofrece mover la foto', () => {
+      expect(root.querySelector('.photo-card__check')).toBeNull();
+      expect(root.querySelectorAll('.photo-card')).toHaveLength(1);
+    });
+
     it('no borra al primer clic: pide confirmar diciendo qué foto y qué consecuencia tiene', () => {
       click('.photo-card__delete-btn');
 
@@ -101,7 +112,7 @@ describe('ProjectDetailPage: eliminaciones críticas', () => {
     });
 
     it('desde el visor también pide confirmar, y Esc cancela la confirmación sin cerrar el visor', () => {
-      click('.photo-card');
+      click('.photo-card__preview');
       expect(root.querySelector('.photo-lightbox-backdrop')).not.toBeNull();
 
       click('.photo-lightbox__delete');
@@ -115,7 +126,7 @@ describe('ProjectDetailPage: eliminaciones críticas', () => {
     });
 
     it('al eliminar desde el visor, este se cierra', () => {
-      click('.photo-card');
+      click('.photo-card__preview');
       click('.photo-lightbox__delete');
       dialogButton('Eliminar fotografía').click();
       fixture.detectChanges();
