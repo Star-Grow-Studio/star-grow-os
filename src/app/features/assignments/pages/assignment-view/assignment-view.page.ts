@@ -164,6 +164,16 @@ export class AssignmentViewPage {
   protected readonly openNonCompliance = computed(() =>
     this.history().nonCompliances.find((n) => !n.resolvedAt),
   );
+  /** La subsanación pendiente con la fecha más próxima. */
+  protected readonly correction = computed(() => {
+    const date = this.history()
+      .nonCompliances.filter((n) => !n.resolvedAt && n.dueDate)
+      .map((n) => n.dueDate!)
+      .sort()[0];
+    // `en-CA` da `YYYY-MM-DD`; el día cambia según Colombia, como en el servidor.
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
+    return date ? { date, overdue: date < today } : null;
+  });
   protected readonly activeReopening = computed(() => {
     const item = this.assignment();
     if (!item || item.status === 'completed' || item.status === 'cancelled' || item.hasNonCompliance || item.overdue) {
@@ -324,7 +334,13 @@ export class AssignmentViewPage {
           id: n.id,
           iconName: 'alert',
           title: `Incumplimiento detectado: ${n.title}`,
-          description: n.correctiveAction ? `${n.description} | Corrección: ${n.correctiveAction}` : n.description,
+          description: [
+            n.description,
+            n.correctiveAction && `Corrección: ${n.correctiveAction}`,
+            n.dueDate && `Subsanar antes del ${n.dueDate}`,
+          ]
+            .filter(Boolean)
+            .join(' | '),
           author: n.reportedByName ?? 'Sistema',
           timestamp: n.detectedAt,
           badgeSeverity: 'danger',

@@ -32,6 +32,11 @@
               @if (openNonCompliance(); as open) {
                 <span><strong>Motivo:</strong> {{ open.title }}.</span>
               }
+              @if (correction(); as fix) {
+                <span>
+                  <strong>{{ fix.overdue ? 'Subsanación vencida:' : 'Subsanar antes del:' }}</strong> {{ fix.date }}.
+                </span>
+              }
             </p>
           </div>
         </div>

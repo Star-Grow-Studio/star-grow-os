@@ -42,7 +42,7 @@ function normalizeSearchString(text: string): string {
  * Estandariza los selectores de la aplicación con un diseño moderno,
  * soporte de ControlValueAccessor (formularios reactivos / template-driven),
  * navegación accesible con teclado, buscador dinámico integrado automáticamente
- * (>= 16 opciones), coordinación global para que solo un dropdown esté abierto
+ * (>= 10 opciones), coordinación global para que solo un dropdown esté abierto
  * y posicionamiento inteligente con cálculo de colisiones horizontales y verticales.
  */
 @Component({
@@ -114,7 +114,7 @@ export class SelectComponent implements ControlValueAccessor, OnDestroy, Closabl
     });
   });
 
-  /** Regla de visualización del buscador: sólo si hay 16 o más opciones */
+  /** Regla de visualización del buscador: sólo si hay 10 o más opciones */
   protected readonly hasSearch = computed<boolean>(() => {
     return this.normalizedOptions().length >= 10;
   });

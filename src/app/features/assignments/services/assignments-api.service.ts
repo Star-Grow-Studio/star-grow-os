@@ -75,6 +75,7 @@ export interface AssignmentHistory {
     title: string;
     description: string;
     correctiveAction: string | null;
+    dueDate: string | null;
     detectedAt: string;
     resolvedAt: string | null;
     reportedByName: string | null;

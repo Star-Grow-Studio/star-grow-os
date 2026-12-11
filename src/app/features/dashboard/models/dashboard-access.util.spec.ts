@@ -33,7 +33,7 @@ describe('createDashboardMetrics', () => {
 
     expect(metrics).toHaveLength(5);
     expect(active?.value).toBe(5);
-    expect(active?.hint).toBe('En el portafolio actual');
+    expect(active?.hint).toBe('Nuestros clientes');
     expect(active?.trend).toEqual({ label: '+2 este mes', direction: 'up' });
   });
 
@@ -98,6 +98,7 @@ describe('filterAccessible', () => {
         ['projects', 'assignments', 'employees', 'evidence', 'reports'],
         [
           Permission.PROJECT_MANAGE,
+          Permission.ASSIGNMENT_MANAGE,
           Permission.EVIDENCE_MANAGE,
           Permission.EMPLOYEE_MANAGE,
           Permission.REPORT_VIEW,
