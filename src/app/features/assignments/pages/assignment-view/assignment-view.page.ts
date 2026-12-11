@@ -15,10 +15,13 @@ import { Observable, distinctUntilChanged, filter, map, switchMap, tap } from 'r
 import { SessionService } from '@core/auth/services/session.service';
 import { UserRole } from '@core/permissions/models/role.model';
 import { PermissionService } from '@core/permissions/services/permission.service';
+import { SelectComponent } from '@shared/components/select/select.component';
+import { DropdownComponent, DropdownTriggerDirective } from '@shared/components/dropdown/dropdown.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import type { IconName } from '@shared/components/icon/icon-registry';
 
 import { FieldCameraComponent } from '../../components/field-camera/field-camera.component';
+import { CancelModalComponent } from '../../components/cancel-modal/cancel-modal.component';
 import { NonComplianceModalComponent } from '../../components/non-compliance-modal/non-compliance-modal.component';
 import { ReopenModalComponent } from '../../components/reopen-modal/reopen-modal.component';
 import {
@@ -32,6 +35,7 @@ import {
   statusLabel,
   type Assignment,
   type AssignmentHistory,
+  type Assignee,
   type Evidence,
   type FeedbackCategory,
   type FeedbackPost,
@@ -61,14 +65,29 @@ type EvidencePhoto = Evidence & { readonly latitude?: number; readonly longitude
     FieldCameraComponent,
     NonComplianceModalComponent,
     ReopenModalComponent,
+    CancelModalComponent,
+    SelectComponent,
+    DropdownComponent,
+    DropdownTriggerDirective,
   ],
   templateUrl: './assignment-view.page.html',
   styleUrl: '../assignment-detail/assignment-detail.page.scss',
   styles: `
     :host button:disabled { opacity: 0.55; cursor: not-allowed; }
-    .non-compliance-alert--reopened { border-color: var(--color-info); background: var(--color-surface); }
+    .non-compliance-alert--reopened { background: var(--color-info-soft, rgba(59, 130, 246, 0.1)); }
     .non-compliance-alert--reopened .non-compliance-alert__icon,
     .non-compliance-alert--reopened .non-compliance-alert__title { color: var(--color-info); }
+    .non-compliance-alert--cancelled { background: var(--color-surface-muted); }
+    .non-compliance-alert--cancelled .non-compliance-alert__icon,
+    .non-compliance-alert--cancelled .non-compliance-alert__title { color: inherit; }
+    .asg-menu { display: flex; flex-direction: column; gap: 2px; }
+    .asg-menu__item {
+      display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px;
+      border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-text-strong);
+      font-family: inherit; font-size: 13px; font-weight: 500; text-align: left; white-space: nowrap; cursor: pointer;
+    }
+    .asg-menu__item:hover, .asg-menu__item:focus-visible { background: var(--color-surface-muted); }
+    .asg-menu__item--danger { color: var(--color-danger); }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -115,7 +134,31 @@ export class AssignmentViewPage {
   });
 
   protected readonly canManage = this.permissions.hasBackendPermission('assignments:create');
-  protected readonly history = signal<AssignmentHistory>({ nonCompliances: [], reopenings: [] });
+  protected readonly history = signal<AssignmentHistory>({ nonCompliances: [], reopenings: [], changes: [] });
+  /** Copia editable; `null` fuera del modo edición. */
+  protected readonly draft = signal<Draft | null>(null);
+  protected readonly assignees = signal<readonly Assignee[]>([]);
+  protected readonly newTaskTitle = signal('');
+  protected readonly cancelModalOpen = signal(false);
+  protected readonly priorityOptions = ['Alta', 'Media', 'Baja'].map((value) => ({ value, label: value }));
+  protected readonly canEdit = computed(() => {
+    const status = this.assignment()?.status;
+    return this.canManage && (status === 'pending' || status === 'in_progress');
+  });
+  protected readonly assigneeOptions = computed(() => {
+    const options = this.assignees().map((p) => ({ value: p.userId, label: p.name }));
+    const item = this.assignment();
+    // El responsable actual puede haber quedado inactivo.
+    if (item && !options.some((o) => o.value === item.assigneeId)) {
+      options.unshift({ value: item.assigneeId, label: item.assigneeName });
+    }
+    return options;
+  });
+  protected readonly cancellation = computed(() =>
+    this.assignment()?.status === 'cancelled'
+      ? this.history().changes.find((c) => c.action === 'assignment.cancelled')
+      : undefined,
+  );
   protected readonly nonComplianceModalOpen = signal(false);
   protected readonly reopenModalOpen = signal(false);
   protected readonly openNonCompliance = computed(() =>
@@ -123,7 +166,9 @@ export class AssignmentViewPage {
   );
   protected readonly activeReopening = computed(() => {
     const item = this.assignment();
-    if (!item || item.status === 'completed' || item.hasNonCompliance || item.overdue) return null;
+    if (!item || item.status === 'completed' || item.status === 'cancelled' || item.hasNonCompliance || item.overdue) {
+      return null;
+    }
     return this.history().reopenings[0] ?? null;
   });
   protected readonly canReopen = computed(() => {
@@ -163,7 +208,8 @@ export class AssignmentViewPage {
       return m > 0 ? `${h}h ${m}m` : `${h}h`;
     };
 
-    const startedAt = item.reopenedAt ?? item.startedAt;
+    const startedAt =
+      item.startedAt && item.reopenedAt && item.reopenedAt > item.startedAt ? item.reopenedAt : item.startedAt;
     if (!startedAt) {
       return {
         status: 'not_started' as const,
@@ -295,6 +341,14 @@ export class AssignmentViewPage {
           badgeSeverity: 'warning',
         }),
       ),
+      ...this.history().changes.map(
+        (c): TimelineEvent => ({
+          id: c.id,
+          ...describeChange(c),
+          author: c.actorName,
+          timestamp: c.createdAt,
+        }),
+      ),
       // Finalizaciones anteriores a una reapertura.
       ...this.history()
         .reopenings.filter((r) => r.previousCompletedAt)
@@ -337,9 +391,13 @@ export class AssignmentViewPage {
   );
 
   private id = '';
+  private editRequested = false;
 
   constructor() {
-    inject(ActivatedRoute)
+    const route = inject(ActivatedRoute);
+    // El lápiz del listado abre directamente en modo edición.
+    this.editRequested = route.snapshot.queryParamMap.get('edit') === 'true';
+    route
       .paramMap.pipe(
         map((params) => params.get('id') ?? ''),
         distinctUntilChanged(),
@@ -348,7 +406,9 @@ export class AssignmentViewPage {
           this.assignment.set(null);
           this.evidences.set([]);
           this.feedbacks.set([]);
-          this.history.set({ nonCompliances: [], reopenings: [] });
+          this.history.set({ nonCompliances: [], reopenings: [], changes: [] });
+          this.draft.set(null);
+          this.newTaskTitle.set('');
           this.newCommentText.set('');
           this.activeReplyPostId.set(null);
           this.notFound.set(false);
@@ -420,6 +480,75 @@ export class AssignmentViewPage {
       'Asignación reabierta. Se notificó al colaborador.',
       () => this.load(),
     );
+  }
+
+  protected enableEditMode(): void {
+    const item = this.assignment();
+    if (!item || !this.canEdit()) return;
+    this.feedbackMessage.set(null);
+    this.draft.set({
+      assigneeId: item.assigneeId,
+      title: item.title,
+      description: item.description ?? '',
+      priority: item.priority,
+      startDate: item.startDate ?? '',
+      dueDate: item.dueDate,
+      estimatedMinutes: item.estimatedMinutes,
+    });
+    this.service.assignees().subscribe((people) => this.assignees.set(people));
+  }
+
+  protected patchDraft(changes: Partial<Draft>): void {
+    this.draft.update((draft) => draft && { ...draft, ...changes });
+  }
+
+  protected saveEdits(): void {
+    const form = this.draft();
+    if (!form) return;
+    if (form.title.trim().length < 2 || !form.dueDate) {
+      this.feedbackMessage.set({ type: 'error', text: 'El título y la fecha límite son obligatorios.' });
+      return;
+    }
+    this.busy.set(true);
+    this.feedbackMessage.set(null);
+    this.service
+      .update(this.id, {
+        ...form,
+        title: form.title.trim(),
+        startDate: form.startDate || undefined,
+        estimatedMinutes: form.estimatedMinutes ?? undefined,
+      })
+      .subscribe({
+        next: (assignment) => {
+          this.busy.set(false);
+          this.draft.set(null);
+          this.assignment.set(assignment);
+          this.feedbackMessage.set({ type: 'success', text: 'Asignación actualizada correctamente.' });
+          this.load();
+        },
+        // Se conserva lo escrito para corregirlo.
+        error: (error: { userMessage?: string }) => {
+          this.busy.set(false);
+          this.feedbackMessage.set({ type: 'error', text: error.userMessage ?? 'No se pudo guardar el cambio.' });
+        },
+      });
+  }
+
+  protected onCancelAssignment(reason: string): void {
+    this.run(this.service.cancel(this.id, reason), 'Asignación cancelada.', () => this.load());
+  }
+
+  protected onAddTask(): void {
+    const title = this.newTaskTitle().trim();
+    if (!title || this.busy()) return;
+    this.run(this.service.addTask(this.id, title), undefined, () => {
+      this.newTaskTitle.set('');
+      this.load();
+    });
+  }
+
+  protected onRemoveTask(taskId: string): void {
+    this.run(this.service.removeTask(this.id, taskId), undefined, () => this.load());
   }
 
   protected onSubmitComment(): void {
@@ -547,7 +676,14 @@ export class AssignmentViewPage {
       error: () => undefined,
     });
     this.service.get(id).subscribe({
-      next: (assignment) => id === this.id && this.assignment.set(assignment),
+      next: (assignment) => {
+        if (id !== this.id) return;
+        this.assignment.set(assignment);
+        if (this.editRequested) {
+          this.editRequested = false;
+          this.enableEditMode();
+        }
+      },
       error: () => this.notFound.set(true),
     });
     this.service.evidences(id).subscribe({
@@ -563,5 +699,35 @@ export class AssignmentViewPage {
       },
       error: () => undefined,
     });
+  }
+}
+
+interface Draft {
+  assigneeId: string;
+  title: string;
+  description: string;
+  priority: Assignment['priority'];
+  startDate: string;
+  dueDate: string;
+  estimatedMinutes: number | null;
+}
+
+function describeChange({ action, metadata }: AssignmentHistory['changes'][number]) {
+  switch (action) {
+    case 'assignment.reassigned':
+      return { iconName: 'user', title: `Reasignada de ${metadata.from} a ${metadata.to}`, badgeSeverity: 'warning' } as const;
+    case 'assignment.cancelled':
+      return { iconName: 'x', title: 'Asignación cancelada', description: metadata.reason, badgeSeverity: 'danger' } as const;
+    case 'assignment.task_added':
+      return { iconName: 'plus', title: 'Tarea agregada', description: metadata.title, badgeSeverity: 'info' } as const;
+    case 'assignment.task_removed':
+      return { iconName: 'trash', title: 'Tarea eliminada', description: metadata.title, badgeSeverity: 'info' } as const;
+    default:
+      return {
+        iconName: 'pencil',
+        title: 'Asignación editada',
+        description: `Cambió: ${metadata.fields?.join(', ')}`,
+        badgeSeverity: 'info',
+      } as const;
   }
 }

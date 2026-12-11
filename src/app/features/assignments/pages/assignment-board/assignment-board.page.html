@@ -263,6 +263,17 @@
                     >
                       <sg-icon name="eye" [size]="16" />
                     </a>
+                    @if (canCreate && (item.status === 'pending' || item.status === 'in_progress')) {
+                      <a
+                        [routerLink]="['/app/assignments', item.id]"
+                        [queryParams]="{ edit: 'true' }"
+                        class="btn-icon-action btn-icon-action--edit"
+                        title="Editar parámetros"
+                        aria-label="Editar asignación"
+                      >
+                        <sg-icon name="pencil" [size]="16" />
+                      </a>
+                    }
                   </div>
                 </td>
               </tr>

@@ -87,6 +87,23 @@ export interface AssignmentHistory {
     previousCompletedAt: string | null;
     reopenedByName: string;
   }[];
+  readonly changes: readonly {
+    id: string;
+    action: string;
+    metadata: { fields?: string[]; from?: string; to?: string; reason?: string; title?: string };
+    createdAt: string;
+    actorName: string;
+  }[];
+}
+
+export interface UpdateAssignment {
+  readonly assigneeId: string;
+  readonly title: string;
+  readonly description?: string;
+  readonly priority: AssignmentPriority;
+  readonly startDate?: string;
+  readonly dueDate: string;
+  readonly estimatedMinutes?: number;
 }
 
 export interface Assignee {
@@ -212,6 +229,22 @@ export class AssignmentsApiService {
     body: { reason: string; dueDate: string; estimatedMinutes?: number },
   ): Observable<Assignment> {
     return this.api.post<Assignment>(`${path(id)}/reopen`, body, SILENT);
+  }
+
+  update(id: string, body: UpdateAssignment): Observable<Assignment> {
+    return this.api.put<Assignment>(path(id), body, SILENT);
+  }
+
+  cancel(id: string, reason: string): Observable<Assignment> {
+    return this.api.post<Assignment>(`${path(id)}/cancel`, { reason }, SILENT);
+  }
+
+  addTask(id: string, title: string): Observable<Assignment> {
+    return this.api.post<Assignment>(`${path(id)}/tasks`, { title }, SILENT);
+  }
+
+  removeTask(id: string, taskId: string): Observable<Assignment> {
+    return this.api.delete<Assignment>(`${path(id)}/tasks/${encodeURIComponent(taskId)}`, SILENT);
   }
 
   /** Server-Sent Events leídos con `HttpClient`, para enviar la sesión como en el resto. */

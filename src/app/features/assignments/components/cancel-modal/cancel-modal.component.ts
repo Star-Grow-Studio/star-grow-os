@@ -1,0 +1,30 @@
+import { ChangeDetectionStrategy, Component, output, signal } from '@angular/core';
+import { IconComponent } from '@shared/components/icon/icon.component';
+
+/** Confirma la cancelación y pide el motivo. Comparte el estilo de la reapertura. */
+@Component({
+  selector: 'sg-cancel-modal',
+  standalone: true,
+  imports: [IconComponent],
+  templateUrl: './cancel-modal.component.html',
+  styleUrl: '../reopen-modal/reopen-modal.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class CancelModalComponent {
+  readonly closeModal = output<void>();
+  readonly confirmed = output<string>();
+
+  protected readonly reason = signal('');
+  protected readonly errorMessage = signal<string | null>(null);
+
+  protected onSubmit(event: Event): void {
+    event.preventDefault();
+    const reason = this.reason().trim();
+    if (reason.length < 2) {
+      this.errorMessage.set('El motivo de la cancelación es obligatorio.');
+      return;
+    }
+    this.confirmed.emit(reason);
+    this.closeModal.emit();
+  }
+}

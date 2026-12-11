@@ -128,6 +128,7 @@ export class AssignmentBoardPage {
     { value: 'completed', label: 'Completada' },
     { value: 'pending', label: 'Pendiente' },
     { value: 'overdue', label: 'Vencida' },
+    { value: 'cancelled', label: 'Cancelada' },
   ];
 
   protected readonly dateFilterOptions: readonly SelectOption[] = [

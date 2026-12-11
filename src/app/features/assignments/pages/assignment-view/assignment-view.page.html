@@ -62,6 +62,21 @@
       </div>
     }
 
+    @if (cancellation(); as cancelled) {
+      <div class="non-compliance-alert non-compliance-alert--cancelled" role="status">
+        <div class="non-compliance-alert__content">
+          <sg-icon name="x" [size]="22" class="non-compliance-alert__icon" />
+          <div class="non-compliance-alert__text">
+            <h4 class="non-compliance-alert__title">Esta asignación fue cancelada</h4>
+            <p class="non-compliance-alert__desc">
+              {{ cancelled.actorName }} la canceló el {{ formatTimestamp(cancelled.createdAt) }}.
+              <span><strong>Motivo:</strong> {{ cancelled.metadata.reason }}</span>
+            </p>
+          </div>
+        </div>
+      </div>
+    }
+
     <!-- Mensaje de Feedback Temporal -->
     @if (feedbackMessage(); as msg) {
       <div
@@ -94,26 +109,87 @@
           </span>
         </div>
 
-        <h1 class="detail-title">{{ item.title }}</h1>
-        <p class="detail-description">{{ item.description || 'Sin descripción adicional registrada.' }}</p>
+        @if (!draft()) {
+          <h1 class="detail-title">{{ item.title }}</h1>
+          <p class="detail-description">{{ item.description || 'Sin descripción adicional registrada.' }}</p>
+        } @else {
+          <div class="edit-header-inputs">
+            <input
+              type="text"
+              class="form-input form-input--title"
+              maxlength="200"
+              aria-label="Título de la asignación"
+              [value]="draft()!.title"
+              (input)="patchDraft({ title: $any($event.target).value })"
+              placeholder="Título de la asignación"
+            />
+            <textarea
+              rows="2"
+              class="form-textarea"
+              maxlength="2000"
+              aria-label="Descripción de la actividad"
+              [value]="draft()!.description"
+              (input)="patchDraft({ description: $any($event.target).value })"
+              placeholder="Descripción de la actividad"
+            ></textarea>
+          </div>
+        }
       </div>
 
       <!-- Acciones de Cabecera (Diferenciadas por Rol) -->
       <div class="detail-header__actions">
         <!-- Acciones del Asignador / Admin -->
-        @if (!isEmployee()) {
-          <button type="button" class="btn btn--outline-danger" [disabled]="!canManage" (click)="nonComplianceModalOpen.set(true)">
-            <sg-icon name="alert" [size]="16" />
-            <span>Marcar como no cumplida</span>
+        @if (!isEmployee() && draft()) {
+          <button type="button" class="btn btn--secondary" (click)="draft.set(null)">Cancelar</button>
+          <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="saveEdits()">
+            <sg-icon name="check" [size]="16" />
+            <span>Guardar cambios</span>
           </button>
-          <button type="button" class="btn btn--secondary" [disabled]="!canReopen()" (click)="reopenModalOpen.set(true)">
-            <sg-icon name="refresh" [size]="16" />
-            <span>Reabrir</span>
-          </button>
-          <button type="button" class="btn btn--primary" disabled title="Aún no disponible">
-            <sg-icon name="pencil" [size]="16" />
-            <span>Editar asignación</span>
-          </button>
+        } @else if (!isEmployee() && canManage) {
+          @if (canEdit()) {
+            <button type="button" class="btn btn--primary" (click)="enableEditMode()">
+              <sg-icon name="pencil" [size]="16" />
+              <span>Editar asignación</span>
+            </button>
+          } @else if (canReopen()) {
+            <button type="button" class="btn btn--primary" (click)="reopenModalOpen.set(true)">
+              <sg-icon name="refresh" [size]="16" />
+              <span>Reabrir asignación</span>
+            </button>
+          }
+
+          @if (item.status !== 'cancelled') {
+            <sg-dropdown panelLabel="Acciones de la asignación">
+              <button
+                sgDropdownTrigger
+                type="button"
+                class="btn btn--secondary"
+                aria-label="Más acciones de la asignación"
+                title="Más acciones"
+              >
+                <sg-icon name="dots" [size]="18" />
+              </button>
+
+              <div sgDropdownPanel class="asg-menu">
+                <button type="button" role="menuitem" class="asg-menu__item" (click)="nonComplianceModalOpen.set(true)">
+                  <sg-icon name="alert" [size]="16" />
+                  <span>Marcar como no cumplida</span>
+                </button>
+                @if (canEdit() && canReopen()) {
+                  <button type="button" role="menuitem" class="asg-menu__item" (click)="reopenModalOpen.set(true)">
+                    <sg-icon name="refresh" [size]="16" />
+                    <span>Reabrir</span>
+                  </button>
+                }
+                @if (canEdit()) {
+                  <button type="button" role="menuitem" class="asg-menu__item asg-menu__item--danger" (click)="cancelModalOpen.set(true)">
+                    <sg-icon name="x" [size]="16" />
+                    <span>Cancelar asignación</span>
+                  </button>
+                }
+              </div>
+            </sg-dropdown>
+          }
         }
 
         <!-- Acciones principales de campo para el Empleado -->
@@ -294,8 +370,9 @@
                     <button
                       type="button"
                       class="btn-task-remove"
-                      disabled
-                      title="Aún no disponible"
+                      [disabled]="!canEdit() || busy() || item.tasks.length === 1"
+                      (click)="onRemoveTask(task.id)"
+                      title="Eliminar tarea asociada"
                       aria-label="Eliminar tarea"
                     >
                       <sg-icon name="trash" [size]="14" />
@@ -320,10 +397,15 @@
               <input
                 type="text"
                 class="form-input"
-                placeholder="Agregar actividades estará disponible próximamente"
-                disabled
+                maxlength="200"
+                aria-label="Nueva tarea"
+                placeholder="Agregar nueva actividad o tarea"
+                [value]="newTaskTitle()"
+                (input)="newTaskTitle.set($any($event.target).value)"
+                (keydown.enter)="onAddTask()"
+                [disabled]="!canEdit()"
               />
-              <button type="button" class="btn btn--secondary" disabled>
+              <button type="button" class="btn btn--secondary" (click)="onAddTask()" [disabled]="!canEdit() || busy() || !newTaskTitle().trim()">
                 <sg-icon name="plus" [size]="16" />
                 <span>Agregar</span>
               </button>
@@ -750,6 +832,37 @@
                 <sg-icon name="calendar" [size]="14" />
                 <span>Planificación</span>
               </div>
+              @if (draft(); as form) {
+                <div class="activity-info-fields">
+                  <sg-select
+                    label="Responsable asignado"
+                    [options]="assigneeOptions()"
+                    [value]="form.assigneeId"
+                    (valueChange)="patchDraft({ assigneeId: $event })"
+                  />
+                  @if (form.assigneeId !== item.assigneeId) {
+                    <small>Quedará pendiente para que el nuevo responsable la inicie.</small>
+                  }
+                  <sg-select
+                    label="Prioridad"
+                    [options]="priorityOptions"
+                    [value]="form.priority"
+                    (valueChange)="patchDraft({ priority: $any($event) })"
+                  />
+                  <label class="activity-field">
+                    <span class="activity-field__label">Fecha programada</span>
+                    <input type="date" class="form-input" [value]="form.startDate" (input)="patchDraft({ startDate: $any($event.target).value })" />
+                  </label>
+                  <label class="activity-field">
+                    <span class="activity-field__label">Fecha límite</span>
+                    <input type="date" class="form-input" [value]="form.dueDate" (input)="patchDraft({ dueDate: $any($event.target).value })" />
+                  </label>
+                  <label class="activity-field">
+                    <span class="activity-field__label">Tiempo estimado (minutos)</span>
+                    <input type="number" class="form-input" min="1" max="10080" [value]="form.estimatedMinutes ?? ''" (input)="patchDraft({ estimatedMinutes: $any($event.target).valueAsNumber || null })" />
+                  </label>
+                </div>
+              } @else {
               <div class="activity-info-fields">
                 <div class="activity-field">
                   <span class="activity-field__label">Responsable asignado</span>
@@ -773,6 +886,7 @@
                   <span class="activity-field__value">{{ formatEstimatedMinutes(item.estimatedMinutes) }}</span>
                 </div>
               </div>
+              }
             </div>
           </div>
         </section>
@@ -905,6 +1019,10 @@
       (closeModal)="reopenModalOpen.set(false)"
       (reopened)="onConfirmReopen($event)"
     />
+
+    @if (cancelModalOpen()) {
+      <sg-cancel-modal (closeModal)="cancelModalOpen.set(false)" (confirmed)="onCancelAssignment($event)" />
+    }
 
     <!-- Lightbox de Fotografía en Pantalla Completa -->
     @if (previewEvidence(); as preview) {
