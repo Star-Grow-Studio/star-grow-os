@@ -1,7 +1,7 @@
 import type { ProjectPhoto } from '../models/project.model';
 
 const SHORT_MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'] as const;
-const DEFAULT_AREA = 'Área general';
+const DEFAULT_AREA = 'Fotos generales';
 
 /** Foto tal como la devuelve `api-stos` (módulo genérico de archivos). */
 export interface PhotoFileDto {

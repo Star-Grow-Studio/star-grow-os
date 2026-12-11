@@ -15,6 +15,7 @@ import { CommonModule } from '@angular/common';
 import { catchError, concatMap, distinctUntilChanged, from, map, of, switchMap, tap, toArray } from 'rxjs';
 
 import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confirm-dialog.component';
+import { DropdownComponent, DropdownTriggerDirective } from '@shared/components/dropdown/dropdown.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import type { AppError } from '@shared/models/app-error.model';
 import {
@@ -23,6 +24,7 @@ import {
 } from '../../components/project-photo-gallery/project-photo-gallery.component';
 import { PhotoMoveModalComponent } from '../../components/photo-move-modal/photo-move-modal.component';
 import { ProjectMembersModalComponent } from '../../components/project-members-modal/project-members-modal.component';
+import { ProjectLocationModalComponent } from '../../components/project-location-modal/project-location-modal.component';
 import { AreasService } from '../../services/areas.service';
 import { ProjectPermissionsService } from '../../services/project-permissions.service';
 import { ProjectPhotosService } from '../../services/project-photos.service';
@@ -69,6 +71,8 @@ type PendingDelete =
     CommonModule,
     RouterLink,
     IconComponent,
+    DropdownComponent,
+    DropdownTriggerDirective,
     ConfirmDialogComponent,
     ProjectEditDrawerComponent,
     ProjectOverviewCardComponent,
@@ -77,6 +81,7 @@ type PendingDelete =
     ProjectPhotoGalleryComponent,
     PhotoMoveModalComponent,
     ProjectMembersModalComponent,
+    ProjectLocationModalComponent,
     ProjectTeamDrawerComponent,
     ProjectArchiveModalComponent,
   ],
@@ -107,6 +112,8 @@ export class ProjectDetailPage {
   protected readonly permissions = inject(ProjectPermissionsService);
   protected readonly canManage = computed(() => this.project()?.canManage !== false);
   protected readonly isMembersModalOpen = signal(false);
+
+  protected readonly isLocationModalOpen = signal(false);
 
   // Edición
   protected readonly isSavingEdit = signal(false);
@@ -226,6 +233,11 @@ export class ProjectDetailPage {
     this.showToast(
       total === 1 ? '1 persona tiene acceso al proyecto' : `${total} personas tienen acceso al proyecto`,
     );
+  }
+
+  protected onLocationSaved(): void {
+    this.isLocationModalOpen.set(false);
+    this.showToast('Ubicación del proyecto guardada');
   }
 
   protected openEditDrawer(): void {
@@ -413,7 +425,7 @@ export class ProjectDetailPage {
   protected onMovePhotos(areaId: string | null): void {
     const projectId = this.projectId();
     const photos = this.movingPhotos().filter((p) => (p.areaId ?? null) !== areaId);
-    const destination = this.areaLabels().get(areaId ?? '') ?? 'Sin área';
+    const destination = this.areaLabels().get(areaId ?? '') ?? 'Fotos generales';
     this.isMoving.set(true);
 
     from(photos)

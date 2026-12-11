@@ -30,39 +30,6 @@
       </div>
 
       <div class="project-detail__actions">
-        @if (canManage()) {
-          <button
-            type="button"
-            class="project-detail__btn project-detail__btn--secondary"
-            (click)="openEditDrawer()"
-          >
-            <sg-icon name="pencil" [size]="16" />
-            <span>Editar proyecto</span>
-          </button>
-        }
-
-        @if (permissions.canArchive()) {
-          <button
-            type="button"
-            class="project-detail__btn project-detail__btn--secondary"
-            (click)="openArchiveModal()"
-          >
-            <sg-icon name="x" [size]="16" />
-            <span>Archivar</span>
-          </button>
-        }
-
-        @if (permissions.canAssignMembers()) {
-          <button
-            type="button"
-            class="project-detail__btn project-detail__btn--secondary"
-            (click)="isMembersModalOpen.set(true)"
-          >
-            <sg-icon name="users" [size]="16" />
-            <span>Asignar acceso</span>
-          </button>
-        }
-
         <a
           [routerLink]="['/app/projects', p.id, 'areas']"
           class="project-detail__btn project-detail__btn--primary"
@@ -70,6 +37,60 @@
           <sg-icon name="folder" [size]="16" />
           <span>Áreas y subáreas</span>
         </a>
+
+        @if (canManage() || permissions.canAssignMembers() || permissions.canArchive()) {
+          <sg-dropdown panelLabel="Acciones del proyecto">
+            <button
+              sgDropdownTrigger
+              type="button"
+              class="project-detail__btn project-detail__btn--secondary project-detail__btn--icon"
+              aria-label="Más acciones del proyecto"
+              title="Más acciones"
+            >
+              <sg-icon name="dots" [size]="18" />
+            </button>
+
+            <div sgDropdownPanel class="project-menu">
+              @if (canManage()) {
+                <button type="button" role="menuitem" class="project-menu__item" (click)="openEditDrawer()">
+                  <sg-icon name="pencil" [size]="16" />
+                  <span>Editar proyecto</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="project-menu__item"
+                  (click)="isLocationModalOpen.set(true)"
+                >
+                  <sg-icon name="map-pin" [size]="16" />
+                  <span>Ubicación</span>
+                </button>
+              }
+              @if (permissions.canAssignMembers()) {
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="project-menu__item"
+                  (click)="isMembersModalOpen.set(true)"
+                >
+                  <sg-icon name="users" [size]="16" />
+                  <span>Asignar acceso</span>
+                </button>
+              }
+              @if (permissions.canArchive()) {
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="project-menu__item project-menu__item--danger"
+                  (click)="openArchiveModal()"
+                >
+                  <sg-icon name="x" [size]="16" />
+                  <span>Archivar proyecto</span>
+                </button>
+              }
+            </div>
+          </sg-dropdown>
+        }
       </div>
     </header>
 
@@ -498,6 +519,14 @@
       [projectId]="projectId()"
       (closeModal)="isMembersModalOpen.set(false)"
       (saved)="onMembersSaved($event)"
+    />
+  }
+
+  @if (isLocationModalOpen()) {
+    <sg-project-location-modal
+      [projectId]="projectId()"
+      (closeModal)="isLocationModalOpen.set(false)"
+      (saved)="onLocationSaved()"
     />
   }
 

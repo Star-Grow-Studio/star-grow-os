@@ -44,7 +44,7 @@ export class PhotoMoveModalComponent {
         isSubarea: true,
       })),
     ]),
-    { id: '', name: 'Sin área', path: 'Sin área', isSubarea: false },
+    { id: '', name: 'Fotos generales', path: 'Fotos generales', isSubarea: false },
   ]);
 
   protected readonly target = computed(() =>

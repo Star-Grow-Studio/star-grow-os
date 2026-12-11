@@ -23,7 +23,7 @@ export interface PhotoUploadRequest {
   readonly files: readonly File[];
 }
 
-/** Agrupa las fotos según la jerarquía; las de un área inexistente quedan "Sin área". */
+/** Agrupa las fotos según la jerarquía; las de un área inexistente quedan como generales. */
 export function groupPhotos(
   areas: readonly AreaItem[],
   photos: readonly ProjectPhoto[],
@@ -43,7 +43,7 @@ export function groupPhotos(
 
   const rest = photos.filter((p) => !p.areaId || !known.has(p.areaId));
   if (rest.length) {
-    groups.push({ id: '', name: 'Sin área', photos: rest, total: rest.length, subgroups: [] });
+    groups.push({ id: '', name: 'Fotos generales', photos: rest, total: rest.length, subgroups: [] });
   }
   return groups;
 }

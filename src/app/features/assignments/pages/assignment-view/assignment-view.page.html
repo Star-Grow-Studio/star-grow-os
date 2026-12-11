@@ -1,0 +1,949 @@
+@if (assignment(); as item) {
+  <div class="assignment-detail" [class.assignment-detail--employee]="isEmployee()">
+    <!-- Barra de Navegación y Breadcrumbs -->
+    <nav class="breadcrumb-nav" aria-label="Ruta de navegación">
+      <div class="breadcrumb-nav__trail">
+        <a routerLink="/app/assignments" class="breadcrumb-link">
+          <sg-icon name="clipboard" [size]="14" />
+          <span>Asignaciones</span>
+        </a>
+        <span class="breadcrumb-separator">/</span>
+        <span class="breadcrumb-current">{{ item.code }}</span>
+      </div>
+      @if (userRoleName(); as roleLabel) {
+        <span class="user-role-badge">
+          <sg-icon name="user" [size]="12" />
+          <span>{{ roleLabel }}</span>
+        </span>
+      }
+    </nav>
+
+    <!-- Banner de Alerta de Incumplimiento Activo -->
+    @if (item.hasNonCompliance || item.overdue) {
+      <div class="non-compliance-alert" role="alert">
+        <div class="non-compliance-alert__content">
+          <sg-icon name="alert-circle" [size]="22" class="non-compliance-alert__icon" />
+          <div class="non-compliance-alert__text">
+            <h4 class="non-compliance-alert__title">
+              Atención: Incumplimiento registrado en plazo o especificación
+            </h4>
+            <p class="non-compliance-alert__desc">
+              Esta asignación superó el tiempo pactado o presenta observaciones técnicas pendientes de subsanar.
+              @if (openNonCompliance(); as open) {
+                <span><strong>Motivo:</strong> {{ open.title }}.</span>
+              }
+            </p>
+          </div>
+        </div>
+
+        @if (!isEmployee()) {
+          <button type="button" class="btn btn--reopen-alert" [disabled]="!canReopen()" (click)="reopenModalOpen.set(true)">
+            <sg-icon name="refresh" [size]="16" />
+            <span>Reabrir asignación</span>
+          </button>
+        }
+      </div>
+    }
+
+    <!-- Aviso de reapertura, mientras no haya un nuevo incumplimiento -->
+    @if (activeReopening(); as reopening) {
+      <div class="non-compliance-alert non-compliance-alert--reopened" role="status">
+        <div class="non-compliance-alert__content">
+          <sg-icon name="refresh" [size]="22" class="non-compliance-alert__icon" />
+          <div class="non-compliance-alert__text">
+            <h4 class="non-compliance-alert__title">Esta asignación fue reabierta</h4>
+            <p class="non-compliance-alert__desc">
+              {{ reopening.reopenedByName }} la reabrió el {{ formatTimestamp(reopening.createdAt) }}.
+              Nueva fecha límite: {{ reopening.newDueDate }}.
+              <span><strong>Motivo:</strong> {{ reopening.reason }}</span>
+            </p>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Mensaje de Feedback Temporal -->
+    @if (feedbackMessage(); as msg) {
+      <div
+        class="toast-alert"
+        [class.toast-alert--success]="msg.type === 'success'"
+        [class.toast-alert--error]="msg.type === 'error'"
+        role="status"
+      >
+        <sg-icon [name]="msg.type === 'success' ? 'check' : 'alert-circle'" [size]="16" />
+        <span>{{ msg.text }}</span>
+      </div>
+    }
+
+    <!-- Cabecera de la Asignación -->
+    <header class="detail-header">
+      <div class="detail-header__main">
+        <div class="detail-header__meta">
+          <span class="code-badge">{{ item.code }}</span>
+          <span
+            class="status-badge"
+            [class.status-badge--in-progress]="!item.overdue && item.status === 'in_progress'"
+            [class.status-badge--completed]="item.status === 'completed'"
+            [class.status-badge--pending]="!item.overdue && item.status === 'pending'"
+            [class.status-badge--overdue]="item.overdue"
+          >
+            {{ statusLabel(item) }}
+          </span>
+          <span class="priority-badge priority-badge--{{ item.priority.toLowerCase() }}">
+            Prioridad {{ item.priority }}
+          </span>
+        </div>
+
+        <h1 class="detail-title">{{ item.title }}</h1>
+        <p class="detail-description">{{ item.description || 'Sin descripción adicional registrada.' }}</p>
+      </div>
+
+      <!-- Acciones de Cabecera (Diferenciadas por Rol) -->
+      <div class="detail-header__actions">
+        <!-- Acciones del Asignador / Admin -->
+        @if (!isEmployee()) {
+          <button type="button" class="btn btn--outline-danger" [disabled]="!canManage" (click)="nonComplianceModalOpen.set(true)">
+            <sg-icon name="alert" [size]="16" />
+            <span>Marcar como no cumplida</span>
+          </button>
+          <button type="button" class="btn btn--secondary" [disabled]="!canReopen()" (click)="reopenModalOpen.set(true)">
+            <sg-icon name="refresh" [size]="16" />
+            <span>Reabrir</span>
+          </button>
+          <button type="button" class="btn btn--primary" disabled title="Aún no disponible">
+            <sg-icon name="pencil" [size]="16" />
+            <span>Editar asignación</span>
+          </button>
+        }
+
+        <!-- Acciones principales de campo para el Empleado -->
+        @if (isEmployee()) {
+          @if (isMine() && item.status === 'pending') {
+            <button
+              type="button"
+              class="btn btn--employee-start"
+              (click)="onStartExecution()"
+            >
+              <sg-icon name="player-play" [size]="16" />
+              <span>Iniciar ejecución</span>
+            </button>
+          }
+
+          <button
+            type="button"
+            class="btn btn--employee-camera"
+            (click)="openCameraCapture()"
+            [disabled]="!canCapture()"
+          >
+            <sg-icon name="camera" [size]="18" />
+            <span>Tomar fotografía</span>
+          </button>
+
+          @if (working() && item.progress === 100) {
+            <button
+              type="button"
+              class="btn btn--employee-complete"
+              (click)="onCompleteAssignment()" [disabled]="busy() || evidences().length < minEvidences"
+            >
+              <sg-icon name="check" [size]="18" />
+              <span>Finalizar labor</span>
+            </button>
+          }
+        }
+      </div>
+    </header>
+
+    <!-- Indicador de Tiempo Estimado vs Transcurrido (Optimizado y Comprensible en 2s) -->
+    @if (elapsedTimeInfo(); as timeInfo) {
+      <section
+        class="time-card"
+        [class.time-card--exceeded]="timeInfo.status === 'exceeded'"
+        [class.time-card--warning]="timeInfo.status === 'warning'"
+        [class.time-card--completed]="timeInfo.status === 'completed'"
+        aria-label="Control de tiempos de ejecución"
+      >
+        <div class="time-card__header">
+          <div class="time-card__heading">
+            <div class="time-card__icon-box">
+              <sg-icon name="clock" [size]="18" />
+            </div>
+            <div class="time-card__titles">
+              <h3 class="time-card__title">Tiempo de ejecución</h3>
+              <p class="time-card__subtitle">{{ timeInfo.stateMessage }}</p>
+            </div>
+          </div>
+
+          <span class="time-pill time-pill--{{ timeInfo.status }}">
+            @if (timeInfo.status === 'exceeded') {
+              <sg-icon name="alert-circle" [size]="13" />
+            } @else if (timeInfo.status === 'warning') {
+              <sg-icon name="clock" [size]="13" />
+            } @else if (timeInfo.status === 'completed') {
+              <sg-icon name="check-circle" [size]="13" />
+            } @else {
+              <sg-icon name="check" [size]="13" />
+            }
+            <span>{{ timeInfo.statusLabel }}</span>
+          </span>
+        </div>
+
+        <div class="time-card__metrics">
+          <div class="time-stat time-stat--transcurrido">
+            <span class="time-stat__label">Tiempo transcurrido</span>
+            <span class="time-stat__value" [class.time-stat__value--exceeded]="timeInfo.status === 'exceeded'">
+              {{ timeInfo.formattedElapsed }}
+            </span>
+          </div>
+
+          <div class="time-stat__divider" aria-hidden="true">/</div>
+
+          <div class="time-stat time-stat--estimado">
+            <span class="time-stat__label">Límite estimado</span>
+            <span class="time-stat__value time-stat__value--muted">
+              {{ timeInfo.formattedEstimated }}
+            </span>
+          </div>
+
+          <div class="time-stat time-stat--balance">
+            <span class="time-stat__label">Balance</span>
+            <span class="time-stat__tag time-stat__tag--{{ timeInfo.status }}">
+              {{ timeInfo.differenceLabel }}
+            </span>
+          </div>
+        </div>
+
+        <div class="time-card__progress">
+          <div class="time-track">
+            <div
+              class="time-track__fill time-track__fill--{{ timeInfo.status }}"
+              [style.width.%]="timeInfo.clampedPercent"
+            ></div>
+          </div>
+          <div class="time-card__legend">
+            <span class="time-card__legend-left">{{ timeInfo.percent }}% consumido</span>
+            <span class="time-card__legend-right">
+              @if (timeInfo.status === 'exceeded') {
+                Excedido en {{ timeInfo.excessMinutes }} min
+              } @else if (timeInfo.remainingMinutes > 0) {
+                {{ timeInfo.remainingMinutes }} min restantes
+              } @else {
+                A tiempo
+              }
+            </span>
+          </div>
+        </div>
+      </section>
+    }
+
+    @if (working() && evidences().length < minEvidences) {
+      <p class="evidence-guide-box__text" role="status">
+        Para completar sube al menos {{ minEvidences }} fotos (llevas {{ evidences().length }}).
+      </p>
+    }
+
+    <!-- Disposición Principal (2 Columnas en Desktop, 1 Columna Fluida en Móvil) -->
+    <div class="detail-layout">
+      <!-- COLUMNA PRINCIPAL (Tareas, Evidencias, Comentarios) -->
+      <div class="detail-main-col">
+        <!-- 1. Tareas Asociadas y Checklist de Campo -->
+        <section class="content-card" aria-label="Tareas asociadas a la labor">
+          <div class="content-card__header">
+            <div>
+              <h2 class="content-card__title">Actividades y Tareas Asociadas</h2>
+              <p class="content-card__subtitle">
+                {{ completedTasksCount() }} de {{ item.tasks.length }} completadas ({{ item.progress }}% de avance)
+              </p>
+            </div>
+
+            <div class="progress-pill">
+              <div class="progress-pill__bar">
+                <div class="progress-pill__fill" [style.width.%]="item.progress"></div>
+              </div>
+              <span class="progress-pill__text">{{ item.progress }}%</span>
+            </div>
+          </div>
+
+          <!-- Lista de Tareas -->
+          <div class="tasks-list">
+            @for (task of item.tasks; track task.id) {
+              <div
+                class="task-row"
+                [class.task-row--completed]="task.completed"
+                (click)="onToggleTask(task.id, !task.completed)"
+              >
+                <button
+                  type="button"
+                  class="task-check"
+                  [class.task-check--checked]="task.completed"
+                  [attr.aria-label]="task.completed ? 'Marcar como pendiente' : 'Marcar como completada'"
+                  [disabled]="!working() || busy()"
+                >
+                  @if (task.completed) {
+                    <sg-icon name="check" [size]="14" />
+                  }
+                </button>
+
+                <div class="task-info">
+                  <span class="task-title" [class.task-title--done]="task.completed">
+                    {{ task.title }}
+                  </span>
+                </div>
+
+                <div class="task-actions" (click)="$event.stopPropagation()">
+                  @if (!isEmployee()) {
+                    <button
+                      type="button"
+                      class="btn-task-remove"
+                      disabled
+                      title="Aún no disponible"
+                      aria-label="Eliminar tarea"
+                    >
+                      <sg-icon name="trash" [size]="14" />
+                    </button>
+                  }
+                </div>
+              </div>
+            } @empty {
+              <div class="empty-state">
+                <div class="empty-state__icon-box" aria-hidden="true">
+                  <sg-icon name="clipboard" [size]="22" />
+                </div>
+                <p class="empty-state__title">Sin tareas registradas</p>
+                <p class="empty-state__hint">No hay tareas asociadas registradas para esta asignación.</p>
+              </div>
+            }
+          </div>
+
+          <!-- Agregar nueva tarea (Solo Administradores/Asignadores) -->
+          @if (!isEmployee()) {
+            <div class="add-task-form">
+              <input
+                type="text"
+                class="form-input"
+                placeholder="Agregar actividades estará disponible próximamente"
+                disabled
+              />
+              <button type="button" class="btn btn--secondary" disabled>
+                <sg-icon name="plus" [size]="16" />
+                <span>Agregar</span>
+              </button>
+            </div>
+          }
+        </section>
+
+        <!-- 2. Evidencias Fotográficas (Captura Directa de Cámara · Máx 5 Fotos) -->
+        <section class="content-card content-card--evidences" aria-label="Evidencias fotográficas del proyecto">
+          <!-- Encabezado con Indicador Visual de Ranuras (Slots 1 a 5) y Acción Principal -->
+          <div class="content-card__header evidences-header">
+            <div class="evidences-header__title-group">
+              <div class="evidences-header__badge-row">
+                <span class="evidence-badge">
+                  <sg-icon name="camera" [size]="14" />
+                  <span>Evidencias Certificadas</span>
+                </span>
+                <span class="evidence-count-tag" [class.evidence-count-tag--limit]="isEvidenceLimitReached()">
+                  {{ evidences().length }}/{{ maxEvidences }} fotos
+                </span>
+              </div>
+
+              <h2 class="content-card__title">Evidencias Fotográficas</h2>
+              <p class="content-card__subtitle">
+                Captura en tiempo real con geolocalización GPS y marca temporal de captura
+              </p>
+
+              <!-- Barra visual de ranuras de fotografía (1 a 5) -->
+              <div class="evidence-slots-meter" [attr.aria-label]="evidences().length + ' de ' + maxEvidences + ' fotos'">
+                <div class="evidence-slots-meter__track">
+                  @for (slot of [1, 2, 3, 4, 5]; track slot) {
+                    <div
+                      class="evidence-slots-meter__dot"
+                      [class.evidence-slots-meter__dot--filled]="slot <= evidences().length"
+                      [title]="slot <= evidences().length ? 'Foto ' + slot + ' registrada' : 'Espacio ' + slot + ' disponible'"
+                    ></div>
+                  }
+                </div>
+                <span class="evidence-slots-meter__label">
+                  @if (isEvidenceLimitReached()) {
+                    Límite alcanzado (5/5 fotos)
+                  } @else {
+                    {{ maxEvidences - evidences().length }} {{ maxEvidences - evidences().length === 1 ? 'espacio disponible' : 'espacios disponibles' }}
+                  }
+                </span>
+              </div>
+            </div>
+
+            <!-- Botón de Cámara Principal -->
+            <button
+              type="button"
+              class="btn btn--camera-primary"
+              [class.btn--camera-limit]="isEvidenceLimitReached()"
+              (click)="openCameraCapture()"
+              [disabled]="!canCapture()"
+              title="Abrir cámara del dispositivo para capturar evidencia"
+            >
+              @if (isEvidenceLimitReached()) {
+                <sg-icon name="check-circle" [size]="16" />
+                <span>Límite completado (5/5)</span>
+              } @else {
+                <sg-icon name="camera" [size]="16" />
+                <span>Tomar fotografía</span>
+              }
+            </button>
+          </div>
+
+          <!-- Galería Espaciosa y Moderna de Evidencias -->
+          <div class="evidences-grid">
+            @for (evid of evidences(); track evid.id; let idx = $index) {
+              <article class="evidence-card">
+                <!-- Visor de la fotografía con zoom sutil al hover -->
+                <div class="evidence-card__preview" (click)="openPreview(evid)">
+                  <img [src]="evid.url" [alt]="evid.fileName" loading="lazy" />
+
+                  <!-- Pill flotante con número de foto -->
+                  <span class="evidence-card__index-pill">
+                    Foto #{{ idx + 1 }}
+                  </span>
+
+                  <!-- Badge flotante de GPS activo si tiene coordenadas -->
+                  @if (evid.latitude) {
+                    <span class="evidence-card__gps-pill" [title]="'GPS: ' + evid.latitude + ', ' + evid.longitude">
+                      <sg-icon name="map-pin" [size]="11" />
+                      <span>GPS</span>
+                    </span>
+                  }
+
+                  <!-- Overlay de inspección moderna con efecto glassmorphism -->
+                  <div class="evidence-card__overlay">
+                    <span class="evidence-card__overlay-btn">
+                      <sg-icon name="eye" [size]="16" />
+                      <span>Ampliar foto</span>
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Botón de eliminación flotante -->
+                <button
+                  type="button"
+                  class="evidence-card__remove"
+                  disabled
+                  title="Eliminar aún no está disponible"
+                  aria-label="Eliminar evidencia"
+                >
+                  <sg-icon name="trash" [size]="14" />
+                </button>
+
+                <!-- Información amplia y ordenada de la fotografía -->
+                <div class="evidence-card__info">
+                  <div class="evidence-card__header-row">
+                    <h3 class="evidence-card__name" [title]="evid.fileName">{{ evid.fileName }}</h3>
+                    <span class="evidence-card__size-pill">{{ formatBytes(evid.sizeBytes) }}</span>
+                  </div>
+
+                  <div class="evidence-card__meta-row">
+                    <div class="evidence-card__meta-item">
+                      <sg-icon name="clock" [size]="12" class="evidence-card__meta-icon" />
+                      <span>{{ formatTimestamp(evid.createdAt) }}</span>
+                    </div>
+
+                    @if (evid.latitude) {
+                      <div class="evidence-card__meta-item evidence-card__meta-item--gps">
+                        <sg-icon name="map-pin" [size]="12" class="evidence-card__meta-icon" />
+                        <span>{{ evid.latitude | number:'1.4-4' }}, {{ evid.longitude | number:'1.4-4' }}</span>
+                      </div>
+                    }
+                  </div>
+
+                  <!-- Botón secundario para ver imagen completa -->
+                  <button
+                    type="button"
+                    class="evidence-card__view-action"
+                    (click)="openPreview(evid)"
+                  >
+                    <sg-icon name="eye" [size]="13" />
+                    <span>Ver fotografía</span>
+                  </button>
+                </div>
+              </article>
+            }
+
+            <!-- Ranura interactiva para capturar la siguiente foto (si aún hay cupo) -->
+            @if (canCapture()) {
+              <button
+                type="button"
+                class="evidence-slot-card"
+                (click)="openCameraCapture()"
+                aria-label="Tomar siguiente fotografía con la cámara"
+              >
+                <div class="evidence-slot-card__icon-box">
+                  <sg-icon name="camera" [size]="28" />
+                  <span class="evidence-slot-card__plus-badge">+</span>
+                </div>
+                <strong class="evidence-slot-card__title">Tomar foto {{ evidences().length + 1 }}</strong>
+                <span class="evidence-slot-card__subtitle">
+                  {{ evidences().length === 0 ? 'Primera evidencia de avance' : 'Siguiente foto de inspección' }}
+                </span>
+                <span class="evidence-slot-card__cta">
+                  <sg-icon name="plus" [size]="13" />
+                  <span>Abrir cámara</span>
+                </span>
+              </button>
+            }
+          </div>
+
+          <!-- Guía informativa cuando no hay fotos en absoluto -->
+          @if (evidences().length === 0) {
+            <div class="evidence-guide-box">
+              <div class="evidence-guide-box__icon">
+                <sg-icon name="info-circle" [size]="16" />
+              </div>
+              <p class="evidence-guide-box__text">
+                Para completar esta labor toma mínimo {{ minEvidences }} y máximo {{ maxEvidences }} fotografías desde la cámara del dispositivo móvil o tableta. Las fotos capturan automáticamente coordenadas GPS y hora exacta.
+              </p>
+            </div>
+          }
+        </section>
+
+        <!-- 3. Reporte de Novedades y Feedback de Participantes (tabla feedback - Estilo Publicación Profesional) -->
+        <section class="content-card" aria-label="Comentarios y reporte de novedades">
+          <div class="content-card__header">
+            <div>
+              <h2 class="content-card__title">Novedades y Observaciones</h2>
+              <p class="content-card__subtitle">
+                Canal colaborativo y bitácora técnica de campo
+              </p>
+            </div>
+          </div>
+
+          @if (canPost()) {
+          <!-- Publicador de Novedades / Publicación -->
+          <div class="feed-composer">
+            <div class="feed-composer__header">
+              <span class="feed-composer__label">Tipo de publicación:</span>
+              <div class="feed-composer__chips">
+                <button
+                  type="button"
+                  class="feed-chip"
+                  [class.feed-chip--active]="newCommentCategory() === 'novedad'"
+                  (click)="newCommentCategory.set('novedad')"
+                >
+                  <sg-icon name="info-circle" [size]="13" />
+                  <span>Novedad en sitio</span>
+                </button>
+                <button
+                  type="button"
+                  class="feed-chip"
+                  [class.feed-chip--active]="newCommentCategory() === 'acceso'"
+                  (click)="newCommentCategory.set('acceso')"
+                >
+                  <sg-icon name="lock" [size]="13" />
+                  <span>Área bloqueada / Acceso</span>
+                </button>
+                <button
+                  type="button"
+                  class="feed-chip"
+                  [class.feed-chip--active]="newCommentCategory() === 'comentario'"
+                  (click)="newCommentCategory.set('comentario')"
+                >
+                  <sg-icon name="message-circle" [size]="13" />
+                  <span>Observación general</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="feed-composer__main">
+              <div class="feed-avatar feed-avatar--composer" aria-hidden="true">
+                {{ getUserInitials(userName()) }}
+              </div>
+              <div class="feed-composer__input-wrapper">
+                <textarea
+                  #feedComposerTextarea
+                  rows="3"
+                  class="feed-composer__textarea"
+                  placeholder="Escribe una observación detallada, novedad técnica o requerimiento de campo..."
+                  [value]="newCommentText()"
+                  (input)="newCommentText.set($any($event.target).value)"
+                ></textarea>
+                <div class="feed-composer__footer">
+                  <span class="feed-composer__hint">
+                    Visible para el equipo y la dirección técnica
+                  </span>
+                  <button
+                    type="button"
+                    class="btn btn--primary btn--feed-publish"
+                    (click)="onSubmitComment()"
+                    [disabled]="!newCommentText().trim() || publishing()"
+                  >
+                    <sg-icon name="send" [size]="14" />
+                    <span>Publicar novedad</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          }
+
+          <!-- Muro de Novedades y Observaciones (Feed Profesional) -->
+          <div class="feed-stream">
+            @for (fb of feedbacks(); track fb.id) {
+              <article class="feed-post">
+                <div class="feed-post__top">
+                  <!-- Avatar con iniciales calculadas -->
+                  <div class="feed-avatar" aria-hidden="true">
+                    {{ getUserInitials(fb.authorName) }}
+                  </div>
+
+                  <!-- Metadata del autor y categorización -->
+                  <div class="feed-post__author-meta">
+                    <div class="feed-post__headline">
+                      <strong class="feed-post__author-name">{{ fb.authorName }}</strong>
+                      @if (fb.authorRole) {
+                        <span class="feed-post__author-role">· {{ fb.authorRole }}</span>
+                      }
+                      <span class="feed-category-badge feed-category-badge--{{ fb.category }}">
+                        <sg-icon [name]="getCategoryIcon(fb.category)" [size]="12" />
+                        <span>{{ getCategoryLabel(fb.category) }}</span>
+                      </span>
+                    </div>
+
+                    <time class="feed-post__timestamp" [dateTime]="fb.createdAt">
+                      <sg-icon name="clock" [size]="12" />
+                      <span>{{ formatTimestamp(fb.createdAt) }}</span>
+                    </time>
+                  </div>
+                </div>
+
+                <!-- Contenido legible y estructurado -->
+                <div class="feed-post__content">
+                  <p class="feed-post__text">{{ fb.comment }}</p>
+
+                </div>
+
+                <!-- Respuestas anidadas si existen en el hilo -->
+                @if (fb.replies && fb.replies.length > 0) {
+                  <div class="feed-replies">
+                    @for (reply of fb.replies; track reply.id) {
+                      <div class="feed-reply">
+                        <div class="feed-avatar feed-avatar--reply" aria-hidden="true">
+                          {{ getUserInitials(reply.authorName) }}
+                        </div>
+                        <div class="feed-reply__content">
+                          <div class="feed-reply__header">
+                            <strong class="feed-reply__author">{{ reply.authorName }}</strong>
+                            @if (reply.authorRole) {
+                              <span class="feed-reply__role">· {{ reply.authorRole }}</span>
+                            }
+                            <time class="feed-reply__time">{{ formatTimestamp(reply.createdAt) }}</time>
+                          </div>
+                          <p class="feed-reply__text">{{ reply.comment }}</p>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+
+                @if (canPost()) {
+                <!-- Barra de interacción -->
+                <div class="feed-post__actions">
+                  <button
+                    type="button"
+                    class="feed-action-btn"
+                    (click)="toggleReplyInput(fb.id)"
+                  >
+                    <sg-icon name="message" [size]="13" />
+                    <span>{{ activeReplyPostId() === fb.id ? 'Cerrar respuesta' : 'Responder' }}</span>
+                  </button>
+                </div>
+
+                <!-- Campo para responder al post -->
+                @if (activeReplyPostId() === fb.id) {
+                  <div class="feed-reply-box">
+                    <input
+                      type="text"
+                      class="feed-reply-input"
+                      placeholder="Escribe una respuesta técnica..."
+                      [value]="replyDraftText()"
+                      (input)="replyDraftText.set($any($event.target).value)"
+                      (keydown.enter)="onSubmitReply(fb.id)"
+                    />
+                    <button
+                      type="button"
+                      class="btn btn--primary btn--reply-submit"
+                      (click)="onSubmitReply(fb.id)"
+                      [disabled]="!replyDraftText().trim() || publishing()"
+                    >
+                      <span>Responder</span>
+                    </button>
+                  </div>
+                }
+                }
+              </article>
+            } @empty {
+              <div class="feed-empty-state" role="status" aria-live="polite">
+                <div class="feed-empty-state__left">
+                  <div class="feed-empty-state__icon" aria-hidden="true">
+                    <sg-icon name="message-circle" [size]="20" />
+                  </div>
+                  <div class="feed-empty-state__copy">
+                    <p class="feed-empty-state__title">Sin novedades registradas</p>
+                    <p class="feed-empty-state__desc">
+                      Los reportes de campo, alertas de acceso y observaciones del equipo aparecerán aquí.
+                    </p>
+                  </div>
+                </div>
+                @if (canPost()) {
+                <button
+                  type="button"
+                  class="feed-empty-state__btn"
+                  (click)="focusComposer()"
+                >
+                  <sg-icon name="pencil" [size]="14" />
+                  <span>Escribir observación</span>
+                </button>
+                }
+              </div>
+            }
+          </div>
+        </section>
+      </div>
+
+      <!-- COLUMNA LATERAL (Información de la actividad, Historial y Trazabilidad) -->
+      <aside class="detail-sidebar-col">
+        <!-- Ficha de Información de la Actividad (Rediseño con espacios amplios y semántica adecuada) -->
+        <section class="content-card activity-info-card" aria-label="Información de la actividad">
+          <div class="content-card__header">
+            <div>
+              <h2 class="content-card__title">Información de la actividad</h2>
+              <p class="content-card__subtitle">Ubicación, parámetros y responsable</p>
+            </div>
+          </div>
+
+          <div class="activity-info-body">
+            <!-- Bloque 1: Ubicación -->
+            <div class="activity-info-section">
+              <div class="activity-info-section__header">
+                <sg-icon name="building" [size]="14" />
+                <span>Ubicación</span>
+              </div>
+              <div class="activity-info-fields">
+                <div class="activity-field">
+                  <span class="activity-field__label">Proyecto</span>
+                  <span class="activity-field__value">{{ item.projectName }} <small class="activity-field__code">({{ item.projectCode }})</small></span>
+                </div>
+
+                <div class="activity-field">
+                  <span class="activity-field__label">Área operativa</span>
+                  <span class="activity-field__value">{{ item.areaName || 'Área general' }}</span>
+                </div>
+
+                @if (item.subareaName) {
+                  <div class="activity-field">
+                    <span class="activity-field__label">Subárea</span>
+                    <span class="activity-field__value">{{ item.subareaName }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <!-- Bloque 2: Planificación -->
+            <div class="activity-info-section">
+              <div class="activity-info-section__header">
+                <sg-icon name="calendar" [size]="14" />
+                <span>Planificación</span>
+              </div>
+              <div class="activity-info-fields">
+                <div class="activity-field">
+                  <span class="activity-field__label">Responsable asignado</span>
+                  <span class="activity-field__value font-semibold">
+                    {{ item.assigneeName }}
+                  </span>
+                </div>
+
+                <div class="activity-field">
+                  <span class="activity-field__label">Fecha programada</span>
+                  <span class="activity-field__value">{{ item.startDate || 'No programada' }}</span>
+                </div>
+
+                <div class="activity-field">
+                  <span class="activity-field__label">Fecha límite</span>
+                  <span class="activity-field__value font-semibold text-strong">{{ item.dueDate }}</span>
+                </div>
+
+                <div class="activity-field">
+                  <span class="activity-field__label">Tiempo estimado pactado</span>
+                  <span class="activity-field__value">{{ formatEstimatedMinutes(item.estimatedMinutes) }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Historial Cronológico y Trazabilidad (Auditoría limpia y compacta en móvil) -->
+        <section class="content-card timeline-card" aria-label="Historial y auditoría de eventos">
+          <div class="content-card__header">
+            <div>
+              <h2 class="content-card__title">Historial y trazabilidad</h2>
+              <p class="content-card__subtitle">Registro cronológico de actividades</p>
+            </div>
+            <span class="timeline-count-badge">
+              {{ timelineEvents().length }} {{ timelineEvents().length === 1 ? 'evento' : 'eventos' }}
+            </span>
+          </div>
+
+          <div class="timeline">
+            @for (ev of visibleTimelineEvents(); track ev.id) {
+              <div class="timeline-item timeline-item--{{ ev.badgeSeverity || 'info' }}">
+                <div class="timeline-item__icon-node">
+                  <sg-icon [name]="ev.iconName || 'check-circle'" [size]="13" />
+                </div>
+                <div class="timeline-item__content">
+                  <div class="timeline-item__header">
+                    <span class="timeline-item__title">{{ ev.title }}</span>
+                    <span class="timeline-item__time">{{ formatTimestamp(ev.timestamp) }}</span>
+                  </div>
+                  @if (ev.description) {
+                    <p class="timeline-item__desc">{{ ev.description }}</p>
+                  }
+                  <div class="timeline-item__footer">
+                    <sg-icon name="user" [size]="11" class="timeline-item__actor-icon" />
+                    <span class="timeline-item__actor">{{ ev.author }}</span>
+                  </div>
+                </div>
+              </div>
+            } @empty {
+              <p class="timeline-empty">Sin eventos registrados.</p>
+            }
+          </div>
+
+          @if (timelineEvents().length > 3) {
+            <button
+              type="button"
+              class="btn-timeline-toggle"
+              (click)="toggleTimelineExpanded()"
+            >
+              <sg-icon [name]="isTimelineExpanded() ? 'chevron-up' : 'chevron-down'" [size]="14" />
+              <span>
+                {{ isTimelineExpanded() ? 'Mostrar menos' : 'Ver historial completo (' + timelineEvents().length + ' eventos)' }}
+              </span>
+            </button>
+          }
+        </section>
+      </aside>
+    </div>
+
+    <!-- Barra de Acciones Móvil Fija (Mobile Floating / Sticky Action Bar) -->
+    <div class="mobile-sticky-action-bar">
+      @if (isEmployee()) {
+        @if (isMine() && item.status === 'pending') {
+          <button
+            type="button"
+            class="btn btn--mobile-primary"
+            (click)="onStartExecution()"
+          >
+            <sg-icon name="player-play" [size]="18" />
+            <span>Iniciar ejecución</span>
+          </button>
+        }
+
+        <button
+          type="button"
+          class="btn btn--mobile-camera"
+          (click)="openCameraCapture()"
+          [disabled]="!canCapture()"
+        >
+          <sg-icon name="camera" [size]="20" />
+          <span>{{ isEvidenceLimitReached() ? 'Fotos completas (5/5)' : 'Tomar fotografía' }}</span>
+        </button>
+
+        @if (working() && item.progress === 100) {
+          <button
+            type="button"
+            class="btn btn--mobile-complete"
+            (click)="onCompleteAssignment()" [disabled]="busy() || evidences().length < minEvidences"
+          >
+            <sg-icon name="check" [size]="18" />
+            <span>Finalizar labor</span>
+          </button>
+        }
+      } @else {
+        <button type="button" class="btn btn--mobile-secondary" [disabled]="!canManage" (click)="nonComplianceModalOpen.set(true)">
+          <sg-icon name="alert" [size]="16" />
+          <span>Incumplimiento</span>
+        </button>
+        <button type="button" class="btn btn--mobile-primary" [disabled]="!canReopen()" (click)="reopenModalOpen.set(true)">
+          <sg-icon name="refresh" [size]="16" />
+          <span>Reabrir</span>
+        </button>
+      }
+    </div>
+
+    @if (cameraOpen() && item.latitude !== null && item.longitude !== null) {
+      <sg-field-camera
+        [latitude]="item.latitude"
+        [longitude]="item.longitude"
+        [radiusMeters]="item.radiusMeters"
+        [busy]="busy()"
+        [error]="cameraUploadError()"
+        (capture)="upload($event)"
+        (closeCamera)="cameraOpen.set(false)"
+      />
+    }
+
+    <sg-non-compliance-modal
+      [isOpen]="nonComplianceModalOpen()"
+      [assignmentId]="item.id"
+      [assignmentCode]="item.code"
+      [assignmentTitle]="item.title"
+      (closeModal)="nonComplianceModalOpen.set(false)"
+      (registered)="onRegisterNonCompliance($event)"
+    />
+
+    <sg-reopen-modal
+      [isOpen]="reopenModalOpen()"
+      [assignmentId]="item.id"
+      [assignmentCode]="item.code"
+      [assignmentTitle]="item.title"
+      (closeModal)="reopenModalOpen.set(false)"
+      (reopened)="onConfirmReopen($event)"
+    />
+
+    <!-- Lightbox de Fotografía en Pantalla Completa -->
+    @if (previewEvidence(); as preview) {
+      <div class="lightbox-overlay" (click)="closePreview()" role="dialog" aria-modal="true">
+        <div class="lightbox-dialog" (click)="$event.stopPropagation()">
+          <button
+            type="button"
+            class="lightbox-close"
+            (click)="closePreview()"
+            aria-label="Cerrar vista previa"
+          >
+            <sg-icon name="x" [size]="20" />
+          </button>
+          <img [src]="preview.url" [alt]="preview.fileName" class="lightbox-img" />
+          <div class="lightbox-footer">
+            <strong>{{ preview.fileName }}</strong>
+            <span>{{ formatTimestamp(preview.createdAt) }} · {{ formatBytes(preview.sizeBytes) }}</span>
+            @if (preview.latitude) {
+              <span class="lightbox-gps">
+                <sg-icon name="map-pin" [size]="12" />
+                <span>Coordenadas: {{ preview.latitude }}, {{ preview.longitude }}</span>
+              </span>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+} @else {
+  @if (notFound()) {
+  <div class="assignment-not-found">
+    <sg-icon name="alert-circle" [size]="48" class="not-found-icon" />
+    <h2>Asignación no encontrada</h2>
+    <p>El identificador no corresponde a ninguna asignación activa de la cartera.</p>
+    <a routerLink="/app/assignments" class="btn btn--primary">
+      Volver a asignaciones
+    </a>
+  </div>
+  } @else {
+    <p role="status">Cargando asignación…</p>
+  }
+}

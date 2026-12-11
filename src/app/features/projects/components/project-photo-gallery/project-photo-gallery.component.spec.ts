@@ -25,7 +25,7 @@ describe('groupPhotos', () => {
     expect(groups.map((g) => [g.name, g.total])).toEqual([
       ['torre', 3],
       ['vacia', 0],
-      ['Sin área', 2],
+      ['Fotos generales', 2],
     ]);
     expect(groups[0].subgroups.map((g) => g.total)).toEqual([2, 0]);
   });
@@ -78,7 +78,7 @@ describe('PhotoMoveModalComponent', () => {
     expect(root.querySelector<HTMLInputElement>('input[value="piso1"]')!.disabled).toBe(true);
     root.querySelector<HTMLInputElement>('input[value=""]')!.click();
     fixture.detectChanges();
-    expect(root.querySelector('.move__summary')!.textContent).toContain('Sin área');
+    expect(root.querySelector('.move__summary')!.textContent).toContain('Fotos generales');
     root.querySelector<HTMLButtonElement>('.move__btn--primary')!.click();
 
     expect(chosen).toBeNull();

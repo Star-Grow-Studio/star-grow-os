@@ -21,6 +21,7 @@ export type AssignmentStatus =
 
 export type AssignmentPriority = 'Alta' | 'Media' | 'Baja';
 
+export const MIN_EVIDENCES_PER_ASSIGNMENT = 2;
 export const MAX_EVIDENCES_PER_ASSIGNMENT = 5;
 
 /**

@@ -81,7 +81,7 @@ export class ProjectPhotosDrawerComponent implements OnDestroy {
   private mediaStream: MediaStream | null = null;
 
   protected readonly areaOptions = computed<readonly SelectOption[]>(() => [
-    { value: GENERAL_AREA, label: 'Área general' },
+    { value: GENERAL_AREA, label: 'Fotos generales' },
     ...this.areasService.optionsOf(this.project().id),
   ]);
 

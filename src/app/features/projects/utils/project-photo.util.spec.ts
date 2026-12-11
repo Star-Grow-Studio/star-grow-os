@@ -34,12 +34,12 @@ describe('project-photo.util', () => {
     });
   });
 
-  it('sin área en los metadatos usa "Área general"', () => {
+  it('sin área en los metadatos usa "Fotos generales"', () => {
     const photo = toProjectPhoto(
       { id: 'a-b', fileName: 'a.png', sizeBytes: 1, metadata: {}, createdAt: '', url: 'u' },
       (p) => p,
     );
-    expect(photo.area).toBe('Área general');
+    expect(photo.area).toBe('Fotos generales');
     expect(photo.caption).toBeUndefined();
   });
 

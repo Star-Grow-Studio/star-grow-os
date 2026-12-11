@@ -1,0 +1,383 @@
+<div class="assignments-view">
+  <!-- Encabezado de página -->
+  <header class="page-header">
+    <div class="page-header__info">
+      <h1 class="page-title">Asignaciones de Cartera</h1>
+      <p class="page-description">Organiza las labores del proyecto, evidencias de campo y trazabilidad de tu equipo.</p>
+    </div>
+
+    <div class="page-header__actions">
+      @if (push.state() === 'off') {
+        <button type="button" class="btn btn--secondary" (click)="enablePush()">
+          <sg-icon name="bell" [size]="16" />
+          <span>Activar notificaciones</span>
+        </button>
+      }
+      @if (canCreate) {
+        <a class="btn btn--primary" routerLink="/app/assignments/new">
+          <sg-icon name="plus" [size]="16" />
+          <span>Crear asignación</span>
+        </a>
+      }
+    </div>
+  </header>
+
+  <!-- Indicadores / Métricas (KPIs) -->
+  <section class="kpis-grid" aria-label="Indicadores generales de asignaciones">
+    <div class="kpi-card">
+      <p class="kpi-card__label">Total de asignaciones</p>
+      <p class="kpi-card__value">{{ kpis().total }}</p>
+      <p class="kpi-card__hint kpi-card__hint--info">
+        En {{ kpis().projectsCount }} proyectos activos
+      </p>
+    </div>
+
+    <div class="kpi-card">
+      <p class="kpi-card__label">En curso</p>
+      <p class="kpi-card__value">{{ kpis().inProgress }}</p>
+      <p class="kpi-card__hint kpi-card__hint--info">
+        {{ kpis().inProgressPercentage }}% del total
+      </p>
+    </div>
+
+    <div class="kpi-card">
+      <p class="kpi-card__label">Completadas</p>
+      <p class="kpi-card__value">{{ kpis().completed }}</p>
+      <p class="kpi-card__hint kpi-card__hint--success">
+        {{ kpis().completedPercentage }}% del total
+      </p>
+    </div>
+
+    <div class="kpi-card">
+      <p class="kpi-card__label">Pendientes</p>
+      <p class="kpi-card__value">{{ kpis().pending }}</p>
+      <p class="kpi-card__hint kpi-card__hint--warning">
+        {{ kpis().requiringAttentionCount }} por iniciar
+      </p>
+    </div>
+
+    <!-- KPI específico de Incumplimientos Formales -->
+    <div
+      class="kpi-card kpi-card--clickable"
+      [class.kpi-card--active-filter]="activeFilters().onlyNonCompliant"
+      (click)="onToggleNonComplianceFilter()"
+      title="Filtrar asignaciones con incumplimiento activo"
+    >
+      <p class="kpi-card__label">Con incumplimiento</p>
+      <p class="kpi-card__value kpi-card__value--danger">{{ kpis().withNonCompliance }}</p>
+      <p class="kpi-card__hint kpi-card__hint--danger">
+        {{ activeFilters().onlyNonCompliant ? 'Filtro activo (clic para quitar)' : 'Requieren subsanación formal' }}
+      </p>
+    </div>
+  </section>
+
+  <!-- Barra de Filtros y Búsqueda Estable (Sin Saltos de Layout) -->
+  <section class="toolbar-card" aria-label="Filtros de búsqueda y segmentación">
+      <!-- Buscador -->
+      <div class="search-box">
+        <sg-icon name="search" [size]="16" class="search-box__icon" />
+        <input
+          type="text"
+          class="search-box__input"
+          placeholder="Buscar por labor, código, proyecto o responsable"
+          [value]="activeFilters().search"
+          (input)="onSearch($event)"
+        />
+        @if (activeFilters().search) {
+          <button
+            type="button"
+            class="search-box__clear"
+            (click)="onFilterChange('search', '')"
+            aria-label="Limpiar búsqueda"
+          >
+            <sg-icon name="x" [size]="14" />
+          </button>
+        }
+      </div>
+
+      <!-- Dropdowns con Anchos Controlados y Truncamiento Seguro -->
+      <div class="filters-row">
+        <div class="filter-item">
+          <sg-select
+            [options]="projectFilterOptions()"
+            [value]="activeFilters().projectId"
+            (valueChange)="onFilterChange('projectId', $event)"
+            placeholder="Proyecto: Todos"
+          />
+        </div>
+
+        <div class="filter-item">
+          <sg-select
+            [options]="areaFilterOptions()"
+            [value]="activeFilters().areaId"
+            (valueChange)="onFilterChange('areaId', $event)"
+            placeholder="Área: Todas"
+          />
+        </div>
+
+        <div class="filter-item">
+          <sg-select
+            [options]="subareaFilterOptions()"
+            [value]="activeFilters().subareaId"
+            (valueChange)="onFilterChange('subareaId', $event)"
+            placeholder="Subárea: Todas"
+          />
+        </div>
+
+        <div class="filter-item">
+          <sg-select
+            [options]="collaboratorFilterOptions()"
+            [value]="activeFilters().collaboratorId"
+            (valueChange)="onFilterChange('collaboratorId', $event)"
+            placeholder="Responsable: Todos"
+          />
+        </div>
+
+        <div class="filter-item">
+          <sg-select
+            [options]="statusFilterOptions"
+            [value]="activeFilters().status"
+            (valueChange)="onFilterChange('status', $event)"
+            placeholder="Estado: Todos"
+          />
+        </div>
+
+        <div class="filter-item">
+          <sg-select
+            [options]="dateFilterOptions"
+            [value]="activeFilters().period"
+            (valueChange)="onFilterChange('period', $event)"
+            placeholder="Fecha: Todas"
+          />
+        </div>
+
+        @if (hasActiveFilters()) {
+          <button
+            type="button"
+            class="btn-reset-filters"
+            (click)="resetAllFilters()"
+            title="Restablecer todos los filtros"
+          >
+            <sg-icon name="x" [size]="14" />
+            <span>Limpiar</span>
+          </button>
+        }
+      </div>
+    </section>
+
+    <!-- Vista Desktop: Tabla de Asignaciones -->
+    @if (assignments() === null) {
+      <p class="page-description" role="status">Cargando asignaciones…</p>
+    } @else if (filteredAssignments().length > 0) {
+      <div class="table-container desktop-only">
+        <table class="assignments-table">
+          <thead>
+            <tr>
+              <th class="col-task">Labor / Asignación</th>
+              <th class="col-project">Proyecto y Área</th>
+              <th class="col-assignee">Responsable</th>
+              <th class="col-time">Tiempo Estimado</th>
+              <th class="col-due">Vencimiento</th>
+              <th class="col-status">Estado</th>
+              <th class="col-progress">Tareas</th>
+              <th class="col-actions">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of paginatedAssignments(); track item.id) {
+              <tr class="table-row" [class.table-row--non-compliant]="item.hasNonCompliance">
+                <!-- Tarea y Código -->
+                <td class="col-task">
+                  <div class="task-cell">
+                    <span class="task-code">{{ item.code }}</span>
+                    <a [routerLink]="['/app/assignments', item.id]" class="task-title-link" [title]="item.title">
+                      {{ item.title }}
+                    </a>
+                    @if (item.hasNonCompliance) {
+                      <span class="nc-warning-pill">
+                        <sg-icon name="alert" [size]="12" />
+                        <span>Incumplimiento activo</span>
+                      </span>
+                    }
+                  </div>
+                </td>
+
+                <!-- Proyecto y Área -->
+                <td class="col-project">
+                  <span class="project-name">{{ item.projectName }}</span>
+                  <span class="area-name">{{ item.subareaName || item.areaName || 'General' }}</span>
+                </td>
+
+                <!-- Responsable -->
+                <td class="col-assignee">
+                  <div class="assignee-cell">
+                    <span class="assignee-name">{{ item.assigneeName }}</span>
+                    <span class="assignee-role">Colaborador</span>
+                  </div>
+                </td>
+
+                <!-- Tiempo Estimado (estimated_minutes) -->
+                <td class="col-time">
+                  <span class="time-pill">
+                    <sg-icon name="clock" [size]="13" />
+                    <span>{{ duration(item.estimatedMinutes) }}</span>
+                  </span>
+                </td>
+
+                <!-- Fecha Límite -->
+                <td class="col-due">
+                  <span class="due-date">{{ item.dueDate }}</span>
+                </td>
+
+                <!-- Estado y Prioridad -->
+                <td class="col-status">
+                  <span
+                    class="badge-status"
+                    [class.badge-status--in-progress]="!item.overdue && item.status === 'in_progress'"
+                    [class.badge-status--completed]="item.status === 'completed'"
+                    [class.badge-status--pending]="!item.overdue && item.status === 'pending'"
+                    [class.badge-status--overdue]="item.overdue"
+                  >
+                    {{ statusLabel(item) }}
+                  </span>
+                </td>
+
+                <!-- Progreso de Tareas -->
+                <td class="col-progress">
+                  <div class="progress-cell">
+                    <div class="progress-bar-small">
+                      <div class="progress-bar-small__fill" [style.width.%]="item.progress"></div>
+                    </div>
+                    <span class="progress-label">{{ item.progress }}%</span>
+                  </div>
+                </td>
+
+                <!-- Botones de Acción con Iconos (Ver y Editar Detalle) -->
+                <td class="col-actions">
+                  <div class="actions-cell">
+                    <a
+                      [routerLink]="['/app/assignments', item.id]"
+                      class="btn-icon-action"
+                      title="Ver detalle de la asignación"
+                      aria-label="Ver detalle"
+                    >
+                      <sg-icon name="eye" [size]="16" />
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Vista Móvil: Tarjetas Fluidas Táctiles (Sin tablas anchas) -->
+      <div class="mobile-cards-list mobile-only">
+        @for (item of paginatedAssignments(); track item.id) {
+          <article class="mobile-asg-card" [class.mobile-asg-card--non-compliant]="item.hasNonCompliance">
+            <header class="mobile-asg-card__header">
+              <div class="mobile-asg-card__meta">
+                <span class="task-code">{{ item.code }}</span>
+                <span
+                  class="badge-status"
+                  [class.badge-status--in-progress]="!item.overdue && item.status === 'in_progress'"
+                  [class.badge-status--completed]="item.status === 'completed'"
+                  [class.badge-status--pending]="!item.overdue && item.status === 'pending'"
+                  [class.badge-status--overdue]="item.overdue"
+                >
+                  {{ statusLabel(item) }}
+                </span>
+                <span class="time-pill">
+                  <sg-icon name="clock" [size]="12" />
+                  <span>{{ duration(item.estimatedMinutes) }}</span>
+                </span>
+              </div>
+
+              <a [routerLink]="['/app/assignments', item.id]" class="mobile-asg-card__title">
+                {{ item.title }}
+              </a>
+
+              @if (item.hasNonCompliance) {
+                <div class="nc-warning-pill">
+                  <sg-icon name="alert" [size]="12" />
+                  <span>Incumplimiento activo</span>
+                </div>
+              }
+            </header>
+
+            <div class="mobile-asg-card__body">
+              <div class="mobile-asg-card__row">
+                <span class="mobile-asg-card__label">Proyecto:</span>
+                <span class="mobile-asg-card__val">{{ item.projectName }} · {{ item.subareaName || item.areaName || 'General' }}</span>
+              </div>
+              <div class="mobile-asg-card__row">
+                <span class="mobile-asg-card__label">Responsable:</span>
+                <span class="mobile-asg-card__val"><strong>{{ item.assigneeName }}</strong></span>
+              </div>
+              <div class="mobile-asg-card__row">
+                <span class="mobile-asg-card__label">Vencimiento:</span>
+                <span class="mobile-asg-card__val">{{ item.dueDate }}</span>
+              </div>
+            </div>
+
+            <footer class="mobile-asg-card__footer">
+              <div class="mobile-asg-card__progress">
+                <div class="progress-bar-small">
+                  <div class="progress-bar-small__fill" [style.width.%]="item.progress"></div>
+                </div>
+                <span>{{ item.progress }}% ({{ item.tasks.length }} tareas)</span>
+              </div>
+
+              <a [routerLink]="['/app/assignments', item.id]" class="btn btn--mobile-card-action">
+                <span>Ver detalle</span>
+                <sg-icon name="eye" [size]="14" />
+              </a>
+            </footer>
+          </article>
+        }
+      </div>
+
+      <!-- Barra de Paginación -->
+      <footer class="pagination-bar">
+        <p class="pagination-summary">{{ paginationSummary() }}</p>
+
+        <div class="pagination-controls">
+          <button
+            type="button"
+            class="pagination-btn"
+            [disabled]="currentPage() === 1"
+            (click)="goToPage(currentPage() - 1)"
+            aria-label="Página anterior"
+          >
+            Anterior
+          </button>
+
+          <span class="pagination-pages">
+            Página {{ currentPage() }} de {{ totalPages() }}
+          </span>
+
+          <button
+            type="button"
+            class="pagination-btn"
+            [disabled]="currentPage() >= totalPages()"
+            (click)="goToPage(currentPage() + 1)"
+            aria-label="Página siguiente"
+          >
+            Siguiente
+          </button>
+        </div>
+      </footer>
+    } @else {
+      <!-- Estado Vacío -->
+      <div class="empty-state">
+        <sg-icon name="search" [size]="40" class="empty-state__icon" />
+        <h3 class="empty-state__title">No se encontraron asignaciones</h3>
+        <p class="empty-state__description">
+          No hay asignaciones que coincidan con los filtros seleccionados.
+        </p>
+        <button type="button" class="btn btn--secondary" (click)="resetAllFilters()">
+          Limpiar filtros
+        </button>
+      </div>
+    }
+</div>

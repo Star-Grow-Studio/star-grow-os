@@ -1,0 +1,41 @@
+<div class="backdrop" (click)="closeModal.emit()">
+  <form
+    class="card form"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Ubicación del proyecto"
+    (click)="$event.stopPropagation()"
+    (ngSubmit)="save()"
+  >
+    <h2>Ubicación del proyecto</h2>
+    <p class="muted">Las fotos de las asignaciones solo se aceptan dentro de este radio.</p>
+    <label>
+      Coordenadas (latitud, longitud)
+      <input
+        name="coordinates"
+        placeholder="4.710989, -74.072092"
+        [ngModel]="coordinates()"
+        (ngModelChange)="coordinates.set($event)"
+      />
+    </label>
+    <button type="button" class="btn" (click)="useMyLocation()">Usar mi ubicación actual</button>
+    <label>
+      Radio permitido
+      <select name="radius" [ngModel]="radius()" (ngModelChange)="radius.set($event)">
+        <option [ngValue]="100">100 metros</option>
+        <option [ngValue]="150">150 metros</option>
+        <option [ngValue]="300">300 metros</option>
+        <option [ngValue]="500">500 metros</option>
+      </select>
+    </label>
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    <div class="actions">
+      <button type="submit" class="btn btn--primary" [disabled]="busy()">
+        {{ busy() ? 'Guardando…' : 'Guardar' }}
+      </button>
+      <button type="button" class="btn" (click)="closeModal.emit()">Cancelar</button>
+    </div>
+  </form>
+</div>

@@ -1,0 +1,238 @@
+<form class="wizard" novalidate (submit)="$event.preventDefault(); next()">
+  <ol class="steps" aria-label="Pasos de la nueva asignación">
+    @for (item of steps; track item; let i = $index) {
+      <li>
+        <button
+          type="button"
+          class="step"
+          [class.step--current]="i === step()"
+          [class.step--done]="i < step()"
+          [attr.aria-current]="i === step() ? 'step' : null"
+          [disabled]="i > step()"
+          (click)="goTo(i)"
+        >
+          <span class="step__marker">
+            @if (i < step()) {
+              <sg-icon name="check" [size]="14" />
+            } @else {
+              {{ i + 1 }}
+            }
+          </span>
+          <span class="step__label">{{ item }}</span>
+        </button>
+      </li>
+    }
+  </ol>
+
+  <section class="panel">
+    @switch (step()) {
+      @case (0) {
+        <h2>¿Qué hay que hacer y dónde?</h2>
+        <div class="grid grid--3">
+          <sg-select
+            label="Proyecto"
+            placeholder="Selecciona el proyecto"
+            [options]="projectOptions()"
+            [value]="projectId()"
+            (valueChange)="onProjectChange($event)"
+            [required]="true"
+          />
+          <sg-select
+            label="Área"
+            [options]="areaOptions()"
+            [value]="areaId()"
+            (valueChange)="onAreaChange($event)"
+            [disabled]="areaOptions().length < 2"
+          />
+          <sg-select
+            label="Subárea"
+            [options]="subareaOptions()"
+            [value]="subareaId()"
+            (valueChange)="subareaId.set($event)"
+            [disabled]="subareaOptions().length < 2"
+          />
+        </div>
+
+        @if (missingLocation()) {
+          <div class="notice" role="status">
+            <sg-icon name="map-pin" [size]="18" />
+            <span>Falta la ubicación del proyecto. Sirve para validar dónde se toman las fotos.</span>
+            <button type="button" class="btn" (click)="locationOpen.set(true)">Definir ubicación</button>
+          </div>
+        }
+
+        <label class="field">
+          <span>Título <em>*</em></span>
+          <input
+            type="text"
+            maxlength="200"
+            placeholder="Ej. Revisar instalaciones hidrosanitarias"
+            [value]="title()"
+            (input)="title.set($any($event.target).value)"
+          />
+        </label>
+
+        <label class="field">
+          <span>Instrucciones <small>opcional</small></span>
+          <textarea
+            rows="3"
+            maxlength="2000"
+            placeholder="Precauciones o detalles para el colaborador"
+            [value]="description()"
+            (input)="description.set($any($event.target).value)"
+          ></textarea>
+        </label>
+      }
+
+      @case (1) {
+        <h2>¿Quién la va a hacer?</h2>
+        @if (assignees().length > 8) {
+          <label class="field">
+            <span>Buscar colaborador</span>
+            <input type="search" [value]="search()" (input)="search.set($any($event.target).value)" />
+          </label>
+        }
+        <div class="people" role="group" aria-label="Colaborador">
+          @for (person of visibleAssignees(); track person.userId) {
+            <button
+              type="button"
+              class="person"
+              [class.person--selected]="assigneeId() === person.userId"
+              [attr.aria-pressed]="assigneeId() === person.userId"
+              (click)="assigneeId.set(person.userId)"
+            >
+              <span class="person__avatar" aria-hidden="true">{{ person.name.charAt(0) }}</span>
+              <span class="person__text">
+                <strong>{{ person.name }}</strong>
+                <small>{{ person.email }}</small>
+              </span>
+              @if (assigneeId() === person.userId) {
+                <sg-icon name="check" [size]="18" />
+              }
+            </button>
+          } @empty {
+            <p class="muted">No hay colaboradores para mostrar.</p>
+          }
+        </div>
+      }
+
+      @case (2) {
+        <h2>¿Para cuándo?</h2>
+        <div class="grid grid--2">
+          <label class="field">
+            <span>Inicio</span>
+            <input type="date" [value]="startDate()" (input)="startDate.set($any($event.target).value)" />
+          </label>
+          <label class="field">
+            <span>Fecha límite <em>*</em></span>
+            <input
+              type="date"
+              [min]="startDate()"
+              [value]="dueDate()"
+              (input)="dueDate.set($any($event.target).value)"
+            />
+          </label>
+        </div>
+
+        <div class="field">
+          <span>Prioridad</span>
+          <div class="chips">
+            @for (option of priorities; track option) {
+              <button
+                type="button"
+                class="chip"
+                [class.chip--active]="priority() === option"
+                [attr.aria-pressed]="priority() === option"
+                (click)="priority.set(option)"
+              >
+                {{ option }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="field">
+          <span>Tiempo estimado</span>
+          <div class="chips">
+            @for (preset of durations; track preset.minutes) {
+              <button
+                type="button"
+                class="chip"
+                [class.chip--active]="estimatedMinutes() === preset.minutes"
+                [attr.aria-pressed]="estimatedMinutes() === preset.minutes"
+                (click)="estimatedMinutes.set(preset.minutes)"
+              >
+                {{ preset.label }}
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      @case (3) {
+        <h2>Tareas y confirmación</h2>
+        <div class="grid grid--2 grid--top">
+          <div class="field">
+            <span>Lista de tareas <small>opcional</small></span>
+            <div class="add">
+              <input
+                #taskInput
+                type="text"
+                maxlength="200"
+                aria-label="Nueva tarea"
+                placeholder="Escribe una tarea y pulsa Enter"
+                (keydown.enter)="$event.preventDefault(); addTask(taskInput)"
+              />
+              <button type="button" class="btn" (click)="addTask(taskInput)">Agregar</button>
+            </div>
+            <ul class="tasks">
+              @for (task of tasks(); track $index) {
+                <li>
+                  <span>{{ task }}</span>
+                  <button type="button" aria-label="Quitar tarea" (click)="removeTask($index)">
+                    <sg-icon name="x" [size]="16" />
+                  </button>
+                </li>
+              } @empty {
+                <li class="muted">Sin tareas, se usará el título como única tarea.</li>
+              }
+            </ul>
+          </div>
+
+          <dl class="summary">
+            <div><dt>Título</dt><dd>{{ title() }}</dd></div>
+            <div><dt>Proyecto</dt><dd>{{ summary().project }}</dd></div>
+            <div><dt>Colaborador</dt><dd>{{ summary().assignee }}</dd></div>
+            <div><dt>Fecha límite</dt><dd>{{ dueDate() }}</dd></div>
+            <div><dt>Prioridad</dt><dd>{{ priority() }}</dd></div>
+          </dl>
+        </div>
+      }
+    }
+  </section>
+
+  <footer class="actions">
+    @if (errorMessage(); as error) {
+      <p class="error" role="alert">{{ error }}</p>
+    }
+    <a class="btn btn--ghost" routerLink="/app/assignments">Cancelar</a>
+    @if (step() > 0) {
+      <button type="button" class="btn" (click)="goTo(step() - 1)">Anterior</button>
+    }
+    <button type="submit" class="btn btn--primary" [disabled]="saving()">
+      @if (step() < steps.length - 1) {
+        Siguiente
+      } @else {
+        {{ saving() ? 'Guardando…' : 'Crear asignación' }}
+      }
+    </button>
+  </footer>
+</form>
+
+@if (locationOpen()) {
+  <sg-project-location-modal
+    [projectId]="projectId()"
+    (closeModal)="locationOpen.set(false)"
+    (saved)="onLocationSaved()"
+  />
+}

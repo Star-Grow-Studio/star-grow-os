@@ -1,0 +1,41 @@
+<div class="camera" role="dialog" aria-modal="true" aria-label="Tomar foto de evidencia">
+  <header class="camera__bar">
+    <span class="camera__status" [class.camera__status--ok]="inside()" role="status">
+      <sg-icon name="map-pin" [size]="14" />
+      @if (gpsError()) {
+        {{ gpsError() }}
+      } @else if (distance() === null) {
+        Obteniendo ubicación…
+      } @else if (inside()) {
+        Dentro del proyecto ({{ distance() }} m)
+      } @else {
+        A {{ distance() }} m. Acércate a menos de {{ radiusMeters() }} m
+      }
+    </span>
+    <button type="button" class="camera__close" aria-label="Cerrar cámara" (click)="closeCamera.emit()">
+      <sg-icon name="x" [size]="20" />
+    </button>
+  </header>
+
+  <div class="camera__view">
+    <video #video playsinline muted></video>
+    @if (cameraError()) {
+      <p class="camera__message" role="alert">{{ cameraError() }}</p>
+    }
+  </div>
+
+  <footer class="camera__footer">
+    @if (error()) {
+      <p class="camera__error" role="alert">{{ error() }}</p>
+    }
+    <button
+      type="button"
+      class="camera__shutter"
+      [disabled]="!ready() || !inside() || busy()"
+      (click)="shoot()"
+    >
+      <sg-icon name="camera" [size]="18" />
+      <span>{{ busy() ? 'Subiendo…' : 'Tomar foto' }}</span>
+    </button>
+  </footer>
+</div>
