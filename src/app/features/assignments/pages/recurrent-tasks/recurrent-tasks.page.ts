@@ -5,20 +5,23 @@ import {
   computed,
   inject,
   signal,
-  type Signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
+import type { Observable } from 'rxjs';
 
+import { NotificationService } from '@core/notifications/services/notification.service';
+import { Permission } from '@core/permissions/models/permission.model';
+import { UserRole } from '@core/permissions/models/role.model';
+import { PermissionService } from '@core/permissions/services/permission.service';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { SelectComponent, type SelectOption } from '@shared/components/select/select.component';
-import { AssignmentsService } from '../../services/assignments.service';
 import type {
-  AssignmentItem,
   RecurrentFrequency,
   RecurrentTask,
   RecurrentTaskStatus,
 } from '../../models/assignment.model';
+import { RecurrentTasksApiService, type RecurrentTaskRow } from '../../services/recurrent-tasks-api.service';
 import { RecurrentTaskModalComponent } from '../../components/recurrent-task-modal/recurrent-task-modal.component';
 
 interface WeekdayChip {
@@ -56,11 +59,12 @@ export type RecurrentFrequencyFilter = 'all' | RecurrentFrequency;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RecurrentTasksPage {
-  private readonly assignmentsService: AssignmentsService;
-  private readonly router: Router;
+  private readonly service = inject(RecurrentTasksApiService);
+  private readonly router = inject(Router);
+  private readonly permissions = inject(PermissionService);
+  private readonly notifications = inject(NotificationService);
 
-  readonly recurrentTasks: Signal<readonly RecurrentTask[]>;
-  readonly assignments: Signal<readonly AssignmentItem[]>;
+  readonly recurrentTasks = signal<readonly RecurrentTaskRow[]>([]);
 
   // Filtros reactivos
   readonly searchTerm = signal('');
@@ -81,7 +85,11 @@ export class RecurrentTasksPage {
 
   readonly weekdayChips = WEEKDAY_CHIPS;
 
-  readonly canManage = computed(() => this.assignmentsService.canManageRecurrentTasks());
+  readonly canManage = computed(
+    () =>
+      this.permissions.hasAnyRole([UserRole.TENANT_ADMIN]) &&
+      this.permissions.hasAllPermissions([Permission.ASSIGNMENT_MANAGE]),
+  );
 
   readonly statusFilterOptions: readonly SelectOption[] = [
     { value: 'all', label: 'Estado: Todos' },
@@ -150,7 +158,7 @@ export class RecurrentTasksPage {
       this.projectFilter() !== 'all',
   );
 
-  readonly filteredTasks = computed<readonly RecurrentTask[]>(() => {
+  readonly filteredTasks = computed<readonly RecurrentTaskRow[]>(() => {
     const query = this.normalize(this.searchTerm());
     const status = this.statusFilter();
     const frequency = this.frequencyFilter();
@@ -182,7 +190,7 @@ export class RecurrentTasksPage {
     });
   });
 
-  readonly filteredTemplates = computed<readonly RecurrentTask[]>(() => {
+  readonly filteredTemplates = computed<readonly RecurrentTaskRow[]>(() => {
     const query = this.normalize(this.templatesSearchTerm());
     const filter = this.templatesFilter();
 
@@ -208,11 +216,8 @@ export class RecurrentTasksPage {
     });
   });
 
-  constructor(service?: AssignmentsService, router?: Router) {
-    this.assignmentsService = service ?? inject(AssignmentsService);
-    this.router = router ?? inject(Router);
-    this.recurrentTasks = this.assignmentsService.recurrentTasks;
-    this.assignments = this.assignmentsService.assignments;
+  constructor() {
+    if (this.canManage()) this.load();
   }
 
   @HostListener('document:keydown.escape')
@@ -228,7 +233,8 @@ export class RecurrentTasksPage {
   }
 
   getTaskState(task: RecurrentTask): RecurrentTaskStatus {
-    return this.assignmentsService.getRecurrentTaskState(task);
+    if (!(task as RecurrentTaskRow).configured) return 'pending_config';
+    return task.isActive === false ? 'inactive' : 'active';
   }
 
   getStateLabel(state: RecurrentTaskStatus): string {
@@ -242,10 +248,8 @@ export class RecurrentTasksPage {
     }
   }
 
-  getTodayAssignment(taskId: string): AssignmentItem | undefined {
-    // Reevaluamos cuando cambia la colección de asignaciones
-    this.assignments();
-    return this.assignmentsService.getTodayAssignmentForTask(taskId);
+  getTodayAssignment(taskId: string): RecurrentTaskRow['todayAssignment'] {
+    return this.recurrentTasks().find((task) => task.id === taskId)?.todayAssignment ?? null;
   }
 
   getInitials(name: string): string {
@@ -315,20 +319,25 @@ export class RecurrentTasksPage {
 
   onToggleTaskStatus(task: RecurrentTask): void {
     if (!this.canManage()) return;
-    this.assignmentsService.toggleRecurrentTaskActive(task.id);
+    this.run(this.service.setActive(task.id, task.isActive === false));
   }
 
   onDuplicateTask(task: RecurrentTask): void {
     if (!this.canManage()) return;
-    this.assignmentsService.duplicateRecurrentTask(task.id);
+    this.run(this.service.duplicate(task.id), 'Copia creada en pausa.');
   }
 
   onGenerateExecution(task: RecurrentTask): void {
     if (!this.canManage()) return;
-    const execution = this.assignmentsService.generateAssignmentsFromRecurrentTask(task.id);
-    if (execution) {
-      void this.router.navigate(['/app/assignments', execution.id]);
-    }
+    this.service.generate(task.id).subscribe({
+      next: (assignment) => void this.router.navigate(['/app/assignments', assignment.id]),
+      error: (error: { userMessage?: string }) => this.fail(error),
+    });
+  }
+
+  onSaved(): void {
+    this.notifications.success('Tarea recurrente guardada.');
+    this.load();
   }
 
   requestDelete(task: RecurrentTask): void {
@@ -343,8 +352,29 @@ export class RecurrentTasksPage {
   confirmDelete(): void {
     const target = this.taskPendingDelete();
     if (!target || !this.canManage()) return;
-    this.assignmentsService.deleteRecurrentTask(target.id);
     this.taskPendingDelete.set(null);
+    this.run(this.service.remove(target.id), 'Tarea recurrente eliminada.');
+  }
+
+  private load(): void {
+    this.service.list().subscribe({
+      next: (tasks) => this.recurrentTasks.set(tasks),
+      error: (error: { userMessage?: string }) => this.fail(error),
+    });
+  }
+
+  private run(action: Observable<unknown>, success?: string): void {
+    action.subscribe({
+      next: () => {
+        if (success) this.notifications.success(success);
+        this.load();
+      },
+      error: (error: { userMessage?: string }) => this.fail(error),
+    });
+  }
+
+  private fail(error: { userMessage?: string }): void {
+    this.notifications.error(error.userMessage ?? 'No se pudo completar la acción.');
   }
 
   private normalize(text: string): string {

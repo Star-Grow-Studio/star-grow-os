@@ -82,7 +82,7 @@
           <span class="summary-card__label">Por configurar</span>
         </div>
         <div class="summary-card__value">{{ summary().pendingConfig }}</div>
-        <span class="summary-card__meta">Falta área o responsable</span>
+        <span class="summary-card__meta">Falta responsable o ubicación</span>
       </button>
 
       <div class="summary-card summary-card--static">
@@ -221,7 +221,7 @@
                     @if (task.areaName) {
                       <span class="area-name">{{ task.areaName }}</span>
                     } @else {
-                      <span class="missing-tag">Área por definir</span>
+                      <span class="area-name">Área general</span>
                     }
                   </div>
                 </td>
@@ -725,5 +725,6 @@
     [task]="editingTask()"
     [prefillTemplate]="prefillTemplate()"
     (closeModal)="closeTaskModal()"
+    (saved)="onSaved()"
   />
 </div>

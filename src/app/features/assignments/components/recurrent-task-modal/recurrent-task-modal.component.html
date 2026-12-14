@@ -98,7 +98,8 @@
           <div class="form-field">
             <sg-select
               label="Proyecto"
-              [options]="projectOptions"
+              placeholder="Selecciona el proyecto"
+              [options]="projectOptions()"
               [value]="projectId()"
               (valueChange)="onProjectChange($event)"
               [required]="true"
@@ -108,11 +109,9 @@
           <div class="form-field">
             <sg-select
               label="Área operativa"
-              placeholder="Seleccionar área operativa"
               [options]="areaOptions()"
               [value]="areaId()"
               (valueChange)="areaId.set($event); errorMessage.set(null)"
-              [required]="true"
             />
           </div>
         </div>
@@ -121,7 +120,7 @@
           <sg-select
             label="Colaborador predeterminado"
             placeholder="Seleccionar colaborador"
-            [options]="collaboratorOptions"
+            [options]="collaboratorOptions()"
             [value]="defaultEmployee()"
             (valueChange)="defaultEmployee.set($event); errorMessage.set(null)"
             [required]="true"
@@ -294,6 +293,7 @@
           type="submit"
           form="recurrent-task-form"
           class="btn btn--primary"
+          [disabled]="saving()"
         >
           <sg-icon name="check" [size]="16" />
           <span>{{ isEditMode() ? 'Guardar cambios' : 'Crear plantilla' }}</span>
