@@ -1,7 +1,12 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, output, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 
 import { ApiService } from '@core/http/api.service';
+import { SelectComponent } from '@shared/components/select/select.component';
+import { ButtonComponent } from '@shared/components/button/button.component';
+import { LocationPickerComponent } from '@shared/components/location-picker/location-picker.component';
+import type { GeoPoint } from '@shared/components/location-picker/map-math';
+
+import { DEFAULT_RADIUS_METERS, RADIUS_OPTIONS } from '../../models/project.rules';
 
 interface Location {
   readonly latitude: number | null;
@@ -13,48 +18,40 @@ interface Location {
 @Component({
   selector: 'sg-project-location-modal',
   standalone: true,
-  imports: [FormsModule],
+  imports: [ButtonComponent, LocationPickerComponent, SelectComponent],
   templateUrl: './project-location-modal.component.html',
   styleUrls: ['../../../assignments/pages/assignments.scss', './project-location-modal.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'closeModal.emit()' },
 })
 export class ProjectLocationModalComponent implements OnInit {
+  protected readonly radiusOptions = RADIUS_OPTIONS;
   private readonly api = inject(ApiService);
 
   readonly projectId = input.required<string>();
   readonly closeModal = output<void>();
   readonly saved = output<void>();
 
-  /** "latitud, longitud", tal como se copia de un mapa. */
-  protected readonly coordinates = signal('');
-  protected readonly radius = signal(150);
+  protected readonly point = signal<GeoPoint | null>(null);
+  protected readonly radius = signal(DEFAULT_RADIUS_METERS);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
   ngOnInit(): void {
     this.api.get<Location>(this.path()).subscribe((location) => {
       this.radius.set(location.radiusMeters);
-      if (location.latitude !== null) this.coordinates.set(`${location.latitude}, ${location.longitude}`);
+      const { latitude, longitude } = location;
+      if (latitude !== null && longitude !== null) this.point.set({ latitude, longitude });
     });
   }
 
-  protected useMyLocation(): void {
-    this.error.set(null);
-    navigator.geolocation?.getCurrentPosition(
-      ({ coords }) => this.coordinates.set(`${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)}`),
-      () => this.error.set('No se pudo obtener tu ubicación. Escribe las coordenadas.'),
-      { enableHighAccuracy: true, timeout: 10000 },
-    );
-  }
-
   protected save(): void {
-    const match = /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/.exec(this.coordinates());
-    const [latitude, longitude] = match ? [Number(match[1]), Number(match[2])] : [NaN, NaN];
-    if (!(Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180)) {
-      this.error.set('Escribe las coordenadas como: 4.710989, -74.072092');
+    const point = this.point();
+    if (!point) {
+      this.error.set('Marca el lugar en el mapa.');
       return;
     }
+    const { latitude, longitude } = point;
     this.busy.set(true);
     this.error.set(null);
     this.api

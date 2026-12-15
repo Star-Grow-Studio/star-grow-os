@@ -169,30 +169,9 @@
 
               @if (frequency() === 'daily') {
                 <div class="weekday-presets">
-                  <button
-                    type="button"
-                    class="preset-link"
-                    [class.preset-link--active]="isDayPresetActive([1, 2, 3, 4, 5])"
-                    (click)="applyDayPreset([1, 2, 3, 4, 5])"
-                  >
-                    Lun–Vie
-                  </button>
-                  <button
-                    type="button"
-                    class="preset-link"
-                    [class.preset-link--active]="isDayPresetActive([1, 2, 3, 4, 5, 6])"
-                    (click)="applyDayPreset([1, 2, 3, 4, 5, 6])"
-                  >
-                    Lun–Sáb
-                  </button>
-                  <button
-                    type="button"
-                    class="preset-link"
-                    [class.preset-link--active]="isDayPresetActive([0, 1, 2, 3, 4, 5, 6])"
-                    (click)="applyDayPreset([0, 1, 2, 3, 4, 5, 6])"
-                  >
-                    Todos los días
-                  </button>
+                  <sg-button class="preset-link" variant="ghost" size="sm" [class.preset-link--active]="isDayPresetActive([1, 2, 3, 4, 5])" (click)="applyDayPreset([1, 2, 3, 4, 5])">Lun–Vie</sg-button>
+                  <sg-button class="preset-link" variant="ghost" size="sm" [class.preset-link--active]="isDayPresetActive([1, 2, 3, 4, 5, 6])" (click)="applyDayPreset([1, 2, 3, 4, 5, 6])">Lun–Sáb</sg-button>
+                  <sg-button class="preset-link" variant="ghost" size="sm" [class.preset-link--active]="isDayPresetActive([0, 1, 2, 3, 4, 5, 6])" (click)="applyDayPreset([0, 1, 2, 3, 4, 5, 6])">Todos los días</sg-button>
                 </div>
               }
             </div>
@@ -201,25 +180,9 @@
               <label class="monthly-selector__label" for="rec-month-day">Día del mes:</label>
               <div class="monthly-selector__controls">
                 @for (d of monthDayPresets; track d) {
-                  <button
-                    type="button"
-                    class="preset-link"
-                    [class.preset-link--active]="dayOfMonth() === d"
-                    (click)="dayOfMonth.set(d)"
-                  >
-                    Día {{ d }}
-                  </button>
+                  <sg-button class="preset-link" variant="ghost" size="sm" [class.preset-link--active]="dayOfMonth() === d" (click)="dayOfMonth.set(d)">Día {{ d }}</sg-button>
                 }
-                <input
-                  id="rec-month-day"
-                  type="number"
-                  min="1"
-                  max="28"
-                  class="form-input monthly-day-input"
-                  [ngModel]="dayOfMonth()"
-                  (ngModelChange)="dayOfMonth.set($event)"
-                  name="recMonthDay"
-                />
+                <sg-number-field class="monthly-day-input" inputId="rec-month-day" [min]="1" [max]="28" [value]="dayOfMonth()" (valueChange)="dayOfMonth.set($event!)" />
               </div>
             </div>
           }
@@ -231,27 +194,12 @@
           <div class="minutes-row">
             <div class="presets-row">
               @for (min of minutePresets; track min) {
-                <button
-                  type="button"
-                  class="btn-preset"
-                  [class.btn-preset--active]="estimatedMinutes() === min"
-                  (click)="estimatedMinutes.set(min)"
-                >
-                  {{ min >= 60 ? (min / 60) + 'h' : min + 'm' }}
-                </button>
+                <sg-button class="btn-preset" [variant]="estimatedMinutes() === min ? 'primary' : 'secondary'" size="sm" [class.btn-preset--active]="estimatedMinutes() === min" (click)="estimatedMinutes.set(min)">{{ min >= 60 ? (min / 60) + 'h' : min + 'm' }}</sg-button>
               }
             </div>
 
             <div class="custom-minutes-wrap">
-              <input
-                type="number"
-                class="form-input custom-minutes-input"
-                min="5"
-                step="5"
-                [ngModel]="estimatedMinutes()"
-                (ngModelChange)="estimatedMinutes.set($event)"
-                name="recEstimatedMinutes"
-              />
+              <sg-number-field [min]="5" [step]="5" [value]="estimatedMinutes()" (valueChange)="estimatedMinutes.set($event!)" />
               <span class="custom-minutes-hint">min</span>
             </div>
           </div>
@@ -281,23 +229,17 @@
 
       <!-- Footer -->
       <footer class="recurrent-modal__footer">
-        <button
-          type="button"
-          class="btn btn--secondary"
-          (click)="closeModal.emit()"
-        >
-          Cancelar
-        </button>
+        <sg-button class="btn btn--secondary" variant="secondary" (click)="closeModal.emit()">Cancelar</sg-button>
 
-        <button
+        <sg-button
+          class="btn btn--primary"
           type="submit"
           form="recurrent-task-form"
-          class="btn btn--primary"
           [disabled]="saving()"
+          iconStart="check"
         >
-          <sg-icon name="check" [size]="16" />
-          <span>{{ isEditMode() ? 'Guardar cambios' : 'Crear plantilla' }}</span>
-        </button>
+          {{ isEditMode() ? 'Guardar cambios' : 'Crear plantilla' }}
+        </sg-button>
       </footer>
     </div>
   </div>

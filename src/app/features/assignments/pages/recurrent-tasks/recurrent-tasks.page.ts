@@ -23,6 +23,11 @@ import type {
 } from '../../models/assignment.model';
 import { RecurrentTasksApiService, type RecurrentTaskRow } from '../../services/recurrent-tasks-api.service';
 import { RecurrentTaskModalComponent } from '../../components/recurrent-task-modal/recurrent-task-modal.component';
+import { ButtonComponent } from '@shared/components/button/button.component';
+import {
+  DropdownComponent,
+  DropdownTriggerDirective,
+} from '@shared/components/dropdown/dropdown.component';
 
 interface WeekdayChip {
   readonly index: number;
@@ -53,7 +58,7 @@ export type RecurrentFrequencyFilter = 'all' | RecurrentFrequency;
 @Component({
   selector: 'sg-recurrent-tasks-page',
   standalone: true,
-  imports: [CommonModule, RouterLink, IconComponent, SelectComponent, RecurrentTaskModalComponent],
+  imports: [DropdownComponent, DropdownTriggerDirective, ButtonComponent, CommonModule, RouterLink, IconComponent, SelectComponent, RecurrentTaskModalComponent],
   templateUrl: './recurrent-tasks.page.html',
   styleUrl: './recurrent-tasks.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

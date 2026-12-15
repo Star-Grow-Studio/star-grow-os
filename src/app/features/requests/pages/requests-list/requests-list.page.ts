@@ -6,6 +6,7 @@ import {
   signal,
   type Signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 
@@ -28,11 +29,12 @@ import {
   REQUEST_STATUS_MAP,
 } from '../../models/request.model';
 import { PortalConfigDrawerComponent } from '../../components/portal-config-drawer/portal-config-drawer.component';
+import { ButtonComponent } from '@shared/components/button/button.component';
 
 @Component({
   selector: 'sg-requests-list-page',
   standalone: true,
-  imports: [
+  imports: [ButtonComponent, 
     CommonModule,
     RouterLink,
     IconComponent,
@@ -45,8 +47,8 @@ import { PortalConfigDrawerComponent } from '../../components/portal-config-draw
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RequestsListPage {
-  private readonly requestsService: RequestsService;
-  private readonly router: Router;
+  private readonly requestsService = inject(RequestsService);
+  private readonly router = inject(Router);
 
   // Filtros reactivos
   readonly searchTerm = signal('');
@@ -57,11 +59,11 @@ export class RequestsListPage {
 
   // Estado del drawer de configuración de portal
   readonly isPortalDrawerOpen = signal(false);
-  readonly selectedConfigProject = signal<string>('p-1');
+  readonly selectedConfigProject = signal<string>('');
 
   readonly kpis: Signal<RequestKpis>;
   readonly allRequests: Signal<readonly RequestItem[]>;
-  readonly collaborators: readonly CollaboratorOption[];
+  readonly collaborators: Signal<readonly CollaboratorOption[]>;
   readonly canManage: Signal<boolean>;
 
   readonly statusOptions: readonly SelectOption[] = [
@@ -96,14 +98,15 @@ export class RequestsListPage {
 
   readonly currentProjectPortalRoute = computed<string>(() => {
     const selected = this.projectFilter();
-    const projectId = selected !== 'all' ? selected : this.selectedConfigProject() || 'p-1';
-    const cfg = this.requestsService.getPortalConfig(projectId);
-    return cfg ? `/solicitudes/${cfg.slug}` : '/solicitudes/nuvoli-53';
+    const projectId = selected !== 'all' ? selected : this.selectedConfigProject();
+    const configs = this.requestsService.portalConfigs();
+    const cfg = configs.find((c) => c.projectId === projectId) ?? configs.find((c) => c.isEnabled) ?? configs[0];
+    return cfg ? `/solicitudes/${cfg.slug}` : '/app/novedades';
   });
 
   readonly assigneeOptions = computed<readonly SelectOption[]>(() => [
     { value: 'all', label: 'Responsable: Todos' },
-    ...this.collaborators.map((c) => ({ value: c.id, label: c.name })),
+    ...this.collaborators().map((c) => ({ value: c.id, label: c.name })),
   ]);
 
   readonly hasActiveFilters = computed(
@@ -126,31 +129,18 @@ export class RequestsListPage {
     return this.requestsService.getRequests(filters);
   });
 
-  constructor(requestsService?: RequestsService, router?: Router) {
-    if (requestsService) {
-      this.requestsService = requestsService;
-    } else {
-      try {
-        this.requestsService = inject(RequestsService);
-      } catch {
-        this.requestsService = new RequestsService();
-      }
-    }
-
-    if (router) {
-      this.router = router;
-    } else {
-      try {
-        this.router = inject(Router);
-      } catch {
-        this.router = undefined as any;
-      }
-    }
-
+  constructor() {
     this.kpis = this.requestsService.kpis;
     this.allRequests = this.requestsService.requests;
     this.collaborators = this.requestsService.collaborators;
     this.canManage = computed(() => this.requestsService.canManageRequests());
+    this.requestsService.load();
+    this.requestsService.loadPortals();
+    this.requestsService.loadCollaborators();
+    this.requestsService
+      .changes()
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.requestsService.load());
   }
 
   onSearchInput(event: Event): void {
@@ -180,7 +170,7 @@ export class RequestsListPage {
     } else if (this.projectFilter() !== 'all') {
       this.selectedConfigProject.set(this.projectFilter());
     } else {
-      this.selectedConfigProject.set('p-1');
+      this.selectedConfigProject.set(this.requestsService.portalConfigs()[0]?.projectId ?? '');
     }
     this.isPortalDrawerOpen.set(true);
   }

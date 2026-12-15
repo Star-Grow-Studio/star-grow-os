@@ -16,26 +16,22 @@
       </div>
 
       <div class="nav-actions">
-        @if (ev.status !== 'rejected') {
-          <button
-            type="button"
+        @if (canReview() && ev.status !== 'rejected') {
+          <sg-button
             class="btn btn--secondary btn--sm"
+            variant="secondary"
+            size="sm"
             (click)="openCorrectionsModal()"
+            iconStart="alert-circle"
           >
-            <sg-icon name="alert-circle" [size]="15" />
-            <span>Solicitar correcciones</span>
-          </button>
+            Solicitar correcciones
+          </sg-button>
         }
 
-        @if (ev.status !== 'approved') {
-          <button
-            type="button"
-            class="btn btn--primary btn--sm"
-            (click)="handleApprove()"
-          >
-            <sg-icon name="check" [size]="15" />
-            <span>Aprobar evidencia</span>
-          </button>
+        @if (canReview() && ev.status !== 'approved') {
+          <sg-button class="btn btn--primary btn--sm" (click)="handleApprove()" size="sm" iconStart="check">
+            Aprobar evidencia
+          </sg-button>
         }
       </div>
     </nav>
@@ -343,42 +339,44 @@
               (keydown.enter)="$event.preventDefault(); handleAddComment()"
             ></textarea>
             <div class="comment-actions">
-              <button
-                type="button"
+              <sg-button
                 class="btn btn--primary btn--sm"
                 [disabled]="!newCommentText().trim()"
+                size="sm"
                 (click)="handleAddComment()"
+                iconStart="send"
               >
-                <sg-icon name="send" [size]="14" />
-                <span>Comentar</span>
-              </button>
+                Comentar
+              </sg-button>
             </div>
           </div>
         </div>
 
+        @if (canReview()) {
         <!-- Tarjeta 3: Acciones operativas de supervisión -->
         <div class="info-card actions-card">
           <div class="review-buttons">
-            @if (ev.status !== 'rejected') {
-              <button
-                type="button"
+            @if (canReview() && ev.status !== 'rejected') {
+              <sg-button
                 class="btn btn--secondary btn--full"
+                variant="secondary"
                 (click)="openCorrectionsModal()"
+                [fullWidth]="true"
+                iconStart="alert-circle"
               >
-                <sg-icon name="alert-circle" [size]="16" />
-                <span>Solicitar correcciones</span>
-              </button>
+                Solicitar correcciones
+              </sg-button>
             }
 
-            @if (ev.status !== 'approved') {
-              <button
-                type="button"
+            @if (canReview() && ev.status !== 'approved') {
+              <sg-button
                 class="btn btn--primary btn--full"
                 (click)="handleApprove()"
+                [fullWidth]="true"
+                iconStart="check"
               >
-                <sg-icon name="check" [size]="16" />
-                <span>Aprobar evidencia</span>
-              </button>
+                Aprobar evidencia
+              </sg-button>
             }
           </div>
 
@@ -386,6 +384,7 @@
             Solo administradores y supervisores técnicos pueden aprobar o rechazar evidencias del proyecto.
           </p>
         </div>
+        }
       </aside>
     </main>
 
@@ -397,7 +396,7 @@
       (submitCorrections)="handleSubmitCorrections($event)"
     />
   </div>
-} @else {
+} @else if (!loading()) {
   <!-- Estado de evidencia no encontrada -->
   <div class="not-found-page">
     <div class="not-found-card">
@@ -406,10 +405,7 @@
       <p class="not-found-desc">
         La evidencia solicitada no existe o fue eliminada del registro.
       </p>
-      <a routerLink="/app/evidence" class="btn btn--primary">
-        <sg-icon name="arrow-left" [size]="16" />
-        <span>Volver a Evidencias</span>
-      </a>
+      <sg-button class="btn btn--primary" link="/app/evidence" iconStart="arrow-left">Volver a Evidencias</sg-button>
     </div>
   </div>
 }

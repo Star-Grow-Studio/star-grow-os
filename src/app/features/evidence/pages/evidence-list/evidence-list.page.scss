@@ -145,27 +145,6 @@
   flex: 1 1 160px;
 }
 
-.btn-reset-filters {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  background: var(--color-surface-sunken);
-  border: 1px solid var(--color-border);
-  color: var(--color-text-muted);
-  padding: 0.5rem 0.85rem;
-  border-radius: var(--radius-base, 10px);
-  font-size: 0.775rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s ease;
-
-  &:hover {
-    background-color: var(--color-surface-muted);
-    color: var(--color-text-strong);
-    border-color: var(--color-border-strong);
-  }
-}
-
 // 3. Barra de Resumen y Conmutador de Visualización (Figma 63:63181)
 .summary-view-bar {
   display: flex;

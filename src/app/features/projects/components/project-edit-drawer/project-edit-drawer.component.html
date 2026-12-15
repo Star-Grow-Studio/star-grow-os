@@ -104,16 +104,7 @@
 
         <div class="edit-form-group">
           <label class="edit-form-group__label" for="edit-project-progress">Avance (%)</label>
-          <input
-            id="edit-project-progress"
-            type="number"
-            class="edit-form-group__input"
-            min="0"
-            max="100"
-            step="1"
-            [ngModel]="progress()"
-            (ngModelChange)="onProgressChanged($event)"
-          />
+          <sg-number-field inputId="edit-project-progress" [min]="0" [max]="100" [step]="1" [value]="progress()" (valueChange)="onProgressChanged($event!)" />
         </div>
 
         <div class="edit-form-group">

@@ -1,3 +1,4 @@
+import type { DevicePosition } from '@shared/utils/position.util';
 import { HttpClient, HttpEventType } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, filter, map, repeat, retry } from 'rxjs';
@@ -42,6 +43,13 @@ export interface Assignment {
   readonly latitude: number | null;
   readonly longitude: number | null;
   readonly radiusMeters: number;
+  /** Reglas de la empresa; solo llegan en el detalle. */
+  readonly rules?: {
+    readonly minEvidences: number;
+    readonly maxEvidences: number;
+    readonly requireLocationToStart: boolean;
+    readonly requireLocationToComplete: boolean;
+  };
   readonly tasks: readonly { id: string; title: string; completed: boolean }[];
 }
 
@@ -175,12 +183,12 @@ export class AssignmentsApiService {
     return this.api.post<Assignment>(path(), body, SILENT);
   }
 
-  start(id: string): Observable<Assignment> {
-    return this.api.post<Assignment>(`${path(id)}/start`, {}, SILENT);
+  start(id: string, position?: DevicePosition): Observable<Assignment> {
+    return this.api.post<Assignment>(`${path(id)}/start`, position ?? {}, SILENT);
   }
 
-  complete(id: string): Observable<Assignment> {
-    return this.api.post<Assignment>(`${path(id)}/complete`, {}, SILENT);
+  complete(id: string, position?: DevicePosition): Observable<Assignment> {
+    return this.api.post<Assignment>(`${path(id)}/complete`, position ?? {}, SILENT);
   }
 
   toggleTask(id: string, taskId: string, completed: boolean): Observable<Assignment> {
@@ -191,6 +199,13 @@ export class AssignmentsApiService {
     return this.api
       .get<Evidence[]>(`${path(id)}/evidences`, SILENT)
       .pipe(map((list) => list.map((e) => ({ ...e, url: this.api.resolve(`/${e.url}`) }))));
+  }
+
+  /** Fotos de la novedad que originó la asignación; vacío si no vino de una. */
+  requestPhotos(id: string): Observable<{ id: string; name: string; url: string }[]> {
+    return this.api
+      .get<{ id: string; fileName: string; url: string }[]>(`${path(id)}/request-photos`, SILENT)
+      .pipe(map((list) => list.map((f) => ({ id: f.id, name: f.fileName, url: this.api.resolve(`/${f.url}`) }))));
   }
 
   addEvidence(id: string, photo: PhotoCapture): Observable<unknown> {
@@ -248,41 +263,7 @@ export class AssignmentsApiService {
     return this.api.delete<Assignment>(`${path(id)}/tasks/${encodeURIComponent(taskId)}`, SILENT);
   }
 
-  /** Server-Sent Events leídos con `HttpClient`, para enviar la sesión como en el resto. */
   changes(): Observable<AssignmentChange> {
-    return new Observable<AssignmentChange>((subscriber) => {
-      let read = 0;
-      let connected = false;
-      return this.http
-        .get(this.api.resolve(`${path()}/stream`), {
-          observe: 'events',
-          responseType: 'text',
-          reportProgress: true,
-          context: createHttpContext({ silentError: true, skipLoading: true }),
-        })
-        .pipe(
-          filter((event) => event.type === HttpEventType.DownloadProgress),
-          map((event) => (event as { partialText?: string }).partialText ?? ''),
-        )
-        .subscribe({
-          next: (text) => {
-            const end = text.lastIndexOf('\n\n');
-            if (end < read) return;
-            const chunk = text.slice(read, end);
-            read = end + 2;
-            for (const line of chunk.split('\n')) {
-              if (!line.startsWith('data:')) continue;
-              const data = JSON.parse(line.slice(5)) as { type: string; assignmentId?: string };
-              if (data.type !== 'ping') subscriber.next(data as AssignmentChange);
-              else if (!connected) {
-                connected = true;
-                subscriber.next({ type: 'connected' });
-              }
-            }
-          },
-          error: (error) => subscriber.error(error),
-          complete: () => subscriber.complete(),
-        });
-    }).pipe(retry({ delay: 5000 }), repeat({ delay: 3000 }));
+    return this.api.events<AssignmentChange>(`${path()}/stream`) as Observable<AssignmentChange>;
   }
 }

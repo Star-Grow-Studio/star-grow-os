@@ -57,7 +57,7 @@
           <div class="notice" role="status">
             <sg-icon name="map-pin" [size]="18" />
             <span>Falta la ubicación del proyecto. Sirve para validar dónde se toman las fotos.</span>
-            <button type="button" class="btn" (click)="locationOpen.set(true)">Definir ubicación</button>
+            <sg-button class="btn" variant="secondary" (click)="locationOpen.set(true)">Definir ubicación</sg-button>
           </div>
         }
 
@@ -121,16 +121,11 @@
         <div class="grid grid--2">
           <label class="field">
             <span>Inicio</span>
-            <input type="date" [value]="startDate()" (input)="startDate.set($any($event.target).value)" />
+            <sg-date-field [value]="startDate()" (valueChange)="startDate.set($event)" />
           </label>
           <label class="field">
             <span>Fecha límite <em>*</em></span>
-            <input
-              type="date"
-              [min]="startDate()"
-              [value]="dueDate()"
-              (input)="dueDate.set($any($event.target).value)"
-            />
+            <sg-date-field [min]="startDate()" [value]="dueDate()" (valueChange)="dueDate.set($event)" />
           </label>
         </div>
 
@@ -183,7 +178,7 @@
                 placeholder="Escribe una tarea y pulsa Enter"
                 (keydown.enter)="$event.preventDefault(); addTask(taskInput)"
               />
-              <button type="button" class="btn" (click)="addTask(taskInput)">Agregar</button>
+              <sg-button class="btn" variant="secondary" (click)="addTask(taskInput)">Agregar</sg-button>
             </div>
             <ul class="tasks">
               @for (task of tasks(); track $index) {
@@ -215,17 +210,17 @@
     @if (errorMessage(); as error) {
       <p class="error" role="alert">{{ error }}</p>
     }
-    <a class="btn btn--ghost" routerLink="/app/assignments">Cancelar</a>
+    <sg-button class="btn btn--ghost" variant="ghost" link="/app/assignments">Cancelar</sg-button>
     @if (step() > 0) {
-      <button type="button" class="btn" (click)="goTo(step() - 1)">Anterior</button>
+      <sg-button class="btn" variant="secondary" (click)="goTo(step() - 1)">Anterior</sg-button>
     }
-    <button type="submit" class="btn btn--primary" [disabled]="saving()">
+    <sg-button class="btn btn--primary" type="submit" [disabled]="saving()">
       @if (step() < steps.length - 1) {
         Siguiente
       } @else {
         {{ saving() ? 'Guardando…' : 'Crear asignación' }}
       }
-    </button>
+    </sg-button>
   </footer>
 </form>
 

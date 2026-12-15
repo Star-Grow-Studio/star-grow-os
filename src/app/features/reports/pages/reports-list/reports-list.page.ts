@@ -21,11 +21,12 @@ import type {
 import { REPORT_TYPE_MAP } from '../../models/report.model';
 import { GenerateReportModalComponent } from '../../components/generate-report-modal/generate-report-modal.component';
 import { ReportPreviewModalComponent } from '../../components/report-preview-modal/report-preview-modal.component';
+import { ButtonComponent } from '@shared/components/button/button.component';
 
 @Component({
   selector: 'sg-reports-list-page',
   standalone: true,
-  imports: [
+  imports: [ButtonComponent, 
     CommonModule,
     FormsModule,
     IconComponent,

@@ -236,6 +236,31 @@
         </div>
       </div>
 
+      <!-- Ubicación -->
+      <div class="project-form-card">
+        <div class="project-form-card__header">
+          <h2 class="project-form-card__title">Ubicación del proyecto</h2>
+          <p class="project-form-card__subtitle">
+            Opcional. Márcala en el mapa; las fotos de las asignaciones se validan contra este punto.
+          </p>
+        </div>
+
+        <div class="project-form-card__body">
+          <sg-location-picker [(value)]="location" [radius]="radius()" />
+          <div class="project-form-card__row project-form-card__row--2">
+            <div class="form-group">
+              <label class="form-group__label">Radio permitido</label>
+              <sg-select
+                ariaLabel="Radio permitido"
+                [options]="radiusOptions"
+                [value]="radius().toString()"
+                (valueChange)="radius.set(+$event)"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Scope & Description Card -->
       <div class="project-form-card">
         <div class="project-form-card__header">

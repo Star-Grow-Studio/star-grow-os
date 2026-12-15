@@ -20,14 +20,7 @@
           </div>
         </div>
 
-        <button
-          type="button"
-          class="btn-close"
-          (click)="onClose()"
-          aria-label="Cerrar ventana"
-        >
-          <sg-icon name="x" [size]="18" />
-        </button>
+        <sg-button class="btn-close" variant="ghost" size="sm" (click)="onClose()" ariaLabel="Cerrar ventana" iconStart="x" />
       </header>
 
       <div class="modal-body">
@@ -130,21 +123,8 @@
       </div>
 
       <footer class="modal-footer">
-        <button
-          type="button"
-          class="btn btn--secondary"
-          (click)="onClose()"
-        >
-          Cerrar
-        </button>
-        <button
-          type="button"
-          class="btn btn--primary"
-          (click)="onEdit()"
-        >
-          <sg-icon name="pencil" [size]="15" />
-          <span>Editar datos</span>
-        </button>
+        <sg-button class="btn btn--secondary" variant="secondary" (click)="onClose()">Cerrar</sg-button>
+        <sg-button class="btn btn--primary" (click)="onEdit()" iconStart="pencil">Editar datos</sg-button>
       </footer>
     </div>
   </div>

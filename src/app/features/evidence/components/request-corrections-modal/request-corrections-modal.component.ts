@@ -8,13 +8,15 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IconComponent } from '@shared/components/icon/icon.component';
+import { DateFieldComponent, toIsoDate } from '@shared/components/date-field/date-field.component';
 import { BadgeComponent } from '@shared/components/badge/badge.component';
 import type { EvidenceItem, RequestCorrectionsDto } from '../../models/evidence.model';
+import { ButtonComponent } from '@shared/components/button/button.component';
 
 @Component({
   selector: 'sg-request-corrections-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, IconComponent, BadgeComponent],
+  imports: [ButtonComponent, CommonModule, FormsModule, IconComponent, BadgeComponent, DateFieldComponent],
   templateUrl: './request-corrections-modal.component.html',
   styleUrl: './request-corrections-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -25,6 +27,8 @@ export class RequestCorrectionsModalComponent {
 
   readonly close = output<void>();
   readonly submitCorrections = output<RequestCorrectionsDto>();
+
+  protected readonly today = toIsoDate(new Date());
 
   readonly reason = signal('');
   readonly deadline = signal('');

@@ -7,16 +7,6 @@
       </p>
     </div>
 
-    <!-- <div class="header-actions">
-      <button
-        type="button"
-        class="btn-take-photo"
-        (click)="openTakeModal()"
-      >
-        <sg-icon name="camera" [size]="18" />
-        <span>Tomar fotografía</span>
-      </button>
-    </div> -->
   </header>
 
   <section class="filters-card" aria-label="Filtros de evidencias">
@@ -90,22 +80,14 @@
       </div>
 
       @if (hasActiveFilters) {
-        <button
-          type="button"
-          class="btn-reset-filters"
-          (click)="resetFilters()"
-          title="Restablecer todos los filtros"
-        >
-          <sg-icon name="x" [size]="14" />
-          <span>Limpiar</span>
-        </button>
+        <sg-button class="btn-reset-filters" variant="ghost" size="sm" (click)="resetFilters()" title="Restablecer todos los filtros" iconStart="x">Limpiar</sg-button>
       }
     </div>
   </section>
 
   <section class="summary-view-bar">
     <p class="summary-text">
-      <strong>{{ totalItems() }}</strong> fotografías · 
+      <strong>{{ totalItems() }}</strong> evidencias · 
       <strong>{{ kpis.pending }}</strong> pendientes de revisión
     </p>
 
@@ -239,13 +221,7 @@
           No hay evidencias fotográficas que coincidan con los criterios o filtros seleccionados.
         </p>
         @if (hasActiveFilters) {
-          <button
-            type="button"
-            class="btn btn--secondary"
-            (click)="resetFilters()"
-          >
-            Limpiar filtros
-          </button>
+          <sg-button class="btn btn--secondary" variant="secondary" (click)="resetFilters()">Limpiar filtros</sg-button>
         }
       </div>
     }
@@ -332,13 +308,7 @@
           No hay evidencias fotográficas que coincidan con los criterios seleccionados.
         </p>
         @if (hasActiveFilters) {
-          <button
-            type="button"
-            class="btn btn--secondary"
-            (click)="resetFilters()"
-          >
-            Limpiar filtros
-          </button>
+          <sg-button class="btn btn--secondary" variant="secondary" (click)="resetFilters()">Limpiar filtros</sg-button>
         }
       </div>
     }
@@ -383,14 +353,4 @@
       </div>
     </footer>
   }
-
-  <!-- 7. Modal Tomar Fotografía de Obra -->
-  <sg-take-evidence-modal
-    [isOpen]="isTakeModalOpen()"
-    [isEmployee]="isEmployee()"
-    [projectOptions]="projectOptions"
-    [assignmentOptions]="assignmentOptions"
-    (close)="closeTakeModal()"
-    (createEvidence)="handleCreateEvidence($event)"
-  />
 </div>

@@ -161,14 +161,7 @@
               <label for="project-task-due" class="task-composer__label">
                 Fecha límite
               </label>
-              <input
-                id="project-task-due"
-                type="date"
-                class="task-composer__input"
-                [ngModel]="dueDateIso()"
-                (ngModelChange)="dueDateIso.set($event)"
-                name="taskDueDate"
-              />
+              <sg-date-field inputId="project-task-due" [value]="dueDateIso()" (valueChange)="dueDateIso.set($event)" />
               <div class="quick-pills" role="group" aria-label="Atajos de fecha">
                 @for (preset of quickDatePresets; track preset.label) {
                   <button

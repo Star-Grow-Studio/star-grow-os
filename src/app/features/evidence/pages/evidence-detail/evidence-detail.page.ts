@@ -11,6 +11,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { BadgeComponent } from '@shared/components/badge/badge.component';
+import { PermissionService } from '@core/permissions/services/permission.service';
 import { EvidenceService } from '../../services/evidence.service';
 import type {
   EvidenceItem,
@@ -19,11 +20,12 @@ import type {
 } from '../../models/evidence.model';
 import { EVIDENCE_STATUS_MAP } from '../../models/evidence.model';
 import { RequestCorrectionsModalComponent } from '../../components/request-corrections-modal/request-corrections-modal.component';
+import { ButtonComponent } from '@shared/components/button/button.component';
 
 @Component({
   selector: 'sg-evidence-detail-page',
   standalone: true,
-  imports: [
+  imports: [ButtonComponent, 
     CommonModule,
     FormsModule,
     RouterLink,
@@ -36,9 +38,13 @@ import { RequestCorrectionsModalComponent } from '../../components/request-corre
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EvidenceDetailPage {
-  private readonly evidenceService: EvidenceService;
-  private readonly router: Router;
-  private readonly route?: ActivatedRoute;
+  private readonly evidenceService = inject(EvidenceService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly permissions = inject(PermissionService);
+
+  protected readonly loading = this.evidenceService.loading;
+  protected readonly canReview = computed(() => this.permissions.hasBackendPermission('evidence:review'));
 
   // Modales y control de visor
   readonly isCorrectionsOpen = signal(false);
@@ -51,7 +57,7 @@ export class EvidenceDetailPage {
   // Evidencia activa reactiva
   readonly evidence = computed<EvidenceItem | null>(() => {
     // 1. Del snapshot de ruta (/app/evidence/:id)
-    const routeId = this.route?.snapshot?.paramMap?.get('id');
+    const routeId = this.route.snapshot?.paramMap.get('id');
     if (routeId) {
       const item = this.evidenceService.getEvidenceById(routeId);
       if (item) return item;
@@ -109,40 +115,8 @@ export class EvidenceDetailPage {
     }
   }
 
-  constructor(
-    evidenceService?: EvidenceService,
-    router?: Router,
-    route?: ActivatedRoute,
-  ) {
-    if (evidenceService) {
-      this.evidenceService = evidenceService;
-    } else {
-      try {
-        this.evidenceService = inject(EvidenceService);
-      } catch {
-        this.evidenceService = new EvidenceService();
-      }
-    }
-
-    if (router) {
-      this.router = router;
-    } else {
-      try {
-        this.router = inject(Router);
-      } catch {
-        this.router = {} as Router;
-      }
-    }
-
-    if (route) {
-      this.route = route;
-    } else {
-      try {
-        this.route = inject(ActivatedRoute);
-      } catch {
-        this.route = undefined;
-      }
-    }
+  constructor() {
+    this.evidenceService.load();
   }
 
   getStatusMeta(status: EvidenceStatus) {
@@ -185,12 +159,7 @@ export class EvidenceDetailPage {
     const ev = this.evidence();
     if (!text || !ev) return;
 
-    this.evidenceService.addComment(
-      ev.id,
-      'Supervisión Técnica',
-      'ST',
-      text,
-    );
+    this.evidenceService.addComment(ev.id, text);
     this.newCommentText.set('');
   }
 

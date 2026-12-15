@@ -1,3 +1,4 @@
+import { currentPosition, type DevicePosition } from '@shared/utils/position.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -41,6 +42,10 @@ import {
   type FeedbackPost,
   type PhotoCapture,
 } from '../../services/assignments-api.service';
+import { DateFieldComponent } from '@shared/components/date-field/date-field.component';
+import { ButtonComponent } from '@shared/components/button/button.component';
+import { PhotoStripComponent, type StripPhoto } from '@shared/components/photo-strip/photo-strip.component';
+import { NumberFieldComponent } from '@shared/components/number-field/number-field.component';
 
 interface TimelineEvent {
   readonly id: string;
@@ -58,7 +63,7 @@ type EvidencePhoto = Evidence & { readonly latitude?: number; readonly longitude
 @Component({
   selector: 'sg-assignment-view',
   standalone: true,
-  imports: [
+  imports: [NumberFieldComponent, PhotoStripComponent, ButtonComponent, DateFieldComponent, 
     CommonModule,
     RouterLink,
     IconComponent,
@@ -97,10 +102,16 @@ export class AssignmentViewPage {
   private readonly permissions = inject(PermissionService);
 
   protected readonly statusLabel = statusLabel;
-  protected readonly maxEvidences = MAX_EVIDENCES_PER_ASSIGNMENT;
-  protected readonly minEvidences = MIN_EVIDENCES_PER_ASSIGNMENT;
+  protected readonly maxEvidences = computed(
+    () => this.assignment()?.rules?.maxEvidences ?? MAX_EVIDENCES_PER_ASSIGNMENT,
+  );
+  protected readonly minEvidences = computed(
+    () => this.assignment()?.rules?.minEvidences ?? MIN_EVIDENCES_PER_ASSIGNMENT,
+  );
+  protected readonly evidenceSlots = computed(() => Array.from({ length: this.maxEvidences() }, (_, i) => i + 1));
   protected readonly assignment = signal<Assignment | null>(null);
   protected readonly evidences = signal<readonly EvidencePhoto[]>([]);
+  protected readonly requestPhotos = signal<readonly StripPhoto[]>([]);
   protected readonly notFound = signal(false);
   protected readonly busy = signal(false);
   protected readonly cameraOpen = signal(false);
@@ -198,7 +209,7 @@ export class AssignmentViewPage {
   );
   protected readonly isMine = computed(() => this.assignment()?.assigneeId === this.session.user()?.id);
   protected readonly working = computed(() => this.isMine() && this.assignment()?.status === 'in_progress');
-  protected readonly isEvidenceLimitReached = computed(() => this.evidences().length >= this.maxEvidences);
+  protected readonly isEvidenceLimitReached = computed(() => this.evidences().length >= this.maxEvidences());
   protected readonly canCapture = computed(() => this.working() && !this.isEvidenceLimitReached());
   protected readonly completedTasksCount = computed(
     () => this.assignment()?.tasks.filter((t) => t.completed).length ?? 0,
@@ -439,11 +450,27 @@ export class AssignmentViewPage {
   }
 
   protected onStartExecution(): void {
-    this.run(this.service.start(this.id), '¡Asignación iniciada!');
+    const id = this.id;
+    this.run(
+      this.located(this.assignment()?.rules?.requireLocationToStart, (at) => this.service.start(id, at)),
+      '¡Asignación iniciada!',
+    );
   }
 
   protected onCompleteAssignment(): void {
-    this.run(this.service.complete(this.id), '¡Asignación completada con éxito!');
+    const id = this.id;
+    this.run(
+      this.located(this.assignment()?.rules?.requireLocationToComplete, (at) => this.service.complete(id, at)),
+      '¡Asignación completada con éxito!',
+    );
+  }
+
+  /** Pide el GPS antes de la acción solo si la empresa lo exige. */
+  private located(
+    required: boolean | undefined,
+    action: (position?: DevicePosition) => Observable<Assignment>,
+  ): Observable<Assignment> {
+    return required ? currentPosition().pipe(switchMap(action)) : action();
   }
 
   protected onToggleTask(taskId: string, completed: boolean): void {
@@ -683,6 +710,10 @@ export class AssignmentViewPage {
 
   private load(): void {
     const id = this.id;
+    this.service.requestPhotos(id).subscribe({
+      next: (photos) => id === this.id && this.requestPhotos.set(photos),
+      error: () => undefined,
+    });
     this.service.history(id).subscribe({
       next: (history) => id === this.id && this.history.set(history),
       error: () => undefined,

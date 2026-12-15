@@ -1,0 +1,173 @@
+<div class="rules">
+  <div class="rules__main">
+    <section class="panel" aria-labelledby="rules-photos">
+      <header class="panel__head">
+        <span class="panel__icon"><sg-icon name="camera" [size]="20" /></span>
+        <div>
+          <h2 class="panel__title" id="rules-photos">Evidencias fotográficas</h2>
+          <p class="panel__subtitle">Cuántas fotos pide y admite cada asignación.</p>
+        </div>
+      </header>
+
+      <div class="limits">
+        <div class="limit">
+          <label class="limit__label" for="rule-min">Mínimo para completar</label>
+          <sg-number-field
+            inputId="rule-min"
+            [min]="0"
+            [max]="10"
+            [value]="draft().minEvidences"
+            (valueChange)="set('minEvidences', $event!)"
+          />
+        </div>
+        <div class="limit">
+          <label class="limit__label" for="rule-max">Máximo permitido</label>
+          <sg-number-field
+            inputId="rule-max"
+            [min]="1"
+            [max]="10"
+            [value]="draft().maxEvidences"
+            (valueChange)="set('maxEvidences', $event!)"
+          />
+        </div>
+      </div>
+
+      @if (invalid()) {
+        <p class="alert" role="alert">
+          <sg-icon name="alert-circle" [size]="16" />
+          El mínimo no puede superar al máximo.
+        </p>
+      } @else {
+        <div class="slots">
+          <div class="slots__row" aria-hidden="true">
+            @for (required of slots(); track $index) {
+              <span class="slot" [class.slot--required]="required">
+                <sg-icon name="image" [size]="16" />
+              </span>
+            }
+          </div>
+          <p class="slots__legend">
+            <span class="dot dot--required"></span> Obligatorias
+            <span class="dot"></span> Opcionales
+          </p>
+        </div>
+      }
+    </section>
+
+    <section class="panel" aria-labelledby="rules-location">
+      <header class="panel__head">
+        <span class="panel__icon"><sg-icon name="map-pin" [size]="20" /></span>
+        <div>
+          <h2 class="panel__title" id="rules-location">Ubicación</h2>
+          <p class="panel__subtitle">El radio permitido se define en cada proyecto.</p>
+        </div>
+      </header>
+
+      <div class="rule">
+        <div class="rule__text">
+          <label class="rule__title" for="rule-gps">Error GPS aceptado (metros)</label>
+          <span class="rule__hint">
+            <span class="tag" [class]="'tag tag--' + precision().tone">{{ precision().label }}</span>
+            {{ precision().hint }}
+          </span>
+        </div>
+        <div class="rule__field">
+          <sg-number-field
+            inputId="rule-gps"
+            [min]="10"
+            [max]="2000"
+            [step]="10"
+            [value]="draft().maxGpsErrorM"
+            (valueChange)="set('maxGpsErrorM', $event!)"
+          />
+        </div>
+      </div>
+
+      <div class="rule">
+        <div class="rule__text">
+          <span class="rule__title">Exigir ubicación al tomar la asignación</span>
+          <span class="rule__hint">Evita que alguien la tome sin estar en el sitio.</span>
+        </div>
+        <sg-switch
+          label="Exigir ubicación al tomar la asignación"
+          [ngModel]="draft().requireLocationToStart"
+          (ngModelChange)="set('requireLocationToStart', $event)"
+        />
+      </div>
+
+      <div class="rule">
+        <div class="rule__text">
+          <span class="rule__title">Exigir ubicación al completar</span>
+          <span class="rule__hint">La labor solo se cierra desde el proyecto.</span>
+        </div>
+        <sg-switch
+          label="Exigir ubicación al completar"
+          [ngModel]="draft().requireLocationToComplete"
+          (ngModelChange)="set('requireLocationToComplete', $event)"
+        />
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="rules-requests">
+      <header class="panel__head">
+        <span class="panel__icon"><sg-icon name="bell" [size]="20" /></span>
+        <div>
+          <h2 class="panel__title" id="rules-requests">Novedades</h2>
+          <p class="panel__subtitle">Cómo responden a lo que pasa en campo.</p>
+        </div>
+      </header>
+
+      <div class="rule">
+        <div class="rule__text">
+          <span class="rule__title">Resolver la novedad al completar la asignación</span>
+          <span class="rule__hint">Quien la reportó ve el cambio al instante.</span>
+        </div>
+        <sg-switch
+          label="Resolver la novedad al completar la asignación"
+          [ngModel]="draft().autoResolveRequest"
+          (ngModelChange)="set('autoResolveRequest', $event)"
+        />
+      </div>
+
+      <div class="flow" aria-hidden="true">
+        <span class="flow__step"><sg-icon name="check-circle" [size]="16" /> Asignación completada</span>
+        <sg-icon name="arrow-right" [size]="16" />
+        @if (draft().autoResolveRequest) {
+          <span class="flow__step flow__step--success">Novedad resuelta</span>
+        } @else {
+          <span class="flow__step flow__step--pending">Novedad abierta</span>
+        }
+      </div>
+    </section>
+  </div>
+
+  <aside class="rules__aside">
+    <div class="panel">
+      <h2 class="panel__title">Así trabajará tu equipo</h2>
+
+      <ol class="steps">
+        @for (step of steps(); track step.title) {
+          <li class="step">
+            <span class="step__number">{{ $index + 1 }}</span>
+            <div>
+              <span class="step__title">{{ step.title }}</span>
+              <span class="step__detail">{{ step.detail }}</span>
+            </div>
+          </li>
+        }
+      </ol>
+
+      <div class="save">
+        <p class="save__state" [class.save__state--dirty]="dirty()" role="status">
+          {{ dirty() ? 'Tienes cambios sin guardar' : 'Todo está guardado' }}
+        </p>
+        <sg-button iconStart="check" [fullWidth]="true" [disabled]="!canEdit() || !dirty() || invalid()" (click)="submit()">
+          Guardar reglas
+        </sg-button>
+        @if (dirty()) {
+          <sg-button variant="ghost" [fullWidth]="true" (click)="reset()">Descartar cambios</sg-button>
+        }
+      </div>
+    </div>
+  </aside>
+</div>

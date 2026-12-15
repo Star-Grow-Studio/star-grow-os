@@ -14,7 +14,7 @@
   }
 
   > .card {
-    width: min(520px, 100%);
+    width: min(640px, 100%);
     max-height: 92dvh;
     overflow-y: auto;
   }
@@ -44,4 +44,12 @@
     font: inherit;
     font-weight: 400;
   }
+}
+
+// Los botones quedan a la vista aunque el mapa obligue a desplazar.
+.actions {
+  position: sticky;
+  bottom: -16px;
+  padding-block: var(--space-3);
+  background: var(--color-surface);
 }

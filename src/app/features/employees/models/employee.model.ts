@@ -51,7 +51,6 @@ export interface EmployeeProjectRef {
  */
 export interface Employee {
   readonly id: string;
-  readonly tenantId: string;
   readonly name: string;
   readonly email: string;
   readonly phone: string;
@@ -64,7 +63,9 @@ export interface Employee {
   readonly completionRate: number; // Porcentaje 0 - 100
   readonly avatarUrl?: string;
   readonly joinedAt: string;
-  readonly lastActiveAt: string;
+  readonly lastActiveAt: string | null;
+  /** Sin labores asignadas todavía no hay un porcentaje que mostrar. */
+  readonly totalAssignmentsCount: number;
 }
 
 /**
@@ -77,22 +78,17 @@ export interface EmployeeFilters {
   readonly specialty: string;
 }
 
-/**
- * DTO para creación de nuevo colaborador.
- */
+/** Un colaborador nuevo entra por invitación: completa sus datos al aceptarla. */
 export interface CreateEmployeeDto {
-  readonly name: string;
   readonly email: string;
+  readonly roleCode: string;
+}
+
+/** Datos operativos que la empresa puede cambiar. */
+export interface UpdateEmployeeDto {
+  readonly id: string;
   readonly phone: string;
   readonly roleTitle: string;
   readonly specialty: string;
-  readonly status: EmployeeStatus;
   readonly projectIds: readonly string[];
-}
-
-/**
- * DTO para edición de colaborador existente.
- */
-export interface UpdateEmployeeDto extends Partial<CreateEmployeeDto> {
-  readonly id: string;
 }

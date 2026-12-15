@@ -1,0 +1,78 @@
+<div class="picker__toolbar">
+  <div class="picker__search">
+    <sg-icon name="search" [size]="16" />
+    <input
+      type="search"
+      aria-label="Buscar dirección o lugar"
+      placeholder="Buscar dirección, barrio o ciudad y pulsa Enter"
+      [value]="query()"
+      (input)="query.set($any($event.target).value)"
+      (keydown.enter)="search($event)"
+    />
+  </div>
+  <sg-button variant="secondary" iconStart="map-pin" (click)="useMyLocation()">Mi ubicación</sg-button>
+</div>
+
+@if (results().length) {
+  <ul class="picker__results">
+    @for (result of results(); track $index) {
+      <li>
+        <button type="button" (click)="choose(result)">{{ result.display_name }}</button>
+      </li>
+    }
+  </ul>
+}
+
+@if (message()) {
+  <p class="picker__message" role="status">{{ message() }}</p>
+}
+
+<div class="picker__frame">
+  <div
+    #map
+    class="picker__map"
+    role="application"
+    tabindex="0"
+    aria-label="Mapa: haz clic para marcar el punto; flechas para moverte y Enter para marcar el centro"
+    (pointerdown)="onPointerDown($event)"
+    (pointermove)="onPointerMove($event)"
+    (pointerup)="onPointerUp($event)"
+    (pointercancel)="onPointerUp($event)"
+    (wheel)="onWheel($event)"
+    (keydown)="onKeydown($event)"
+  >
+    @for (tile of tiles(); track tile.key) {
+      <img class="picker__tile" alt="" draggable="false" [src]="tile.src" [style.left.px]="tile.x" [style.top.px]="tile.y" />
+    }
+    @if (marker(); as pin) {
+      @if (pin.diameter) {
+        <span
+          class="picker__radius"
+          [style.left.px]="pin.x"
+          [style.top.px]="pin.y"
+          [style.width.px]="pin.diameter"
+          [style.height.px]="pin.diameter"
+        ></span>
+      }
+      <span class="picker__pin" [style.left.px]="pin.x" [style.top.px]="pin.y">
+        <sg-icon name="map-pin" [size]="32" />
+      </span>
+    }
+  </div>
+
+  <div class="picker__zoom">
+    <button type="button" aria-label="Acercar" (click)="changeZoom(1)"><sg-icon name="plus" [size]="16" /></button>
+    <button type="button" aria-label="Alejar" (click)="changeZoom(-1)"><sg-icon name="minus" [size]="16" /></button>
+  </div>
+  <a class="picker__credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">
+    © OpenStreetMap
+  </a>
+</div>
+
+<p class="picker__status">
+  @if (value(); as point) {
+    Punto marcado: {{ point.latitude.toFixed(6) }}, {{ point.longitude.toFixed(6) }}
+  } @else {
+    Haz clic en el mapa para marcar el lugar.
+  }
+</p>

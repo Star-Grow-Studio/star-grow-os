@@ -13,6 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 
+import { floatPanel } from '@shared/utils/floating.util';
 import { createFieldId } from '@shared/utils/id.util';
 
 /** Marca el elemento proyectado que abre y cierra el menú. */
@@ -79,10 +80,16 @@ export class DropdownComponent {
   readonly panelLabel = input<string | undefined>();
 
   constructor() {
+    effect((onCleanup) => {
+      const panel = this.panelRef()?.nativeElement;
+      const trigger = this.triggerRef()?.nativeElement;
+      if (panel && trigger) onCleanup(floatPanel(trigger, panel, { align: 'end' }));
+    });
+
     // Los atributos ARIA dependen del estado, así que se aplican al elemento
     // proyectado (que pertenece al consumidor) desde aquí.
     effect(() => {
-      const element: HTMLElement | undefined = this.triggerRef()?.nativeElement;
+      const element = this.triggerControl();
 
       if (!element) {
         return;
@@ -156,12 +163,15 @@ export class DropdownComponent {
     }
   }
 
+  private triggerControl(): HTMLElement | undefined {
+    const host: HTMLElement | undefined = this.triggerRef()?.nativeElement;
+    return host?.querySelector('button') ?? host;
+  }
+
   private closeAndRestoreFocus(): void {
     this.open.set(false);
 
-    const trigger: HTMLElement | undefined = this.triggerRef()?.nativeElement;
-
-    trigger?.focus();
+    this.triggerControl()?.focus();
   }
 
   private moveFocus(direction: 1 | -1): void {

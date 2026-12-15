@@ -80,24 +80,6 @@
   }
 }
 
-.btn-close {
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  color: var(--color-text-muted);
-  padding: 6px;
-  border-radius: var(--radius-base);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all var(--transition-fast);
-
-  &:hover {
-    background-color: var(--color-surface-muted);
-    color: var(--color-text-strong);
-  }
-}
-
 .modal-body {
   padding: 20px 24px;
   overflow-y: auto;
@@ -191,40 +173,6 @@
   justify-content: flex-end;
   gap: 12px;
   flex-shrink: 0;
-}
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 42px;
-  padding: 0 18px;
-  border-radius: var(--radius-base);
-  font-size: 0.7rem;
-  font-weight: 600;
-  cursor: pointer;
-  border: none;
-  font-family: inherit;
-  transition: all var(--transition-fast);
-
-  &--secondary {
-    background-color: var(--color-surface-muted);
-    color: var(--color-text);
-    border: 1px solid var(--color-border);
-
-    &:hover {
-      background-color: var(--color-surface-elevated);
-    }
-  }
-
-  &--danger {
-    background-color: var(--color-danger);
-    color: #fff;
-
-    &:hover {
-      filter: brightness(0.92);
-    }
-  }
 }
 
 @keyframes fadeIn {

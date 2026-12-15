@@ -1,104 +1,73 @@
-import '@angular/compiler';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import type { Router } from '@angular/router';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, Router, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { ApiService } from '@core/http/api.service';
+import { NotificationService } from '@core/notifications/services/notification.service';
+import { PermissionService } from '@core/permissions/services/permission.service';
+
+import { EvidenceDetailPage } from '../evidence-detail/evidence-detail.page';
 import { EvidenceListPage } from './evidence-list.page';
-import { EvidenceService } from '../../services/evidence.service';
 
-class MockStorageService {
-  private data: Record<string, unknown> = {};
-  read<T>(key: string): T | null {
-    return (this.data[key] as T) ?? null;
-  }
-  write<T>(key: string, value: T): void {
-    this.data[key] = value;
-  }
-}
+const evidence = (extra: object = {}) => ({
+  id: 'a1', code: 'A-001', title: 'Tablero eléctrico', description: null, status: 'pending', photos: ['api/f/1'],
+  projectId: 'p1', projectName: 'Torre', projectCode: 'T1', areaName: null, subareaName: null,
+  authorId: 'u1', authorName: 'Ana Ruiz', authorRole: null, capturedAt: '2026-12-01T10:00:00Z',
+  createdAt: '2026-12-01T10:00:00Z', fileSizeBytes: 100, mimeType: 'image/png', latitude: null, longitude: null,
+  note: null, deadline: null, reviewedAt: null, reviewedBy: null, comments: [], ...extra,
+});
 
-class MockNotificationService {
-  success(): void {}
-  error(): void {}
-  warning(): void {}
-}
-
-describe('EvidenceListPage', () => {
-  let page: EvidenceListPage;
-  let service: EvidenceService;
-  let mockRouter: Router;
+describe('Evidencias', () => {
+  let permissions: string[];
+  const api = {
+    get: vi.fn(() => of([evidence()])),
+    post: vi.fn(() => of(evidence({ status: 'approved', reviewedAt: '2026-12-02T10:00:00Z', reviewedBy: 'Admin' }))),
+    resolve: (path: string) => `http://api${path}`,
+  };
 
   beforeEach(() => {
-    service = new EvidenceService(new MockStorageService() as any, new MockNotificationService() as any);
-    mockRouter = {
-      navigate: vi.fn(),
-    } as unknown as Router;
-    page = new EvidenceListPage(service, mockRouter);
+    vi.clearAllMocks();
+    permissions = ['assignments:read-all', 'evidence:review'];
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ApiService, useValue: api },
+        { provide: NotificationService, useValue: { success: vi.fn() } },
+        { provide: PermissionService, useValue: { hasBackendPermission: (p: string) => permissions.includes(p) } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => 'a1' } } } },
+      ],
+    });
   });
 
-  it('debe inicializarse con datos y opciones de filtro calculadas', () => {
-    expect(page.totalItems()).toBeGreaterThan(0);
-    expect(page.projectOptions.length).toBeGreaterThan(1);
-    expect(page.assignmentOptions.length).toBeGreaterThan(1);
-    expect(page.collaboratorOptions.length).toBeGreaterThan(1);
-  });
-
-  it('debe cambiar de vista entre "grid" y "list"', () => {
-    expect(page.viewMode).toBe('grid');
-    page.setViewMode('list');
-    expect(page.viewMode).toBe('list');
-  });
-
-  it('debe navegar a la pantalla completa de detalle al seleccionar una evidencia', () => {
-    const item = service.evidences()[0];
-    page.openPreview(item);
-    expect(service.selectedEvidenceId()).toBe(item.id);
-    expect(mockRouter.navigate).toHaveBeenCalledWith(['/app/evidence', item.id]);
-  });
-
-  it('debe abrir y cerrar el modal para tomar nueva fotografía', () => {
-    expect(page.isTakeModalOpen()).toBe(false);
-    page.openTakeModal();
-    expect(page.isTakeModalOpen()).toBe(true);
-    page.closeTakeModal();
-    expect(page.isTakeModalOpen()).toBe(false);
-  });
-
-  it('debe paginar los resultados correctamente', () => {
-    expect(page.currentPage()).toBe(1);
-    if (page.totalPages() > 1) {
-      page.nextPage();
-      expect(page.currentPage()).toBe(2);
-      page.prevPage();
-      expect(page.currentPage()).toBe(1);
-    }
-  });
-
-  it('debe filtrar elementos cuando cambia un filtro', () => {
-    page.onFilterChange('projectId', 'p-1');
-    expect(page.filteredEvidences().every((e) => e.projectId === 'p-1')).toBe(true);
-  });
-
-  it('debe ocultar filtro de colaborador para rol EMPLOYEE y permitirlo para otros roles', () => {
+  it('lista lo que entrega el servidor y abre su detalle', async () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(EvidenceListPage);
+    await fixture.whenStable();
+    const page = fixture.componentInstance;
+    expect(page.totalItems()).toBe(1);
+    expect(page.filteredEvidences()[0].thumbnailUrl).toBe('http://api/api/f/1');
     expect(page.canFilterByCollaborator()).toBe(true);
-
-    const mockEmployeePermission = {
-      primaryRole: () => 'EMPLOYEE',
-    };
-    const employeePage = new EvidenceListPage(service, mockRouter, mockEmployeePermission as any);
-    expect(employeePage.isEmployee()).toBe(true);
-    expect(employeePage.canFilterByCollaborator()).toBe(false);
+    page.openPreview(page.filteredEvidences()[0]);
+    expect(navigate).toHaveBeenCalledWith(['/app/evidence', 'a1']);
   });
 
-  it('debe devolver fotos de la asignación para el mosaico de cards', () => {
-    const itemWithPhotos = {
-      ...service.evidences()[0],
-      photos: ['url1.jpg', 'url2.jpg', 'url3.jpg', 'url4.jpg'],
-    };
-    expect(page.getItemPhotos(itemWithPhotos)).toEqual(['url1.jpg', 'url2.jpg', 'url3.jpg', 'url4.jpg']);
+  it('quien revisa puede aprobar', async () => {
+    const fixture = TestBed.createComponent(EvidenceDetailPage);
+    await fixture.whenStable();
+    fixture.componentInstance.handleApprove();
+    await fixture.whenStable();
+    expect(api.post).toHaveBeenCalledWith('/evidence/a1/approve');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Aprobada por');
+  });
 
-    const itemWithoutPhotos = {
-      ...service.evidences()[0],
-      photos: undefined,
-      thumbnailUrl: 'thumb.jpg',
-    };
-    expect(page.getItemPhotos(itemWithoutPhotos)).toEqual(['thumb.jpg']);
+  it('quien no revisa solo consulta y comenta', async () => {
+    permissions = [];
+    const fixture = TestBed.createComponent(EvidenceDetailPage);
+    await fixture.whenStable();
+    const text = (fixture.nativeElement as HTMLElement).textContent;
+    expect(text).toContain('Comentar');
+    expect(text).not.toContain('Aprobar evidencia');
+    expect(text).not.toContain('Solicitar correcciones');
   });
 });

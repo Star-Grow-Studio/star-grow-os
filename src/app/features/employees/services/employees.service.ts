@@ -1,5 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { StorageService } from '@core/storage/services/storage.service';
+import type { Observable } from 'rxjs';
+
+import { ApiService } from '@core/http/api.service';
 import { NotificationService } from '@core/notifications/services/notification.service';
 import type { SelectOption } from '@shared/components/select/select.component';
 
@@ -7,20 +9,57 @@ import type {
   CreateEmployeeDto,
   Employee,
   EmployeeFilters,
-  EmployeeStatus,
   UpdateEmployeeDto,
 } from '../models/employee.model';
-import { EMPLOYEE_STATUS_MAP } from '../models/employee.model';
-import { INITIAL_EMPLOYEES_SEED } from '../models/employees-seed.data';
 
-const STORAGE_KEY = 'opera_employees_dataset_v1';
+interface Collaborator {
+  readonly id: string;
+  readonly email: string;
+  readonly name: string;
+  readonly phone: string | null;
+  readonly jobTitle: string | null;
+  readonly specialty: string | null;
+  readonly avatarUrl: string | null;
+  readonly status: 'active' | 'inactive';
+  readonly joinedAt: string;
+  readonly lastActiveAt: string | null;
+  readonly roleName: string;
+  readonly projects: Employee['assignedProjects'];
+  readonly active: number;
+  readonly inProgress: number;
+  readonly completed: number;
+  readonly total: number;
+}
+
+const NO_SPECIALTY = 'Sin especialidad';
+
+function toEmployee(c: Collaborator): Employee {
+  return {
+    id: c.id,
+    name: c.name || c.email,
+    email: c.email,
+    phone: c.phone ?? '',
+    roleTitle: c.jobTitle || c.roleName,
+    specialty: c.specialty || NO_SPECIALTY,
+    // «En campo» sale de tener una labor en curso; no se marca a mano.
+    status: c.status === 'inactive' ? 'inactive' : c.inProgress > 0 ? 'in_field' : 'active',
+    assignedProjects: c.projects,
+    activeAssignmentsCount: c.active,
+    completedAssignmentsCount: c.completed,
+    totalAssignmentsCount: c.total,
+    completionRate: c.total ? Math.round((c.completed / c.total) * 100) : 0,
+    avatarUrl: c.avatarUrl ?? undefined,
+    joinedAt: c.joinedAt,
+    lastActiveAt: c.lastActiveAt,
+  };
+}
 
 @Injectable({
   providedIn: 'root',
 })
 export class EmployeesService {
-  private readonly storageService: StorageService;
-  private readonly notificationService: NotificationService;
+  private readonly api = inject(ApiService);
+  private readonly notifications = inject(NotificationService);
 
   readonly employees = signal<readonly Employee[]>([]);
   readonly filters = signal<EmployeeFilters>({
@@ -31,54 +70,18 @@ export class EmployeesService {
   });
   readonly viewMode = signal<'grid' | 'table'>('grid');
   readonly selectedEmployeeId = signal<string | null>(null);
+  /** Proyectos y roles que se pueden elegir al editar o invitar. */
+  readonly projects = signal<Employee['assignedProjects']>([]);
+  readonly roleOptions = signal<readonly SelectOption[]>([]);
 
-  constructor(
-    storageService?: StorageService,
-    notificationService?: NotificationService,
-  ) {
-    if (storageService) {
-      this.storageService = storageService;
-    } else {
-      try {
-        this.storageService = inject(StorageService);
-      } catch {
-        this.storageService = {
-          read: () => null,
-          write: () => {},
-        } as unknown as StorageService;
-      }
-    }
-
-    if (notificationService) {
-      this.notificationService = notificationService;
-    } else {
-      try {
-        this.notificationService = inject(NotificationService);
-      } catch {
-        this.notificationService = {
-          success: () => {},
-          error: () => {},
-          warning: () => {},
-        } as unknown as NotificationService;
-      }
-    }
-
-    this.loadInitialData();
-  }
-
-  private loadInitialData(): void {
-    const saved = this.storageService.read<Employee[]>(STORAGE_KEY);
-    if (saved && Array.isArray(saved) && saved.length > 0) {
-      this.employees.set(saved);
-    } else {
-      this.employees.set(INITIAL_EMPLOYEES_SEED);
-      this.storageService.write(STORAGE_KEY, INITIAL_EMPLOYEES_SEED);
-    }
-  }
-
-  private persist(data: readonly Employee[]): void {
-    this.employees.set(data);
-    this.storageService.write(STORAGE_KEY, data);
+  load(): void {
+    this.api.get<Collaborator[]>('/collaborators').subscribe((list) => this.employees.set(list.map(toEmployee)));
+    this.api
+      .get<{ items: Employee['assignedProjects'] }>('/projects', { params: { limit: 100 } })
+      .subscribe(({ items }) => this.projects.set(items.map(({ id, name, code }) => ({ id, name, code }))));
+    this.api
+      .get<{ code: string; name: string }[]>('/users/roles')
+      .subscribe((roles) => this.roleOptions.set(roles.map((r) => ({ value: r.code, label: r.name }))));
   }
 
   // KPIs
@@ -90,10 +93,10 @@ export class EmployeesService {
     const inactive = list.filter((e) => e.status === 'inactive').length;
     const totalAssignments = list.reduce((sum, e) => sum + e.activeAssignmentsCount, 0);
 
-    const avgPerformance =
-      total > 0
-        ? Math.round(list.reduce((sum, e) => sum + e.completionRate, 0) / total)
-        : 100;
+    const measured = list.filter((e) => e.totalAssignmentsCount > 0);
+    const avgPerformance = measured.length
+      ? Math.round(measured.reduce((sum, e) => sum + e.completionRate, 0) / measured.length)
+      : 0;
 
     return {
       total,
@@ -221,110 +224,42 @@ export class EmployeesService {
     this.selectedEmployeeId.set(id);
   }
 
-  createEmployee(dto: CreateEmployeeDto): Employee {
-    const newId = `emp-${Date.now().toString().slice(-4)}`;
-    const projectsMap: Record<string, { name: string; code: string }> = {
-      'p-1': { name: 'Conjunto Residencial Nuvolí 53', code: 'NUV-53' },
-      'p-2': { name: 'Centro Empresarial Connecta', code: 'CON-02' },
-      'p-3': { name: 'Torre Médica Sanitas', code: 'TMS-10' },
-    };
+  createEmployee({ email, roleCode }: CreateEmployeeDto): void {
+    this.run(this.api.post('/users/invitations', { email, roleCode }), `Invitación enviada a ${email}.`);
+  }
 
-    const assignedProjects = dto.projectIds.map((pid) => ({
-      id: pid,
-      name: projectsMap[pid]?.name ?? 'Proyecto de Obra',
-      code: projectsMap[pid]?.code ?? 'PRJ',
-    }));
-
-    const newEmp: Employee = {
-      id: newId,
-      tenantId: 'tenant-opera-01',
-      name: dto.name.trim(),
-      email: dto.email.trim().toLowerCase(),
-      phone: dto.phone.trim(),
-      roleTitle: dto.roleTitle.trim(),
-      specialty: dto.specialty.trim(),
-      status: dto.status,
-      assignedProjects,
-      activeAssignmentsCount: 0,
-      completedAssignmentsCount: 0,
-      completionRate: 100,
-      joinedAt: new Date().toISOString(),
-      lastActiveAt: new Date().toISOString(),
-    };
-
-    this.persist([newEmp, ...this.employees()]);
-    this.notificationService.success(
-      `Colaborador ${newEmp.name} registrado con éxito en el sistema.`,
+  updateEmployee({ id, phone, roleTitle, specialty, projectIds }: UpdateEmployeeDto): void {
+    this.run(
+      this.api.patch(`/collaborators/${id}`, {
+        phone,
+        jobTitle: roleTitle,
+        specialty: specialty === NO_SPECIALTY ? '' : specialty,
+        projectIds,
+      }),
+      'Datos del colaborador actualizados.',
     );
-    return newEmp;
   }
 
-  updateEmployee(dto: UpdateEmployeeDto): void {
-    const current = this.employees();
-    const idx = current.findIndex((e) => e.id === dto.id);
-    if (idx === -1) return;
-
-    const existing = current[idx];
-    const projectsMap: Record<string, { name: string; code: string }> = {
-      'p-1': { name: 'Conjunto Residencial Nuvolí 53', code: 'NUV-53' },
-      'p-2': { name: 'Centro Empresarial Connecta', code: 'CON-02' },
-      'p-3': { name: 'Torre Médica Sanitas', code: 'TMS-10' },
-    };
-
-    const updatedProjects = dto.projectIds
-      ? dto.projectIds.map((pid) => ({
-          id: pid,
-          name: projectsMap[pid]?.name ?? 'Proyecto de Obra',
-          code: projectsMap[pid]?.code ?? 'PRJ',
-        }))
-      : existing.assignedProjects;
-
-    const updated: Employee = {
-      ...existing,
-      name: dto.name !== undefined ? dto.name.trim() : existing.name,
-      email: dto.email !== undefined ? dto.email.trim().toLowerCase() : existing.email,
-      phone: dto.phone !== undefined ? dto.phone.trim() : existing.phone,
-      roleTitle: dto.roleTitle !== undefined ? dto.roleTitle.trim() : existing.roleTitle,
-      specialty: dto.specialty !== undefined ? dto.specialty.trim() : existing.specialty,
-      status: dto.status !== undefined ? dto.status : existing.status,
-      assignedProjects: updatedProjects,
-      lastActiveAt: new Date().toISOString(),
-    };
-
-    const next = [...current];
-    next[idx] = updated;
-    this.persist(next);
-    this.notificationService.success(`Datos del colaborador ${updated.name} actualizados.`);
-  }
-
+  /** Desactivar conserva su historial; solo le quita el acceso. */
   deleteEmployee(id: string): void {
-    const current = this.employees();
-    const target = current.find((e) => e.id === id);
-    if (!target) return;
-
-    const next = current.filter((e) => e.id !== id);
-    this.persist(next);
-    if (this.selectedEmployeeId() === id) {
-      this.selectedEmployeeId.set(null);
-    }
-    this.notificationService.success(`Colaborador ${target.name} eliminado.`);
+    this.setActive(id, false);
   }
 
-  toggleEmployeeStatus(id: string, newStatus: EmployeeStatus): void {
-    const current = this.employees();
-    const idx = current.findIndex((e) => e.id === id);
-    if (idx === -1) return;
-
-    const updated = {
-      ...current[idx],
-      status: newStatus,
-      lastActiveAt: new Date().toISOString(),
-    };
-    const next = [...current];
-    next[idx] = updated;
-    this.persist(next);
-    this.notificationService.success(
-      `Estado de ${updated.name} actualizado a ${EMPLOYEE_STATUS_MAP[newStatus].label}.`,
+  setActive(id: string, active: boolean): void {
+    this.run(
+      this.api.post(`/users/${id}/${active ? 'reactivate' : 'deactivate'}`),
+      active ? 'Colaborador reactivado.' : 'Colaborador desactivado.',
     );
+  }
+
+  /** Los errores los avisa el interceptor; al terminar bien se recarga la lista. */
+  private run(request: Observable<unknown>, success: string): void {
+    request.subscribe({
+      next: () => {
+        this.notifications.success(success);
+        this.load();
+      },
+      error: () => undefined,
+    });
   }
 }

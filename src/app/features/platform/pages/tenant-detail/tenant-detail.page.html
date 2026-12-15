@@ -214,15 +214,7 @@
             </div>
           </div>
 
-          <button
-            type="button"
-            class="modal-dialog__close"
-            [disabled]="changingStatus()"
-            (click)="closeConfirmModal()"
-            aria-label="Cerrar confirmación"
-          >
-            <sg-icon name="x" [size]="18" />
-          </button>
+          <sg-button class="modal-dialog__close" variant="ghost" size="sm" [disabled]="changingStatus()" (click)="closeConfirmModal()" ariaLabel="Cerrar confirmación" iconStart="x" />
         </div>
 
         <form class="modal-dialog__form" (ngSubmit)="confirmCriticalAction()">

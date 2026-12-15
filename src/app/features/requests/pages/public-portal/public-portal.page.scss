@@ -301,11 +301,7 @@
   margin-top: 8px;
 }
 
-.btn--submit {
-  width: 100%;
-  height: 44px;
-  font-size: 0.9rem;
-}
+.btn--submit { width: 100%; }
 
 .spin-icon {
   animation: spin 1s linear infinite;
@@ -461,10 +457,7 @@
   margin-top: 8px;
 }
 
-.btn--full {
-  width: 100%;
-  height: 42px;
-}
+.btn--full { width: 100%; }
 
 /* Consulta directa */
 .query-screen {
@@ -542,41 +535,6 @@
 
 .paused-actions {
   margin-top: 8px;
-}
-
-/* Botones genéricos */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 40px;
-  padding: 0 16px;
-  border-radius: var(--radius-base);
-  font-family: inherit;
-  font-size: 0.825rem;
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: none;
-  border: 1px solid transparent;
-  transition: all var(--transition-fast);
-
-  &--primary {
-    background: var(--color-primary);
-    color: var(--color-on-primary, #ffffff);
-    &:hover:not(:disabled) {
-      background: color-mix(in srgb, var(--color-primary) 88%, #000);
-    }
-  }
-
-  &--secondary {
-    background: var(--color-surface);
-    border-color: var(--color-border);
-    color: var(--color-text-strong);
-    &:hover {
-      background: var(--color-surface-muted);
-    }
-  }
 }
 
 .not-found-portal {

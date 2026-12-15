@@ -1,7 +1,9 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ApiService } from '@core/http/api.service';
 import { NotificationService } from '@core/notifications';
 import { StorageService } from '@core/storage';
 import { createAppError } from '@shared/models/app-error.model';
@@ -13,6 +15,7 @@ import { ProjectNewPage } from './project-new.page';
 
 describe('ProjectNewPage', () => {
   let api: FakeProjectsApi;
+  const http = { get: vi.fn(), put: vi.fn(() => of({})) };
   let photosApi: FakePhotosApi;
   let fixture: ComponentFixture<ProjectNewPage>;
   let root: HTMLElement;
@@ -41,12 +44,14 @@ describe('ProjectNewPage', () => {
 
   beforeEach(async () => {
     api = new FakeProjectsApi();
+    http.put.mockClear();
     photosApi = new FakePhotosApi();
     await TestBed.configureTestingModule({
       imports: [ProjectNewPage],
       providers: [
         provideRouter([]),
         { provide: ProjectsApi, useValue: api },
+        { provide: ApiService, useValue: http },
         { provide: ProjectPhotosApi, useValue: photosApi },
         { provide: StorageService, useValue: new MemoryStorage() },
       ],
@@ -271,5 +276,22 @@ describe('ProjectNewPage', () => {
       expect(root.querySelector('.project-new-page__alert')?.textContent).toContain('límite de proyectos');
       expect(root.querySelector<HTMLButtonElement>('.project-new-page__btn--primary')!.disabled).toBe(false);
     });
+  });
+
+  it('guarda la ubicación marcada en el mapa al crear el proyecto', async () => {
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    fillRequired();
+    const page = fixture.componentInstance as unknown as {
+      location: { set(point: { latitude: number; longitude: number }): void };
+    };
+    page.location.set({ latitude: 4.71, longitude: -74.07 });
+    save();
+    await fixture.whenStable();
+
+    expect(http.put).toHaveBeenCalledWith(
+      expect.stringContaining('/location'),
+      { latitude: 4.71, longitude: -74.07, radiusMeters: 150 },
+      { silentError: true },
+    );
   });
 });

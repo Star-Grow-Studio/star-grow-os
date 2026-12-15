@@ -25,6 +25,8 @@ import {
   periodicityLabel,
   type RecurrentTaskRow,
 } from '../../services/recurrent-tasks-api.service';
+import { ButtonComponent } from '@shared/components/button/button.component';
+import { NumberFieldComponent } from '@shared/components/number-field/number-field.component';
 
 interface WeekdayOption {
   readonly index: number;
@@ -45,7 +47,7 @@ const WEEKDAYS: readonly WeekdayOption[] = [
 @Component({
   selector: 'sg-recurrent-task-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, IconComponent, SelectComponent],
+  imports: [NumberFieldComponent, ButtonComponent, CommonModule, FormsModule, IconComponent, SelectComponent],
   templateUrl: './recurrent-task-modal.component.html',
   styleUrl: './recurrent-task-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

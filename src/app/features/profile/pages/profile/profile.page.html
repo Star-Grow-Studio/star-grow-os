@@ -221,11 +221,6 @@
               </div>
 
               <div class="account-details-item">
-                <span class="account-details-item__label">Último acceso al sistema</span>
-                <span class="account-details-item__value">{{ settingsService.profile().lastAccess }}</span>
-              </div>
-
-              <div class="account-details-item">
                 <span class="account-details-item__label">Organización activa</span>
                 <span class="account-details-item__value">{{ tenantName() }}</span>
               </div>
@@ -264,7 +259,7 @@
                 <sg-input-field
                   label="Nueva contraseña"
                   type="password"
-                  placeholder="Mínimo 8 caracteres"
+                  placeholder="Mínimo 10 caracteres"
                   icon="lock"
                   [(ngModel)]="passwordForm.newPass"
                   name="newPassword"
@@ -303,16 +298,10 @@
                     {{ settingsService.security().twoFactorEnabled ? 'Activado' : 'Desactivado' }}
                   </sg-badge>
                 </div>
-                <p class="security-2fa-desc">
-                  Método activo: {{ settingsService.security().twoFactorMethod }}. Se solicitará un código cada vez que inicies sesión en un nuevo dispositivo.
-                </p>
+                <p class="security-2fa-desc">Todavía no está disponible.</p>
               </div>
 
-              <sg-switch
-                label="Autenticación en dos factores"
-                [ngModel]="settingsService.security().twoFactorEnabled"
-                (ngModelChange)="toggle2FA()"
-              />
+              <sg-badge variant="info">Próximamente</sg-badge>
             </div>
           </sg-card>
         </div>
@@ -325,37 +314,7 @@
             variant="outlined"
             padding="md"
           >
-            <div class="sessions-list">
-              @for (s of settingsService.security().activeSessions; track s.id) {
-                <div class="session-card" [class.session-card--current]="s.isCurrent">
-                  <div class="session-card__icon">
-                    <sg-icon [name]="s.icon" [size]="18" />
-                  </div>
-                  <div class="session-card__info">
-                    <div class="session-card__title-row">
-                      <span class="session-card__name">{{ s.deviceName }}</span>
-                      @if (s.isCurrent) {
-                        <sg-badge variant="success">Esta sesión</sg-badge>
-                      }
-                    </div>
-                    <span class="session-card__meta">{{ s.browser }} · {{ s.location }}</span>
-                    <span class="session-card__time">{{ s.lastActive }}</span>
-                  </div>
-                </div>
-              }
-            </div>
-
-            <div class="sessions-card-footer">
-              <sg-button
-                type="button"
-                variant="danger"
-                size="sm"
-                iconStart="log-out"
-                (click)="closeOtherSessions()"
-              >
-                Cerrar las demás sesiones
-              </sg-button>
-            </div>
+            <p class="security-2fa-desc">El registro de dispositivos estará disponible próximamente.</p>
           </sg-card>
         </aside>
       </div>

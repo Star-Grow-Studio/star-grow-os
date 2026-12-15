@@ -233,62 +233,21 @@
               <!-- Acciones Contextuales del Área Principal -->
               <div class="area-card__actions" (click)="$event.stopPropagation()">
                 @if (canManage()) {
-                  <button
-                    type="button"
-                    class="action-btn action-btn--subarea"
-                    (click)="openCreateSubarea(area)"
-                    title="Agregar subárea dentro de este espacio"
-                  >
-                    <sg-icon name="plus" [size]="14" />
-                    <span class="action-btn__text">Agregar subárea</span>
-                  </button>
+                  <sg-button class="action-btn action-btn--subarea" variant="ghost" size="sm" (click)="openCreateSubarea(area)" title="Agregar subárea dentro de este espacio" iconStart="plus">Agregar subárea</sg-button>
                 }
 
                 @if (canManage()) {
-                  <button
-                    type="button"
-                    class="action-btn action-btn--edit"
-                    (click)="photoAreaId.set(area.id)"
-                    title="Subir fotos a esta área"
-                    [attr.aria-label]="'Subir fotos a ' + area.name"
-                  >
-                    <sg-icon name="camera" [size]="14" />
-                  </button>
+                  <sg-button class="action-btn action-btn--edit" variant="ghost" size="sm" (click)="photoAreaId.set(area.id)" title="Subir fotos a esta área" [ariaLabel]="'Subir fotos a ' + area.name" iconStart="camera" />
                 }
 
-                <a
-                  class="action-btn action-btn--edit"
-                  [routerLink]="['/app/projects', projectId()]"
-                  [queryParams]="{ area: area.id }"
-                  title="Ver fotos de la área"
-                  [attr.aria-label]="'Ver fotos de ' + area.name"
-                >
-                  <sg-icon name="image" [size]="14" />
-                  <span>{{ area.photosCount }}</span>
-                </a>
+                <sg-button class="action-btn action-btn--edit" variant="ghost" size="sm" iconStart="image" [link]="['/app/projects', projectId()]" [queryParams]="{ area: area.id }" title="Ver fotos de la área" [ariaLabel]="'Ver fotos de ' + area.name">{{ area.photosCount }}</sg-button>
 
                 @if (canManage()) {
-                  <button
-                    type="button"
-                    class="action-btn action-btn--edit"
-                    (click)="openEditArea(area)"
-                    title="Editar área"
-                    aria-label="Editar área"
-                  >
-                    <sg-icon name="pencil" [size]="14" />
-                  </button>
+                  <sg-button class="action-btn action-btn--edit" variant="ghost" size="sm" (click)="openEditArea(area)" title="Editar área" ariaLabel="Editar área" iconStart="pencil" />
                 }
 
                 @if (canManage()) {
-                  <button
-                    type="button"
-                    class="action-btn action-btn--delete"
-                    (click)="openDeleteModal(area, false)"
-                    title="Eliminar área"
-                    aria-label="Eliminar área"
-                  >
-                    <sg-icon name="trash" [size]="14" />
-                  </button>
+                  <sg-button class="action-btn action-btn--delete" variant="ghost" size="sm" (click)="openDeleteModal(area, false)" title="Eliminar área" ariaLabel="Eliminar área" iconStart="trash" />
                 }
               </div>
             </div>
@@ -347,50 +306,17 @@
                         <!-- Acciones Contextuales de Subárea -->
                         <div class="subarea-actions">
                           @if (canManage()) {
-                            <button
-                              type="button"
-                              class="action-btn action-btn--edit"
-                              (click)="photoAreaId.set(sub.id)"
-                              title="Subir fotos a esta subárea"
-                              [attr.aria-label]="'Subir fotos a ' + sub.name"
-                            >
-                              <sg-icon name="camera" [size]="13" />
-                            </button>
+                            <sg-button class="action-btn action-btn--edit" variant="ghost" size="sm" (click)="photoAreaId.set(sub.id)" title="Subir fotos a esta subárea" [ariaLabel]="'Subir fotos a ' + sub.name" iconStart="camera" />
                           }
 
-                          <a
-                            class="action-btn action-btn--edit"
-                            [routerLink]="['/app/projects', projectId()]"
-                            [queryParams]="{ area: sub.id }"
-                            title="Ver fotos de la subárea"
-                            [attr.aria-label]="'Ver fotos de ' + sub.name"
-                          >
-                            <sg-icon name="image" [size]="13" />
-                            <span>{{ sub.photosCount }}</span>
-                          </a>
+                          <sg-button class="action-btn action-btn--edit" variant="ghost" size="sm" iconStart="image" [link]="['/app/projects', projectId()]" [queryParams]="{ area: sub.id }" title="Ver fotos de la subárea" [ariaLabel]="'Ver fotos de ' + sub.name">{{ sub.photosCount }}</sg-button>
 
                           @if (canManage()) {
-                            <button
-                              type="button"
-                              class="action-btn action-btn--edit"
-                              (click)="openEditSubarea(sub, area.name)"
-                              title="Editar subárea"
-                              aria-label="Editar subárea"
-                            >
-                              <sg-icon name="pencil" [size]="13" />
-                            </button>
+                            <sg-button class="action-btn action-btn--edit" variant="ghost" size="sm" (click)="openEditSubarea(sub, area.name)" title="Editar subárea" ariaLabel="Editar subárea" iconStart="pencil" />
                           }
 
                           @if (canManage()) {
-                            <button
-                              type="button"
-                              class="action-btn action-btn--delete"
-                              (click)="openDeleteModal(sub, true)"
-                              title="Eliminar subárea"
-                              aria-label="Eliminar subárea"
-                            >
-                              <sg-icon name="trash" [size]="13" />
-                            </button>
+                            <sg-button class="action-btn action-btn--delete" variant="ghost" size="sm" (click)="openDeleteModal(sub, true)" title="Eliminar subárea" ariaLabel="Eliminar subárea" iconStart="trash" />
                           }
                         </div>
                       </div>

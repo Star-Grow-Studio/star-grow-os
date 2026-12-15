@@ -42,10 +42,15 @@
         </div>
 
         @if (!isEmployee()) {
-          <button type="button" class="btn btn--reopen-alert" [disabled]="!canReopen()" (click)="reopenModalOpen.set(true)">
-            <sg-icon name="refresh" [size]="16" />
-            <span>Reabrir asignación</span>
-          </button>
+          <sg-button
+            class="btn btn--reopen-alert"
+            variant="danger"
+            [disabled]="!canReopen()"
+            (click)="reopenModalOpen.set(true)"
+            iconStart="refresh"
+          >
+            Reabrir asignación
+          </sg-button>
         }
       </div>
     }
@@ -145,35 +150,28 @@
       <div class="detail-header__actions">
         <!-- Acciones del Asignador / Admin -->
         @if (!isEmployee() && draft()) {
-          <button type="button" class="btn btn--secondary" (click)="draft.set(null)">Cancelar</button>
-          <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="saveEdits()">
-            <sg-icon name="check" [size]="16" />
-            <span>Guardar cambios</span>
-          </button>
+          <sg-button class="btn btn--secondary" variant="secondary" (click)="draft.set(null)">Cancelar</sg-button>
+          <sg-button class="btn btn--primary" [disabled]="busy()" (click)="saveEdits()" iconStart="check">
+            Guardar cambios
+          </sg-button>
         } @else if (!isEmployee() && canManage) {
           @if (canEdit()) {
-            <button type="button" class="btn btn--primary" (click)="enableEditMode()">
-              <sg-icon name="pencil" [size]="16" />
-              <span>Editar asignación</span>
-            </button>
+            <sg-button class="btn btn--primary" (click)="enableEditMode()" iconStart="pencil">Editar asignación</sg-button>
           } @else if (canReopen()) {
-            <button type="button" class="btn btn--primary" (click)="reopenModalOpen.set(true)">
-              <sg-icon name="refresh" [size]="16" />
-              <span>Reabrir asignación</span>
-            </button>
+            <sg-button class="btn btn--primary" (click)="reopenModalOpen.set(true)" iconStart="refresh">
+              Reabrir asignación
+            </sg-button>
           }
 
           @if (item.status !== 'cancelled') {
             <sg-dropdown panelLabel="Acciones de la asignación">
-              <button
+              <sg-button
                 sgDropdownTrigger
-                type="button"
-                class="btn btn--secondary"
-                aria-label="Más acciones de la asignación"
+                variant="secondary"
+                ariaLabel="Más acciones de la asignación"
                 title="Más acciones"
-              >
-                <sg-icon name="dots" [size]="18" />
-              </button>
+                iconStart="dots"
+              />
 
               <div sgDropdownPanel class="asg-menu">
                 <button type="button" role="menuitem" class="asg-menu__item" (click)="nonComplianceModalOpen.set(true)">
@@ -200,35 +198,30 @@
         <!-- Acciones principales de campo para el Empleado -->
         @if (isEmployee()) {
           @if (isMine() && item.status === 'pending') {
-            <button
-              type="button"
-              class="btn btn--employee-start"
-              (click)="onStartExecution()"
-            >
-              <sg-icon name="player-play" [size]="16" />
-              <span>Iniciar ejecución</span>
-            </button>
+            <sg-button class="btn btn--employee-start" (click)="onStartExecution()" iconStart="player-play">
+              Iniciar ejecución
+            </sg-button>
           }
 
-          <button
-            type="button"
+          <sg-button
             class="btn btn--employee-camera"
             (click)="openCameraCapture()"
             [disabled]="!canCapture()"
+            iconStart="camera"
           >
-            <sg-icon name="camera" [size]="18" />
-            <span>Tomar fotografía</span>
-          </button>
+            Tomar fotografía
+          </sg-button>
 
           @if (working() && item.progress === 100) {
-            <button
-              type="button"
+            <sg-button
               class="btn btn--employee-complete"
-              (click)="onCompleteAssignment()" [disabled]="busy() || evidences().length < minEvidences"
+              variant="success"
+              (click)="onCompleteAssignment()"
+              [disabled]="busy() || evidences().length < minEvidences()"
+              iconStart="check"
             >
-              <sg-icon name="check" [size]="18" />
-              <span>Finalizar labor</span>
-            </button>
+              Finalizar labor
+            </sg-button>
           }
         }
       </div>
@@ -316,9 +309,9 @@
       </section>
     }
 
-    @if (working() && evidences().length < minEvidences) {
+    @if (working() && evidences().length < minEvidences()) {
       <p class="evidence-guide-box__text" role="status">
-        Para completar sube al menos {{ minEvidences }} fotos (llevas {{ evidences().length }}).
+        Para completar sube al menos {{ minEvidences() }} fotos (llevas {{ evidences().length }}).
       </p>
     }
 
@@ -326,6 +319,18 @@
     <div class="detail-layout">
       <!-- COLUMNA PRINCIPAL (Tareas, Evidencias, Comentarios) -->
       <div class="detail-main-col">
+        @if (requestPhotos().length) {
+          <section class="content-card" aria-label="Fotografías de la novedad">
+            <div class="content-card__header">
+              <div>
+                <h2 class="content-card__title">Fotografías de la novedad</h2>
+                <p class="content-card__subtitle">Enviadas por quien reportó la novedad</p>
+              </div>
+            </div>
+            <sg-photo-strip [photos]="requestPhotos()" />
+          </section>
+        }
+
         <!-- 1. Tareas Asociadas y Checklist de Campo -->
         <section class="content-card" aria-label="Tareas asociadas a la labor">
           <div class="content-card__header">
@@ -372,16 +377,7 @@
 
                 <div class="task-actions" (click)="$event.stopPropagation()">
                   @if (!isEmployee()) {
-                    <button
-                      type="button"
-                      class="btn-task-remove"
-                      [disabled]="!canEdit() || busy() || item.tasks.length === 1"
-                      (click)="onRemoveTask(task.id)"
-                      title="Eliminar tarea asociada"
-                      aria-label="Eliminar tarea"
-                    >
-                      <sg-icon name="trash" [size]="14" />
-                    </button>
+                    <sg-button class="btn-task-remove" variant="ghost" size="sm" [disabled]="!canEdit() || busy() || item.tasks.length === 1" (click)="onRemoveTask(task.id)" title="Eliminar tarea asociada" ariaLabel="Eliminar tarea" iconStart="trash" />
                   }
                 </div>
               </div>
@@ -410,15 +406,20 @@
                 (keydown.enter)="onAddTask()"
                 [disabled]="!canEdit()"
               />
-              <button type="button" class="btn btn--secondary" (click)="onAddTask()" [disabled]="!canEdit() || busy() || !newTaskTitle().trim()">
-                <sg-icon name="plus" [size]="16" />
-                <span>Agregar</span>
-              </button>
+              <sg-button
+                class="btn btn--secondary"
+                variant="secondary"
+                (click)="onAddTask()"
+                [disabled]="!canEdit() || busy() || !newTaskTitle().trim()"
+                iconStart="plus"
+              >
+                Agregar
+              </sg-button>
             </div>
           }
         </section>
 
-        <!-- 2. Evidencias Fotográficas (Captura Directa de Cámara · Máx 5 Fotos) -->
+        <!-- 2. Evidencias Fotográficas (Captura Directa de Cámara · Máximo configurable) -->
         <section class="content-card content-card--evidences" aria-label="Evidencias fotográficas del proyecto">
           <!-- Encabezado con Indicador Visual de Ranuras (Slots 1 a 5) y Acción Principal -->
           <div class="content-card__header evidences-header">
@@ -429,7 +430,7 @@
                   <span>Evidencias Certificadas</span>
                 </span>
                 <span class="evidence-count-tag" [class.evidence-count-tag--limit]="isEvidenceLimitReached()">
-                  {{ evidences().length }}/{{ maxEvidences }} fotos
+                  {{ evidences().length }}/{{ maxEvidences() }} fotos
                 </span>
               </div>
 
@@ -439,9 +440,9 @@
               </p>
 
               <!-- Barra visual de ranuras de fotografía (1 a 5) -->
-              <div class="evidence-slots-meter" [attr.aria-label]="evidences().length + ' de ' + maxEvidences + ' fotos'">
+              <div class="evidence-slots-meter" [attr.aria-label]="evidences().length + ' de ' + maxEvidences() + ' fotos'">
                 <div class="evidence-slots-meter__track">
-                  @for (slot of [1, 2, 3, 4, 5]; track slot) {
+                  @for (slot of evidenceSlots(); track slot) {
                     <div
                       class="evidence-slots-meter__dot"
                       [class.evidence-slots-meter__dot--filled]="slot <= evidences().length"
@@ -451,17 +452,16 @@
                 </div>
                 <span class="evidence-slots-meter__label">
                   @if (isEvidenceLimitReached()) {
-                    Límite alcanzado (5/5 fotos)
+                    Límite alcanzado ({{ maxEvidences() }}/{{ maxEvidences() }} fotos)
                   } @else {
-                    {{ maxEvidences - evidences().length }} {{ maxEvidences - evidences().length === 1 ? 'espacio disponible' : 'espacios disponibles' }}
+                    {{ maxEvidences() - evidences().length }} {{ maxEvidences() - evidences().length === 1 ? 'espacio disponible' : 'espacios disponibles' }}
                   }
                 </span>
               </div>
             </div>
 
             <!-- Botón de Cámara Principal -->
-            <button
-              type="button"
+            <sg-button
               class="btn btn--camera-primary"
               [class.btn--camera-limit]="isEvidenceLimitReached()"
               (click)="openCameraCapture()"
@@ -470,12 +470,12 @@
             >
               @if (isEvidenceLimitReached()) {
                 <sg-icon name="check-circle" [size]="16" />
-                <span>Límite completado (5/5)</span>
+                <span>Límite completado ({{ maxEvidences() }}/{{ maxEvidences() }})</span>
               } @else {
                 <sg-icon name="camera" [size]="16" />
                 <span>Tomar fotografía</span>
               }
-            </button>
+            </sg-button>
           </div>
 
           <!-- Galería Espaciosa y Moderna de Evidencias -->
@@ -584,7 +584,7 @@
                 <sg-icon name="info-circle" [size]="16" />
               </div>
               <p class="evidence-guide-box__text">
-                Para completar esta labor toma mínimo {{ minEvidences }} y máximo {{ maxEvidences }} fotografías desde la cámara del dispositivo móvil o tableta. Las fotos capturan automáticamente coordenadas GPS y hora exacta.
+                Para completar esta labor toma mínimo {{ minEvidences() }} y máximo {{ maxEvidences() }} fotografías desde la cámara del dispositivo móvil o tableta. Las fotos capturan automáticamente coordenadas GPS y hora exacta.
               </p>
             </div>
           }
@@ -654,15 +654,14 @@
                   <span class="feed-composer__hint">
                     Visible para el equipo y la dirección técnica
                   </span>
-                  <button
-                    type="button"
+                  <sg-button
                     class="btn btn--primary btn--feed-publish"
                     (click)="onSubmitComment()"
                     [disabled]="!newCommentText().trim() || publishing()"
+                    iconStart="send"
                   >
-                    <sg-icon name="send" [size]="14" />
-                    <span>Publicar novedad</span>
-                  </button>
+                    Publicar novedad
+                  </sg-button>
                 </div>
               </div>
             </div>
@@ -752,14 +751,13 @@
                       (input)="replyDraftText.set($any($event.target).value)"
                       (keydown.enter)="onSubmitReply(fb.id)"
                     />
-                    <button
-                      type="button"
+                    <sg-button
                       class="btn btn--primary btn--reply-submit"
                       (click)="onSubmitReply(fb.id)"
                       [disabled]="!replyDraftText().trim() || publishing()"
                     >
-                      <span>Responder</span>
-                    </button>
+                      Responder
+                    </sg-button>
                   </div>
                 }
                 }
@@ -856,15 +854,15 @@
                   />
                   <label class="activity-field">
                     <span class="activity-field__label">Fecha programada</span>
-                    <input type="date" class="form-input" [value]="form.startDate" (input)="patchDraft({ startDate: $any($event.target).value })" />
+                    <sg-date-field [value]="form.startDate" (valueChange)="patchDraft({ startDate: $event })" />
                   </label>
                   <label class="activity-field">
                     <span class="activity-field__label">Fecha límite</span>
-                    <input type="date" class="form-input" [value]="form.dueDate" (input)="patchDraft({ dueDate: $any($event.target).value })" />
+                    <sg-date-field [value]="form.dueDate" (valueChange)="patchDraft({ dueDate: $event })" />
                   </label>
                   <label class="activity-field">
                     <span class="activity-field__label">Tiempo estimado (minutos)</span>
-                    <input type="number" class="form-input" min="1" max="10080" [value]="form.estimatedMinutes ?? ''" (input)="patchDraft({ estimatedMinutes: $any($event.target).valueAsNumber || null })" />
+                    <sg-number-field [min]="1" [max]="10080" [value]="form.estimatedMinutes" [nullable]="true" (valueChange)="patchDraft({ estimatedMinutes: $event })" />
                   </label>
                 </div>
               } @else {
@@ -953,45 +951,49 @@
     <div class="mobile-sticky-action-bar">
       @if (isEmployee()) {
         @if (isMine() && item.status === 'pending') {
-          <button
-            type="button"
-            class="btn btn--mobile-primary"
-            (click)="onStartExecution()"
-          >
-            <sg-icon name="player-play" [size]="18" />
-            <span>Iniciar ejecución</span>
-          </button>
+          <sg-button class="btn btn--mobile-primary" (click)="onStartExecution()" iconStart="player-play">
+            Iniciar ejecución
+          </sg-button>
         }
 
-        <button
-          type="button"
+        <sg-button
           class="btn btn--mobile-camera"
           (click)="openCameraCapture()"
           [disabled]="!canCapture()"
+          iconStart="camera"
         >
-          <sg-icon name="camera" [size]="20" />
-          <span>{{ isEvidenceLimitReached() ? 'Fotos completas (5/5)' : 'Tomar fotografía' }}</span>
-        </button>
+          {{ isEvidenceLimitReached() ? 'Fotos completas (' + maxEvidences() + '/' + maxEvidences() + ')' : 'Tomar fotografía' }}
+        </sg-button>
 
         @if (working() && item.progress === 100) {
-          <button
-            type="button"
+          <sg-button
             class="btn btn--mobile-complete"
-            (click)="onCompleteAssignment()" [disabled]="busy() || evidences().length < minEvidences"
+            variant="success"
+            (click)="onCompleteAssignment()"
+            [disabled]="busy() || evidences().length < minEvidences()"
+            iconStart="check"
           >
-            <sg-icon name="check" [size]="18" />
-            <span>Finalizar labor</span>
-          </button>
+            Finalizar labor
+          </sg-button>
         }
       } @else {
-        <button type="button" class="btn btn--mobile-secondary" [disabled]="!canManage" (click)="nonComplianceModalOpen.set(true)">
-          <sg-icon name="alert" [size]="16" />
-          <span>Incumplimiento</span>
-        </button>
-        <button type="button" class="btn btn--mobile-primary" [disabled]="!canReopen()" (click)="reopenModalOpen.set(true)">
-          <sg-icon name="refresh" [size]="16" />
-          <span>Reabrir</span>
-        </button>
+        <sg-button
+          class="btn btn--mobile-secondary"
+          variant="secondary"
+          [disabled]="!canManage"
+          (click)="nonComplianceModalOpen.set(true)"
+          iconStart="alert"
+        >
+          Incumplimiento
+        </sg-button>
+        <sg-button
+          class="btn btn--mobile-primary"
+          [disabled]="!canReopen()"
+          (click)="reopenModalOpen.set(true)"
+          iconStart="refresh"
+        >
+          Reabrir
+        </sg-button>
       }
     </div>
 
@@ -1033,14 +1035,7 @@
     @if (previewEvidence(); as preview) {
       <div class="lightbox-overlay" (click)="closePreview()" role="dialog" aria-modal="true">
         <div class="lightbox-dialog" (click)="$event.stopPropagation()">
-          <button
-            type="button"
-            class="lightbox-close"
-            (click)="closePreview()"
-            aria-label="Cerrar vista previa"
-          >
-            <sg-icon name="x" [size]="20" />
-          </button>
+          <sg-button class="lightbox-close" variant="ghost" size="sm" (click)="closePreview()" ariaLabel="Cerrar vista previa" iconStart="x" />
           <img [src]="preview.url" [alt]="preview.fileName" class="lightbox-img" />
           <div class="lightbox-footer">
             <strong>{{ preview.fileName }}</strong>
@@ -1062,9 +1057,7 @@
     <sg-icon name="alert-circle" [size]="48" class="not-found-icon" />
     <h2>Asignación no encontrada</h2>
     <p>El identificador no corresponde a ninguna asignación activa de la cartera.</p>
-    <a routerLink="/app/assignments" class="btn btn--primary">
-      Volver a asignaciones
-    </a>
+    <sg-button class="btn btn--primary" link="/app/assignments">Volver a asignaciones</sg-button>
   </div>
   } @else {
     <p role="status">Cargando asignación…</p>

@@ -1,6 +1,6 @@
 import type { IconName } from '@shared/components/icon/icon-registry';
 
-export type SettingsTab = 'perfil' | 'seguridad' | 'preferencias' | 'organizacion' | 'roles';
+export type SettingsTab = 'perfil' | 'seguridad' | 'preferencias' | 'organizacion' | 'operacion' | 'roles';
 
 export interface SettingsTabItem {
   readonly id: SettingsTab;
@@ -35,6 +35,12 @@ export const SETTINGS_TABS: readonly SettingsTabItem[] = [
     description: 'Identidad corporativa, datos fiscales y licencias de equipo',
   },
   {
+    id: 'operacion',
+    label: 'Operación',
+    icon: 'clipboard',
+    description: 'Reglas de fotos, ubicación y novedades',
+  },
+  {
     id: 'roles',
     label: 'Roles y permisos',
     icon: 'users',
@@ -55,7 +61,6 @@ export interface UserProfile {
   status: 'active' | 'inactive';
   roleName: string;
   joinDate: string;
-  lastAccess: string;
   userIdCode: string;
 }
 
@@ -94,6 +99,10 @@ export interface OrganizationMember {
   name: string;
   email: string;
   role: string;
+  roleCode: string;
+  status: 'active' | 'inactive';
+  /** Falso si no tengo permisos suficientes para cambiarlo (o soy yo). */
+  manageable: boolean;
   initials: string;
   avatarUrl?: string;
 }
@@ -134,6 +143,12 @@ export interface RoleModulePermission {
   collaboratorGranted: boolean;
 }
 
-/** Logotipo corporativo oficial predeterminado (Opera Constructora) */
-export const DEFAULT_ORGANIZATION_LOGO =
-  'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48"><defs><linearGradient id="opera-bg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="%231D4ED8"/><stop offset="100%" stop-color="%232563EB"/></linearGradient><linearGradient id="opera-glow" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="%2360A5FA"/><stop offset="100%" stop-color="%2338BDF8"/></linearGradient></defs><rect width="48" height="48" rx="10" fill="url(%23opera-bg)"/><path d="M24 10 L38 18 L38 32 L24 40 L10 32 L10 18 Z" fill="none" stroke="%23FFFFFF" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 10 L24 25 M24 25 L38 18 M24 25 L10 18 M24 25 L24 40" stroke="%23FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="25" r="3.5" fill="url(%23opera-glow)"/></svg>';
+/** Reglas de operación que ajusta cada empresa. */
+export interface OperationRules {
+  minEvidences: number;
+  maxEvidences: number;
+  maxGpsErrorM: number;
+  requireLocationToStart: boolean;
+  requireLocationToComplete: boolean;
+  autoResolveRequest: boolean;
+}

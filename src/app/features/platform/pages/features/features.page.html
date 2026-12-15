@@ -163,15 +163,7 @@
           <p class="modal-dialog__subtitle">{{ mod.name }} (<code>{{ mod.code }}</code>)</p>
         </div>
 
-        <button
-          type="button"
-          class="modal-dialog__close"
-          [disabled]="savingPlans()"
-          (click)="closePlansModal()"
-          aria-label="Cerrar modal"
-        >
-          <sg-icon name="x" [size]="18" />
-        </button>
+        <sg-button class="modal-dialog__close" variant="ghost" size="sm" [disabled]="savingPlans()" (click)="closePlansModal()" ariaLabel="Cerrar modal" iconStart="x" />
       </div>
 
       <div class="modal-dialog__body">
@@ -270,14 +262,7 @@
           </p>
         </div>
 
-        <button
-          type="button"
-          class="modal-dialog__close"
-          (click)="closePermissionsModal()"
-          aria-label="Cerrar permisos"
-        >
-          <sg-icon name="x" [size]="18" />
-        </button>
+        <sg-button class="modal-dialog__close" variant="ghost" size="sm" (click)="closePermissionsModal()" ariaLabel="Cerrar permisos" iconStart="x" />
       </div>
 
       <div class="modal-dialog__body">

@@ -10,9 +10,7 @@
         </span>
       </div>
 
-      <button type="button" class="btn-icon" (click)="onCancel()" aria-label="Cerrar modal">
-        <sg-icon name="x" [size]="16" />
-      </button>
+      <sg-button class="btn-icon" variant="ghost" size="sm" (click)="onCancel()" ariaLabel="Cerrar modal" iconStart="x" />
     </header>
 
     <div class="modal-dialog__body">
@@ -52,7 +50,7 @@
             Colaborador asignado <span class="required">*</span>
           </label>
           <sg-select
-            [options]="collaboratorOptions"
+            [options]="collaboratorOptions()"
             [value]="selectedCollaborator()"
             (valueChange)="selectedCollaborator.set($event)"
             ariaLabel="Seleccionar colaborador"
@@ -62,7 +60,7 @@
         <div class="form-group">
           <label class="form-label">Área física del proyecto</label>
           <sg-select
-            [options]="areaOptions"
+            [options]="areaOptions()"
             [value]="selectedArea()"
             (valueChange)="selectedArea.set($event)"
             ariaLabel="Seleccionar área"
@@ -71,16 +69,13 @@
       </div>
 
       <div class="form-group">
+        <label for="asg-due" class="form-label">Fecha límite <span class="required">*</span></label>
+        <sg-date-field inputId="asg-due" [min]="minDate" [value]="dueDate()" (valueChange)="dueDate.set($event)" />
+      </div>
+
+      <div class="form-group">
         <label for="asg-minutes" class="form-label">Tiempo estimado (minutos)</label>
-        <input
-          id="asg-minutes"
-          type="number"
-          min="15"
-          step="15"
-          class="form-input"
-          [value]="estimatedMinutes()"
-          (input)="estimatedMinutes.set(+$any($event.target).value)"
-        />
+        <sg-number-field inputId="asg-minutes" [min]="15" [step]="15" [value]="estimatedMinutes()" (valueChange)="estimatedMinutes.set($event!)" />
       </div>
 
       @if (errorMessage()) {
@@ -92,14 +87,11 @@
     </div>
 
     <footer class="modal-dialog__footer">
-      <button type="button" class="btn btn--secondary" (click)="onCancel()">
-        Cancelar
-      </button>
+      <sg-button class="btn btn--secondary" variant="secondary" (click)="onCancel()">Cancelar</sg-button>
 
-      <button type="button" class="btn btn--primary" (click)="onConfirm()">
-        <sg-icon name="clipboard" [size]="15" />
-        <span>Crear asignación vinculada</span>
-      </button>
+      <sg-button class="btn btn--primary" (click)="onConfirm()" iconStart="clipboard">
+        Crear asignación vinculada
+      </sg-button>
     </footer>
   </div>
 }

@@ -27,6 +27,12 @@ export interface SetSessionOptions {
 const MILLISECONDS_PER_SECOND = 1000;
 
 /**
+ * Qué pasó con la sesión guardada desde la última vez que se leyó:
+ * sin cambios, otra pestaña renovó los tokens, cambió de usuario o empresa, o se cerró.
+ */
+export type StoredSessionState = 'same' | 'rotated' | 'switched' | 'gone';
+
+/**
  * Estado de la sesión: ÚNICA fuente de verdad de usuario, tokens, contexto y vigencia.
  *
  * Persiste en `localStorage` o `sessionStorage` según la preferencia del
@@ -94,6 +100,24 @@ export class SessionService {
    */
   restore(): void {
     this.restoreFrom('local') ?? this.restoreFrom('session');
+  }
+
+  /** Adopta la sesión guardada si otra pestaña la cambió. */
+  syncFromStorage(): StoredSessionState {
+    const current = this.sessionState();
+    const stored = this.storage.read<Session>(STORAGE_KEYS.session, this.persistence());
+
+    if (!current || !stored) {
+      return 'gone';
+    }
+
+    if (stored.tokens.refreshToken === current.tokens.refreshToken) {
+      return 'same';
+    }
+
+    this.sessionState.set(stored);
+
+    return contextKey(stored) === contextKey(current) ? 'rotated' : 'switched';
   }
 
   /** Establece la sesión tras un login correcto. */
@@ -256,6 +280,12 @@ export class SessionService {
     this.storage.remove(STORAGE_KEYS.session, 'local');
     this.storage.remove(STORAGE_KEYS.session, 'session');
   }
+}
+
+/** Identifica quién actúa y sobre qué empresa. */
+function contextKey(session: Session): string {
+  const active = session.activeContext;
+  return `${session.user.id}:${active?.type === 'tenant' ? active.tenantId : (active?.type ?? '')}`;
 }
 
 /**

@@ -9,14 +9,9 @@
     </div>
 
     <div class="page-header__actions">
-      <button
-        type="button"
-        class="btn btn--primary"
-        (click)="openGenerateModal()"
-      >
-        <sg-icon name="plus" [size]="16" />
-        <span>Generar nuevo informe</span>
-      </button>
+      <sg-button class="btn btn--primary" (click)="openGenerateModal()" iconStart="plus">
+        Generar nuevo informe
+      </sg-button>
     </div>
   </header>
 
@@ -80,14 +75,7 @@
         aria-label="Buscar informes"
       />
       @if (filters.search) {
-        <button
-          type="button"
-          class="search-box__clear"
-          (click)="clearSearch()"
-          aria-label="Limpiar búsqueda"
-        >
-          <sg-icon name="x" [size]="14" />
-        </button>
+        <sg-button class="search-box__clear" variant="ghost" size="sm" (click)="clearSearch()" ariaLabel="Limpiar búsqueda" iconStart="x" />
       }
     </div>
 
@@ -120,15 +108,7 @@
       </div>
 
       @if (hasActiveFilters) {
-        <button
-          type="button"
-          class="btn-reset"
-          (click)="resetFilters()"
-          title="Limpiar todos los filtros"
-        >
-          <sg-icon name="x" [size]="14" />
-          <span>Limpiar</span>
-        </button>
+        <sg-button class="btn-reset" variant="ghost" size="sm" (click)="resetFilters()" title="Limpiar todos los filtros" iconStart="x">Limpiar</sg-button>
       }
     </div>
   </section>
@@ -213,35 +193,11 @@
               <!-- Acciones -->
               <td class="col-actions" (click)="$event.stopPropagation()">
                 <div class="table-actions-row">
-                  <button
-                    type="button"
-                    class="btn-icon-subtle"
-                    (click)="downloadReport(rep.id, rep.format)"
-                    title="Descargar informe {{ rep.format }}"
-                    aria-label="Descargar informe"
-                  >
-                    <sg-icon name="download" [size]="15" />
-                  </button>
+                  <sg-button class="btn-icon-subtle" variant="ghost" size="sm" (click)="downloadReport(rep.id, rep.format)" title="Descargar informe {{ rep.format }}" ariaLabel="Descargar informe" iconStart="download" />
 
-                  <button
-                    type="button"
-                    class="btn-icon-subtle"
-                    (click)="openPreview(rep)"
-                    title="Previsualizar informe"
-                    aria-label="Previsualizar"
-                  >
-                    <sg-icon name="eye" [size]="15" />
-                  </button>
+                  <sg-button class="btn-icon-subtle" variant="ghost" size="sm" (click)="openPreview(rep)" title="Previsualizar informe" ariaLabel="Previsualizar" iconStart="eye" />
 
-                  <button
-                    type="button"
-                    class="btn-icon-subtle btn-icon-subtle--danger"
-                    (click)="requestDelete(rep)"
-                    title="Eliminar informe"
-                    aria-label="Eliminar"
-                  >
-                    <sg-icon name="trash" [size]="14" />
-                  </button>
+                  <sg-button class="btn-icon-subtle btn-icon-subtle--danger" variant="ghost" size="sm" (click)="requestDelete(rep)" title="Eliminar informe" ariaLabel="Eliminar" iconStart="trash" />
                 </div>
               </td>
             </tr>
@@ -290,22 +246,24 @@
           </div>
 
           <footer class="mobile-report-card__foot" (click)="$event.stopPropagation()">
-            <button
-              type="button"
+            <sg-button
               class="btn btn--secondary btn--sm flex-1"
+              variant="secondary"
+              size="sm"
               (click)="openPreview(rep)"
             >
-              <span>Ver informe</span>
-            </button>
+              Ver informe
+            </sg-button>
 
-            <button
-              type="button"
+            <sg-button
               class="btn btn--secondary btn--sm flex-1"
+              variant="secondary"
+              size="sm"
               (click)="downloadReport(rep.id, rep.format)"
+              iconStart="download"
             >
-              <sg-icon name="download" [size]="14" />
-              <span>Descargar</span>
-            </button>
+              Descargar
+            </sg-button>
           </footer>
         </article>
       }
@@ -328,14 +286,11 @@
       </p>
       <div class="empty-state__actions">
         @if (hasActiveFilters) {
-          <button type="button" class="btn btn--secondary" (click)="resetFilters()">
+          <sg-button class="btn btn--secondary" variant="secondary" (click)="resetFilters()">
             Restablecer filtros
-          </button>
+          </sg-button>
         } @else {
-          <button type="button" class="btn btn--primary" (click)="openGenerateModal()">
-            <sg-icon name="plus" [size]="16" />
-            <span>Generar informe</span>
-          </button>
+          <sg-button class="btn btn--primary" (click)="openGenerateModal()" iconStart="plus">Generar informe</sg-button>
         }
       </div>
     </div>
@@ -378,12 +333,8 @@
         </div>
 
         <footer class="confirm-actions">
-          <button type="button" class="btn btn--secondary" (click)="cancelDelete()">
-            Cancelar
-          </button>
-          <button type="button" class="btn btn--danger" (click)="confirmDelete()">
-            Eliminar informe
-          </button>
+          <sg-button class="btn btn--secondary" variant="secondary" (click)="cancelDelete()">Cancelar</sg-button>
+          <sg-button class="btn btn--danger" variant="danger" (click)="confirmDelete()">Eliminar informe</sg-button>
         </footer>
       </div>
     </div>

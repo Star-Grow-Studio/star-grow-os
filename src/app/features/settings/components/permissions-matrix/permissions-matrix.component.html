@@ -1,0 +1,47 @@
+<ul class="legend" aria-label="Niveles de acceso">
+  @for (level of levels; track level.id) {
+    <li class="legend__item">
+      <span class="level" [class]="'level level--' + level.id" aria-hidden="true"></span>
+      {{ level.name }}
+    </li>
+  }
+</ul>
+
+<table class="matrix">
+  <thead>
+    <tr>
+      <th scope="col">Módulo</th>
+      @for (role of roles; track role) {
+        <th scope="col">{{ role }}</th>
+      }
+    </tr>
+  </thead>
+  <tbody>
+    @for (row of rows(); track row.id) {
+      <tr>
+        <th scope="row">
+          <div class="module">
+            <span class="module__icon"><sg-icon [name]="row.icon" [size]="18" /></span>
+            <div>
+              <span class="module__name">{{ row.name }}</span>
+              <span class="module__description">{{ row.description }}</span>
+            </div>
+          </div>
+        </th>
+        @for (cell of row.cells; track cell.role) {
+          <td [attr.data-role]="cell.role">
+            <div class="access" [class.access--none]="cell.level === 'none'">
+              <span [class]="'level level--' + cell.level" aria-hidden="true"></span>
+              <div>
+                <span class="access__level">{{ cell.levelName }}</span>
+                @if (cell.detail) {
+                  <span class="access__detail">{{ cell.detail }}</span>
+                }
+              </div>
+            </div>
+          </td>
+        }
+      </tr>
+    }
+  </tbody>
+</table>

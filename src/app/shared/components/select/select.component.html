@@ -46,6 +46,7 @@
       <!-- Dropdown Panel -->
       @if (isOpen()) {
         <div
+          #dropdownRef
           class="sg-select-dropdown"
           [class.sg-select-dropdown--align-right]="placementX() === 'right'"
           [class.sg-select-dropdown--placement-top]="placementY() === 'top'"
@@ -165,7 +166,8 @@
 
     @if (isOpen()) {
       <div
-        class="sg-select-dropdown"
+        #dropdownRef
+          class="sg-select-dropdown"
         [class.sg-select-dropdown--align-right]="placementX() === 'right'"
         [class.sg-select-dropdown--placement-top]="placementY() === 'top'"
         role="dialog"

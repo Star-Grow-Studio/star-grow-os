@@ -14,6 +14,7 @@ import {
   type Assignment,
 } from '../../services/assignments-api.service';
 import { PushNotificationsService } from '../../services/push-notifications.service';
+import { ButtonComponent } from '@shared/components/button/button.component';
 
 const NO_FILTERS: AssignmentFilters = {
   search: '',
@@ -32,7 +33,7 @@ const PAGE_SIZE = 6;
 @Component({
   selector: 'sg-assignment-board',
   standalone: true,
-  imports: [RouterLink, IconComponent, SelectComponent],
+  imports: [ButtonComponent, RouterLink, IconComponent, SelectComponent],
   templateUrl: './assignment-board.page.html',
   styleUrl: '../assignments-list/assignments-list.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

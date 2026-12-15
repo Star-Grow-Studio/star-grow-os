@@ -1,467 +1,225 @@
-import { Injectable, computed, inject, signal, type Signal, type WritableSignal } from '@angular/core';
-import { StorageService, STORAGE_KEYS } from '@core/storage';
+import { Injectable, computed, inject, signal, type Signal } from '@angular/core';
+import { Observable, catchError, map, of, tap } from 'rxjs';
+
+import type { AppError } from '@shared/models/app-error.model';
+import { ApiService } from '@core/http/api.service';
 import { NotificationService } from '@core/notifications/services/notification.service';
-import { PermissionService } from '@core/permissions/services/permission.service';
 import { Permission } from '@core/permissions/models/permission.model';
-import { AssignmentBridgeService } from '@core/assignments-bridge/assignment-bridge.service';
+import { PermissionService } from '@core/permissions/services/permission.service';
+
 import type {
   AddActivityDto,
   AssignEmployeeDto,
   ChangeStatusDto,
   ConvertToAssignmentDto,
   ProjectPortalConfig,
-  RequestActivity,
   RequestFilters,
   RequestItem,
   RequestKpis,
-  RequestStatus,
 } from '../models/request.model';
-import { DEFAULT_PORTAL_CONFIGS, INITIAL_REQUESTS } from '../models/request-seed.data';
+import { REQUEST_CATEGORY_LABELS, REQUEST_STATUS_MAP } from '../models/request.model';
 
 export interface CollaboratorOption {
   readonly id: string;
   readonly name: string;
-  readonly role: string;
 }
 
-export const OPERA_COLLABORATORS: readonly CollaboratorOption[] = [
-  { id: 'collab-1', name: 'Carlos Pérez', role: 'Operaciones de Campo' },
-  { id: 'collab-2', name: 'Laura Gómez', role: 'Técnica de Mantenimiento' },
-  { id: 'collab-3', name: 'Andrés Ruiz', role: 'Coordinador Eléctrico' },
-];
+const SILENT = { silentError: true } as const;
+const path = (suffix = '') => `/requests${suffix}`;
 
+/** Bandeja de solicitudes contra `api-stos`, con el estado que comparten las pantallas. */
 @Injectable({ providedIn: 'root' })
 export class RequestsService {
-  private readonly storage: StorageService | null;
-  private readonly notifications: NotificationService | null;
-  private readonly permissions: PermissionService | null;
-  private readonly assignmentBridge: AssignmentBridgeService | null;
+  private readonly api = inject(ApiService);
+  private readonly notifications = inject(NotificationService);
+  private readonly permissions = inject(PermissionService);
 
-  private readonly requestsSignal: WritableSignal<readonly RequestItem[]>;
-  private readonly portalConfigsSignal: WritableSignal<readonly ProjectPortalConfig[]>;
+  private readonly requestsSignal = signal<readonly RequestItem[]>([]);
+  private readonly portalConfigsSignal = signal<readonly ProjectPortalConfig[]>([]);
+  private readonly collaboratorsSignal = signal<readonly CollaboratorOption[]>([]);
 
-  readonly requests: Signal<readonly RequestItem[]>;
-  readonly portalConfigs: Signal<readonly ProjectPortalConfig[]>;
-  readonly collaborators = OPERA_COLLABORATORS;
+  readonly requests = this.requestsSignal.asReadonly();
+  readonly portalConfigs = this.portalConfigsSignal.asReadonly();
+  readonly collaborators = this.collaboratorsSignal.asReadonly();
 
-  readonly kpis: Signal<RequestKpis>;
+  readonly kpis: Signal<RequestKpis> = computed(() => {
+    const list = this.requestsSignal();
+    const count = (...statuses: RequestItem['status'][]) =>
+      list.filter((r) => statuses.includes(r.status)).length;
+    return {
+      total: list.length,
+      pendingValidation: count('RECEIVED', 'IN_REVIEW'),
+      inProgress: count('IN_PROGRESS', 'ASSIGNED'),
+      waitingRequester: count('WAITING_REQUESTER'),
+      resolved: count('RESOLVED'),
+      closed: count('CLOSED'),
+      rejected: count('REJECTED'),
+    };
+  });
 
-  constructor(
-    storage?: StorageService | null,
-    notifications?: NotificationService | null,
-    permissions?: PermissionService | null,
-    assignmentBridge?: AssignmentBridgeService | null
-  ) {
-    this.storage = storage !== undefined ? storage : this.safeInject(StorageService);
-    this.notifications = notifications !== undefined ? notifications : this.safeInject(NotificationService);
-    this.permissions = permissions !== undefined ? permissions : this.safeInject(PermissionService);
-    this.assignmentBridge = assignmentBridge !== undefined ? assignmentBridge : this.safeInject(AssignmentBridgeService);
-
-    this.requestsSignal = signal<readonly RequestItem[]>(this.loadInitialRequests());
-    this.portalConfigsSignal = signal<readonly ProjectPortalConfig[]>(this.loadInitialPortalConfigs());
-    this.requests = this.requestsSignal.asReadonly();
-    this.portalConfigs = this.portalConfigsSignal.asReadonly();
-
-    this.kpis = computed(() => {
-      const list = this.requestsSignal();
-      const total = list.length;
-      const received = list.filter((r) => r.status === 'RECEIVED').length;
-      const inReview = list.filter((r) => r.status === 'IN_REVIEW').length;
-      const inProgress = list.filter((r) => r.status === 'IN_PROGRESS' || r.status === 'ASSIGNED').length;
-      const waitingRequester = list.filter((r) => r.status === 'WAITING_REQUESTER').length;
-      const resolved = list.filter((r) => r.status === 'RESOLVED').length;
-      const closed = list.filter((r) => r.status === 'CLOSED').length;
-      const rejected = list.filter((r) => r.status === 'REJECTED').length;
-
-      return {
-        total,
-        pendingValidation: received + inReview,
-        inProgress,
-        waitingRequester,
-        resolved,
-        closed,
-        rejected,
-      };
-    });
-  }
-
-  private safeInject<T>(token: any): T | null {
-    try {
-      return inject(token, { optional: true }) ?? null;
-    } catch {
-      return null;
-    }
+  /** Cambios en vivo; `connected` llega al (re)conectar. */
+  changes(): Observable<{ type: string; requestId?: string }> {
+    return this.api.events<{ type: string; requestId?: string }>(path('/stream'));
   }
 
   canManageRequests(): boolean {
-    if (!this.permissions) {
-      return true;
-    }
     return this.permissions.hasAnyPermission([Permission.REQUEST_MANAGE]);
   }
 
+  load(): void {
+    this.api.get<RequestItem[]>(path(), SILENT).subscribe({
+      next: (list) => this.requestsSignal.set(list.map((r) => this.toItem(r))),
+      error: (error: AppError) => this.fail(error),
+    });
+  }
+
+  loadOne(id: string): Observable<boolean> {
+    return this.api.get<RequestItem>(path(`/${encodeURIComponent(id)}`), SILENT).pipe(
+      tap((request) => this.store(request)),
+      map(() => true),
+      catchError((error: AppError) => {
+        this.fail(error);
+        return of(false);
+      }),
+    );
+  }
+
+  loadPortals(): void {
+    this.api.get<ProjectPortalConfig[]>(path('/portals'), SILENT).subscribe({
+      next: (configs) => this.portalConfigsSignal.set(configs),
+      error: (error: AppError) => this.fail(error),
+    });
+  }
+
+  loadCollaborators(): void {
+    if (!this.canManageRequests()) return;
+    this.api.get<{ userId: string; name: string }[]>(path('/assignees'), SILENT).subscribe({
+      next: (list) => this.collaboratorsSignal.set(list.map((e) => ({ id: e.userId, name: e.name }))),
+      error: (error: AppError) => this.fail(error),
+    });
+  }
+
   getRequests(filters?: RequestFilters): readonly RequestItem[] {
-    let list = this.requestsSignal();
+    const list = this.requestsSignal();
+    if (!filters) return list;
 
-    if (!filters) {
-      return list;
-    }
+    const q = filters.search?.toLowerCase().trim();
+    const matches = (value: string | undefined, filter: string | undefined) =>
+      !filter || filter === 'all' || value === filter;
 
-    if (filters.search && filters.search.trim()) {
-      const q = filters.search.toLowerCase().trim();
-      list = list.filter(
-        (r) =>
-          r.radicado.toLowerCase().includes(q) ||
-          r.requesterName.toLowerCase().includes(q) ||
-          r.spaceLocation.toLowerCase().includes(q) ||
-          r.description.toLowerCase().includes(q) ||
-          (r.assignedEmployeeName && r.assignedEmployeeName.toLowerCase().includes(q))
-      );
-    }
-
-    if (filters.projectId && filters.projectId !== 'all') {
-      list = list.filter((r) => r.projectId === filters.projectId);
-    }
-
-    if (filters.status && filters.status !== 'all') {
-      list = list.filter((r) => r.status === filters.status);
-    }
-
-    if (filters.category && filters.category !== 'all') {
-      list = list.filter((r) => r.category === filters.category);
-    }
-
-    if (filters.assignedEmployeeId && filters.assignedEmployeeId !== 'all') {
-      list = list.filter((r) => r.assignedEmployeeId === filters.assignedEmployeeId);
-    }
-
-    if (filters.priority && filters.priority !== 'all') {
-      list = list.filter((r) => r.priority === filters.priority);
-    }
-
-    return list;
+    return list.filter(
+      (r) =>
+        (!q ||
+          [r.radicado, r.requesterName, r.spaceLocation, r.description, r.assignedEmployeeName].some(
+            (value) => value?.toLowerCase().includes(q),
+          )) &&
+        matches(r.projectId, filters.projectId) &&
+        matches(r.status, filters.status) &&
+        matches(r.category, filters.category) &&
+        matches(r.assignedEmployeeId, filters.assignedEmployeeId) &&
+        matches(r.priority, filters.priority),
+    );
   }
 
   getRequestById(id: string): RequestItem | null {
     return this.requestsSignal().find((r) => r.id === id) ?? null;
   }
 
-  getRequestByRadicado(radicado: string): RequestItem | null {
-    return this.requestsSignal().find((r) => r.radicado.toUpperCase() === radicado.toUpperCase().trim()) ?? null;
+  assignEmployee(requestId: string, dto: AssignEmployeeDto): void {
+    this.update(
+      this.api.patch<RequestItem>(path(`/${requestId}/assignee`), { employeeId: dto.employeeId }, SILENT),
+      `Solicitud asignada a ${dto.employeeName}.`,
+    ).subscribe();
   }
 
-  assignEmployee(requestId: string, dto: AssignEmployeeDto): boolean {
-    if (!this.canManageRequests()) {
-      this.notifications?.error('No tienes permisos para reasignar solicitudes.');
-      return false;
-    }
-
-    const current = this.getRequestById(requestId);
-    if (!current) {
-      return false;
-    }
-
-    const previousStatus = current.status;
-    const newStatus: RequestStatus = previousStatus === 'RECEIVED' ? 'ASSIGNED' : previousStatus;
-
-    const activity: RequestActivity = {
-      id: `act-${Date.now()}`,
-      requestId,
-      type: 'assignment_change',
-      authorId: 'admin-active',
-      authorName: 'Equipo de Operaciones',
-      authorRole: 'Asignador',
-      content: `Solicitud asignada a ${dto.employeeName} para su atención.`,
-      createdAt: new Date().toISOString(),
-      metadata: {
-        previousStatus,
-        newStatus,
-        assignedToId: dto.employeeId,
-        assignedToName: dto.employeeName,
-      },
-    };
-
-    const updated: RequestItem = {
-      ...current,
-      assignedEmployeeId: dto.employeeId,
-      assignedEmployeeName: dto.employeeName,
-      status: newStatus,
-      updatedAt: new Date().toISOString(),
-      activities: [activity, ...current.activities],
-    };
-
-    this.saveRequest(updated);
-    this.notifications?.success(`Solicitud asignada a ${dto.employeeName}.`);
-    return true;
+  changeStatus(requestId: string, dto: ChangeStatusDto): void {
+    const note = dto.rejectionReason || dto.resolutionNote || dto.comment || undefined;
+    this.update(
+      this.api.patch<RequestItem>(path(`/${requestId}/status`), { status: dto.newStatus, note }, SILENT),
+      `Estado actualizado a: ${REQUEST_STATUS_MAP[dto.newStatus].label}.`,
+    ).subscribe();
   }
 
-  changeStatus(requestId: string, dto: ChangeStatusDto): boolean {
-    if (!this.canManageRequests()) {
-      this.notifications?.error('No tienes permisos para cambiar el estado de solicitudes.');
-      return false;
-    }
-
-    const current = this.getRequestById(requestId);
-    if (!current) {
-      return false;
-    }
-
-    const now = new Date().toISOString();
-    let content = `Estado cambiado de ${current.status} a ${dto.newStatus}.`;
-
-    if (dto.newStatus === 'REJECTED' && dto.rejectionReason) {
-      content = `Solicitud rechazada: ${dto.rejectionReason}`;
-    } else if (dto.newStatus === 'RESOLVED' && dto.resolutionNote) {
-      content = `Solución registrada: ${dto.resolutionNote}`;
-    } else if (dto.comment) {
-      content = dto.comment;
-    }
-
-    const activity: RequestActivity = {
-      id: `act-${Date.now()}`,
-      requestId,
-      type: 'status_change',
-      authorId: 'admin-active',
-      authorName: 'Equipo de Operaciones',
-      content,
-      createdAt: now,
-      metadata: {
-        previousStatus: current.status,
-        newStatus: dto.newStatus,
-        rejectionReason: dto.rejectionReason,
-        resolutionNote: dto.resolutionNote,
-      },
-    };
-
-    const updated: RequestItem = {
-      ...current,
-      status: dto.newStatus,
-      rejectionReason: dto.rejectionReason || current.rejectionReason,
-      resolutionDescription: dto.resolutionNote || current.resolutionDescription,
-      resolvedAt: dto.newStatus === 'RESOLVED' ? now : current.resolvedAt,
-      closedAt: dto.newStatus === 'CLOSED' ? now : current.closedAt,
-      updatedAt: now,
-      activities: [activity, ...current.activities],
-    };
-
-    this.saveRequest(updated);
-    this.notifications?.success(`Estado actualizado a: ${dto.newStatus}.`);
-    return true;
-  }
-
-  addActivity(requestId: string, dto: AddActivityDto): boolean {
-    const current = this.getRequestById(requestId);
-    if (!current) {
-      return false;
-    }
-
-    if (!dto.content || !dto.content.trim()) {
-      this.notifications?.error('El mensaje no puede estar vacío.');
-      return false;
-    }
-
-    const now = new Date().toISOString();
-    const isPublic = dto.type === 'public_response';
-
-    const activity: RequestActivity = {
-      id: `act-${Date.now()}`,
-      requestId,
-      type: dto.type,
-      authorId: 'user-active',
-      authorName: 'Equipo de Operaciones',
-      authorRole: 'Atención al Reportante',
-      content: dto.content.trim(),
-      createdAt: now,
-      attachments: dto.attachments ?? [],
-    };
-
-    const updated: RequestItem = {
-      ...current,
-      updatedAt: now,
-      activities: [activity, ...current.activities],
-    };
-
-    this.saveRequest(updated);
-    this.notifications?.success(
-      isPublic
+  /** Emite `true` si quedó registrada, para que la pantalla solo entonces limpie el texto. */
+  addActivity(requestId: string, dto: AddActivityDto): Observable<boolean> {
+    return this.update(
+      this.api.post<RequestItem>(
+        path(`/${requestId}/activities`),
+        { type: dto.type, content: dto.content.trim() },
+        SILENT,
+      ),
+      dto.type === 'public_response'
         ? 'Respuesta pública enviada al reportante.'
-        : 'Nota interna confidencial registrada.'
+        : 'Nota interna confidencial registrada.',
     );
-    return true;
   }
 
-  convertToAssignment(
-    requestId: string,
-    dto: ConvertToAssignmentDto
-  ): { assignmentId: string; assignmentCode: string } | null {
-    if (!this.canManageRequests()) {
-      this.notifications?.error('No tienes permisos para crear asignaciones.');
-      return null;
-    }
+  convertToAssignment(requestId: string, dto: ConvertToAssignmentDto): Observable<boolean> {
+    return this.update(
+      this.api.post<RequestItem>(
+        path(`/${requestId}/convert`),
+        {
+          assigneeId: dto.collaboratorId,
+          areaId: dto.areaId || undefined,
+          title: dto.title.trim(),
+          dueDate: dto.dueDate,
+          estimatedMinutes: dto.estimatedMinutes || undefined,
+        },
+        SILENT,
+      ),
+      'Asignación creada y vinculada a la novedad.',
+    );
+  }
 
-    const current = this.getRequestById(requestId);
-    if (!current) {
-      return null;
-    }
+  getPortalConfig(projectId: string): ProjectPortalConfig | null {
+    return this.portalConfigsSignal().find((c) => c.projectId === projectId) ?? null;
+  }
 
-    if (current.associatedAssignmentId) {
-      this.notifications?.warning(
-        `Esta solicitud ya tiene una asignación vinculada (${current.associatedAssignmentCode || current.associatedAssignmentId}).`
-      );
-      return null;
-    }
+  updatePortalConfig(projectId: string, patch: Partial<ProjectPortalConfig>): void {
+    const { isEnabled, isReceptionEnabled, categories } = patch;
+    this.api
+      .put<ProjectPortalConfig>(path(`/portals/${projectId}`), { isEnabled, isReceptionEnabled, categories }, SILENT)
+      .subscribe({
+        next: (saved) => {
+          this.portalConfigsSignal.update((all) => all.map((c) => (c.projectId === projectId ? saved : c)));
+          this.notifications.success('Configuración del portal actualizada con éxito.');
+        },
+        error: (error: AppError) => this.fail(error),
+      });
+  }
 
-    let createdId = `asg-${Date.now()}`;
-    let createdCode = `A-${Math.floor(200 + Math.random() * 50)}`;
+  private update(request: Observable<RequestItem>, message: string): Observable<boolean> {
+    return request.pipe(
+      tap((saved) => {
+        this.store(saved);
+        this.notifications.success(message);
+      }),
+      map(() => true),
+      catchError((error: AppError) => {
+        this.fail(error);
+        return of(false);
+      }),
+    );
+  }
 
-    if (this.assignmentBridge) {
-      try {
-        const result = this.assignmentBridge.createFromBridge({
-          projectId: current.projectId,
-          areaId: dto.areaId || null,
-          collaboratorId: dto.collaboratorId,
-          title: dto.title.trim() || current.description.slice(0, 80),
-          description: dto.description || `Originada de la novedad ${current.radicado} (${current.spaceLocation}): ${current.description}`,
-          priority: current.priority,
-          estimatedMinutes: dto.estimatedMinutes || 60,
-        });
-        createdId = result.id;
-        createdCode = result.code;
-      } catch (err) {
-        console.error('Error invoking assignmentBridge, using fallback creation', err);
-      }
-    }
+  private store(request: RequestItem): void {
+    const item = this.toItem(request);
+    this.requestsSignal.update((list) =>
+      list.some((r) => r.id === item.id) ? list.map((r) => (r.id === item.id ? item : r)) : [item, ...list],
+    );
+  }
 
-    const now = new Date().toISOString();
-    const activity: RequestActivity = {
-      id: `act-${Date.now()}`,
-      requestId,
-      type: 'converted_to_assignment',
-      authorId: 'admin-active',
-      authorName: 'Equipo de Operaciones',
-      authorRole: 'Asignador',
-      content: `Solicitud convertida en asignación operativa «${dto.title}» (${createdCode}).`,
-      createdAt: now,
-      metadata: {
-        assignmentId: createdId,
-        assignmentCode: createdCode,
-      },
+  /** El listado no trae bitácora ni adjuntos; los archivos llegan con URL relativa. */
+  private toItem(request: RequestItem): RequestItem {
+    return {
+      ...request,
+      categoryLabel: REQUEST_CATEGORY_LABELS[request.category],
+      activities: request.activities ?? [],
+      attachments: (request.attachments ?? []).map((a) => ({ ...a, url: this.api.resolve(`/${a.url}`) })),
     };
-
-    const updated: RequestItem = {
-      ...current,
-      associatedAssignmentId: createdId,
-      associatedAssignmentCode: createdCode,
-      status: current.status === 'RECEIVED' ? 'ASSIGNED' : current.status,
-      updatedAt: now,
-      activities: [activity, ...current.activities],
-    };
-
-    this.saveRequest(updated);
-    this.notifications?.success(`Asignación ${createdCode} generada y vinculada a la novedad.`);
-    return { assignmentId: createdId, assignmentCode: createdCode };
   }
 
-  // Métodos de configuración del portal público por proyecto
-  getPortalConfig(projectId: string, fallbackProjectName?: string): ProjectPortalConfig {
-    const existing = this.portalConfigsSignal().find((c) => c.projectId === projectId);
-    if (existing) {
-      return existing;
-    }
-
-    const defaultSlug =
-      projectId.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') ||
-      `proyecto-${projectId}`;
-
-    const newConfig: ProjectPortalConfig = {
-      projectId,
-      projectName: fallbackProjectName || `Proyecto ${projectId}`,
-      slug: defaultSlug,
-      isEnabled: true,
-      isReceptionEnabled: true,
-      welcomeTitle: `Portal de Novedades y Solicitudes · ${fallbackProjectName || projectId}`,
-      welcomeDescription:
-        'Registra requerimientos técnicos, novedades o consultas operativas. Nuestro equipo dará seguimiento continuo.',
-      categories: DEFAULT_PORTAL_CONFIGS[0].categories.map((cat) => ({ ...cat })),
-      updatedAt: new Date().toISOString(),
-    };
-
-    const next = [...this.portalConfigsSignal(), newConfig];
-    this.portalConfigsSignal.set(next);
-    this.storage?.write(STORAGE_KEYS.portalConfigs, next);
-    return newConfig;
-  }
-
-  getPortalConfigBySlug(slug: string): ProjectPortalConfig | null {
-    const normalized = slug.toLowerCase().trim();
-    return this.portalConfigsSignal().find((c) => c.slug.toLowerCase() === normalized) ?? null;
-  }
-
-  updatePortalConfig(projectId: string, patch: Partial<ProjectPortalConfig>): boolean {
-    if (!this.canManageRequests()) {
-      this.notifications?.error('No tienes permisos para modificar la configuración del portal.');
-      return false;
-    }
-
-    const configs = this.portalConfigsSignal();
-    const index = configs.findIndex((c) => c.projectId === projectId);
-    let next: ProjectPortalConfig[];
-
-    if (index === -1) {
-      const base = this.getPortalConfig(projectId);
-      const updated: ProjectPortalConfig = {
-        ...base,
-        ...patch,
-        updatedAt: new Date().toISOString(),
-      };
-      next = [...this.portalConfigsSignal().filter((c) => c.projectId !== projectId), updated];
-    } else {
-      const existing = configs[index];
-      const updated: ProjectPortalConfig = {
-        ...existing,
-        ...patch,
-        updatedAt: new Date().toISOString(),
-      };
-      next = [...configs];
-      next[index] = updated;
-    }
-
-    this.portalConfigsSignal.set(next);
-    this.storage?.write(STORAGE_KEYS.portalConfigs, next);
-    this.notifications?.success('Configuración del portal actualizada con éxito.');
-    return true;
-  }
-
-  /** Guarda o añade una solicitud y persiste en almacenamiento local */
-  saveRequest(item: RequestItem): void {
-    const list = this.requestsSignal();
-    const index = list.findIndex((r) => r.id === item.id);
-    let next: RequestItem[];
-
-    if (index >= 0) {
-      next = [...list];
-      next[index] = item;
-    } else {
-      next = [item, ...list];
-    }
-
-    this.requestsSignal.set(next);
-    this.storage?.write(STORAGE_KEYS.requests, next);
-  }
-
-  private loadInitialRequests(): readonly RequestItem[] {
-    const stored = this.storage?.read<RequestItem[]>(STORAGE_KEYS.requests);
-    if (stored && Array.isArray(stored) && stored.length > 0) {
-      return stored;
-    }
-    return INITIAL_REQUESTS;
-  }
-
-  private loadInitialPortalConfigs(): readonly ProjectPortalConfig[] {
-    const stored = this.storage?.read<ProjectPortalConfig[]>(STORAGE_KEYS.portalConfigs);
-    if (stored && Array.isArray(stored) && stored.length > 0) {
-      return stored;
-    }
-    return DEFAULT_PORTAL_CONFIGS;
+  private fail(error: AppError): void {
+    this.notifications.error(error.userMessage);
   }
 }

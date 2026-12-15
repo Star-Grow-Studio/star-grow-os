@@ -37,14 +37,14 @@
         </div>
 
         @if (!isEmployee()) {
-          <button
-            type="button"
+          <sg-button
             class="btn btn--reopen-alert"
+            variant="danger"
             (click)="openReopenModal()"
+            iconStart="refresh"
           >
-            <sg-icon name="refresh" [size]="16" />
-            <span>Reabrir asignación</span>
-          </button>
+            Reabrir asignación
+          </sg-button>
         }
       </div>
     }
@@ -111,87 +111,61 @@
         @if (!isEmployee()) {
           @if (!isEditMode()) {
             <!-- Marcar como no cumplida (para supervisores) -->
-            <button
-              type="button"
+            <sg-button
               class="btn btn--outline-danger"
+              variant="danger-outline"
               (click)="openNonComplianceModal()"
               title="Registrar formalmente un incumplimiento"
+              iconStart="alert"
             >
-              <sg-icon name="alert" [size]="16" />
-              <span>Marcar como no cumplida</span>
-            </button>
+              Marcar como no cumplida
+            </sg-button>
 
             <!-- Reabrir asignación -->
-            <button
-              type="button"
+            <sg-button
               class="btn btn--secondary"
+              variant="secondary"
               (click)="openReopenModal()"
               title="Reabrir asignación vencida o cerrada"
+              iconStart="refresh"
             >
-              <sg-icon name="refresh" [size]="16" />
-              <span>Reabrir</span>
-            </button>
+              Reabrir
+            </sg-button>
 
             <!-- Editar datos administrativos -->
-            <button
-              type="button"
-              class="btn btn--primary"
-              (click)="enableEditMode()"
-            >
-              <sg-icon name="pencil" [size]="16" />
-              <span>Editar asignación</span>
-            </button>
+            <sg-button class="btn btn--primary" (click)="enableEditMode()" iconStart="pencil">Editar asignación</sg-button>
           } @else {
-            <button
-              type="button"
-              class="btn btn--secondary"
-              (click)="cancelEditMode()"
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              class="btn btn--primary"
-              (click)="saveEdits()"
-            >
-              <sg-icon name="check" [size]="16" />
-              <span>Guardar cambios</span>
-            </button>
+            <sg-button class="btn btn--secondary" variant="secondary" (click)="cancelEditMode()">Cancelar</sg-button>
+            <sg-button class="btn btn--primary" (click)="saveEdits()" iconStart="check">Guardar cambios</sg-button>
           }
         }
 
         <!-- Acciones principales de campo para el Empleado -->
         @if (isEmployee()) {
           @if (item.status === 'pending') {
-            <button
-              type="button"
-              class="btn btn--employee-start"
-              (click)="onStartExecution()"
-            >
-              <sg-icon name="player-play" [size]="16" />
-              <span>Iniciar ejecución</span>
-            </button>
+            <sg-button class="btn btn--employee-start" (click)="onStartExecution()" iconStart="player-play">
+              Iniciar ejecución
+            </sg-button>
           }
 
-          <button
-            type="button"
+          <sg-button
             class="btn btn--employee-camera"
             (click)="openCameraCapture()"
             [disabled]="isEvidenceLimitReached()"
+            iconStart="camera"
           >
-            <sg-icon name="camera" [size]="18" />
-            <span>Tomar fotografía</span>
-          </button>
+            Tomar fotografía
+          </sg-button>
 
           @if (item.status === 'in_progress' && item.progress === 100) {
-            <button
-              type="button"
+            <sg-button
               class="btn btn--employee-complete"
+              variant="success"
               (click)="onCompleteAssignment()"
+              iconStart="check"
             >
-              <sg-icon name="check" [size]="18" />
-              <span>Finalizar labor</span>
-            </button>
+              Finalizar labor
+            </sg-button>
           }
         }
       </div>
@@ -334,15 +308,7 @@
                     <span class="task-time-pill">{{ task.estimatedMinutes }}m</span>
                   }
                   @if (!isEmployee()) {
-                    <button
-                      type="button"
-                      class="btn-task-remove"
-                      (click)="onRemoveTask(task.id)"
-                      title="Eliminar tarea asociada"
-                      aria-label="Eliminar tarea"
-                    >
-                      <sg-icon name="trash" [size]="14" />
-                    </button>
+                    <sg-button class="btn-task-remove" variant="ghost" size="sm" (click)="onRemoveTask(task.id)" title="Eliminar tarea asociada" ariaLabel="Eliminar tarea" iconStart="trash" />
                   }
                 </div>
               </div>
@@ -368,15 +334,15 @@
                 (input)="newTaskTitle.set($any($event.target).value)"
                 (keydown.enter)="onAddTask()"
               />
-              <button
-                type="button"
+              <sg-button
                 class="btn btn--secondary"
+                variant="secondary"
                 (click)="onAddTask()"
                 [disabled]="!newTaskTitle().trim()"
+                iconStart="plus"
               >
-                <sg-icon name="plus" [size]="16" />
-                <span>Agregar</span>
-              </button>
+                Agregar
+              </sg-button>
             </div>
           }
         </section>
@@ -423,8 +389,7 @@
             </div>
 
             <!-- Botón de Cámara Principal -->
-            <button
-              type="button"
+            <sg-button
               class="btn btn--camera-primary"
               [class.btn--camera-limit]="isEvidenceLimitReached()"
               (click)="openCameraCapture()"
@@ -438,7 +403,7 @@
                 <sg-icon name="camera" [size]="16" />
                 <span>Tomar fotografía</span>
               }
-            </button>
+            </sg-button>
           </div>
 
           <!-- Galería Espaciosa y Moderna de Evidencias -->
@@ -625,15 +590,14 @@
                   <span class="feed-composer__hint">
                     Visible para el equipo y la dirección técnica
                   </span>
-                  <button
-                    type="button"
+                  <sg-button
                     class="btn btn--primary btn--feed-publish"
                     (click)="onSubmitComment()"
                     [disabled]="!newCommentText().trim()"
+                    iconStart="send"
                   >
-                    <sg-icon name="send" [size]="14" />
-                    <span>Publicar novedad</span>
-                  </button>
+                    Publicar novedad
+                  </sg-button>
                 </div>
               </div>
             </div>
@@ -735,14 +699,13 @@
                       (input)="replyDraftText.set($any($event.target).value)"
                       (keydown.enter)="onSubmitReply(fb.id)"
                     />
-                    <button
-                      type="button"
+                    <sg-button
                       class="btn btn--primary btn--reply-submit"
                       (click)="onSubmitReply(fb.id)"
                       [disabled]="!replyDraftText().trim()"
                     >
-                      <span>Responder</span>
-                    </button>
+                      Responder
+                    </sg-button>
                   </div>
                 }
               </article>
@@ -904,53 +867,40 @@
     <div class="mobile-sticky-action-bar">
       @if (isEmployee()) {
         @if (item.status === 'pending') {
-          <button
-            type="button"
-            class="btn btn--mobile-primary"
-            (click)="onStartExecution()"
-          >
-            <sg-icon name="player-play" [size]="18" />
-            <span>Iniciar ejecución</span>
-          </button>
+          <sg-button class="btn btn--mobile-primary" (click)="onStartExecution()" iconStart="player-play">
+            Iniciar ejecución
+          </sg-button>
         }
 
-        <button
-          type="button"
+        <sg-button
           class="btn btn--mobile-camera"
           (click)="openCameraCapture()"
           [disabled]="isEvidenceLimitReached()"
+          iconStart="camera"
         >
-          <sg-icon name="camera" [size]="20" />
-          <span>{{ isEvidenceLimitReached() ? 'Fotos completas (5/5)' : 'Tomar fotografía' }}</span>
-        </button>
+          {{ isEvidenceLimitReached() ? 'Fotos completas (5/5)' : 'Tomar fotografía' }}
+        </sg-button>
 
         @if (item.status === 'in_progress' && item.progress === 100) {
-          <button
-            type="button"
+          <sg-button
             class="btn btn--mobile-complete"
+            variant="success"
             (click)="onCompleteAssignment()"
+            iconStart="check"
           >
-            <sg-icon name="check" [size]="18" />
-            <span>Finalizar labor</span>
-          </button>
+            Finalizar labor
+          </sg-button>
         }
       } @else {
-        <button
-          type="button"
+        <sg-button
           class="btn btn--mobile-secondary"
+          variant="secondary"
           (click)="openNonComplianceModal()"
+          iconStart="alert"
         >
-          <sg-icon name="alert" [size]="16" />
-          <span>Incumplimiento</span>
-        </button>
-        <button
-          type="button"
-          class="btn btn--mobile-primary"
-          (click)="openReopenModal()"
-        >
-          <sg-icon name="refresh" [size]="16" />
-          <span>Reabrir</span>
-        </button>
+          Incumplimiento
+        </sg-button>
+        <sg-button class="btn btn--mobile-primary" (click)="openReopenModal()" iconStart="refresh">Reabrir</sg-button>
       }
     </div>
 
@@ -987,14 +937,7 @@
     @if (previewEvidence(); as preview) {
       <div class="lightbox-overlay" (click)="closePreview()" role="dialog" aria-modal="true">
         <div class="lightbox-dialog" (click)="$event.stopPropagation()">
-          <button
-            type="button"
-            class="lightbox-close"
-            (click)="closePreview()"
-            aria-label="Cerrar vista previa"
-          >
-            <sg-icon name="x" [size]="20" />
-          </button>
+          <sg-button class="lightbox-close" variant="ghost" size="sm" (click)="closePreview()" ariaLabel="Cerrar vista previa" iconStart="x" />
           <img [src]="preview.url" [alt]="preview.fileName" class="lightbox-img" />
           <div class="lightbox-footer">
             <strong>{{ preview.fileName }}</strong>
@@ -1015,8 +958,6 @@
     <sg-icon name="alert-circle" [size]="48" class="not-found-icon" />
     <h2>Asignación no encontrada</h2>
     <p>El identificador no corresponde a ninguna asignación activa de la cartera.</p>
-    <a routerLink="/app/assignments" class="btn btn--primary">
-      Volver a asignaciones
-    </a>
+    <sg-button class="btn btn--primary" link="/app/assignments">Volver a asignaciones</sg-button>
   </div>
 }

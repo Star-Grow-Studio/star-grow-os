@@ -5,6 +5,7 @@ import {
   HostListener,
   OnDestroy,
   computed,
+  effect,
   forwardRef,
   inject,
   input,
@@ -17,6 +18,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule, NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 import { IconComponent } from '../icon/icon.component';
+import { floatPanel } from '../../utils/floating.util';
 import { createFieldId } from '../../utils/id.util';
 import { SelectCoordinatorService, type ClosableSelect } from './select-coordinator.service';
 
@@ -100,6 +102,19 @@ export class SelectComponent implements ControlValueAccessor, OnDestroy, Closabl
 
   private readonly searchInputRef = viewChild<ElementRef<HTMLInputElement>>('searchInputRef');
   private readonly optionsListRef = viewChild<ElementRef<HTMLUListElement>>('optionsListRef');
+
+  private readonly dropdownRef = viewChild<ElementRef<HTMLElement>>('dropdownRef');
+
+  constructor() {
+    // El panel se dibuja en la capa superior en cuanto existe.
+    effect((onCleanup) => {
+      const panel = this.dropdownRef()?.nativeElement;
+      const trigger = this.elementRef.nativeElement.querySelector('.sg-select-trigger');
+      if (!panel || !trigger) return;
+      const align = this.placementX() === 'right' ? 'end' : 'start';
+      onCleanup(floatPanel(trigger, panel, { align, matchWidth: true }));
+    });
+  }
 
   private onChange: (value: string) => void = () => undefined;
   private onTouched: () => void = () => undefined;
@@ -275,27 +290,14 @@ export class SelectComponent implements ControlValueAccessor, OnDestroy, Closabl
     const viewportWidth = window.innerWidth || document.documentElement.clientWidth;
     const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
 
-    // Detectar si el componente está dentro de un contenedor con scroll (ej. modal-body)
-    let containerBottom = viewportHeight;
-    let containerTop = 0;
-    const scrollParent = this.getScrollableParent(hostEl);
-    if (scrollParent && scrollParent !== document.body && scrollParent !== document.documentElement) {
-      const parentRect = scrollParent.getBoundingClientRect();
-      containerBottom = Math.min(viewportHeight, parentRect.bottom);
-      containerTop = Math.max(0, parentRect.top);
-    }
+    // El panel va en la capa superior: el límite es la ventana, no el modal ni la tarjeta.
+    const spaceBelow = Math.max(0, viewportHeight - rect.bottom - 12);
+    const spaceAbove = Math.max(0, rect.top - 12);
 
-    const spaceBelow = Math.max(0, containerBottom - rect.bottom - 12);
-    const spaceAbove = Math.max(0, rect.top - containerTop - 12);
-
-    // Decisión vertical: si abajo queda menos de 200px y arriba hay más espacio, desplegar hacia arriba
-    if (spaceBelow < 200 && spaceAbove > spaceBelow) {
-      this.placementY.set('top');
-      this.maxListHeight.set(Math.max(120, Math.min(spaceAbove - 16, 220)));
-    } else {
-      this.placementY.set('bottom');
-      this.maxListHeight.set(Math.max(120, Math.min(spaceBelow - 16, 220)));
-    }
+    // Si abajo queda menos de 200px y arriba hay más espacio, se despliega hacia arriba.
+    const up = spaceBelow < 200 && spaceAbove > spaceBelow;
+    this.placementY.set(up ? 'top' : 'bottom');
+    this.maxListHeight.set(Math.max(120, Math.min((up ? spaceAbove : spaceBelow) - 16, 260)));
 
     // Decisión horizontal: si fullWidth está activo, hereda el 100% de ancho del campo
     const configuredAlign = this.align();
@@ -319,19 +321,6 @@ export class SelectComponent implements ControlValueAccessor, OnDestroy, Closabl
         }
       }
     }
-  }
-
-  private getScrollableParent(node: HTMLElement | null): HTMLElement | null {
-    if (!node) return null;
-    let parent = node.parentElement;
-    while (parent && parent !== document.body) {
-      const style = window.getComputedStyle(parent);
-      if (style.overflowY === 'auto' || style.overflowY === 'scroll') {
-        return parent;
-      }
-      parent = parent.parentElement;
-    }
-    return null;
   }
 
   // --- Navegación accesible con teclado ---

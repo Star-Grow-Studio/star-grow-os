@@ -27,6 +27,7 @@ import {
   PROJECT_EMAIL_PATTERN,
 } from '../../models/project.rules';
 import { dateToIso, isoToDate } from '../../utils/project-dates.util';
+import { NumberFieldComponent } from '@shared/components/number-field/number-field.component';
 
 /** Campos que el formulario envía al guardar. Fechas en ISO `YYYY-MM-DD`. */
 export interface ProjectEditPayload {
@@ -46,7 +47,7 @@ export interface ProjectEditPayload {
 @Component({
   selector: 'sg-project-edit-drawer',
   standalone: true,
-  imports: [FormsModule, IconComponent, DateRangePickerComponent, SelectComponent],
+  imports: [NumberFieldComponent, FormsModule, IconComponent, DateRangePickerComponent, SelectComponent],
   templateUrl: './project-edit-drawer.component.html',
   styleUrl: './project-edit-drawer.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

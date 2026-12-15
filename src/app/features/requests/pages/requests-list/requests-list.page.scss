@@ -60,57 +60,6 @@
   line-height: 1.45;
 }
 
-/* Botones estándar */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 16px;
-  border-radius: var(--radius-base);
-  font-family: inherit;
-  font-size: 0.825rem;
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
-  white-space: nowrap;
-  box-sizing: border-box;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast),
-    color var(--transition-fast),
-    box-shadow var(--transition-fast);
-
-  &--primary {
-    background: var(--color-primary);
-    border: 1px solid var(--color-primary);
-    color: var(--color-on-primary, #ffffff);
-
-    &:hover {
-      background: color-mix(in srgb, var(--color-primary) 88%, #000);
-      border-color: color-mix(in srgb, var(--color-primary) 88%, #000);
-    }
-  }
-
-  &--secondary {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    color: var(--color-text-strong);
-
-    &:hover {
-      background: var(--color-surface-sunken);
-      border-color: var(--color-border-strong);
-    }
-  }
-
-  &--sm {
-    height: 32px;
-    padding: 0 12px;
-    font-size: 0.775rem;
-  }
-}
-
 /* Franja de KPIs */
 .kpi-strip {
   display: grid;
@@ -260,27 +209,6 @@
   }
 }
 
-.btn-reset {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 40px;
-  padding: 0 12px;
-  border-radius: var(--radius-base);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface-sunken);
-  color: var(--color-text-muted);
-  font-family: inherit;
-  font-size: 0.775rem;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:hover {
-    color: var(--color-text-strong);
-    background: var(--color-surface-muted);
-  }
-}
-
 /* Tabla de escritorio */
 .desktop-only {
   display: none;
@@ -300,11 +228,12 @@
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
   background: var(--color-surface);
-  overflow-x: auto;
+  overflow: hidden;
 }
 
 .requests-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   text-align: left;
 
@@ -341,7 +270,7 @@
 }
 
 .col-radicado {
-  white-space: nowrap;
+  width: 25%;
 }
 
 .radicado-block {
@@ -352,6 +281,7 @@
 
 .radicado-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -391,10 +321,6 @@
   &--danger { background: var(--color-danger-soft); color: var(--color-danger); }
 }
 
-.col-requester {
-  max-width: 280px;
-}
-
 .requester-block {
   display: flex;
   flex-direction: column;
@@ -415,43 +341,32 @@
   color: var(--color-text-muted);
 }
 
-.requester-contact {
+.requester-name,
+.requester-context,
+.assignee-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.requester-context {
   font-size: 0.7rem;
   color: var(--color-text-subtle);
 }
 
-.col-project {
-  font-size: 0.8rem;
-  color: var(--color-text);
-  white-space: nowrap;
-}
-
-.col-category {
-  white-space: nowrap;
-}
-
-.category-chip {
-  display: inline-flex;
-  padding: 2px 8px;
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-sunken);
-  border: 1px solid var(--color-border);
-  font-size: 0.725rem;
-  color: var(--color-text);
-}
-
 .col-status {
-  white-space: nowrap;
+  width: 14%;
 }
 
 .col-assignee {
-  white-space: nowrap;
+  width: 20%;
 }
 
 .assignee-item {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 7px;
+  min-width: 0;
 }
 
 .avatar-initials {
@@ -481,59 +396,9 @@
   font-style: italic;
 }
 
-.col-date {
-  font-size: 0.75rem;
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
-
 .col-actions {
+  width: 10.5rem;
   text-align: right;
-  white-space: nowrap;
-}
-
-.actions-group {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-}
-
-.btn-asg-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 8px;
-  border-radius: var(--radius-sm);
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-  font-size: 0.725rem;
-  font-weight: 600;
-  text-decoration: none;
-
-  &:hover {
-    background: var(--color-primary);
-    color: var(--color-on-primary, #ffffff);
-  }
-}
-
-.btn-action-view {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 8px;
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-sunken);
-  border: 1px solid var(--color-border);
-  color: var(--color-text-strong);
-  font-size: 0.725rem;
-  font-weight: 600;
-  text-decoration: none;
-
-  &:hover {
-    background: var(--color-surface-muted);
-    border-color: var(--color-border-strong);
-  }
 }
 
 /* Tarjetas móvil */

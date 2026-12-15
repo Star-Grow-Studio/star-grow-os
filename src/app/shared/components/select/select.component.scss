@@ -362,3 +362,10 @@
     transform: translateY(0);
   }
 }
+
+// En la capa superior el ancho y la posición los fija `floatPanel`.
+.sg-select-wrapper .sg-select-dropdown[data-floating] {
+  width: max-content;
+  max-width: min(340px, calc(100vw - 16px));
+  color: inherit;
+}

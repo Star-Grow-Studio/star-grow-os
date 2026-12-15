@@ -14,14 +14,7 @@
             Consolida avances de proyectos, cumplimiento de asignaciones, evidencias y no conformidades.
           </p>
         </div>
-        <button
-          type="button"
-          class="btn-close"
-          (click)="onClose()"
-          aria-label="Cerrar modal"
-        >
-          <sg-icon name="x" [size]="18" />
-        </button>
+        <sg-button class="btn-close" variant="ghost" size="sm" (click)="onClose()" ariaLabel="Cerrar modal" iconStart="x" />
       </header>
 
       <form class="modal-form" (submit)="$event.preventDefault(); onSubmit()">
@@ -79,52 +72,20 @@
           <div class="period-head">
             <span class="form-label">Periodo a reportar <span class="required-star">*</span></span>
             <div class="presets-row">
-              <button
-                type="button"
-                class="btn-preset"
-                (click)="applyPreset('week')"
-              >
-                Últimos 7 días
-              </button>
-              <button
-                type="button"
-                class="btn-preset"
-                (click)="applyPreset('month')"
-              >
-                Mes actual
-              </button>
-              <button
-                type="button"
-                class="btn-preset"
-                (click)="applyPreset('prev_month')"
-              >
-                Mes anterior
-              </button>
+              <sg-button class="btn-preset" variant="secondary" size="sm" (click)="applyPreset('week')">Últimos 7 días</sg-button>
+              <sg-button class="btn-preset" variant="secondary" size="sm" (click)="applyPreset('month')">Mes actual</sg-button>
+              <sg-button class="btn-preset" variant="secondary" size="sm" (click)="applyPreset('prev_month')">Mes anterior</sg-button>
             </div>
           </div>
 
           <div class="dates-row">
             <div class="form-group flex-1">
               <label for="p-start" class="date-label">Fecha inicio</label>
-              <input
-                id="p-start"
-                type="date"
-                class="form-input"
-                [value]="periodStart()"
-                (input)="periodStart.set($any($event.target).value)"
-                required
-              />
+              <sg-date-field inputId="p-start" [value]="periodStart()" (valueChange)="periodStart.set($event)" />
             </div>
             <div class="form-group flex-1">
               <label for="p-end" class="date-label">Fecha fin</label>
-              <input
-                id="p-end"
-                type="date"
-                class="form-input"
-                [value]="periodEnd()"
-                (input)="periodEnd.set($any($event.target).value)"
-                required
-              />
+              <sg-date-field inputId="p-end" [value]="periodEnd()" (valueChange)="periodEnd.set($event)" />
             </div>
           </div>
         </div>
@@ -175,20 +136,8 @@
         </div>
 
         <footer class="modal-footer">
-          <button
-            type="button"
-            class="btn btn--secondary"
-            (click)="onClose()"
-          >
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            class="btn btn--primary"
-          >
-            <sg-icon name="check" [size]="16" />
-            <span>Generar informe</span>
-          </button>
+          <sg-button class="btn btn--secondary" variant="secondary" (click)="onClose()">Cancelar</sg-button>
+          <sg-button class="btn btn--primary" type="submit" iconStart="check">Generar informe</sg-button>
         </footer>
       </form>
     </div>

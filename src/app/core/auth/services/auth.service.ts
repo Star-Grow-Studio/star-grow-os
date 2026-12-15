@@ -1,8 +1,11 @@
+import { DOCUMENT } from '@angular/common';
 import { Injectable, inject } from '@angular/core';
 import {
   catchError,
+  defer,
   finalize,
   firstValueFrom,
+  from,
   map,
   of,
   shareReplay,
@@ -51,6 +54,8 @@ export class AuthService {
   private readonly config = inject(AppConfigService);
   private readonly tenantService = inject(TenantService, { optional: true });
   private readonly splash = inject(SplashService, { optional: true });
+
+  private readonly document = inject(DOCUMENT);
 
   private refreshInFlight$: Observable<AuthTokens> | null = null;
 
@@ -173,12 +178,37 @@ export class AuthService {
     return this.refreshInFlight$;
   }
 
-  /** Renueva los tokens; si falla, invalida la sesión local. */
+  /**
+   * Renueva los tokens. El refresh token es de un solo uso, así que las pestañas
+   * se turnan y aprovechan el que otra ya haya renovado: reutilizar uno viejo
+   * haría que el servidor cierre todas las sesiones.
+   *
+   * La sesión local solo se descarta si el servidor la rechaza; un corte de red
+   * o un reinicio del servidor no sacan al usuario.
+   */
   refreshSession(): Observable<AuthTokens> {
-    const refreshToken = this.session.refreshToken();
+    return inTurn('sgo-auth-refresh', () => this.renewTokens());
+  }
+
+  private renewTokens(): Observable<AuthTokens> {
+    const stored = this.session.syncFromStorage();
+
+    if (stored === 'switched') {
+      // Otra pestaña cambió de usuario o empresa: se recarga para no mezclar datos.
+      this.document.defaultView?.location.reload();
+      return throwError(() => this.missingRefreshTokenError());
+    }
+
+    const refreshToken = stored === 'gone' ? null : this.session.refreshToken();
 
     if (!refreshToken) {
+      this.endSession();
       return throwError(() => this.missingRefreshTokenError());
+    }
+
+    const accessToken = this.session.accessToken();
+    if (stored === 'rotated' && accessToken && !isTokenExpiringSoon(accessToken)) {
+      return of({ accessToken, refreshToken });
     }
 
     return this.api.refresh(refreshToken).pipe(
@@ -188,12 +218,18 @@ export class AuthService {
         return tokens;
       }),
       catchError((error: unknown) => {
-        this.session.clear();
-        this.tenantService?.clearTenant();
+        if (isAppError(error) && (error.kind === 'unauthorized' || error.kind === 'forbidden')) {
+          this.endSession();
+        }
 
         return throwError(() => error);
       }),
     );
+  }
+
+  private endSession(): void {
+    this.session.clear();
+    this.tenantService?.clearTenant();
   }
 
   /** Recarga el perfil del usuario activo desde la API. */
@@ -273,4 +309,10 @@ export class AuthService {
       technicalMessage: 'No hay refresh token disponible en la sesión actual.',
     });
   }
+}
+
+/** Ejecuta el trabajo de una pestaña a la vez, donde el navegador lo permite. */
+function inTurn<T>(name: string, work: () => Observable<T>): Observable<T> {
+  const locks = globalThis.navigator?.locks;
+  return locks ? from(locks.request(name, () => firstValueFrom(work()))) as Observable<T> : defer(work);
 }

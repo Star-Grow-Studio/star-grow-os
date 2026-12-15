@@ -12,6 +12,8 @@ import { IconComponent } from '@shared/components/icon/icon.component';
 import { BadgeComponent } from '@shared/components/badge/badge.component';
 import { SelectComponent } from '@shared/components/select/select.component';
 
+import { SessionService } from '@core/auth/services/session.service';
+
 import { EmployeesService } from '../../services/employees.service';
 import type {
   CreateEmployeeDto,
@@ -22,11 +24,12 @@ import type {
 import { EMPLOYEE_STATUS_MAP } from '../../models/employee.model';
 import { EmployeeFormModalComponent } from '../../components/employee-form-modal/employee-form-modal.component';
 import { EmployeeDetailModalComponent } from '../../components/employee-detail-modal/employee-detail-modal.component';
+import { ButtonComponent } from '@shared/components/button/button.component';
 
 @Component({
   selector: 'sg-employees-list-page',
   standalone: true,
-  imports: [
+  imports: [ButtonComponent, 
     CommonModule,
     FormsModule,
     IconComponent,
@@ -40,7 +43,8 @@ import { EmployeeDetailModalComponent } from '../../components/employee-detail-m
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EmployeesListPage {
-  readonly employeesService: EmployeesService;
+  readonly employeesService = inject(EmployeesService);
+  private readonly session = inject(SessionService);
 
   // Modal signals
   readonly isFormModalOpen = signal(false);
@@ -49,16 +53,13 @@ export class EmployeesListPage {
   readonly employeeToView = signal<Employee | null>(null);
   readonly employeePendingDelete = signal<Employee | null>(null);
 
-  constructor(employeesService?: EmployeesService) {
-    if (employeesService) {
-      this.employeesService = employeesService;
-    } else {
-      try {
-        this.employeesService = inject(EmployeesService);
-      } catch {
-        this.employeesService = new EmployeesService();
-      }
-    }
+  constructor() {
+    this.employeesService.load();
+  }
+
+  /** Nadie puede desactivarse a sí mismo. */
+  isSelf(id: string): boolean {
+    return this.session.user()?.id === id;
   }
 
   // Getters desde el servicio
@@ -167,11 +168,8 @@ export class EmployeesListPage {
   }
 
   handleToggleStatus(payload: { id: string; newStatus: EmployeeStatus }): void {
-    this.employeesService.toggleEmployeeStatus(payload.id, payload.newStatus);
-    const updated = this.employeesService.employees().find((e) => e.id === payload.id);
-    if (updated && this.employeeToView()?.id === payload.id) {
-      this.employeeToView.set(updated);
-    }
+    this.employeesService.setActive(payload.id, payload.newStatus !== 'inactive');
+    this.closeDetailModal();
   }
 
   requestDelete(emp: Employee): void {

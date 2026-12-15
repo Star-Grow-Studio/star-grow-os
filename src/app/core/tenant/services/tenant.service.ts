@@ -3,7 +3,6 @@ import { firstValueFrom } from 'rxjs';
 
 import { userMessageFor } from '@core/http/handlers/error-normalizer';
 import { ThemeService } from '@core/theme/services/theme.service';
-import { StorageService } from '@core/storage/services/storage.service';
 import type { TenantBranding } from '@core/tenant/models/tenant-branding.model';
 import type { TenantConfig } from '@core/tenant/models/tenant-config.model';
 import type { TenantFeatureKey, TenantFeatures } from '@core/tenant/models/tenant-features.model';
@@ -35,7 +34,6 @@ const INITIAL_STATE: TenantState = {
 };
 
 /** Clave de persistencia de datos corporativos de la organización */
-const STORAGE_ORG_KEY = 'opera_settings_org_v1';
 
 /** Opciones de carga del tenant. */
 export interface LoadTenantOptions {
@@ -59,11 +57,15 @@ export class TenantService {
   private readonly gateway = inject(TenantGateway);
   private readonly resolver = inject(TenantResolver);
   private readonly theme = inject(ThemeService);
-  private readonly storage = inject(StorageService, { optional: true });
 
   private readonly state = signal<TenantState>(INITIAL_STATE);
   private inFlight: Promise<Tenant> | null = null;
-  private backendTenantOverride: { readonly id: string; readonly name: string; readonly slug: string } | null = null;
+  private backendTenantOverride: {
+    readonly id: string;
+    readonly name: string;
+    readonly slug: string;
+    readonly logoUrl?: string | null;
+  } | null = null;
 
   readonly tenant = computed(() => this.state().tenant);
   readonly tenantId = computed(() => this.state().tenant?.id ?? null);
@@ -137,25 +139,8 @@ export class TenantService {
 
   /** Aplica una configuración completa y sincroniza el tema. */
   setConfig(config: TenantConfig): void {
-    let tenant = config.tenant;
-    let branding = config.branding;
-
-    // Si existen datos de organización persistidos (logoUrl, razón social), incorporarlos
-    if (this.storage) {
-      try {
-        const savedOrg = this.storage.read<{ name?: string; logoUrl?: string }>(STORAGE_ORG_KEY);
-        if (savedOrg) {
-          if (savedOrg.name) {
-            tenant = { ...tenant, name: savedOrg.name };
-          }
-          if (savedOrg.logoUrl) {
-            branding = { ...branding, logoUrl: savedOrg.logoUrl };
-          }
-        }
-      } catch {
-        // noop
-      }
-    }
+    const tenant = config.tenant;
+    const branding = config.branding;
 
     this.state.set({
       loadStatus: 'loaded',
@@ -232,9 +217,18 @@ export class TenantService {
 
   /** Registra la identidad real del tenant recibida desde `GET /api/me`. */
   setBackendTenant(
-    tenant: { readonly id: string; readonly name: string; readonly slug: string } | null,
+    tenant: {
+      readonly id: string;
+      readonly name: string;
+      readonly slug: string;
+      readonly logoUrl?: string | null;
+    } | null,
   ): void {
     this.backendTenantOverride = tenant;
+    // Si ya estaba cargado, el nombre y el logotipo cambian sin esperar a otra carga.
+    if (tenant && this.tenant()?.slug === tenant.slug) {
+      this.updateTenantIdentity(tenant.name, tenant.logoUrl ?? undefined);
+    }
   }
 
   /** Vacía el contexto del tenant y restablece el tema por defecto. */
@@ -261,6 +255,9 @@ export class TenantService {
                 name: backendTenant.name,
                 slug: backendTenant.slug,
               },
+              branding: backendTenant.logoUrl
+                ? { ...config.branding, logoUrl: backendTenant.logoUrl }
+                : config.branding,
             }
           : config;
       this.setConfig(mergedConfig);

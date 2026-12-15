@@ -5,7 +5,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 
 import { ApiService } from '@core/http/api.service';
 import { NotificationService } from '@core/notifications/services/notification.service';
@@ -16,12 +16,14 @@ import { ProjectLocationModalComponent } from '../../../projects/components/proj
 import { AreasService } from '../../../projects/services/areas.service';
 import type { AssignmentPriority } from '../../models/assignment.model';
 import { AssignmentsApiService, type Assignee } from '../../services/assignments-api.service';
+import { DateFieldComponent } from '@shared/components/date-field/date-field.component';
+import { ButtonComponent } from '@shared/components/button/button.component';
 
 /** Alta de una asignación en cuatro pasos, con los botones siempre a la vista. */
 @Component({
   selector: 'sg-assignment-new',
   standalone: true,
-  imports: [RouterLink, IconComponent, SelectComponent, ProjectLocationModalComponent],
+  imports: [ButtonComponent, DateFieldComponent, IconComponent, SelectComponent, ProjectLocationModalComponent],
   templateUrl: './assignment-new.page.html',
   styleUrl: './assignment-new.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

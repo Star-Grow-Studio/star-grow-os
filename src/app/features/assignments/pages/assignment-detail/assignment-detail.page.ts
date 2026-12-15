@@ -29,6 +29,7 @@ import {
 import { CameraCaptureModalComponent } from '../../components/camera-capture-modal/camera-capture-modal.component';
 import { NonComplianceModalComponent } from '../../components/non-compliance-modal/non-compliance-modal.component';
 import { ReopenModalComponent } from '../../components/reopen-modal/reopen-modal.component';
+import { ButtonComponent } from '@shared/components/button/button.component';
 
 export interface TimelineEvent {
   readonly id: string;
@@ -45,7 +46,7 @@ export interface TimelineEvent {
 @Component({
   selector: 'sg-assignment-detail-page',
   standalone: true,
-  imports: [
+  imports: [ButtonComponent, 
     CommonModule,
     FormsModule,
     RouterLink,

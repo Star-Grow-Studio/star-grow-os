@@ -206,6 +206,7 @@
 
   @media (min-width: 640px) {
     flex-direction: row;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
   }
@@ -842,73 +843,8 @@
   }
 }
 
-.permissions-table-container {
-  overflow-x: auto;
-  border-radius: 10px;
-  border: 1px solid var(--color-border);
-}
 
-.permissions-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
 
-  &__th {
-    padding: var(--space-3) var(--space-4);
-    background-color: var(--color-surface-muted);
-    font-size: var(--font-size-xs);
-    font-weight: 600;
-    color: var(--color-text-muted);
-    border-bottom: 1px solid var(--color-border);
-
-    &--module {
-      width: 20%;
-    }
-
-    &--desc {
-      width: 35%;
-    }
-
-    &--role {
-      width: 15%;
-    }
-  }
-
-  &__td {
-    padding: var(--space-3) var(--space-4);
-    border-bottom: 1px solid var(--color-border-soft);
-    font-size: var(--font-size-xs);
-    color: var(--color-text);
-  }
-
-  &__row:last-child &__td {
-    border-bottom: none;
-  }
-
-  &__row:hover &__td {
-    background-color: var(--color-surface-sunken);
-  }
-}
-
-.role-access-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  font-size: 11px;
-  font-weight: 600;
-
-  &--granted {
-    color: var(--color-success);
-
-    sg-icon {
-      flex-shrink: 0;
-    }
-  }
-
-  &--denied {
-    color: var(--color-text-subtle);
-  }
-}
 
 // =============================================================================
 // Modales de Acción (Footer sticky con fondo sólido y capa oscura)
@@ -1055,4 +991,18 @@
   to {
     opacity: 1;
   }
+}
+
+// Los avisos van sin borde.
+.security-requirements-box--notice {
+  border: 0;
+}
+
+.settings-card-footer .security-hint-text {
+  flex: 1 1 14rem;
+}
+
+// Los campos de contraseña pasan a una columna antes de recortar su texto.
+.settings-page__grid--security .form-row--2col {
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
 }

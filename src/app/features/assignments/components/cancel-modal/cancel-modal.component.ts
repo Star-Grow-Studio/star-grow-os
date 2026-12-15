@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, output, signal } from '@angular/core';
 import { IconComponent } from '@shared/components/icon/icon.component';
+import { ButtonComponent } from '@shared/components/button/button.component';
 
 /** Confirma la cancelación y pide el motivo. Comparte el estilo de la reapertura. */
 @Component({
   selector: 'sg-cancel-modal',
   standalone: true,
-  imports: [IconComponent],
+  imports: [ButtonComponent, IconComponent],
   templateUrl: './cancel-modal.component.html',
   styleUrl: '../reopen-modal/reopen-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -21,11 +21,12 @@ import type {
   AssignmentKPIs,
 } from '../../models/assignment.model';
 import { AssignmentFormModalComponent } from '../../components/assignment-form-modal/assignment-form-modal.component';
+import { ButtonComponent } from '@shared/components/button/button.component';
 
 @Component({
   selector: 'sg-assignments-list-page',
   standalone: true,
-  imports: [
+  imports: [ButtonComponent, 
     CommonModule,
     FormsModule,
     RouterLink,

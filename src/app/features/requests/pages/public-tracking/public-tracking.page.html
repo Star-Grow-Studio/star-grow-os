@@ -34,15 +34,8 @@
 
         @if (req.attachments.length > 0) {
           <div class="attachments-list">
-            <span class="attachments-label">Archivos adjuntos:</span>
-            <div class="files-row">
-              @for (att of req.attachments; track att.id) {
-                <a [href]="att.url" target="_blank" class="att-link">
-                  <sg-icon name="paperclip" [size]="14" />
-                  <span>{{ att.name }}</span>
-                </a>
-              }
-            </div>
+            <span class="attachments-label">Fotografías adjuntas:</span>
+            <sg-photo-strip [photos]="req.attachments" />
           </div>
         }
 
@@ -104,7 +97,7 @@
         </span>
       </footer>
     </div>
-  } @else {
+  } @else if (trackingData() === null) {
     <!-- Estado de no encontrado / error de token -->
     <div class="tracking-card not-found-card">
       <div class="not-found-icon" aria-hidden="true">
@@ -124,10 +117,7 @@
           [value]="manualTokenInput()"
           (input)="manualTokenInput.set($any($event.target).value)"
         />
-        <button type="submit" class="btn btn--primary">
-          <sg-icon name="search" [size]="15" />
-          <span>Consultar</span>
-        </button>
+        <sg-button class="btn btn--primary" type="submit" iconStart="search">Consultar</sg-button>
       </form>
     </div>
   }

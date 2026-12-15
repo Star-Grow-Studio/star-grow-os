@@ -12,25 +12,24 @@
     </div>
 
     <div class="page-header__actions">
-      <button
-        type="button"
+      <sg-button
         class="btn btn--secondary"
+        variant="secondary"
         (click)="openPortalDrawer()"
-        aria-label="Configurar portal público"
+        ariaLabel="Configurar portal público"
+        iconStart="settings"
       >
-        <sg-icon name="settings" [size]="16" />
-        <span>Configurar portal</span>
-      </button>
+        Configurar portal
+      </sg-button>
 
-      <a
-        [routerLink]="currentProjectPortalRoute()"
+      <sg-button
+        [link]="currentProjectPortalRoute()"
         target="_blank"
-        class="btn btn--primary"
+        iconStart="external-link"
         title="Abrir portal público en una pestaña nueva"
       >
-        <sg-icon name="external-link" [size]="15" />
-        <span>Ver portal público</span>
-      </a>
+        Ver portal público
+      </sg-button>
     </div>
   </header>
 
@@ -86,14 +85,7 @@
         aria-label="Buscar solicitudes"
       />
       @if (searchTerm()) {
-        <button
-          type="button"
-          class="search-box__clear"
-          (click)="searchTerm.set('')"
-          aria-label="Limpiar búsqueda"
-        >
-          <sg-icon name="x" [size]="14" />
-        </button>
+        <sg-button class="search-box__clear" variant="ghost" size="sm" (click)="searchTerm.set('')" ariaLabel="Limpiar búsqueda" iconStart="x" />
       }
     </div>
 
@@ -135,10 +127,7 @@
       </div>
 
       @if (hasActiveFilters()) {
-        <button type="button" class="btn-reset" (click)="resetFilters()">
-          <sg-icon name="x" [size]="14" />
-          <span>Limpiar</span>
-        </button>
+        <sg-button class="btn-reset" variant="ghost" size="sm" (click)="resetFilters()" iconStart="x">Limpiar</sg-button>
       }
     </div>
   </section>
@@ -150,13 +139,11 @@
       <table class="requests-table">
         <thead>
           <tr>
-            <th>Radicado</th>
-            <th>Solicitante y Espacio</th>
-            <th>Proyecto</th>
-            <th>Categoría</th>
-            <th>Estado</th>
-            <th>Responsable</th>
-            <th class="col-actions">Asignación</th>
+            <th class="col-radicado">Radicado</th>
+            <th>Solicitante</th>
+            <th class="col-status">Estado</th>
+            <th class="col-assignee">Responsable</th>
+            <th class="col-actions"><span class="sr-only">Asignación</span></th>
           </tr>
         </thead>
         <tbody>
@@ -183,32 +170,14 @@
                 </div>
               </td>
 
-              <!-- Solicitante y Espacio reportado -->
-              <td class="col-requester">
+              <!-- Solicitante, con proyecto y categoría debajo -->
+              <td>
                 <div class="requester-block">
                   <span class="requester-name">{{ req.requesterName }}</span>
-                  <!-- <span class="space-badge">
-                    <sg-icon name="map-pin" [size]="12" />
-                    <span>{{ req.spaceLocation }}</span>
-                  </span> -->
-                  @if (req.requesterPhone || req.requesterEmail) {
-                    <span class="requester-contact">
-                      {{ req.requesterPhone || req.requesterEmail }}
-                    </span>
-                  }
+                  <span class="requester-context" [title]="req.projectName + ' · ' + req.categoryLabel">
+                    {{ req.projectName }} · {{ req.categoryLabel }}
+                  </span>
                 </div>
-              </td>
-
-              <!-- Proyecto -->
-              <td class="col-project">
-                <span class="project-name">{{ req.projectName }}</span>
-              </td>
-
-              <!-- Categoría -->
-              <td class="col-category">
-                <span class="category-chip">
-                  {{ req.categoryLabel }}
-                </span>
               </td>
 
               <!-- Estado -->
@@ -233,15 +202,15 @@
               <!-- Asignación vinculada -->
               <td class="col-actions">
                 @if (req.associatedAssignmentCode) {
-                  <a
-                    [routerLink]="['/app/assignments', req.associatedAssignmentId]"
-                    class="btn-asg-link"
-                    title="Ver asignación operativa vinculada"
+                  <sg-button
+                    variant="secondary"
+                    iconStart="clipboard"
+                    [link]="['/app/assignments', req.associatedAssignmentId]"
+                    title="Ver la asignación vinculada"
                     (click)="$event.stopPropagation()"
                   >
-                    <sg-icon name="clipboard" [size]="13" />
-                    <span>Ver asignación</span>
-                  </a>
+                    Ver {{ req.associatedAssignmentCode }}
+                  </sg-button>
                 }
               </td>
             </tr>
@@ -300,13 +269,14 @@
 
           @if (req.associatedAssignmentCode) {
             <footer class="mobile-card__footer" (click)="$event.stopPropagation()">
-              <a
-                [routerLink]="['/app/assignments', req.associatedAssignmentId]"
-                class="btn-asg-link"
+              <sg-button
+                variant="secondary"
+                iconStart="clipboard"
+                [link]="['/app/assignments', req.associatedAssignmentId]"
+                [fullWidth]="true"
               >
-                <sg-icon name="clipboard" [size]="13" />
-                <span>Ver asignación</span>
-              </a>
+                Ver {{ req.associatedAssignmentCode }}
+              </sg-button>
             </footer>
           }
         </article>
@@ -329,9 +299,9 @@
         }}
       </p>
       @if (hasActiveFilters()) {
-        <button type="button" class="btn btn--secondary" (click)="resetFilters()">
+        <sg-button class="btn btn--secondary" variant="secondary" (click)="resetFilters()">
           Restablecer filtros
-        </button>
+        </sg-button>
       }
     </div>
   }

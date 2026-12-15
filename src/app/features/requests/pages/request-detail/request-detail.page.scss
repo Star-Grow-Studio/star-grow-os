@@ -635,52 +635,7 @@
   font-size: 0.8rem;
 }
 
-/* Botones */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 14px;
-  border-radius: var(--radius-base);
-  font-family: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: none;
-  border: 1px solid transparent;
-  transition: all var(--transition-fast);
-
-  &--primary {
-    background: var(--color-primary);
-    color: var(--color-on-primary, #ffffff);
-    flex: 1;
-
-    &:hover:not(:disabled) {
-      background: color-mix(in srgb, var(--color-primary) 88%, #000);
-    }
-    &:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-  }
-
-  &--secondary {
-    background: var(--color-surface);
-    border-color: var(--color-border);
-    color: var(--color-text-strong);
-    &:hover {
-      background: var(--color-surface-muted);
-    }
-  }
-
-  &--sm {
-    height: 32px;
-    padding: 0 10px;
-    font-size: 0.75rem;
-  }
-}
+.btn { &--primary { flex: 1; } }
 
 .not-found-card {
   display: flex;

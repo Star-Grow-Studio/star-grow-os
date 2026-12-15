@@ -85,24 +85,6 @@
   color: var(--color-text-muted);
 }
 
-.btn-close {
-  background: transparent;
-  border: none;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  padding: 0.4rem;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.15s ease;
-
-  &:hover {
-    background-color: var(--color-surface-muted);
-    color: var(--color-text-strong);
-  }
-}
-
 .modal-body {
   padding: 1.5rem;
   overflow-y: auto;
@@ -301,39 +283,4 @@
   gap: 0.75rem;
   box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.06);
   flex-shrink: 0;
-}
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  height: 38px;
-  padding: 0 1rem;
-  border-radius: var(--radius-base, 8px);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s ease;
-
-  &--primary {
-    background-color: var(--color-primary);
-    color: var(--color-on-primary, #ffffff);
-    border: none;
-
-    &:hover {
-      filter: brightness(0.92);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-    }
-  }
-
-  &--secondary {
-    background-color: var(--color-surface);
-    color: var(--color-text);
-    border: 1px solid var(--color-border);
-
-    &:hover {
-      background-color: var(--color-surface-muted);
-      color: var(--color-text-strong);
-    }
-  }
 }

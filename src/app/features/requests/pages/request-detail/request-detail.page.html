@@ -13,22 +13,23 @@
       <div class="nav-quick-actions">
         <!-- Convertir en asignación o ver la vinculada -->
         @if (req.associatedAssignmentCode) {
-          <a
-            [routerLink]="['/app/assignments', req.associatedAssignmentId]"
-            class="btn btn--secondary btn--sm"
+          <sg-button
+            variant="secondary"
+            iconStart="clipboard"
+            [link]="['/app/assignments', req.associatedAssignmentId]"
+            title="Ver la asignación vinculada"
           >
-            <sg-icon name="clipboard" [size]="14" />
-            <span>Asignación vinculada: {{ req.associatedAssignmentCode }}</span>
-          </a>
+            Ver {{ req.associatedAssignmentCode }}
+          </sg-button>
         } @else if (canManage()) {
-          <button
-            type="button"
+          <sg-button
             class="btn btn--primary btn--sm"
             (click)="openConvertModal()"
+            size="sm"
+            iconStart="clipboard"
           >
-            <sg-icon name="clipboard" [size]="14" />
-            <span>Convertir en asignación</span>
-          </button>
+            Convertir en asignación
+          </sg-button>
         }
       </div>
     </nav>
@@ -149,18 +150,8 @@
           <!-- Archivos adjuntos / Evidencias iniciales -->
           @if (req.attachments.length > 0) {
             <div class="attachments-block">
-              <h3 class="subcard-title">Archivos y evidencias adjuntas ({{ req.attachments.length }})</h3>
-              <div class="attachments-grid">
-                @for (att of req.attachments; track att.id) {
-                  <a [href]="att.url" target="_blank" class="attachment-item">
-                    <sg-icon name="paperclip" [size]="16" />
-                    <div class="attachment-meta">
-                      <span class="attachment-name" [title]="att.name">{{ att.name }}</span>
-                      <span class="attachment-size">{{ formatFileSize(att.sizeBytes) }}</span>
-                    </div>
-                  </a>
-                }
-              </div>
+              <h3 class="subcard-title">Fotografías adjuntas ({{ req.attachments.length }})</h3>
+              <sg-photo-strip [photos]="req.attachments" />
             </div>
           }
         </section>
@@ -250,15 +241,15 @@
                   }
                 </span>
 
-                <button
-                  type="button"
+                <sg-button
                   class="btn btn--primary btn--sm"
                   [disabled]="!composerText().trim()"
+                  size="sm"
                   (click)="submitActivity()"
+                  [iconStart]="composerMode() === 'public_response' ? 'send' : 'check'"
                 >
-                  <sg-icon [name]="composerMode() === 'public_response' ? 'send' : 'check'" [size]="14" />
-                  <span>{{ composerMode() === 'public_response' ? 'Publicar respuesta' : 'Guardar nota' }}</span>
-                </button>
+                  {{ composerMode() === 'public_response' ? 'Publicar respuesta' : 'Guardar nota' }}
+                </sg-button>
               </div>
             </div>
           </div>
@@ -373,14 +364,12 @@
       (cancelled)="closeConvertModal()"
     />
   </div>
-} @else {
+} @else if (!loading()) {
   <!-- Estado de solicitud no encontrada -->
   <div class="not-found-card">
     <sg-icon name="alert-circle" [size]="32" />
     <h2>Solicitud no encontrada</h2>
     <p>El radicado o identificador indicado no existe en el sistema.</p>
-    <a routerLink="/app/novedades" class="btn btn--primary">
-      Volver al listado de Novedades
-    </a>
+    <sg-button class="btn btn--primary" link="/app/novedades">Volver al listado de Novedades</sg-button>
   </div>
 }

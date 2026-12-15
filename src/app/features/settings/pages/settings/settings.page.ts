@@ -1,6 +1,8 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -20,22 +22,17 @@ import {
   type SegmentedOption,
   type SelectOption,
 } from '@shared/components';
-import { TenantService } from '@core/tenant/services/tenant.service';
+import { OperationRulesComponent } from '../../components/operation-rules/operation-rules.component';
+import { PermissionsMatrixComponent } from '../../components/permissions-matrix/permissions-matrix.component';
+import { toSmallDataUrl } from '@shared/utils/image.util';
 
 import { SettingsService } from '../../services/settings.service';
 import {
-  DEFAULT_ORGANIZATION_LOGO,
   SETTINGS_TABS,
-  type DeviceSession,
-  type NotificationChannelPreference,
+  type OperationRules,
   type OrganizationMember,
-  type OrganizationProfile,
-  type RegionalPreferences,
-  type RoleCardItem,
-  type RoleModulePermission,
   type SettingsTab,
   type SettingsTabItem,
-  type UserProfile,
 } from '../../models/settings.model';
 
 @Component({
@@ -53,28 +50,30 @@ import {
     SelectComponent,
     SwitchComponent,
     AvatarComponent,
+    OperationRulesComponent,
+    PermissionsMatrixComponent,
   ],
   templateUrl: './settings.page.html',
   styleUrl: './settings.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SettingsPage {
-  readonly settingsService: SettingsService;
-  private readonly tenantService?: TenantService;
+  readonly settingsService = inject(SettingsService);
 
-  readonly tabs: readonly SettingsTabItem[] = SETTINGS_TABS;
-
-  readonly tabOptions: readonly SegmentedOption[] = SETTINGS_TABS.map((t) => ({
-    value: t.id,
-    label: t.label,
-    icon: t.icon,
-  }));
-
-  // Tab select options for mobile dropdown
-  readonly mobileTabOptions: SelectOption[] = SETTINGS_TABS.map((t) => ({
-    value: t.id,
-    label: t.label,
-  }));
+  /** Cada quien ve solo las pestañas que su rol le permite usar. */
+  readonly tabs = computed<readonly SettingsTabItem[]>(() =>
+    SETTINGS_TABS.filter((tab) =>
+      tab.id === 'organizacion' || tab.id === 'operacion'
+        ? this.settingsService.canReadSettings()
+        : tab.id !== 'roles' || this.settingsService.canReadUsers(),
+    ),
+  );
+  readonly tabOptions = computed<readonly SegmentedOption[]>(() =>
+    this.tabs().map((t) => ({ value: t.id, label: t.label, icon: t.icon })),
+  );
+  readonly mobileTabOptions = computed<SelectOption[]>(() =>
+    this.tabs().map((t) => ({ value: t.id, label: t.label })),
+  );
 
   // Regional options
   readonly languageOptions: SelectOption[] = [
@@ -94,12 +93,6 @@ export class SettingsPage {
     { value: 'DD/MM/YYYY', label: 'DD/MM/YYYY (Ej: 15/11/2026)' },
     { value: 'YYYY-MM-DD', label: 'YYYY-MM-DD (Ej: 2026-11-15)' },
     { value: 'MM/DD/YYYY', label: 'MM/DD/YYYY (Ej: 11/15/2026)' },
-  ];
-
-  readonly roleOptions: SelectOption[] = [
-    { value: 'Administrador general', label: 'Administrador general' },
-    { value: 'Coordinador de Proyectos', label: 'Coordinador de Proyectos' },
-    { value: 'Colaborador técnico', label: 'Colaborador técnico' },
   ];
 
   readonly countryCityOptions: SelectOption[] = [
@@ -145,41 +138,22 @@ export class SettingsPage {
   // Invite modal state
   readonly isInviteModalOpen = signal(false);
   inviteForm = {
-    name: '',
     email: '',
-    role: 'Colaborador técnico',
+    role: 'employee',
   };
 
   // Member management modal state
   readonly selectedMember = signal<OrganizationMember | null>(null);
 
-  constructor(
-    settingsService?: SettingsService,
-    tenantService?: TenantService,
-  ) {
-    if (settingsService) {
-      this.settingsService = settingsService;
-    } else {
-      try {
-        this.settingsService = inject(SettingsService);
-      } catch {
-        this.settingsService = new SettingsService();
-      }
-    }
-
-    if (tenantService) {
-      this.tenantService = tenantService;
-    } else {
-      try {
-        this.tenantService = inject(TenantService);
-      } catch {
-        this.tenantService = undefined;
-      }
-    }
-
-    this.resetProfileForm();
-    this.resetOrgForm();
+  constructor() {
+    // Los formularios siguen a lo que responde el servidor.
+    effect(() => this.resetProfileForm());
+    effect(() => this.resetOrgForm());
     this.resetPreferencesForm();
+    this.settingsService.loadProfile().subscribe();
+    this.settingsService.loadOrganization().subscribe();
+    this.settingsService.loadMembers().subscribe();
+    this.settingsService.loadRules().subscribe();
   }
 
   // --- Helpers de formularios ---
@@ -225,36 +199,29 @@ export class SettingsPage {
 
   // --- Acciones de Perfil ---
   saveProfile(): void {
-    this.settingsService.updateProfile({
-      firstName: this.profileForm.firstName,
-      lastName: this.profileForm.lastName,
-      roleTitle: this.profileForm.roleTitle,
-      specialty: this.profileForm.specialty,
-      phone: this.profileForm.phone,
-      location: this.profileForm.location,
-    });
+    this.settingsService
+      .updateProfile({
+        firstName: this.profileForm.firstName,
+        lastName: this.profileForm.lastName,
+        roleTitle: this.profileForm.roleTitle,
+        specialty: this.profileForm.specialty,
+        phone: this.profileForm.phone,
+        location: this.profileForm.location,
+      })
+      .subscribe();
   }
 
   cancelProfile(): void {
     this.resetProfileForm();
   }
 
-  onAvatarChange(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    if (input.files && input.files[0]) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const result = e.target?.result as string;
-        if (result) {
-          this.settingsService.updateAvatar(result);
-        }
-      };
-      reader.readAsDataURL(input.files[0]);
-    }
+  async onAvatarChange(event: Event): Promise<void> {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (file) this.settingsService.updateAvatar(await toSmallDataUrl(file)).subscribe();
   }
 
   removeAvatar(): void {
-    this.settingsService.removeAvatar();
+    this.settingsService.removeAvatar().subscribe();
   }
 
   copyUserId(code: string): void {
@@ -265,30 +232,10 @@ export class SettingsPage {
 
   // --- Acciones de Seguridad ---
   updatePassword(): void {
-    const res = this.settingsService.updatePassword(
-      this.passwordForm.current,
-      this.passwordForm.newPass,
-      this.passwordForm.confirm,
-    );
-    if (res.success) {
-      this.passwordForm = {
-        current: '',
-        newPass: '',
-        confirm: '',
-      };
-    }
-  }
-
-  toggle2FA(): void {
-    this.settingsService.toggle2FA();
-  }
-
-  terminateSession(id: string): void {
-    this.settingsService.terminateSession(id);
-  }
-
-  terminateOtherSessions(): void {
-    this.settingsService.terminateOtherSessions();
+    const { current, newPass, confirm } = this.passwordForm;
+    this.settingsService.updatePassword(current, newPass, confirm).subscribe((done) => {
+      if (done) this.passwordForm = { current: '', newPass: '', confirm: '' };
+    });
   }
 
   // --- Acciones de Preferencias ---
@@ -311,66 +258,30 @@ export class SettingsPage {
 
   // --- Acciones de Organización ---
   saveOrganization(): void {
-    const companyName = this.orgForm.name || 'Constructora Opera S.A.S.';
-    this.settingsService.updateOrganization({
-      name: companyName,
-      nit: this.orgForm.nit,
-      rut: this.orgForm.rut,
-      email: this.orgForm.email,
-      phone: this.orgForm.phone,
-      address: this.orgForm.address,
-      countryCity: this.orgForm.countryCity,
-    });
-    this.tenantService?.updateTenantName(companyName);
+    this.settingsService.updateOrganization({ ...this.orgForm }).subscribe();
   }
 
   cancelOrganization(): void {
     this.resetOrgForm();
   }
 
-  /**
-   * Carga el logotipo predeterminado oficial de la organización y actualiza
-   * inmediatamente el ícono en el sidebar y el nombre de la razón social.
-   */
-  loadDefaultLogo(): void {
-    const defaultLogo = DEFAULT_ORGANIZATION_LOGO;
-    const companyName = this.orgForm.name || this.settingsService.organization().name || 'Constructora Opera S.A.S.';
-
-    this.settingsService.updateOrganization({
-      logoUrl: defaultLogo,
-      name: companyName,
-    });
-    this.tenantService?.updateTenantIdentity(companyName, defaultLogo);
-  }
-
   removeLogo(): void {
-    this.settingsService.removeLogo();
-    this.tenantService?.updateBrandingLogo('');
+    this.settingsService.removeLogo().subscribe();
   }
 
-  onLogoChange(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    if (input.files && input.files[0]) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const result = e.target?.result as string;
-        if (result) {
-          const companyName = this.orgForm.name || this.settingsService.organization().name || 'Constructora Opera S.A.S.';
-          this.settingsService.updateOrganization({
-            logoUrl: result,
-            name: companyName,
-          });
-          this.tenantService?.updateTenantIdentity(companyName, result);
-        }
-      };
-      reader.readAsDataURL(input.files[0]);
-    } else {
-      this.loadDefaultLogo();
-    }
+  async onLogoChange(event: Event): Promise<void> {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (file) this.settingsService.updateOrganization({ logoUrl: await toSmallDataUrl(file) }).subscribe();
   }
 
+  // --- Reglas de operación ---
+  saveRules(rules: OperationRules): void {
+    this.settingsService.updateRules(rules).subscribe();
+  }
+
+  // --- Miembros ---
   openInviteModal(): void {
-    this.inviteForm = { name: '', email: '', role: 'Colaborador técnico' };
+    this.inviteForm = { email: '', role: 'employee' };
     this.isInviteModalOpen.set(true);
   }
 
@@ -379,14 +290,9 @@ export class SettingsPage {
   }
 
   sendInvite(): void {
-    const success = this.settingsService.inviteMember(
-      this.inviteForm.name,
-      this.inviteForm.email,
-      this.inviteForm.role,
-    );
-    if (success) {
-      this.closeInviteModal();
-    }
+    this.settingsService.inviteMember(this.inviteForm.email, this.inviteForm.role).subscribe((sent) => {
+      if (sent) this.closeInviteModal();
+    });
   }
 
   manageMember(member: OrganizationMember): void {
@@ -398,36 +304,30 @@ export class SettingsPage {
   }
 
   removeMember(id: string): void {
-    this.settingsService.removeMember(id);
-    this.closeMemberModal();
+    this.settingsService.deactivateMember(id).subscribe((done) => {
+      if (done) this.closeMemberModal();
+    });
   }
 
   resendInvites(): void {
-    this.settingsService.resendPendingInvitations();
+    this.settingsService.resendPendingInvitations().subscribe();
   }
 
   revokeInvites(): void {
-    this.settingsService.revokePendingInvitations();
+    this.settingsService.revokePendingInvitations().subscribe();
   }
 
-  // --- Acciones de Roles y Permisos ---
-  /**
-   * Reasigna el rol a un colaborador del tenant.
-   */
-  onMemberRoleChange(memberId: string, newRole: string): void {
-    this.settingsService.updateMemberRole(memberId, newRole);
+  onMemberRoleChange(memberId: string, roleCode: string): void {
+    const member = this.settingsService.organization().members.find((m) => m.id === memberId);
+    if (!member || member.roleCode === roleCode) return;
+    this.settingsService.updateMemberRole(memberId, roleCode).subscribe((done) => {
+      const open = this.selectedMember();
+      if (done && open?.id === memberId) this.selectedMember.set({ ...open, roleCode });
+    });
   }
 
-  updateSelectedMemberRole(newRole: string): void {
-    const current = this.selectedMember();
-    if (current) {
-      this.selectedMember.set({ ...current, role: newRole });
-    }
-  }
-
-  getRoleBadgeVariant(role: string): 'primary' | 'info' | 'neutral' {
-    if (role === 'Administrador general') return 'primary';
-    if (role === 'Coordinador de Proyectos' || role === 'Coordinador de Obra') return 'info';
-    return 'neutral';
+  getRoleBadgeVariant(roleCode: string): 'primary' | 'info' | 'neutral' {
+    if (roleCode === 'tenant_admin') return 'primary';
+    return roleCode === 'team_lead' ? 'info' : 'neutral';
   }
 }

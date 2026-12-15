@@ -1,81 +1,77 @@
-import '@angular/compiler';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { SessionService } from '@core/auth/services/session.service';
+import { ApiService } from '@core/http/api.service';
+import { NotificationService } from '@core/notifications/services/notification.service';
+
 import { EmployeesListPage } from './employees-list.page';
-import { EmployeesService } from '../../services/employees.service';
 
-class MockStorageService {
-  private data: Record<string, unknown> = {};
-  read<T>(key: string): T | null {
-    return (this.data[key] as T) ?? null;
-  }
-  write<T>(key: string, value: T): void {
-    this.data[key] = value;
-  }
-}
-
-class MockNotificationService {
-  success(): void {}
-  error(): void {}
-  warning(): void {}
-}
+const person = (id: string, extra: object = {}) => ({
+  id, email: `${id}@acme.co`, name: `Persona ${id}`, phone: null, jobTitle: null, specialty: null, avatarUrl: null,
+  status: 'active', joinedAt: '2026-01-01', lastActiveAt: null, roleName: 'Colaborador', projects: [],
+  active: 0, inProgress: 0, completed: 0, total: 0, ...extra,
+});
 
 describe('EmployeesListPage', () => {
-  let service: EmployeesService;
-  let page: EmployeesListPage;
+  const api = {
+    get: vi.fn((path: string) =>
+      of(
+        path === '/collaborators'
+          ? [person('yo'), person('ana', { inProgress: 1, active: 1, completed: 3, total: 4 })]
+          : path === '/projects' ? { items: [] } : [],
+      ),
+    ),
+    post: vi.fn(() => of({})),
+    patch: vi.fn(() => of({})),
+  };
+
+  async function create() {
+    const fixture = TestBed.createComponent(EmployeesListPage);
+    await fixture.whenStable();
+    return { page: fixture.componentInstance, root: fixture.nativeElement as HTMLElement };
+  }
 
   beforeEach(() => {
-    service = new EmployeesService(
-      new MockStorageService() as any,
-      new MockNotificationService() as any,
-    );
-    page = new EmployeesListPage(service);
+    vi.clearAllMocks();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ApiService, useValue: api },
+        { provide: NotificationService, useValue: { success: vi.fn() } },
+        { provide: SessionService, useValue: { user: () => ({ id: 'yo' }) } },
+      ],
+    });
   });
 
-  it('debe inicializarse con opciones de filtro y listado de colaboradores', () => {
-    expect(page.filteredEmployees.length).toBeGreaterThan(0);
-    expect(page.projectOptions.length).toBeGreaterThan(1);
-    expect(page.specialtyOptions.length).toBeGreaterThan(1);
-    expect(page.viewMode).toBe('grid');
+  it('muestra a las personas reales y deduce quién está en campo', async () => {
+    const { page, root } = await create();
+    expect(page.filteredEmployees.map((e) => e.status)).toEqual(['active', 'in_field']);
+    // El promedio solo cuenta a quien tiene labores.
+    expect(page.kpis.avgPerformance).toBe(75);
+    expect(root.textContent).toContain('Persona ana');
+    expect(root.textContent).toContain('—');
   });
 
-  it('debe cambiar de modo de vista entre grid y table', () => {
-    expect(page.viewMode).toBe('grid');
-    page.setViewMode('table');
-    expect(page.viewMode).toBe('table');
+  it('no permite desactivarse a sí mismo', async () => {
+    const { page, root } = await create();
+    expect(page.isSelf('yo')).toBe(true);
+    expect(root.querySelectorAll('[title="Desactivar colaborador"]')).toHaveLength(1);
   });
 
-  it('debe abrir y cerrar modal de nuevo colaborador', () => {
-    expect(page.isFormModalOpen()).toBe(false);
-    page.openCreateModal();
-    expect(page.isFormModalOpen()).toBe(true);
-    expect(page.employeeToEdit()).toBeNull();
-    page.closeFormModal();
-    expect(page.isFormModalOpen()).toBe(false);
+  it('invita al colaborador nuevo y desactiva sin borrar', async () => {
+    const { page } = await create();
+    page.handleSaveEmployee({ email: 'nuevo@acme.co', roleCode: 'employee' });
+    expect(api.post).toHaveBeenCalledWith('/users/invitations', { email: 'nuevo@acme.co', roleCode: 'employee' });
+    page.handleToggleStatus({ id: 'ana', newStatus: 'inactive' });
+    expect(api.post).toHaveBeenCalledWith('/users/ana/deactivate');
   });
 
-  it('debe abrir modal para editar colaborador existente', () => {
-    const target = page.filteredEmployees[0];
-    page.openEditModal(target);
-    expect(page.isFormModalOpen()).toBe(true);
-    expect(page.employeeToEdit()?.id).toBe(target.id);
-  });
-
-  it('debe abrir y cerrar modal de detalle', () => {
-    const target = page.filteredEmployees[0];
-    expect(page.isDetailModalOpen()).toBe(false);
-    page.openDetailModal(target);
-    expect(page.isDetailModalOpen()).toBe(true);
-    expect(page.employeeToView()?.id).toBe(target.id);
-    page.closeDetailModal();
-    expect(page.isDetailModalOpen()).toBe(false);
-  });
-
-  it('debe gestionar confirmación de eliminación de colaborador', () => {
-    const target = page.filteredEmployees[0];
-    page.requestDelete(target);
-    expect(page.employeePendingDelete()?.id).toBe(target.id);
-    page.confirmDelete();
-    expect(page.employeePendingDelete()).toBeNull();
-    expect(page.filteredEmployees.some((e) => e.id === target.id)).toBe(false);
+  it('guarda los datos de campo y los proyectos', async () => {
+    const { page } = await create();
+    page.handleSaveEmployee({ id: 'ana', phone: '300', roleTitle: 'Técnica', specialty: 'Sin especialidad', projectIds: ['p1'] });
+    expect(api.patch).toHaveBeenCalledWith('/collaborators/ana', {
+      phone: '300', jobTitle: 'Técnica', specialty: '', projectIds: ['p1'],
+    });
   });
 });

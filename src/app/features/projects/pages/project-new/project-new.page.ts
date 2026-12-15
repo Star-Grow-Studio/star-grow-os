@@ -20,11 +20,16 @@ import {
 } from '@shared/components/date-range-picker/date-range-picker.component';
 import { SelectComponent, type SelectOption } from '@shared/components/select/select.component';
 import {
+  DEFAULT_RADIUS_METERS,
   PROJECT_CODE_PATTERN,
   PROJECT_EMAIL_MAX_LENGTH,
   PROJECT_EMAIL_PATTERN,
+  RADIUS_OPTIONS,
 } from '../../models/project.rules';
+import { ApiService } from '@core/http/api.service';
 import { NotificationService } from '@core/notifications';
+import { LocationPickerComponent } from '@shared/components/location-picker/location-picker.component';
+import type { GeoPoint } from '@shared/components/location-picker/map-math';
 import { ProjectPhotosService } from '../../services/project-photos.service';
 import { ProjectsService } from '../../services/projects.service';
 import type { CreateProjectPhotoDto, ProjectStatus } from '../../models/project.model';
@@ -75,6 +80,7 @@ interface UploadedProjectPhotoItem {
     ConfirmDialogComponent,
     DateRangePickerComponent,
     SelectComponent,
+    LocationPickerComponent,
   ],
   templateUrl: './project-new.page.html',
   styleUrl: './project-new.page.scss',
@@ -82,6 +88,7 @@ interface UploadedProjectPhotoItem {
 })
 export class ProjectNewPage implements AfterViewInit {
   private readonly router = inject(Router);
+  private readonly api = inject(ApiService);
   private readonly document = inject(DOCUMENT);
   private readonly projectsService = inject(ProjectsService);
   private readonly photosService = inject(ProjectPhotosService);
@@ -104,6 +111,11 @@ export class ProjectNewPage implements AfterViewInit {
   protected readonly endDate = signal(defaultEndIso());
   protected readonly startDateValue = computed(() => isoToDate(this.startDate()) ?? undefined);
   protected readonly endDateValue = computed(() => isoToDate(this.endDate()) ?? undefined);
+
+  // Ubicación (opcional): centro y radio del perímetro de evidencias.
+  protected readonly location = signal<GeoPoint | null>(null);
+  protected readonly radius = signal(DEFAULT_RADIUS_METERS);
+  protected readonly radiusOptions = RADIUS_OPTIONS;
 
   // Validación: un error se muestra cuando el usuario ya pasó por el campo o intentó guardar.
   private readonly touched = signal<ReadonlySet<FieldKey>>(new Set());
@@ -163,7 +175,8 @@ export class ProjectNewPage implements AfterViewInit {
         this.owner().trim() ||
         this.ownerEmail().trim() ||
         this.description().trim() ||
-        this.photos().length
+        this.photos().length ||
+        this.location()
       ),
   );
   protected readonly leaveRequest = signal<((leave: boolean) => void) | null>(null);
@@ -324,7 +337,7 @@ export class ProjectNewPage implements AfterViewInit {
         // El proyecto ya existe: aunque alguna foto falle, se continúa al detalle y se avisa.
         next: (created) => {
           this.leaveAllowed = true;
-          this.uploadPhotos(created.id);
+          this.saveLocation(created.id);
         },
         error: (error) => {
           this.isSubmitting.set(false);
@@ -341,6 +354,28 @@ export class ProjectNewPage implements AfterViewInit {
       return;
     }
     this.formError.set(message);
+  }
+
+  /** Guarda el punto marcado y sigue con las fotos; si falla, el proyecto ya existe y se avisa. */
+  private saveLocation(projectId: string): void {
+    const point = this.location();
+    if (!point) return this.uploadPhotos(projectId);
+    this.api
+      .put(
+        `/projects/${encodeURIComponent(projectId)}/location`,
+        { latitude: point.latitude, longitude: point.longitude, radiusMeters: this.radius() },
+        { silentError: true },
+      )
+      .subscribe({
+        next: () => this.uploadPhotos(projectId),
+        error: () => {
+          this.notifications.warning(
+            'El proyecto se creó, pero no se pudo guardar su ubicación. Defínela desde el proyecto.',
+            'Ubicación pendiente',
+          );
+          this.uploadPhotos(projectId);
+        },
+      });
   }
 
   /** Sube las fotos al servidor y continúa al detalle del proyecto recién creado. */

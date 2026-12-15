@@ -16,11 +16,13 @@ import type {
   ReportType,
 } from '../../models/report.model';
 import { REPORT_TYPE_MAP } from '../../models/report.model';
+import { DateFieldComponent } from '@shared/components/date-field/date-field.component';
+import { ButtonComponent } from '@shared/components/button/button.component';
 
 @Component({
   selector: 'sg-generate-report-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, IconComponent, SelectComponent],
+  imports: [ButtonComponent, DateFieldComponent, CommonModule, FormsModule, IconComponent, SelectComponent],
   templateUrl: './generate-report-modal.component.html',
   styleUrl: './generate-report-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

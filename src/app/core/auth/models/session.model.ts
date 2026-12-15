@@ -21,6 +21,7 @@ export interface BackendRole {
 
 /** Resumen del tenant activo reportado por `GET /me`. */
 export interface BackendTenantSummary {
+  readonly logoUrl?: string | null;
   readonly id: string;
   readonly name: string;
   readonly slug: string;

@@ -24,11 +24,12 @@ import { ProjectPhotosDrawerComponent } from '../../components/project-photos-dr
 import { ProjectPhotosService } from '../../services/project-photos.service';
 import type { CreateProjectPhotoDto } from '../../models/project.model';
 import type { AppError } from '@shared/models/app-error.model';
+import { ButtonComponent } from '@shared/components/button/button.component';
 
 @Component({
   selector: 'sg-project-areas',
   standalone: true,
-  imports: [
+  imports: [ButtonComponent, 
     CommonModule,
     FormsModule,
     RouterLink,

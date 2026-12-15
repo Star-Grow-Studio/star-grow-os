@@ -14,7 +14,7 @@
     <div class="settings-page__tabs">
       <sg-segmented
         ariaLabel="Pestañas de configuración"
-        [options]="tabOptions"
+        [options]="tabOptions()"
         [ngModel]="settingsService.activeTab()"
         (ngModelChange)="onSelectTab($event)"
       />
@@ -24,7 +24,7 @@
     <div class="settings-page__mobile-selector">
       <label class="settings-page__mobile-label">Sección de configuración:</label>
       <sg-select
-        [options]="mobileTabOptions"
+        [options]="mobileTabOptions()"
         [ngModel]="settingsService.activeTab()"
         (ngModelChange)="onSelectTab($event)"
       />
@@ -189,10 +189,6 @@
                 <span class="account-details-item__value">{{ settingsService.profile().joinDate }}</span>
               </div>
 
-              <div class="account-details-item">
-                <span class="account-details-item__label">Último acceso registrado</span>
-                <span class="account-details-item__value">{{ settingsService.profile().lastAccess }}</span>
-              </div>
             </div>
           </sg-card>
 
@@ -246,7 +242,7 @@
               <sg-input-field
                 label="Nueva contraseña"
                 type="password"
-                placeholder="Mínimo 8 caracteres"
+                placeholder="Mínimo 10 caracteres"
                 icon="lock"
                 [(ngModel)]="passwordForm.newPass"
                 name="newPass"
@@ -266,8 +262,8 @@
             <div class="security-requirements-box">
               <span class="security-requirements-box__title">Requisitos de contraseña:</span>
               <ul class="security-requirements-box__list">
-                <li>Mínimo 8 caracteres de longitud</li>
-                <li>Al menos una letra mayúscula y un número</li>
+                <li>Mínimo 10 caracteres de longitud</li>
+                <li>No puede contener tu usuario de correo ni ser solo números</li>
                 <li>Se recomienda incluir caracteres especiales (#, @, !, %)</li>
               </ul>
             </div>
@@ -311,14 +307,7 @@
             </div>
 
             <div class="two-factor-box__actions">
-              <sg-button
-                type="button"
-                variant="secondary"
-                size="sm"
-                (click)="toggle2FA()"
-              >
-                {{ settingsService.security().twoFactorEnabled ? 'Desactivar 2FA' : 'Activar 2FA' }}
-              </sg-button>
+              <sg-button type="button" variant="secondary" size="sm" [disabled]="true">Próximamente</sg-button>
             </div>
           </div>
         </sg-card>
@@ -331,58 +320,7 @@
           padding="lg"
           class="settings-card--full-width"
         >
-          <div sgCardActions>
-            @if (settingsService.security().activeSessions.length > 1) {
-              <sg-button
-                type="button"
-                variant="secondary"
-                size="sm"
-                iconStart="log-out"
-                (click)="terminateOtherSessions()"
-              >
-                Cerrar todas las demás sesiones
-              </sg-button>
-            }
-          </div>
-
-          <div class="sessions-list">
-            @for (session of settingsService.security().activeSessions; track session.id) {
-              <div class="session-item" [class.session-item--current]="session.isCurrent">
-                <div class="session-item__icon">
-                  <sg-icon [name]="session.icon" [size]="20" />
-                </div>
-
-                <div class="session-item__info">
-                  <div class="session-item__title-row">
-                    <span class="session-item__name">{{ session.deviceName }}</span>
-                    @if (session.isCurrent) {
-                      <sg-badge variant="primary">Sesión actual</sg-badge>
-                    }
-                  </div>
-                  <div class="session-item__meta">
-                    <span>{{ session.browser }}</span>
-                    <span>·</span>
-                    <span>{{ session.location }} (IP: {{ session.ip }})</span>
-                    <span>·</span>
-                    <span class="session-item__time">{{ session.lastActive }}</span>
-                  </div>
-                </div>
-
-                <div class="session-item__action">
-                  @if (!session.isCurrent) {
-                    <sg-button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      (click)="terminateSession(session.id)"
-                    >
-                      Cerrar sesión
-                    </sg-button>
-                  }
-                </div>
-              </div>
-            }
-          </div>
+          <p class="form-hint">El registro de dispositivos estará disponible próximamente.</p>
         </sg-card>
       </div>
     }
@@ -544,21 +482,11 @@
                   variant="secondary"
                   size="sm"
                   iconStart="upload"
-                  (click)="loadDefaultLogo()"
+                  (click)="logoInput.click()"
                 >
                   Cargar nuevo logotipo
                 </sg-button>
-                <label class="org-logo-upload-trigger">
-                  <sg-button type="button" variant="ghost" size="sm" iconStart="camera">
-                    Subir archivo
-                  </sg-button>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    class="visually-hidden"
-                    (change)="onLogoChange($event)"
-                  />
-                </label>
+                <input #logoInput type="file" accept="image/*" class="visually-hidden" (change)="onLogoChange($event)" />
                 @if (settingsService.organization().logoUrl) {
                   <sg-button
                     type="button"
@@ -567,12 +495,12 @@
                     iconStart="trash"
                     (click)="removeLogo()"
                   >
-                    Restablecer
+                    Quitar
                   </sg-button>
                 }
               </div>
               <p class="org-logo-row__hint">
-                Al pulsar <strong>Cargar nuevo logotipo</strong> se aplica la imagen corporativa oficial en el ícono del sidebar y la razón social como nombre de marca.
+                Se muestra en el menú lateral junto al nombre de la empresa.
               </p>
             </div>
           </div>
@@ -642,7 +570,7 @@
               <sg-button type="button" variant="secondary" (click)="cancelOrganization()">
                 Cancelar
               </sg-button>
-              <sg-button type="submit" variant="primary" iconStart="check">
+              <sg-button type="submit" variant="primary" iconStart="check" [disabled]="!settingsService.canEditSettings()">
                 Guardar organización
               </sg-button>
             </div>
@@ -679,14 +607,11 @@
                     <span class="org-member-item__name">{{ member.name }}</span>
                     <span class="org-member-item__role">{{ member.role }}</span>
                   </div>
-                  <sg-button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    (click)="manageMember(member)"
-                  >
-                    Gestionar
-                  </sg-button>
+                  @if (member.manageable) {
+                    <sg-button type="button" variant="secondary" size="sm" (click)="manageMember(member)">
+                      Gestionar
+                    </sg-button>
+                  }
                 </div>
               }
             </div>
@@ -739,6 +664,15 @@
           </sg-card>
         </aside>
       </div>
+    }
+
+    <!-- ===================================================================== -->
+    <!-- Reglas de operación -->
+    <!-- ===================================================================== -->
+    @if (settingsService.activeTab() === 'operacion') {
+      @if (settingsService.rules(); as rules) {
+        <sg-operation-rules [rules]="rules" [canEdit]="settingsService.canEditSettings()" (save)="saveRules($event)" />
+      }
     }
 
     <!-- ===================================================================== -->
@@ -805,15 +739,16 @@
                       <span class="collab-roles-email">{{ member.email }}</span>
                     </td>
                     <td class="collab-roles-table__td">
-                      <sg-badge [variant]="getRoleBadgeVariant(member.role)">
+                      <sg-badge [variant]="getRoleBadgeVariant(member.roleCode)">
                         {{ member.role }}
                       </sg-badge>
                     </td>
                     <td class="collab-roles-table__td collab-roles-table__td--action">
                       <div class="collab-roles-select-wrap">
                         <sg-select
-                          [options]="roleOptions"
-                          [ngModel]="member.role"
+                          [options]="settingsService.roleOptions()"
+                          [disabled]="!member.manageable || !settingsService.canAssignRoles()"
+                          [ngModel]="member.roleCode"
                           (ngModelChange)="onMemberRoleChange(member.id, $event)"
                           ariaLabel="Cambiar rol de {{ member.name }}"
                         />
@@ -843,8 +778,9 @@
                 <div class="collab-role-mobile-card__control">
                   <label class="collab-role-mobile-card__label">Rol en el tenant:</label>
                   <sg-select
-                    [options]="roleOptions"
-                    [ngModel]="member.role"
+                    [options]="settingsService.roleOptions()"
+                    [disabled]="!member.manageable || !settingsService.canAssignRoles()"
+                    [ngModel]="member.roleCode"
                     (ngModelChange)="onMemberRoleChange(member.id, $event)"
                     ariaLabel="Cambiar rol de {{ member.name }}"
                   />
@@ -867,67 +803,13 @@
             </sg-badge>
           </div>
 
-          <div class="permissions-table-container">
-            <table class="permissions-table">
-              <thead>
-                <tr>
-                  <th class="permissions-table__th permissions-table__th--module">Módulo del sistema</th>
-                  <th class="permissions-table__th permissions-table__th--desc">Acciones disponibles</th>
-                  <th class="permissions-table__th permissions-table__th--role">Administrador</th>
-                  <th class="permissions-table__th permissions-table__th--role">Coordinador</th>
-                  <th class="permissions-table__th permissions-table__th--role">Colaborador</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (item of settingsService.permissionsMatrix(); track item.moduleId) {
-                  <tr class="permissions-table__row">
-                    <td class="permissions-table__td permissions-table__td--module">
-                      <strong>{{ item.moduleName }}</strong>
-                    </td>
-                    <td class="permissions-table__td permissions-table__td--desc">
-                      <span>{{ item.actionsDescription }}</span>
-                    </td>
-                    <td class="permissions-table__td permissions-table__td--role">
-                      <div class="role-access-pill role-access-pill--granted">
-                        <sg-icon name="check" [size]="14" />
-                        <span>{{ item.adminAccess }}</span>
-                      </div>
-                    </td>
-                    <td class="permissions-table__td permissions-table__td--role">
-                      @if (item.coordinatorGranted) {
-                        <div class="role-access-pill role-access-pill--granted">
-                          <sg-icon name="check" [size]="14" />
-                          <span>{{ item.coordinatorAccess }}</span>
-                        </div>
-                      } @else {
-                        <div class="role-access-pill role-access-pill--denied">
-                          <span>—</span>
-                        </div>
-                      }
-                    </td>
-                    <td class="permissions-table__td permissions-table__td--role">
-                      @if (item.collaboratorGranted) {
-                        <div class="role-access-pill role-access-pill--granted">
-                          <sg-icon name="check" [size]="14" />
-                          <span>{{ item.collaboratorAccess }}</span>
-                        </div>
-                      } @else {
-                        <div class="role-access-pill role-access-pill--denied">
-                          <span>—</span>
-                        </div>
-                      }
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
+          <sg-permissions-matrix [modules]="settingsService.permissionsMatrix()" />
 
           <div sgCardFooter>
             <div class="security-requirements-box security-requirements-box--notice">
               <sg-icon name="shield" [size]="16" />
               <span>
-                Los permisos del Administrador general están protegidos por contrato del tenant y no pueden ser revocados para garantizar la integridad operativa.
+                Los permisos del Administrador están protegidos por contrato del tenant y no pueden ser revocados para garantizar la integridad operativa.
               </span>
             </div>
           </div>
@@ -959,13 +841,6 @@
       <form class="modal-dialog__form" (ngSubmit)="sendInvite()">
         <div class="modal-dialog__body">
           <sg-input-field
-            label="Nombre completo"
-            placeholder="Ej: Daniel Morales"
-            [(ngModel)]="inviteForm.name"
-            name="inviteName"
-          />
-
-          <sg-input-field
             label="Correo corporativo"
             type="email"
             icon="mail"
@@ -977,7 +852,7 @@
           <div class="form-select-group">
             <label class="form-select-label">Rol inicial</label>
             <sg-select
-              [options]="roleOptions"
+              [options]="settingsService.roleOptions()"
               [(ngModel)]="inviteForm.role"
               name="inviteRole"
             />
@@ -1033,16 +908,17 @@
           <div class="member-detail-summary__info">
             <h4 class="member-detail-summary__name">{{ member.name }}</h4>
             <p class="member-detail-summary__email">{{ member.email }}</p>
-            <sg-badge [variant]="getRoleBadgeVariant(member.role)">{{ member.role }}</sg-badge>
+            <sg-badge [variant]="getRoleBadgeVariant(member.roleCode)">{{ member.role }}</sg-badge>
           </div>
         </div>
 
         <div class="form-select-group">
           <label class="form-select-label">Rol del colaborador</label>
           <sg-select
-            [options]="roleOptions"
-            [ngModel]="member.role"
-            (ngModelChange)="onMemberRoleChange(member.id, $event); updateSelectedMemberRole($event)"
+            [options]="settingsService.roleOptions()"
+            [disabled]="!member.manageable || !settingsService.canAssignRoles()"
+            [ngModel]="member.roleCode"
+            (ngModelChange)="onMemberRoleChange(member.id, $event)"
             ariaLabel="Reasignar rol de colaborador"
           />
         </div>

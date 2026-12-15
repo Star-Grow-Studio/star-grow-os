@@ -196,15 +196,7 @@
           </div>
         </div>
 
-        <button
-          type="button"
-          class="modal-dialog__close"
-          [disabled]="togglingPlanId() !== null"
-          (click)="closeDeactivateModal()"
-          aria-label="Cerrar confirmación"
-        >
-          <sg-icon name="x" [size]="18" />
-        </button>
+        <sg-button class="modal-dialog__close" variant="ghost" size="sm" [disabled]="togglingPlanId() !== null" (click)="closeDeactivateModal()" ariaLabel="Cerrar confirmación" iconStart="x" />
       </div>
 
       <div class="modal-dialog__body">

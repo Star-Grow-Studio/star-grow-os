@@ -15,11 +15,12 @@ import { SelectComponent, type SelectOption } from '@shared/components/select/se
 import { RequestsService } from '../../services/requests.service';
 import type { PortalCategoryConfig, ProjectPortalConfig } from '../../models/request.model';
 import { NotificationService } from '@core/notifications/services/notification.service';
+import { ButtonComponent } from '@shared/components/button/button.component';
 
 @Component({
   selector: 'sg-portal-config-drawer',
   standalone: true,
-  imports: [CommonModule, IconComponent, SelectComponent],
+  imports: [ButtonComponent, CommonModule, IconComponent, SelectComponent],
   templateUrl: './portal-config-drawer.component.html',
   styleUrl: './portal-config-drawer.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,10 +30,10 @@ export class PortalConfigDrawerComponent {
   private readonly notifications = inject(NotificationService);
 
   readonly isOpen = input<boolean>(false);
-  readonly projectId = input<string>('p-1');
+  readonly projectId = input<string>('');
   readonly closed = output<void>();
 
-  readonly internalProjectId = signal<string>('p-1');
+  readonly internalProjectId = signal<string>('');
   readonly copied = signal(false);
 
   constructor() {

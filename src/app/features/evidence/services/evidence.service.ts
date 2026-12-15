@@ -1,11 +1,11 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { StorageService } from '@core/storage/services/storage.service';
+import type { Observable } from 'rxjs';
+
+import { ApiService } from '@core/http/api.service';
 import { NotificationService } from '@core/notifications/services/notification.service';
 import type { SelectOption } from '@shared/components/select/select.component';
 import type {
   ApproveEvidenceDto,
-  CreateEvidenceDto,
-  EvidenceComment,
   EvidenceFilters,
   EvidenceItem,
   EvidenceKPIs,
@@ -13,10 +13,6 @@ import type {
   EvidenceViewMode,
   RequestCorrectionsDto,
 } from '../models/evidence.model';
-import { INITIAL_EVIDENCES } from '../models/evidence-seed.data';
-
-const STORAGE_KEY_EVIDENCES = 'opera_evidences_data_v1';
-const STORAGE_KEY_VIEW_MODE = 'opera_evidences_view_mode';
 
 const INITIAL_FILTERS: EvidenceFilters = {
   search: '',
@@ -27,18 +23,63 @@ const INITIAL_FILTERS: EvidenceFilters = {
   dateRange: 'all',
 };
 
+interface ApiEvidence {
+  readonly id: string;
+  readonly code: string;
+  readonly title: string;
+  readonly description: string | null;
+  readonly status: EvidenceStatus;
+  readonly photos: readonly string[];
+  readonly projectId: string;
+  readonly projectName: string;
+  readonly projectCode: string;
+  readonly areaName: string | null;
+  readonly subareaName: string | null;
+  readonly authorId: string;
+  readonly authorName: string;
+  readonly authorRole: string | null;
+  readonly capturedAt: string;
+  readonly createdAt: string;
+  readonly fileSizeBytes: number;
+  readonly mimeType: string;
+  readonly latitude: number | null;
+  readonly longitude: number | null;
+  readonly note: string | null;
+  readonly deadline: string | null;
+  readonly reviewedAt: string | null;
+  readonly reviewedBy: string | null;
+  readonly comments: readonly { id: string; authorName: string; content: string; createdAt: string }[];
+}
+
+function initials(name: string): string {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]!.toUpperCase()).join('');
+}
+
 @Injectable({
   providedIn: 'root',
 })
 export class EvidenceService {
-  private readonly storageService?: StorageService;
-  private readonly notificationService?: NotificationService;
+  private readonly api = inject(ApiService);
+  private readonly notifications = inject(NotificationService);
 
   // Signals reactivos principales
   readonly evidences = signal<readonly EvidenceItem[]>([]);
+  readonly loading = signal(false);
   readonly activeFilters = signal<EvidenceFilters>(INITIAL_FILTERS);
   readonly viewMode = signal<EvidenceViewMode>('grid');
   readonly selectedEvidenceId = signal<string | null>(null);
+
+  /** Trae lo que el usuario puede ver: todo, o solo lo suyo. */
+  load(): void {
+    this.loading.set(true);
+    this.api.get<ApiEvidence[]>('/evidence').subscribe({
+      next: (list) => {
+        this.evidences.set(list.map((e) => this.toItem(e)));
+        this.loading.set(false);
+      },
+      error: () => this.loading.set(false),
+    });
+  }
 
   // Computeds
   readonly selectedEvidence = computed<EvidenceItem | null>(() => {
@@ -208,54 +249,6 @@ export class EvidenceService {
     { value: 'today', label: 'Fecha: Hoy' },
   ];
 
-  constructor(storageService?: StorageService, notificationService?: NotificationService) {
-    if (storageService) {
-      this.storageService = storageService;
-    } else {
-      try {
-        this.storageService = inject(StorageService);
-      } catch {
-        this.storageService = undefined;
-      }
-    }
-
-    if (notificationService) {
-      this.notificationService = notificationService;
-    } else {
-      try {
-        this.notificationService = inject(NotificationService);
-      } catch {
-        this.notificationService = undefined;
-      }
-    }
-
-    this.loadInitialData();
-  }
-
-  private loadInitialData(): void {
-    const saved = this.storageService?.read<readonly EvidenceItem[]>(STORAGE_KEY_EVIDENCES);
-    if (saved && Array.isArray(saved) && saved.length > 0) {
-      const enriched = saved.map((item) => {
-        const foundSeed = INITIAL_EVIDENCES.find((s) => s.id === item.id);
-        const photos = item.photos && item.photos.length > 0 ? item.photos : foundSeed?.photos ?? [item.imageUrl];
-        return { ...item, photos };
-      });
-      this.evidences.set(enriched);
-    } else {
-      this.evidences.set(INITIAL_EVIDENCES);
-      this.persist();
-    }
-
-    const savedMode = this.storageService?.read<EvidenceViewMode>(STORAGE_KEY_VIEW_MODE);
-    if (savedMode === 'grid' || savedMode === 'list') {
-      this.viewMode.set(savedMode);
-    }
-  }
-
-  private persist(): void {
-    this.storageService?.write(STORAGE_KEY_EVIDENCES, this.evidences());
-  }
-
   setSearch(term: string): void {
     this.activeFilters.update((prev) => ({ ...prev, search: term }));
   }
@@ -277,7 +270,6 @@ export class EvidenceService {
 
   setViewMode(mode: EvidenceViewMode): void {
     this.viewMode.set(mode);
-    this.storageService?.write(STORAGE_KEY_VIEW_MODE, mode);
   }
 
   selectEvidence(id: string | null): void {
@@ -288,184 +280,75 @@ export class EvidenceService {
     return this.evidences().find((e) => e.id === id || e.code === id);
   }
 
-  approveEvidence(dto: ApproveEvidenceDto): boolean {
-    const found = this.evidences().find((e) => e.id === dto.evidenceId);
-    if (!found) return false;
-
-    const reviewer = dto.reviewerName || 'Supervisión Técnica';
-    const nowIso = new Date().toISOString();
-
-    const newComment: EvidenceComment | null = dto.note
-      ? {
-          id: `c-${Date.now()}`,
-          authorName: reviewer,
-          authorInitials: reviewer
-            .split(' ')
-            .map((w) => w[0])
-            .slice(0, 2)
-            .join('')
-            .toUpperCase(),
-          authorRole: 'Supervisión técnica',
-          content: dto.note,
-          createdAt: nowIso,
-        }
-      : null;
-
-    const updated: EvidenceItem = {
-      ...found,
-      status: 'approved',
-      comments: newComment ? [...found.comments, newComment] : found.comments,
-      review: {
-        reviewedBy: reviewer,
-        reviewedAt: nowIso,
-        status: 'approved',
-        note: dto.note,
-      },
-    };
-
-    this.evidences.update((list) => list.map((item) => (item.id === updated.id ? updated : item)));
-    this.persist();
-    this.notificationService?.success(`Evidencia ${found.code} aprobada exitosamente.`);
-    return true;
+  approveEvidence({ evidenceId }: ApproveEvidenceDto): void {
+    this.act(this.api.post<ApiEvidence>(`/evidence/${evidenceId}/approve`), 'Evidencia aprobada.');
   }
 
-  requestCorrections(dto: RequestCorrectionsDto): boolean {
-    const found = this.evidences().find((e) => e.id === dto.evidenceId);
-    if (!found) return false;
-
-    const reviewer = dto.reviewerName || 'Supervisión Técnica';
-    const nowIso = new Date().toISOString();
-
-    const newComment: EvidenceComment = {
-      id: `c-${Date.now()}`,
-      authorName: reviewer,
-      authorInitials: reviewer
-        .split(' ')
-        .map((w) => w[0])
-        .slice(0, 2)
-        .join('')
-        .toUpperCase(),
-      authorRole: 'Supervisión técnica',
-      content: `[Corrección requerida]: ${dto.reason}${dto.deadline ? ` (Plazo: ${dto.deadline})` : ''}`,
-      createdAt: nowIso,
-    };
-
-    const updated: EvidenceItem = {
-      ...found,
-      status: 'rejected',
-      comments: [...found.comments, newComment],
-      review: {
-        reviewedBy: reviewer,
-        reviewedAt: nowIso,
-        status: 'rejected',
-        requestedChanges: dto.reason,
-        deadline: dto.deadline,
-      },
-    };
-
-    this.evidences.update((list) => list.map((item) => (item.id === updated.id ? updated : item)));
-    this.persist();
-    this.notificationService?.warning(
-      `Se han solicitado correcciones para la evidencia ${found.code}.`
+  requestCorrections({ evidenceId, reason, deadline }: RequestCorrectionsDto): void {
+    this.act(
+      this.api.post<ApiEvidence>(`/evidence/${evidenceId}/corrections`, { reason, dueDate: deadline }),
+      'Correcciones solicitadas al colaborador.',
     );
-    return true;
   }
 
-  addComment(
-    evidenceId: string,
-    authorName: string,
-    authorInitials: string,
-    content: string
-  ): boolean {
-    const trimmed = content.trim();
-    if (!trimmed) return false;
+  addComment(evidenceId: string, content: string): void {
+    this.act(this.api.post<ApiEvidence>(`/evidence/${evidenceId}/comments`, { content }));
+  }
 
-    const found = this.evidences().find((e) => e.id === evidenceId);
-    if (!found) return false;
+  /** La respuesta trae la evidencia al día; los errores los avisa el interceptor. */
+  private act(request: Observable<ApiEvidence>, success?: string): void {
+    request.subscribe({
+      next: (updated) => {
+        const item = this.toItem(updated);
+        this.evidences.update((list) => list.map((e) => (e.id === item.id ? item : e)));
+        if (success) this.notifications.success(success);
+      },
+      error: () => undefined,
+    });
+  }
 
-    const newComment: EvidenceComment = {
-      id: `c-${Date.now()}`,
-      authorName,
-      authorInitials,
-      content: trimmed,
-      createdAt: new Date().toISOString(),
+  private toItem(e: ApiEvidence): EvidenceItem {
+    const photos = e.photos.map((url) => this.api.resolve(`/${url}`));
+    const cover = photos[0] ?? '';
+    return {
+      id: e.id,
+      code: e.code,
+      title: e.title,
+      description: e.description ?? 'Sin descripción.',
+      status: e.status,
+      imageUrl: cover,
+      thumbnailUrl: cover,
+      photos,
+      projectId: e.projectId,
+      projectName: e.projectName,
+      projectCode: e.projectCode,
+      areaName: e.areaName ?? 'Sin área',
+      subareaName: e.subareaName ?? undefined,
+      assignmentId: e.id,
+      assignmentCode: e.code,
+      assignmentTitle: e.title,
+      authorId: e.authorId,
+      authorName: e.authorName,
+      authorRole: e.authorRole ?? 'Colaborador',
+      authorInitials: initials(e.authorName),
+      capturedAt: e.capturedAt,
+      createdAt: e.createdAt,
+      fileSizeBytes: e.fileSizeBytes,
+      mimeType: e.mimeType,
+      latitude: e.latitude ?? undefined,
+      longitude: e.longitude ?? undefined,
+      comments: e.comments.map((c) => ({ ...c, authorInitials: initials(c.authorName) })),
+      // Una revisión anterior a las últimas fotos ya no dice nada de ellas.
+      review:
+        e.status !== 'pending' && e.reviewedAt
+          ? {
+              reviewedBy: e.reviewedBy ?? '',
+              reviewedAt: e.reviewedAt,
+              status: e.status,
+              requestedChanges: e.note ?? undefined,
+              deadline: e.deadline ?? undefined,
+            }
+          : undefined,
     };
-
-    const updated: EvidenceItem = {
-      ...found,
-      comments: [...found.comments, newComment],
-    };
-
-    this.evidences.update((list) => list.map((item) => (item.id === updated.id ? updated : item)));
-    this.persist();
-    return true;
-  }
-
-  createEvidence(dto: CreateEvidenceDto): EvidenceItem {
-    const nextNum = this.evidences().length + 1;
-    const code = `FOT-${String(nextNum).padStart(3, '0')}`;
-    const id = `evid-${Date.now()}`;
-    const nowIso = new Date().toISOString();
-
-    // Imagen por defecto o cargada
-    const imageUrl = dto.imageDataUrl || `/assets/images/evidence/evidence-${((nextNum - 1) % 6) + 1}.png`;
-
-    const newEvidence: EvidenceItem = {
-      id,
-      code,
-      title: dto.title.trim(),
-      description: dto.description.trim(),
-      status: 'pending',
-      imageUrl,
-      thumbnailUrl: imageUrl,
-      photos: [imageUrl],
-      projectId: dto.projectId,
-      projectName: this.getProjectNameById(dto.projectId),
-      projectCode: `P-${1000 + nextNum}`,
-      areaName: 'Área General de Obra',
-      assignmentId: dto.assignmentId,
-      assignmentCode: `A-${200 + nextNum}`,
-      assignmentTitle: 'Inspección técnica general',
-      authorId: 'user-current',
-      authorName: 'Usuario en obra',
-      authorRole: 'Supervisión de campo',
-      authorInitials: 'UO',
-      capturedAt: nowIso,
-      createdAt: nowIso,
-      fileSizeBytes: 2048000,
-      mimeType: 'image/jpeg',
-      latitude: dto.latitude || 10.9685,
-      longitude: dto.longitude || -74.7813,
-      comments: [
-        {
-          id: `c-${Date.now()}`,
-          authorName: 'Usuario en obra',
-          authorInitials: 'UO',
-          authorRole: 'Supervisión de campo',
-          content: dto.description.trim() || 'Fotografía capturada en obra.',
-          createdAt: nowIso,
-        },
-      ],
-    };
-
-    this.evidences.update((list) => [newEvidence, ...list]);
-    this.persist();
-    this.notificationService?.success(`Fotografía ${code} guardada en biblioteca.`);
-    return newEvidence;
-  }
-
-  deleteEvidence(id: string): boolean {
-    const found = this.evidences().find((e) => e.id === id);
-    if (!found) return false;
-
-    this.evidences.update((list) => list.filter((e) => e.id !== id));
-    this.persist();
-    this.notificationService?.success(`Evidencia eliminada correctamente.`);
-    return true;
-  }
-
-  private getProjectNameById(projectId: string): string {
-    const opt = this.projectOptions().find((p) => p.value === projectId);
-    return opt ? opt.label : 'Proyecto de obra';
   }
 }

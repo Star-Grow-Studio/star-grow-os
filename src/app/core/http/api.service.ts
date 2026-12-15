@@ -1,6 +1,6 @@
-import { HttpClient, type HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpEventType, type HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import type { Observable } from 'rxjs';
+import { Observable, filter, map, repeat, retry } from 'rxjs';
 
 import { AppConfigService } from '@core/config/services/app-config.service';
 
@@ -48,6 +48,43 @@ export class ApiService {
 
   delete<T = void>(path: string, options?: ApiRequestOptions): Observable<T> {
     return this.request<T>('DELETE', path, undefined, options);
+  }
+
+  /**
+   * Server-Sent Events leídos con `HttpClient`, para enviar la sesión como en el resto.
+   * Emite `{ type: 'connected' }` en cada (re)conexión, para recargar lo que se haya perdido.
+   */
+  events<T extends { type: string }>(path: string, options?: ApiRequestOptions): Observable<T | { type: 'connected' }> {
+    return new Observable<T | { type: 'connected' }>((subscriber) => {
+      let read = 0;
+      let connected = false;
+      const http = this.toHttpOptions(path, { silentError: true, skipLoading: true, ...options });
+      return this.http
+        .get(this.resolve(path), { ...http, observe: 'events', responseType: 'text', reportProgress: true })
+        .pipe(
+          filter((event) => event.type === HttpEventType.DownloadProgress),
+          map((event) => (event as { partialText?: string }).partialText ?? ''),
+        )
+        .subscribe({
+          next: (text) => {
+            const end = text.lastIndexOf('\n\n');
+            if (end < read) return;
+            const chunk = text.slice(read, end);
+            read = end + 2;
+            for (const line of chunk.split('\n')) {
+              if (!line.startsWith('data:')) continue;
+              const data = JSON.parse(line.slice(5)) as T;
+              if (data.type !== 'ping') subscriber.next(data);
+              else if (!connected) {
+                connected = true;
+                subscriber.next({ type: 'connected' });
+              }
+            }
+          },
+          error: (error) => subscriber.error(error),
+          complete: () => subscriber.complete(),
+        });
+    }).pipe(retry({ delay: 5000 }), repeat({ delay: 3000 }));
   }
 
   /** Descarga binaria (informes, adjuntos). */

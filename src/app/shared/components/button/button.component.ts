@@ -6,7 +6,7 @@ import { IconComponent } from '@shared/components/icon/icon.component';
 import type { IconName } from '@shared/components/icon/icon-registry';
 
 /** Jerarquía visual de una acción. */
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-outline' | 'success';
 /** Densidad del botón. */
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
@@ -37,6 +37,15 @@ export class ButtonComponent {
   readonly disabled = input(false);
   readonly fullWidth = input(false);
   readonly routerLink = input<string | undefined>();
+  /** Como `routerLink`, pero admite segmentos y no activa la directiva del router en el host. */
+  readonly link = input<string | readonly unknown[] | null | undefined>();
+  readonly queryParams = input<Record<string, string> | undefined>();
+  /** Enlace fuera del router: `tel:`, `mailto:` o una URL externa. */
+  readonly href = input<string | undefined>();
+  /** Destino de un botón que navega, p. ej. `_blank`. */
+  readonly target = input<string | undefined>();
+  /** `id` del formulario que envía un botón `submit` situado fuera de él. */
+  readonly form = input<string | undefined>();
   readonly ariaLabel = input<string | undefined>();
 
   protected readonly spinnerSize = SPINNER_SIZE;

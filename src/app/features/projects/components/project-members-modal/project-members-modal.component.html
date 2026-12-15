@@ -8,9 +8,7 @@
   >
     <header class="move__header">
       <h2 id="members-title" class="move__title">Personas asignadas</h2>
-      <button type="button" class="move__close" aria-label="Cerrar" (click)="cancel()">
-        <sg-icon name="x" [size]="16" />
-      </button>
+      <sg-button class="move__close" variant="ghost" size="sm" ariaLabel="Cerrar" (click)="cancel()" iconStart="x" />
     </header>
 
     <fieldset class="move__list">

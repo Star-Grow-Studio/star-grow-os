@@ -86,10 +86,9 @@
               Puedes consultar el avance de tus solicitudes previamente radicadas en la pestaña «Consultar mis solicitudes».
             </p>
             <div class="paused-actions">
-              <button type="button" class="btn btn--primary" (click)="setTab('my_requests')">
-                <sg-icon name="list-check" [size]="15" />
-                <span>Consultar mis solicitudes</span>
-              </button>
+              <sg-button class="btn btn--primary" (click)="setTab('my_requests')" iconStart="list-check">
+                Consultar mis solicitudes
+              </sg-button>
             </div>
           </div>
         } @else if (formViewMode() === 'form') {
@@ -186,14 +185,14 @@
 
             <!-- 6. Archivos y fotografías -->
             <div class="form-group">
-              <label class="form-label">Fotografías o documentos de soporte (opcional)</label>
+              <label class="form-label">Fotografías de soporte (opcional)</label>
               
               <div class="file-uploader">
                 <input
                   #fileInput
                   type="file"
                   multiple
-                  accept="image/*,.pdf,.doc,.docx"
+                  accept="image/jpeg,image/png,image/webp"
                   class="file-hidden-input"
                   (change)="onFileSelected($event)"
                 />
@@ -203,9 +202,9 @@
                   (click)="fileInput.click()"
                 >
                   <sg-icon name="photo-plus" [size]="16" />
-                  <span>Adjuntar fotos o archivos</span>
+                  <span>Adjuntar fotos</span>
                 </button>
-                <span class="uploader-hint">Formatos soportados: JPG, PNG, PDF (máx. 10MB c/u)</span>
+                <span class="uploader-hint">Hasta 3 fotos JPG, PNG o WEBP (máx. 5 MB c/u)</span>
               </div>
 
               @if (selectedFiles().length > 0) {
@@ -239,11 +238,7 @@
 
             <!-- Botón de radicación -->
             <div class="form-actions">
-              <button
-                type="submit"
-                class="btn btn--primary btn--submit"
-                [disabled]="isSubmitting()"
-              >
+              <sg-button class="btn btn--primary btn--submit" type="submit" [disabled]="isSubmitting()">
                 @if (isSubmitting()) {
                   <sg-icon name="refresh" [size]="16" class="spin-icon" />
                   <span>Radicando solicitud…</span>
@@ -251,7 +246,7 @@
                   <sg-icon name="send" [size]="16" />
                   <span>Enviar solicitud</span>
                 }
-              </button>
+              </sg-button>
             </div>
           </form>
         } @else if (formViewMode() === 'success') {
@@ -294,17 +289,18 @@
             </div>
 
             <div class="success-actions">
-              <a
-                [routerLink]="['/solicitudes/seguimiento', generatedToken()]"
+              <sg-button
                 class="btn btn--primary btn--full"
+                [link]="['/solicitudes/seguimiento', generatedToken()]"
+                [fullWidth]="true"
+                iconEnd="arrow-right"
               >
-                <span>Ver estado de mi solicitud ahora</span>
-                <sg-icon name="arrow-right" [size]="15" />
-              </a>
+                Ver estado de mi solicitud ahora
+              </sg-button>
 
-              <button type="button" class="btn btn--secondary" (click)="resetForm()">
+              <sg-button class="btn btn--secondary" variant="secondary" (click)="resetForm()">
                 Radicar otra novedad
-              </button>
+              </sg-button>
             </div>
           </div>
         }
@@ -366,8 +362,7 @@
 
               @if (lookupStep() === 'input') {
                 <div class="lookup-actions">
-                  <button
-                    type="button"
+                  <sg-button
                     class="btn btn--primary"
                     [disabled]="isRequestingCode() || !lookupContactValue().trim()"
                     (click)="onRequestVerificationCode()"
@@ -379,24 +374,13 @@
                       <sg-icon name="shield" [size]="15" />
                       <span>Solicitar código de verificación</span>
                     }
-                  </button>
+                  </sg-button>
                 </div>
               }
 
               <!-- Paso 2: Validación OTP de 6 dígitos -->
               @if (lookupStep() === 'otp') {
                 <div class="otp-verification-box">
-                  @if (simulatedOtpBanner(); as otpCode) {
-                    <div class="otp-simulated-banner">
-                      <sg-icon name="info-circle" [size]="16" />
-                      <div class="otp-banner-content">
-                        <span class="otp-banner-title">Código de verificación para demostración:</span>
-                        <strong class="otp-banner-code">{{ otpCode }}</strong>
-                        <span class="otp-banner-hint">(Válido durante 10 minutos para proteger tu información)</span>
-                      </div>
-                    </div>
-                  }
-
                   <div class="form-group">
                     <label for="lookup-otp" class="form-label">
                       Código de 6 dígitos recibido
@@ -415,8 +399,7 @@
                   </div>
 
                   <div class="otp-actions-row">
-                    <button
-                      type="button"
+                    <sg-button
                       class="btn btn--primary"
                       [disabled]="isVerifyingCode() || lookupOtpCode().trim().length < 6"
                       (click)="onVerifyAndLookup()"
@@ -428,11 +411,11 @@
                         <sg-icon name="check" [size]="15" />
                         <span>Verificar y consultar</span>
                       }
-                    </button>
+                    </sg-button>
 
-                    <button type="button" class="btn btn--secondary" (click)="resetLookup()">
+                    <sg-button class="btn btn--secondary" variant="secondary" (click)="resetLookup()">
                       Cambiar dato de contacto
-                    </button>
+                    </sg-button>
                   </div>
                 </div>
               }
@@ -459,10 +442,15 @@
                   </span>
                 </div>
 
-                <button type="button" class="btn btn--secondary btn--sm" (click)="resetLookup()">
-                  <sg-icon name="search" [size]="14" />
-                  <span>Nueva consulta</span>
-                </button>
+                <sg-button
+                  class="btn btn--secondary btn--sm"
+                  variant="secondary"
+                  size="sm"
+                  (click)="resetLookup()"
+                  iconStart="search"
+                >
+                  Nueva consulta
+                </sg-button>
               </div>
 
               @if (lookupResults().length === 0) {
@@ -472,9 +460,7 @@
                   <p>
                     No hay solicitudes registradas con el contacto <strong>{{ lookupContactValue() }}</strong> para el proyecto <strong>{{ cfg.projectName }}</strong>.
                   </p>
-                  <button type="button" class="btn btn--primary" (click)="setTab('create')">
-                    Radicar una nueva solicitud
-                  </button>
+                  <sg-button class="btn btn--primary" (click)="setTab('create')">Radicar una nueva solicitud</sg-button>
                 </div>
               } @else {
                 <div class="results-grid">
@@ -550,20 +536,17 @@
             }
 
             <div class="query-actions">
-              <button type="submit" class="btn btn--primary">
-                <sg-icon name="search" [size]="15" />
-                <span>Consultar</span>
-              </button>
+              <sg-button class="btn btn--primary" type="submit" iconStart="search">Consultar</sg-button>
 
-              <button type="button" class="btn btn--secondary" (click)="setTab('create')">
+              <sg-button class="btn btn--secondary" variant="secondary" (click)="setTab('create')">
                 Volver a radicación
-              </button>
+              </sg-button>
             </div>
           </form>
         </div>
       }
     </div>
-  } @else {
+  } @else if (config() === null) {
     <!-- Proyecto no encontrado -->
     <div class="portal-card not-found-portal">
       <sg-icon name="alert-circle" [size]="36" />

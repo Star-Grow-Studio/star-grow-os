@@ -1,0 +1,177 @@
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+
+  &__item {
+    display: inline-flex;
+    gap: var(--space-2);
+    align-items: center;
+  }
+}
+
+/* Lleno, medio y vacío. */
+.level {
+  display: inline-block;
+  flex: 0 0 0.75rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1.5px solid var(--color-primary);
+  border-radius: 50%;
+
+  &--full {
+    background: var(--color-primary);
+  }
+
+  &--partial {
+    background: linear-gradient(90deg, var(--color-primary) 50%, transparent 50%);
+  }
+
+  &--none {
+    border-color: var(--color-border-strong);
+  }
+}
+
+.matrix {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: left;
+
+  th,
+  td {
+    padding: var(--space-4) var(--space-3);
+    border-bottom: 1px solid var(--color-border-soft);
+    vertical-align: top;
+    text-align: left;
+  }
+
+  thead th {
+    padding-block: var(--space-2);
+    border-bottom-color: var(--color-border);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+  }
+
+  thead th:first-child {
+    width: 40%;
+  }
+
+  tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  tbody tr:hover > * {
+    background: var(--color-surface-sunken);
+  }
+}
+
+.module {
+  display: flex;
+  gap: var(--space-3);
+
+  &__icon {
+    display: inline-flex;
+    flex: 0 0 2.25rem;
+    align-items: center;
+    justify-content: center;
+    height: 2.25rem;
+    border-radius: var(--radius-base);
+    background: var(--color-surface-muted);
+    color: var(--color-text-muted);
+  }
+
+  &__name,
+  &__description {
+    display: block;
+  }
+
+  &__name {
+    color: var(--color-text-strong);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+  }
+
+  &__description {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+    font-weight: 400;
+  }
+}
+
+.access {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+
+  .level {
+    margin-top: 0.2rem;
+  }
+
+  &__level,
+  &__detail {
+    display: block;
+    font-size: var(--font-size-xs);
+  }
+
+  &__level {
+    color: var(--color-text-strong);
+    font-weight: 600;
+  }
+
+  &__detail {
+    color: var(--color-text-muted);
+  }
+
+  &--none &__level {
+    color: var(--color-text-muted);
+    font-weight: 400;
+  }
+}
+
+/* En espacios estrechos cada módulo se vuelve una tarjeta, sin desplazamiento lateral. */
+@container (max-width: 40rem) {
+  .matrix,
+  .matrix tbody,
+  .matrix tr,
+  .matrix th,
+  .matrix td {
+    display: block;
+    width: 100%;
+  }
+
+  .matrix thead {
+    display: none;
+  }
+
+  .matrix th,
+  .matrix td {
+    padding: var(--space-2) 0;
+    border: 0;
+  }
+
+  .matrix tbody tr {
+    padding-block: var(--space-3);
+    border-bottom: 1px solid var(--color-border-soft);
+  }
+
+  .matrix td::before {
+    content: attr(data-role);
+    display: block;
+    margin-bottom: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+  }
+}

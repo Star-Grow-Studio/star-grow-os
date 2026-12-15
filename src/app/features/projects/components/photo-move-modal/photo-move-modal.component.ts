@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 
-import { IconComponent } from '@shared/components/icon/icon.component';
 
 import type { AreaItem } from '../../models/area.model';
 import type { ProjectPhoto } from '../../models/project.model';
+import { ButtonComponent } from '@shared/components/button/button.component';
 
 interface Destination {
   /** `''` = sin área. */
@@ -17,7 +17,7 @@ interface Destination {
 @Component({
   selector: 'sg-photo-move-modal',
   standalone: true,
-  imports: [IconComponent],
+  imports: [ButtonComponent, ],
   templateUrl: './photo-move-modal.component.html',
   styleUrl: './photo-move-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

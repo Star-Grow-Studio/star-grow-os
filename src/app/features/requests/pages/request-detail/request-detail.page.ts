@@ -5,15 +5,18 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter, switchMap } from 'rxjs';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { BadgeComponent } from '@shared/components/badge/badge.component';
 import { SelectComponent, type SelectOption } from '@shared/components/select/select.component';
-import { RequestsService, type CollaboratorOption } from '../../services/requests.service';
+import { RequestsService } from '../../services/requests.service';
 import type {
+  ConvertToAssignmentDto,
   RequestActivity,
   RequestActivityType,
   RequestCategory,
@@ -28,13 +31,15 @@ import {
 } from '../../models/request.model';
 import { RequestStatusModalComponent } from '../../components/request-status-modal/request-status-modal.component';
 import { ConvertAssignmentModalComponent } from '../../components/convert-assignment-modal/convert-assignment-modal.component';
+import { ButtonComponent } from '@shared/components/button/button.component';
+import { PhotoStripComponent } from '@shared/components/photo-strip/photo-strip.component';
 
 export type ActivityFilterType = 'all' | 'public' | 'internal';
 
 @Component({
   selector: 'sg-request-detail-page',
   standalone: true,
-  imports: [
+  imports: [PhotoStripComponent, ButtonComponent, 
     CommonModule,
     RouterLink,
     FormsModule,
@@ -49,12 +54,12 @@ export type ActivityFilterType = 'all' | 'public' | 'internal';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RequestDetailPage {
-  private readonly requestsService: RequestsService;
-  private readonly router: Router;
-  private readonly route?: ActivatedRoute;
+  private readonly requestsService = inject(RequestsService);
+  private readonly route = inject(ActivatedRoute);
 
   // Signal del ID de solicitud (/app/novedades/:id)
-  readonly id = signal<string>('req-1');
+  readonly id = signal(this.route.snapshot.paramMap.get('id') ?? '');
+  readonly loading = signal(true);
 
   // Modales
   readonly isStatusModalOpen = signal(false);
@@ -71,7 +76,7 @@ export class RequestDetailPage {
     return currentId ? this.requestsService.getRequestById(currentId) : null;
   });
 
-  readonly collaborators: readonly CollaboratorOption[];
+  readonly collaborators = this.requestsService.collaborators;
   readonly canManage = computed(() => this.requestsService.canManageRequests());
 
   readonly statusOptions: readonly SelectOption[] = [
@@ -87,46 +92,20 @@ export class RequestDetailPage {
 
   readonly collaboratorOptions = computed<readonly SelectOption[]>(() => [
     { value: 'unassigned', label: 'Sin asignar' },
-    ...this.collaborators.map((c) => ({ value: c.id, label: `${c.name} (${c.role})` })),
+    ...this.collaborators().map((c) => ({ value: c.id, label: c.name })),
   ]);
 
-  constructor(requestsService?: RequestsService, router?: Router, route?: ActivatedRoute) {
-    if (requestsService) {
-      this.requestsService = requestsService;
-    } else {
-      try {
-        this.requestsService = inject(RequestsService);
-      } catch {
-        this.requestsService = new RequestsService();
-      }
-    }
-
-    if (router) {
-      this.router = router;
-    } else {
-      try {
-        this.router = inject(Router);
-      } catch {
-        this.router = undefined as any;
-      }
-    }
-
-    if (route) {
-      this.route = route;
-    } else {
-      try {
-        this.route = inject(ActivatedRoute, { optional: true }) ?? undefined;
-      } catch {
-        this.route = undefined;
-      }
-    }
-
-    const routeParam = this.route?.snapshot?.paramMap?.get('id');
-    if (routeParam) {
-      this.id.set(routeParam);
-    }
-
-    this.collaborators = this.requestsService.collaborators;
+  constructor() {
+    this.requestsService.loadCollaborators();
+    this.requestsService.loadOne(this.id()).subscribe(() => this.loading.set(false));
+    this.requestsService
+      .changes()
+      .pipe(
+        filter((c) => c.type === 'connected' || c.requestId === this.id()),
+        switchMap(() => this.requestsService.loadOne(this.id())),
+        takeUntilDestroyed(),
+      )
+      .subscribe();
   }
 
   readonly filteredActivities = computed<readonly RequestActivity[]>(() => {
@@ -178,7 +157,7 @@ export class RequestDetailPage {
       return;
     }
 
-    const collab = this.collaborators.find((c) => c.id === collaboratorId);
+    const collab = this.collaborators().find((c) => c.id === collaboratorId);
     if (!collab) return;
 
     this.requestsService.assignEmployee(req.id, {
@@ -192,14 +171,11 @@ export class RequestDetailPage {
     const text = this.composerText().trim();
     if (!req || !text) return;
 
-    const ok = this.requestsService.addActivity(req.id, {
-      type: this.composerMode(),
-      content: text,
-    });
-
-    if (ok) {
-      this.composerText.set('');
-    }
+    this.requestsService
+      .addActivity(req.id, { type: this.composerMode(), content: text })
+      .subscribe((ok) => {
+        if (ok) this.composerText.set('');
+      });
   }
 
   openConvertModal(): void {
@@ -210,27 +186,13 @@ export class RequestDetailPage {
     this.isConvertModalOpen.set(false);
   }
 
-  onConfirmConvert(dto: {
-    title: string;
-    collaboratorId: string;
-    areaId?: string;
-    estimatedMinutes: number;
-    description?: string;
-  }): void {
+  onConfirmConvert(dto: ConvertToAssignmentDto): void {
     const req = this.request();
     if (!req) return;
 
-    const res = this.requestsService.convertToAssignment(req.id, {
-      title: dto.title,
-      collaboratorId: dto.collaboratorId,
-      areaId: dto.areaId,
-      estimatedMinutes: dto.estimatedMinutes,
-      description: dto.description,
+    this.requestsService.convertToAssignment(req.id, dto).subscribe((ok) => {
+      if (ok) this.isConvertModalOpen.set(false);
     });
-
-    if (res) {
-      this.isConvertModalOpen.set(false);
-    }
   }
 
   getStatusMeta(status: RequestStatus) {
