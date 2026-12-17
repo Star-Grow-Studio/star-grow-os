@@ -1,12 +1,8 @@
+/** Lo que se elige en el panel de filtros; el periodo lo pone el selector de fechas. */
 export interface DashboardFilterCriteria {
-  readonly dateRange: {
-    readonly startDate: string;
-    readonly endDate: string;
-    readonly label: string;
-  };
   readonly projectIds: readonly string[];
   readonly employeeIds: readonly string[];
-  readonly activityIds: readonly string[];
+  readonly activities: readonly string[];
   readonly projectStatuses: readonly string[];
   readonly assignmentStatuses: readonly string[];
 }

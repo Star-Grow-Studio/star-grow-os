@@ -34,6 +34,7 @@
       </div>
     </div>
 
+    @if (projectOptions().length) {
     <!-- Proyectos -->
     <div class="dashboard-filter-drawer__group">
       <label class="dashboard-filter-drawer__group-title">Proyectos</label>
@@ -53,7 +54,7 @@
 
       @if (isSectionOpen('projects')) {
         <div class="dashboard-filter-drawer__options-list">
-          @for (option of projectOptions; track option.id) {
+          @for (option of projectOptions(); track option.id) {
             <div
               class="dashboard-filter-drawer__option-item"
               [class.dashboard-filter-drawer__option-item--selected]="isOptionSelected('projects', option.id)"
@@ -73,7 +74,9 @@
         </div>
       }
     </div>
+    }
 
+    @if (employeeOptions().length) {
     <!-- Empleados -->
     <div class="dashboard-filter-drawer__group">
       <label class="dashboard-filter-drawer__group-title">Empleados</label>
@@ -93,7 +96,7 @@
 
       @if (isSectionOpen('employees')) {
         <div class="dashboard-filter-drawer__options-list">
-          @for (option of employeeOptions; track option.id) {
+          @for (option of employeeOptions(); track option.id) {
             <div
               class="dashboard-filter-drawer__option-item"
               [class.dashboard-filter-drawer__option-item--selected]="isOptionSelected('employees', option.id)"
@@ -113,7 +116,9 @@
         </div>
       }
     </div>
+    }
 
+    @if (activityOptions().length) {
     <!-- Actividades -->
     <div class="dashboard-filter-drawer__group">
       <label class="dashboard-filter-drawer__group-title">Actividades</label>
@@ -133,7 +138,7 @@
 
       @if (isSectionOpen('activities')) {
         <div class="dashboard-filter-drawer__options-list">
-          @for (option of activityOptions; track option.id) {
+          @for (option of activityOptions(); track option.id) {
             <div
               class="dashboard-filter-drawer__option-item"
               [class.dashboard-filter-drawer__option-item--selected]="isOptionSelected('activities', option.id)"
@@ -153,7 +158,9 @@
         </div>
       }
     </div>
+    }
 
+    @if (projectOptions().length) {
     <!-- Estado del proyecto -->
     <div class="dashboard-filter-drawer__group">
       <label class="dashboard-filter-drawer__group-title">Estado del proyecto</label>
@@ -177,7 +184,9 @@
         }
       </div>
     </div>
+    }
 
+    @if (showAssignmentStatus()) {
     <!-- Estado de asignación -->
     <div class="dashboard-filter-drawer__group">
       <label class="dashboard-filter-drawer__group-title">Estado de asignación</label>
@@ -201,6 +210,8 @@
         }
       </div>
     </div>
+    }
+
   </div>
 
   <div class="dashboard-filter-drawer__footer">

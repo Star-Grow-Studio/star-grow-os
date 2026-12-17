@@ -5,6 +5,7 @@ import { vi } from 'vitest';
 import { AuthService } from '@core/auth/services/auth.service';
 import { ApiService } from '@core/http/api.service';
 import { NotificationService } from '@core/notifications/services/notification.service';
+import { PushNotificationsService } from '@features/assignments/services/push-notifications.service';
 import { PermissionService } from '@core/permissions/services/permission.service';
 import { SessionService } from '@core/auth/services/session.service';
 import { StorageService } from '@core/storage/services/storage.service';
@@ -45,6 +46,7 @@ export const RULES = {
   requireLocationToStart: false,
   requireLocationToComplete: false,
   autoResolveRequest: true,
+  autoApproveEvidence: true,
 };
 
 const MEMBERS = {
@@ -66,7 +68,52 @@ const RESPONSES: Record<string, unknown> = {
   '/me': ME,
   '/settings/organization': ORGANIZATION,
   '/settings/operations': RULES,
+  '/me/preferences': {
+    locale: 'es-CO',
+    timezone: 'America/Bogota',
+    dateFormat: 'DD/MM/YYYY',
+    notifications: { assignments: { email: false, push: true } },
+  },
+  '/settings/permissions': {
+    modules: [
+      {
+        code: 'reports',
+        name: 'Informes',
+        description: 'Avance y exportación',
+        permissions: [
+          { code: 'reports:read', name: 'Ver informes' },
+          { code: 'reports:export', name: 'Exportar informes' },
+        ],
+      },
+    ],
+    roles: [
+      { code: 'tenant_admin', name: 'Administrador', editable: false, custom: false, permissions: ['reports:read', 'reports:export'] },
+      { code: 'employee', name: 'Colaborador', editable: true, custom: false, permissions: [] },
+    ],
+  },
+  '/auth/sessions': [],
+  '/auth/2fa': { enabled: false, recoveryCodesLeft: 0 },
   '/users': MEMBERS,
+  '/settings/reports': {
+    header: 'Control operativo',
+    footer: '',
+    showLogo: true,
+    signatures: ['Elaboró'],
+    photosPerAssignment: 4,
+    onlyApprovedEvidence: false,
+    sections: {
+      weekly_progress: ['summary'],
+      monthly_executive: ['summary'],
+      quality_audit: ['summary'],
+      evidence_summary: ['summary', 'evidences'],
+    },
+    schedules: {
+      weekly_progress: { frequency: 'off', day: 1, format: 'PDF', perProject: false },
+      monthly_executive: { frequency: 'off', day: 1, format: 'PDF', perProject: false },
+      quality_audit: { frequency: 'off', day: 1, format: 'PDF', perProject: false },
+      evidence_summary: { frequency: 'off', day: 1, format: 'PDF', perProject: false },
+    },
+  },
   '/users/roles': [
     { code: 'employee', name: 'Colaborador', description: null },
     { code: 'team_lead', name: 'Líder de equipo', description: null },
@@ -91,6 +138,7 @@ export function provideSettingsFakes(permissions: readonly string[]) {
   TestBed.configureTestingModule({
     providers: [
       { provide: ApiService, useValue: api },
+      { provide: PushNotificationsService, useValue: { state: () => 'off', enable: vi.fn() } },
       { provide: AuthService, useValue: auth },
       { provide: NotificationService, useValue: notifications },
       { provide: TenantService, useValue: tenant },

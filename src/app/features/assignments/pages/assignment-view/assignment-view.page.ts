@@ -1,4 +1,5 @@
 import { currentPosition, type DevicePosition } from '@shared/utils/position.util';
+import { DateFormatService } from '@core/preferences/date-format.service';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -97,6 +98,7 @@ type EvidencePhoto = Evidence & { readonly latitude?: number; readonly longitude
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AssignmentViewPage {
+  private readonly dates = inject(DateFormatService);
   private readonly service = inject(AssignmentsApiService);
   private readonly session = inject(SessionService);
   private readonly permissions = inject(PermissionService);
@@ -662,12 +664,7 @@ export class AssignmentViewPage {
   protected formatTimestamp(iso: string): string {
     try {
       const date = new Date(iso);
-      return date.toLocaleDateString('es-CO', {
-        day: '2-digit',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
+      return this.dates.dateTime(date);
     } catch {
       return iso;
     }

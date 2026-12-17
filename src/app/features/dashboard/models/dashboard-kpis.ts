@@ -4,7 +4,7 @@ import type { StatTone, StatTrend } from '@shared/components/stat-card/stat-card
 import { APP_URLS } from '@shared/constants/route-paths';
 
 import type { DashboardAccessRule } from './dashboard-access.util';
-import type { DashboardSummary } from './dashboard.model';
+import type { DashboardScope, DashboardSummary } from './dashboard.model';
 
 /** Métrica de cabecera junto con sus requisitos de visibilidad. */
 export interface DashboardMetric extends DashboardAccessRule {
@@ -27,52 +27,75 @@ export interface DashboardQuickAction extends DashboardAccessRule {
 }
 
 /**
- * Métricas del panel a partir de las cifras del tenant.
- *
- * Cada métrica responde a una pregunta útil («¿cuánto trabajo hay en marcha?»,
- * «¿qué está esperando mi revisión?»), no a «rellenar» la cuadrícula.
+ * Métricas del panel. Una cifra en `null` no le corresponde a quien consulta, así
+ * que su tarjeta no existe: cada rol ve solo las preguntas que puede responder.
  */
-export function createDashboardMetrics(summary: DashboardSummary): readonly DashboardMetric[] {
-  return [
+export function createDashboardMetrics(
+  summary: DashboardSummary,
+  scope: DashboardScope,
+): readonly DashboardMetric[] {
+  const own = scope === 'own';
+  const overdue = summary.overdueAssignments ?? 0;
+  const overdueHint = overdue === 1 ? '1 fuera de plazo' : `${overdue} fuera de plazo`;
+  const cards: readonly (Omit<DashboardMetric, 'value'> & { readonly value: number | null })[] = [
     {
       id: 'active-projects',
       label: 'Proyectos activos',
       value: summary.activeProjects,
       icon: 'folders',
       tone: 'primary',
-      hint: 'Nuestros clientes',
-      trend: { label: '+2 este mes', direction: 'up' },
+      hint: 'En curso ahora',
+      feature: 'projects',
+      permissions: [Permission.PROJECT_VIEW],
+    },
+    {
+      id: 'completed-projects',
+      label: 'Proyectos completados',
+      // Solo para quien sigue proyectos sin ejecutar asignaciones.
+      value: scope === 'none' ? summary.completedProjects : null,
+      icon: 'check-circle',
+      tone: 'success',
+      hint: 'De tu portafolio',
       feature: 'projects',
       permissions: [Permission.PROJECT_VIEW],
     },
     {
       id: 'pending-assignments',
-      label: 'Asignaciones pendientes',
+      label: own ? 'Mis pendientes' : 'Asignaciones pendientes',
       value: summary.pendingAssignments,
       icon: 'list-check',
       tone: 'warning',
-      hint: 'Asignaciones a empleados',
+      hint: own ? 'Por iniciar' : 'Sin iniciar por el equipo',
       feature: 'assignments',
       permissions: [Permission.ASSIGNMENT_VIEW],
     },
     {
       id: 'running-assignments',
-      label: 'Asignaciones en curso',
+      label: own ? 'Mis labores en curso' : 'Asignaciones en curso',
       value: summary.runningAssignments,
       icon: 'clipboard',
       tone: 'info',
-      hint: 'Asignaciones a empleados',
+      hint: overdue > 0 && !own ? overdueHint : 'En ejecución',
       feature: 'assignments',
       permissions: [Permission.ASSIGNMENT_VIEW],
     },
     {
       id: 'completed-assignments',
-      label: 'Asignaciones completadas',
+      label: own ? 'Mis completadas' : 'Asignaciones completadas',
       value: summary.completedAssignments,
       icon: 'check-circle',
       tone: 'success',
-      hint: 'Completadas en el periodo',
-      trend: { label: '+4 este mes', direction: 'up' },
+      hint: 'En el periodo',
+      feature: 'assignments',
+      permissions: [Permission.ASSIGNMENT_VIEW],
+    },
+    {
+      id: 'overdue-assignments',
+      label: 'Mis vencidas',
+      value: own ? summary.overdueAssignments : null,
+      icon: 'alert',
+      tone: 'warning',
+      hint: 'Pasaron su fecha límite',
       feature: 'assignments',
       permissions: [Permission.ASSIGNMENT_VIEW],
     },
@@ -82,11 +105,23 @@ export function createDashboardMetrics(summary: DashboardSummary): readonly Dash
       value: summary.activeCollaborators,
       icon: 'users',
       tone: 'neutral',
-      hint: 'Con actividad reciente',
+      hint: 'Con cuenta activa',
       feature: 'employees',
       permissions: [Permission.EMPLOYEE_VIEW],
     },
+    {
+      id: 'ready-reports',
+      label: 'Informes disponibles',
+      value: scope === 'none' ? summary.readyReports : null,
+      icon: 'chart',
+      tone: 'info',
+      hint: 'Listos para consultar',
+      feature: 'reports',
+      permissions: [Permission.REPORT_VIEW],
+    },
   ];
+
+  return cards.filter((card): card is DashboardMetric => card.value !== null);
 }
 
 /**

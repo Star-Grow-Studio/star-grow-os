@@ -5,6 +5,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { SgDatePipe } from '@shared/pipes/sg-date.pipe';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -27,7 +28,7 @@ import { ButtonComponent } from '@shared/components/button/button.component';
 @Component({
   selector: 'sg-evidence-list-page',
   standalone: true,
-  imports: [ButtonComponent, 
+  imports: [SgDatePipe, ButtonComponent, 
     CommonModule,
     FormsModule,
     IconComponent,

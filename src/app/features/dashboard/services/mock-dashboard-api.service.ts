@@ -137,7 +137,18 @@ export class MockDashboardApi extends DashboardApi {
 /** Contenido del panel con datos de ejemplo, fechados respecto a `now`. */
 export function createMockOverview(now: Date = new Date()): DashboardOverview {
   return {
+    scope: 'tenant',
+    period: { from: minutesBefore(now, 7 * 24 * 60).toISOString().slice(0, 10), to: now.toISOString().slice(0, 10) },
+    options: {
+      projects: MOCK_PROJECTS.map(({ id, name }) => ({ id, label: name })),
+      employees: [],
+      activities: [],
+    },
     summary: {
+      completedProjects: 3,
+      overdueAssignments: 0,
+      openRequests: 0,
+      readyReports: 0,
       activeProjects: 5,
       pendingAssignments: 20,
       runningAssignments: 4,

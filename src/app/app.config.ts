@@ -1,5 +1,5 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ApplicationConfig, provideBrowserGlobalErrorListeners, provideEnvironmentInitializer } from '@angular/core';
 import {
   provideRouter,
   withComponentInputBinding,
@@ -18,6 +18,7 @@ import {
 import { environment } from '@env/environment';
 
 import { provideCore } from './core/core.providers';
+import { loadDatePreferences } from './core/preferences/load-preferences';
 import { routes } from './app.routes';
 import { AssignmentBridgeService } from '@core/assignments-bridge/assignment-bridge.service';
 import { AssignmentsService } from '@features/assignments/services/assignments.service';
@@ -34,6 +35,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideCore(environment),
+    provideEnvironmentInitializer(loadDatePreferences),
     { provide: AssignmentBridgeService, useExisting: AssignmentsService },
     provideProjectsApi(),
     provideRouter(

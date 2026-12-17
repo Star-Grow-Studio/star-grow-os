@@ -1,12 +1,34 @@
 import type { IconName } from '@shared/components/icon/icon-registry';
 
-export type SettingsTab = 'perfil' | 'seguridad' | 'preferencias' | 'organizacion' | 'operacion' | 'roles';
+export type SettingsTab = 'perfil' | 'seguridad' | 'preferencias' | 'organizacion' | 'operacion' | 'informes' | 'roles';
 
 export interface SettingsTabItem {
   readonly id: SettingsTab;
   readonly label: string;
   readonly icon: IconName;
   readonly description: string;
+}
+
+export type ReportTypeKey = 'weekly_progress' | 'monthly_executive' | 'quality_audit' | 'evidence_summary';
+
+export interface ReportSchedule {
+  readonly frequency: 'off' | 'weekly' | 'biweekly' | 'monthly';
+  /** Semanal: 1 (lunes) a 7. Mensual: día del mes. */
+  readonly day: number;
+  readonly format: 'PDF' | 'EXCEL';
+  readonly perProject: boolean;
+}
+
+/** Opciones de los informes de la empresa. */
+export interface ReportOptions {
+  readonly header: string;
+  readonly footer: string;
+  readonly showLogo: boolean;
+  readonly signatures: readonly string[];
+  readonly photosPerAssignment: number;
+  readonly onlyApprovedEvidence: boolean;
+  readonly sections: Readonly<Record<ReportTypeKey, readonly string[]>>;
+  readonly schedules: Readonly<Record<ReportTypeKey, ReportSchedule>>;
 }
 
 export const SETTINGS_TABS: readonly SettingsTabItem[] = [
@@ -41,6 +63,12 @@ export const SETTINGS_TABS: readonly SettingsTabItem[] = [
     description: 'Reglas de fotos, ubicación y novedades',
   },
   {
+    id: 'informes',
+    label: 'Informes',
+    icon: 'chart',
+    description: 'Encabezado, firmas y contenido de los informes',
+  },
+  {
     id: 'roles',
     label: 'Roles y permisos',
     icon: 'users',
@@ -64,21 +92,33 @@ export interface UserProfile {
   userIdCode: string;
 }
 
-export interface SecuritySettings {
-  twoFactorEnabled: boolean;
-  twoFactorMethod: string;
-  activeSessions: DeviceSession[];
+/** Respuesta de `GET /me/preferences`. */
+export interface UserPreferences {
+  locale: string;
+  timezone: string;
+  dateFormat: string;
+  notifications: Record<string, { email: boolean; push: boolean }>;
 }
 
-export interface DeviceSession {
-  readonly id: string;
-  deviceName: string;
-  browser: string;
-  location: string;
-  ip: string;
-  lastActive: string;
-  isCurrent: boolean;
-  icon: 'device-desktop' | 'phone';
+export interface RoleGrant {
+  readonly code: string;
+  readonly name: string;
+  readonly editable: boolean;
+  /** La empresa cambió los permisos de fábrica. */
+  readonly custom: boolean;
+  readonly permissions: readonly string[];
+}
+
+export interface PermissionModule {
+  readonly code: string;
+  readonly name: string;
+  readonly description: string;
+  readonly permissions: readonly { readonly code: string; readonly name: string }[];
+}
+
+export interface PermissionMatrixData {
+  readonly modules: readonly PermissionModule[];
+  readonly roles: readonly RoleGrant[];
 }
 
 export interface RegionalPreferences {
@@ -131,18 +171,6 @@ export interface RoleCardItem {
   memberCount: number;
 }
 
-export interface RoleModulePermission {
-  readonly moduleId: string;
-  moduleName: string;
-  actionsDescription: string;
-  adminAccess: string;
-  coordinatorAccess: string;
-  collaboratorAccess: string;
-  adminGranted: boolean;
-  coordinatorGranted: boolean;
-  collaboratorGranted: boolean;
-}
-
 /** Reglas de operación que ajusta cada empresa. */
 export interface OperationRules {
   minEvidences: number;
@@ -151,4 +179,5 @@ export interface OperationRules {
   requireLocationToStart: boolean;
   requireLocationToComplete: boolean;
   autoResolveRequest: boolean;
+  autoApproveEvidence: boolean;
 }

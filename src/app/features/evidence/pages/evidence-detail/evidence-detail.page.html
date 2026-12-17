@@ -52,7 +52,7 @@
         <p class="header-subtitle">
           <span>Capturada por <strong>{{ ev.authorName }}</strong></span>
           <span class="sep">·</span>
-          <span>{{ ev.capturedAt | date:'dd MMM yyyy, HH:mm' }}</span>
+          <span>{{ ev.capturedAt | sgDate }}</span>
           <span class="sep">·</span>
           <span>Proyecto: {{ ev.projectName }}</span>
         </p>
@@ -178,7 +178,7 @@
 
           <div class="cajetin-cell">
             <span class="cajetin-label">Fecha y hora</span>
-            <strong class="cajetin-val">{{ ev.capturedAt | date:'dd MMM yyyy, HH:mm' }}</strong>
+            <strong class="cajetin-val">{{ ev.capturedAt | sgDate }}</strong>
           </div>
 
           <div class="cajetin-cell flex-link">
@@ -249,11 +249,13 @@
               />
               <div class="review-banner__content">
                 <strong>
-                  {{ rev.status === 'approved' ? 'Aprobada por' : 'Correcciones solicitadas por' }}
+                  {{
+                    rev.status !== 'approved' ? 'Correcciones solicitadas por' : rev.reviewedBy ? 'Aprobada por' : 'Aprobada automáticamente'
+                  }}
                   {{ rev.reviewedBy }}
                 </strong>
                 <span class="review-date">
-                  {{ rev.reviewedAt | date:'dd MMM yyyy, HH:mm' }}
+                  {{ rev.reviewedAt | sgDate }}
                 </span>
                 @if (rev.note) {
                   <p class="review-note">{{ rev.note }}</p>
@@ -312,7 +314,7 @@
                     @if (comment.authorRole) {
                       <span class="author-role">({{ comment.authorRole }})</span>
                     }
-                    <span class="comment-date">· {{ comment.createdAt | date:'HH:mm' }}</span>
+                    <span class="comment-date">· {{ comment.createdAt | sgDate:'time' }}</span>
                   </div>
                   <p class="comment-text">{{ comment.content }}</p>
                 </div>

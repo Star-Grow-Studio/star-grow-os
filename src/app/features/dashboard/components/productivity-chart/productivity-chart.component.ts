@@ -22,12 +22,13 @@ import type { DashboardProductivity } from '../../models/dashboard.model';
 })
 export class ProductivityChartComponent {
   readonly productivity = input.required<DashboardProductivity>();
+  readonly title = input('Productividad del equipo');
 
   protected readonly labels = computed(() => this.productivity().points.map((point) => point.label));
 
   protected readonly datasets = computed<readonly SgChartDataset[]>(() => [
     {
-      label: 'Productividad',
+      label: 'Completadas',
       data: this.productivity().points.map((point) => point.value),
       color: 'var(--color-primary)',
       fill: true,

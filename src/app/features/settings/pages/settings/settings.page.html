@@ -56,17 +56,22 @@
 
             <div class="profile-photo-row__actions">
               <div class="profile-photo-row__buttons">
-                <label class="profile-upload-trigger">
-                  <sg-button type="button" variant="secondary" size="sm" iconStart="camera">
-                    Cambiar foto
-                  </sg-button>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    class="visually-hidden"
-                    (change)="onAvatarChange($event)"
-                  />
-                </label>
+                <sg-button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  iconStart="camera"
+                  (click)="photoInput.click()"
+                >
+                  Cambiar foto
+                </sg-button>
+                <input
+                  #photoInput
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  class="visually-hidden"
+                  (change)="onAvatarChange($event)"
+                />
 
                 @if (settingsService.profile().avatarUrl) {
                   <sg-button
@@ -279,49 +284,7 @@
           </form>
         </sg-card>
 
-        <!-- Tarjeta Autenticación en dos pasos (2FA) -->
-        <sg-card
-          title="Autenticación de dos factores"
-          description="Añade una capa adicional de protección a tu cuenta solicitando un código al iniciar sesión."
-          variant="outlined"
-          padding="lg"
-        >
-          <div class="two-factor-box">
-            <div class="two-factor-box__status-row">
-              <div class="two-factor-box__icon-wrapper">
-                <sg-icon name="shield" [size]="24" />
-              </div>
-              <div class="two-factor-box__info">
-                <div class="two-factor-box__badge-group">
-                  <span class="two-factor-box__title">Estado actual:</span>
-                  @if (settingsService.security().twoFactorEnabled) {
-                    <sg-badge variant="success" icon="check-circle">Activado</sg-badge>
-                  } @else {
-                    <sg-badge variant="warning" icon="alert">Desactivado</sg-badge>
-                  }
-                </div>
-                <p class="two-factor-box__method">
-                  {{ settingsService.security().twoFactorMethod }}
-                </p>
-              </div>
-            </div>
-
-            <div class="two-factor-box__actions">
-              <sg-button type="button" variant="secondary" size="sm" [disabled]="true">Próximamente</sg-button>
-            </div>
-          </div>
-        </sg-card>
-
-        <!-- Tarjeta Sesiones y dispositivos activos (ancho completo) -->
-        <sg-card
-          title="Sesiones activas"
-          description="Dispositivos que han iniciado sesión recientemente con tus credenciales de usuario."
-          variant="outlined"
-          padding="lg"
-          class="settings-card--full-width"
-        >
-          <p class="form-hint">El registro de dispositivos estará disponible próximamente.</p>
-        </sg-card>
+        <sg-account-security />
       </div>
     }
 
@@ -423,7 +386,7 @@
 
           <div sgCardFooter class="settings-card-footer">
             <span class="security-hint-text">
-              Los cambios en canales de alerta se aplican inmediatamente en tu sesión activa.
+              Cada cambio se guarda al instante. La notificación web llega al navegador donde la actives.
             </span>
             <div class="footer-buttons-group">
               <sg-button
@@ -433,6 +396,11 @@
               >
                 Restablecer
               </sg-button>
+              @if (push.state() === 'off') {
+                <sg-button type="button" variant="secondary" iconStart="bell" (click)="enablePush()">
+                  Activar en este navegador
+                </sg-button>
+              }
               <sg-button
                 type="button"
                 variant="primary"
@@ -675,6 +643,17 @@
       }
     }
 
+    @if (settingsService.activeTab() === 'informes') {
+      @if (settingsService.reportOptions(); as options) {
+        <sg-report-options
+          [options]="options"
+          [companyName]="settingsService.organization().name"
+          [canEdit]="settingsService.canEditSettings()"
+          (save)="saveReportOptions($event)"
+        />
+      }
+    }
+
     <!-- ===================================================================== -->
     <!-- 07.5 Roles y permisos -->
     <!-- ===================================================================== -->
@@ -797,19 +776,19 @@
           variant="outlined"
           padding="lg"
         >
-          <div sgCardActions>
-            <sg-badge variant="info">
-              {{ settingsService.permissionsMatrix().length }} módulos configurados
-            </sg-badge>
-          </div>
-
-          <sg-permissions-matrix [modules]="settingsService.permissionsMatrix()" />
+          @if (settingsService.permissionsMatrix(); as matrix) {
+            <sg-permissions-matrix
+              [matrix]="matrix"
+              [canEdit]="settingsService.canEditSettings()"
+              (save)="saveRolePermissions($event)"
+            />
+          }
 
           <div sgCardFooter>
             <div class="security-requirements-box security-requirements-box--notice">
               <sg-icon name="shield" [size]="16" />
               <span>
-                Los permisos del Administrador están protegidos por contrato del tenant y no pueden ser revocados para garantizar la integridad operativa.
+                El Administrador conserva siempre todos los permisos, para que la empresa nunca se quede sin acceso.
               </span>
             </div>
           </div>

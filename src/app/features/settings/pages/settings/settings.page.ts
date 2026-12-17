@@ -6,6 +6,9 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { NotificationService } from '@core/notifications/services/notification.service';
+import { PushNotificationsService } from '@features/assignments/services/push-notifications.service';
+import { AccountSecurityComponent } from '../../components/account-security/account-security.component';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -23,6 +26,7 @@ import {
   type SelectOption,
 } from '@shared/components';
 import { OperationRulesComponent } from '../../components/operation-rules/operation-rules.component';
+import { ReportOptionsComponent } from '../../components/report-options/report-options.component';
 import { PermissionsMatrixComponent } from '../../components/permissions-matrix/permissions-matrix.component';
 import { toSmallDataUrl } from '@shared/utils/image.util';
 
@@ -31,6 +35,7 @@ import {
   SETTINGS_TABS,
   type OperationRules,
   type OrganizationMember,
+  type ReportOptions,
   type SettingsTab,
   type SettingsTabItem,
 } from '../../models/settings.model';
@@ -38,7 +43,7 @@ import {
 @Component({
   selector: 'sg-settings-page',
   standalone: true,
-  imports: [
+  imports: [AccountSecurityComponent, 
     CommonModule,
     FormsModule,
     IconComponent,
@@ -51,6 +56,7 @@ import {
     SwitchComponent,
     AvatarComponent,
     OperationRulesComponent,
+    ReportOptionsComponent,
     PermissionsMatrixComponent,
   ],
   templateUrl: './settings.page.html',
@@ -63,11 +69,13 @@ export class SettingsPage {
   /** Cada quien ve solo las pestañas que su rol le permite usar. */
   readonly tabs = computed<readonly SettingsTabItem[]>(() =>
     SETTINGS_TABS.filter((tab) =>
-      tab.id === 'organizacion' || tab.id === 'operacion'
+      tab.id === 'organizacion' || tab.id === 'operacion' || tab.id === 'informes'
         ? this.settingsService.canReadSettings()
         : tab.id !== 'roles' || this.settingsService.canReadUsers(),
     ),
   );
+  protected readonly push = inject(PushNotificationsService);
+  private readonly notifications = inject(NotificationService);
   readonly tabOptions = computed<readonly SegmentedOption[]>(() =>
     this.tabs().map((t) => ({ value: t.id, label: t.label, icon: t.icon })),
   );
@@ -79,7 +87,7 @@ export class SettingsPage {
   readonly languageOptions: SelectOption[] = [
     { value: 'es-CO', label: 'Español (Colombia)' },
     { value: 'es-MX', label: 'Español (México)' },
-    { value: 'en-US', label: 'English (United States)' },
+    { value: 'es-ES', label: 'Español (España)' },
   ];
 
   readonly timezoneOptions: SelectOption[] = [
@@ -149,11 +157,14 @@ export class SettingsPage {
     // Los formularios siguen a lo que responde el servidor.
     effect(() => this.resetProfileForm());
     effect(() => this.resetOrgForm());
-    this.resetPreferencesForm();
+    effect(() => this.resetPreferencesForm());
+    this.settingsService.loadPreferences().subscribe();
+    this.settingsService.loadPermissions().subscribe();
     this.settingsService.loadProfile().subscribe();
     this.settingsService.loadOrganization().subscribe();
     this.settingsService.loadMembers().subscribe();
     this.settingsService.loadRules().subscribe();
+    this.settingsService.loadReportOptions().subscribe();
   }
 
   // --- Helpers de formularios ---
@@ -216,7 +227,10 @@ export class SettingsPage {
   }
 
   async onAvatarChange(event: Event): Promise<void> {
-    const file = (event.target as HTMLInputElement).files?.[0];
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    // Sin esto, volver a elegir el mismo archivo no dispara el cambio.
+    input.value = '';
     if (file) this.settingsService.updateAvatar(await toSmallDataUrl(file)).subscribe();
   }
 
@@ -271,12 +285,28 @@ export class SettingsPage {
 
   async onLogoChange(event: Event): Promise<void> {
     const file = (event.target as HTMLInputElement).files?.[0];
-    if (file) this.settingsService.updateOrganization({ logoUrl: await toSmallDataUrl(file) }).subscribe();
+    if (!file) return;
+    // En PNG para que también salga en los informes; si pesa demasiado, se reduce.
+    let logoUrl = await toSmallDataUrl(file, 256, 'image/png');
+    if (logoUrl.length > 90_000) logoUrl = await toSmallDataUrl(file, 144, 'image/png');
+    this.settingsService.updateOrganization({ logoUrl }).subscribe();
   }
 
   // --- Reglas de operación ---
   saveRules(rules: OperationRules): void {
     this.settingsService.updateRules(rules).subscribe();
+  }
+
+  saveReportOptions(options: ReportOptions): void {
+    this.settingsService.updateReportOptions(options).subscribe();
+  }
+
+  saveRolePermissions({ role, permissions }: { role: string; permissions: readonly string[] | null }): void {
+    this.settingsService.saveRolePermissions(role, permissions).subscribe();
+  }
+
+  enablePush(): void {
+    this.push.enable().catch(() => this.notifications.error('No se pudieron activar las notificaciones'));
   }
 
   // --- Miembros ---

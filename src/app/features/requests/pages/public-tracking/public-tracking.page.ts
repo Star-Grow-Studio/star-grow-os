@@ -5,6 +5,7 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { DateFormatService } from '@core/preferences/date-format.service';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -28,6 +29,7 @@ import { PhotoStripComponent } from '@shared/components/photo-strip/photo-strip.
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PublicTrackingPage {
+  private readonly dates = inject(DateFormatService);
   private readonly publicRequestsService = inject(PublicRequestsService);
   private readonly router = inject(Router);
 
@@ -67,13 +69,7 @@ export class PublicTrackingPage {
   formatDate(isoString: string): string {
     try {
       const date = new Date(isoString);
-      return new Intl.DateTimeFormat('es-CO', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      }).format(date);
+      return this.dates.dateTime(date);
     } catch {
       return isoString;
     }

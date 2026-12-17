@@ -6,6 +6,7 @@ import {
   signal,
   type Signal,
 } from '@angular/core';
+import { DateFormatService } from '@core/preferences/date-format.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
@@ -47,6 +48,7 @@ import { ButtonComponent } from '@shared/components/button/button.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RequestsListPage {
+  private readonly dates = inject(DateFormatService);
   private readonly requestsService = inject(RequestsService);
   private readonly router = inject(Router);
 
@@ -203,12 +205,7 @@ export class RequestsListPage {
   formatDate(isoString: string): string {
     try {
       const date = new Date(isoString);
-      return new Intl.DateTimeFormat('es-CO', {
-        day: '2-digit',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-      }).format(date);
+      return this.dates.dateTime(date);
     } catch {
       return isoString;
     }

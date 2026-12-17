@@ -5,7 +5,7 @@ import { AuthService } from '@core/auth/services/auth.service';
 import { ApiService } from '@core/http/api.service';
 import { NotificationService } from '@core/notifications/services/notification.service';
 import { PermissionService } from '@core/permissions/services/permission.service';
-import { StorageService } from '@core/storage/services/storage.service';
+import { DateFormatService } from '@core/preferences/date-format.service';
 import { TenantService } from '@core/tenant/services/tenant.service';
 import { isAppError } from '@shared/models/app-error.model';
 
@@ -15,26 +15,19 @@ import type {
   OrganizationMember,
   OrganizationProfile,
   RegionalPreferences,
+  ReportOptions,
+  PermissionMatrixData,
   RoleCardItem,
-  RoleModulePermission,
-  SecuritySettings,
   SettingsTab,
+  UserPreferences,
   UserProfile,
 } from '../models/settings.model';
 import {
   INITIAL_NOTIFICATION_CHANNELS,
   INITIAL_ORGANIZATION_PROFILE,
-  INITIAL_PERMISSIONS_MATRIX,
   INITIAL_REGIONAL_PREFERENCES,
-  INITIAL_SECURITY_SETTINGS,
   INITIAL_USER_PROFILE,
 } from '../models/settings-seed.data';
-
-/** Solo lo que todavía no guarda el servidor: preferencias personales de este navegador. */
-const STORAGE_KEYS = {
-  PREFERENCES: 'opera_settings_preferences_v1',
-  CHANNELS: 'opera_settings_channels_v1',
-};
 
 const SILENT = { silentError: true } as const;
 const MIN_PASSWORD_LENGTH = 10;
@@ -95,18 +88,18 @@ export class SettingsService {
   private readonly auth = inject(AuthService);
   private readonly notifications = inject(NotificationService);
   private readonly permissions = inject(PermissionService);
-  private readonly storage = inject(StorageService);
+  private readonly dates = inject(DateFormatService);
   private readonly tenant = inject(TenantService);
 
   readonly activeTab = signal<SettingsTab>('perfil');
 
   readonly profile = signal<UserProfile>(INITIAL_USER_PROFILE);
-  readonly security = signal<SecuritySettings>(INITIAL_SECURITY_SETTINGS);
   readonly preferences = signal<RegionalPreferences>(INITIAL_REGIONAL_PREFERENCES);
   readonly notificationChannels = signal<NotificationChannelPreference[]>(INITIAL_NOTIFICATION_CHANNELS);
   readonly organization = signal<OrganizationProfile>(INITIAL_ORGANIZATION_PROFILE);
   readonly rules = signal<OperationRules | null>(null);
-  readonly permissionsMatrix = signal<RoleModulePermission[]>(INITIAL_PERMISSIONS_MATRIX);
+  readonly reportOptions = signal<ReportOptions | null>(null);
+  readonly permissionsMatrix = signal<PermissionMatrixData | null>(null);
   private readonly assignableRoles = signal<readonly RoleResponse[]>([]);
   private readonly invitationIds = signal<readonly string[]>([]);
 
@@ -131,13 +124,6 @@ export class SettingsService {
       memberCount: this.organization().members.filter((m) => m.roleCode === role.code).length,
     })),
   );
-
-  constructor() {
-    const preferences = this.storage.read<RegionalPreferences>(STORAGE_KEYS.PREFERENCES);
-    if (preferences) this.preferences.set(preferences);
-    const channels = this.storage.read<NotificationChannelPreference[]>(STORAGE_KEYS.CHANNELS);
-    if (channels) this.notificationChannels.set(channels);
-  }
 
   setActiveTab(tab: SettingsTab): void {
     this.activeTab.set(tab);
@@ -189,6 +175,14 @@ export class SettingsService {
         }),
       ),
       'No se pudieron cargar los miembros',
+    );
+  }
+
+  loadReportOptions(): Observable<boolean> {
+    if (!this.canReadSettings()) return of(false);
+    return this.attempt(
+      this.api.get<ReportOptions>('/settings/reports', SILENT).pipe(tap((o) => this.reportOptions.set(o))),
+      'No se pudieron cargar las opciones de informes',
     );
   }
 
@@ -252,33 +246,80 @@ export class SettingsService {
     );
   }
 
-  // --- Preferencias (aún locales) ---
+  // --- Preferencias ---
+  loadPreferences(): Observable<boolean> {
+    return this.attempt(
+      this.api.get<UserPreferences>('/me/preferences', SILENT).pipe(tap((p) => this.applyPreferences(p))),
+      'No se pudieron cargar tus preferencias',
+    );
+  }
+
   updatePreferences(data: Partial<RegionalPreferences>): void {
     this.preferences.update((current) => ({ ...current, ...data }));
-    this.storage.write(STORAGE_KEYS.PREFERENCES, this.preferences());
+    this.persistPreferences();
   }
 
   toggleNotificationChannel(id: string, channel: 'email' | 'inApp'): void {
     this.notificationChannels.update((list) =>
       list.map((c) => (c.id === id ? { ...c, [channel]: !c[channel] } : c)),
     );
-    this.storage.write(STORAGE_KEYS.CHANNELS, this.notificationChannels());
+    this.persistPreferences();
   }
 
   saveAllPreferences(): void {
-    this.storage.write(STORAGE_KEYS.PREFERENCES, this.preferences());
-    this.storage.write(STORAGE_KEYS.CHANNELS, this.notificationChannels());
-    this.notifications.push({
-      severity: 'success',
-      title: 'Preferencias guardadas',
-      message: 'Se guardaron en este navegador.',
-    });
+    this.persistPreferences({ title: 'Preferencias guardadas', message: 'Se aplican en todos tus dispositivos.' });
   }
 
+  /** El servidor completa lo que falte con los valores de fábrica. */
   resetPreferences(): void {
-    this.preferences.set(INITIAL_REGIONAL_PREFERENCES);
-    this.notificationChannels.set(INITIAL_NOTIFICATION_CHANNELS);
-    this.saveAllPreferences();
+    this.persistPreferences(
+      { title: 'Preferencias restablecidas', message: 'Volviste a los valores iniciales.' },
+      { locale: '', timezone: '', dateFormat: '', notifications: {} },
+    );
+  }
+
+  private persistPreferences(success?: { title: string; message: string }, body?: UserPreferences): void {
+    const next: UserPreferences = body ?? {
+      ...this.preferences(),
+      notifications: Object.fromEntries(
+        this.notificationChannels().map((c) => [c.id, { email: c.email, push: c.inApp }]),
+      ),
+    };
+    this.attempt(
+      this.api.put<UserPreferences>('/me/preferences', next, SILENT).pipe(tap((p) => this.applyPreferences(p))),
+      'No se pudieron guardar tus preferencias',
+      success,
+    ).subscribe();
+  }
+
+  private applyPreferences({ locale, timezone, dateFormat, notifications }: UserPreferences): void {
+    this.preferences.set({ locale, timezone, dateFormat });
+    this.dates.preferences.set({ timezone, dateFormat });
+    this.notificationChannels.update((list) =>
+      list.map((c) => ({ ...c, email: !!notifications[c.id]?.email, inApp: !!notifications[c.id]?.push })),
+    );
+  }
+
+  // --- Permisos por rol ---
+  loadPermissions(): Observable<boolean> {
+    if (!this.canReadSettings()) return of(false);
+    return this.attempt(
+      this.api.get<PermissionMatrixData>('/settings/permissions', SILENT).pipe(tap((m) => this.permissionsMatrix.set(m))),
+      'No se pudieron cargar los permisos',
+    );
+  }
+
+  /** `permissions` nulo vuelve a los de fábrica. */
+  saveRolePermissions(role: string, permissions: readonly string[] | null): Observable<boolean> {
+    const path = `/settings/permissions/${encodeURIComponent(role)}`;
+    const request = permissions
+      ? this.api.put<PermissionMatrixData>(path, { permissions }, SILENT)
+      : this.api.delete<PermissionMatrixData>(path, SILENT);
+    return this.attempt(
+      request.pipe(tap((m) => this.permissionsMatrix.set(m))),
+      'No se pudieron guardar los permisos',
+      { title: 'Permisos guardados', message: 'Quienes tengan el rol los verán al recargar.' },
+    );
   }
 
   // --- Organización ---
@@ -323,6 +364,17 @@ export class SettingsService {
         .pipe(tap((saved) => this.rules.set(saved))),
       'No se pudieron guardar las reglas',
       { title: 'Reglas guardadas', message: 'Se aplican desde ya a las asignaciones.' },
+    );
+  }
+
+  // --- Opciones de informes ---
+  updateReportOptions(options: ReportOptions): Observable<boolean> {
+    return this.attempt(
+      this.api
+        .put<ReportOptions>('/settings/reports', options, SILENT)
+        .pipe(tap((saved) => this.reportOptions.set(saved))),
+      'No se pudieron guardar las opciones',
+      { title: 'Opciones guardadas', message: 'Se aplican a los informes que generes desde ahora.' },
     );
   }
 

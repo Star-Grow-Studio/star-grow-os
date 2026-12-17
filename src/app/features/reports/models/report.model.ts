@@ -35,13 +35,13 @@ export const REPORT_TYPE_MAP: Record<ReportType, ReportTypeMeta> = {
     label: 'Avance Semanal del Proyecto',
     icon: 'calendar',
     badgeVariant: 'info',
-    description: 'Consolidado semanal de horas, frentes y tareas ejecutadas.',
+    description: 'Consolidado semanal de frentes, asignaciones y evidencias.',
   },
   monthly_executive: {
     label: 'Ejecutivo Mensual',
     icon: 'chart',
     badgeVariant: 'primary',
-    description: 'Resumen gerencial de indicadores, costos y avance por hito.',
+    description: 'Resumen gerencial de indicadores y avance por proyecto y frente.',
   },
   quality_audit: {
     label: 'Auditoría y No Conformidades',
@@ -74,7 +74,6 @@ export interface ReportSummaryMetrics {
  */
 export interface ReportItem {
   readonly id: string;
-  readonly tenantId: string;
   readonly projectId: string | null;
   readonly projectName: string;
   readonly title: string;
@@ -90,6 +89,9 @@ export interface ReportItem {
   readonly createdAt: string;
   readonly summaryMetrics: ReportSummaryMetrics;
   readonly downloadCount: number;
+  /** Encabezado de la empresa con el que se generó. */
+  readonly companyName: string;
+  readonly header: string;
 }
 
 /**

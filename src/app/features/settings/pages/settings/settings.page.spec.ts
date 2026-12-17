@@ -17,7 +17,7 @@ describe('SettingsPage', () => {
     const { page } = await create();
     expect(page.profileForm.firstName).toBe('Ana');
     expect(page.orgForm.name).toBe('Empresa Demo');
-    expect(page.tabs().length).toBe(6);
+    expect(page.tabs().length).toBe(7);
   });
 
   it('sin permisos solo deja la cuenta propia', async () => {
@@ -35,7 +35,7 @@ describe('SettingsPage', () => {
     expect(await text('organizacion')).toContain('2 de 10 licencias activas');
     expect(await text('operacion')).toContain('Así trabajará tu equipo');
     expect(await text('roles')).toContain('luis@demo.local');
-    expect(await text('seguridad')).toContain('Próximamente');
+    expect(await text('seguridad')).toContain('Sesiones activas');
   });
 
   it('invita con correo y rol, y cierra el modal', async () => {

@@ -63,6 +63,11 @@ export class AppConfigService {
     return this.config.features.useMockProjects ?? this.config.features.useMockBackend;
   }
 
+  /** Indica si el panel usa datos simulados en lugar de `api-stos`. */
+  get useMockDashboard(): boolean {
+    return this.config.features.useMockDashboard ?? this.config.features.useMockBackend;
+  }
+
   /**
    * Construye la URL absoluta de un recurso de la API a partir de un path
    * relativo. Evita URLs literales en los servicios.

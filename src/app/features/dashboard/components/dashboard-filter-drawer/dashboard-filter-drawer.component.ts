@@ -4,31 +4,12 @@ import {
   EventEmitter,
   Input,
   Output,
+  input,
   signal,
 } from '@angular/core';
 
 import { IconComponent } from '@shared/components/icon/icon.component';
 import type { DashboardFilterCriteria, DashboardFilterOption } from '../../models/dashboard-filter.model';
-
-const DEFAULT_PROJECT_OPTIONS: readonly DashboardFilterOption[] = [
-  { id: 'p1', label: 'Conjunto Residencial Nuvolí 53' },
-  { id: 'p2', label: 'CC Portal Del Prado' },
-  { id: 'p3', label: 'Torre Empresarial' },
-  { id: 'p4', label: 'Teatro Amira de la Rosa' },
-  { id: 'p5', label: 'Hospital Barranquilla' },
-];
-
-const DEFAULT_EMPLOYEE_OPTIONS: readonly DashboardFilterOption[] = [
-  { id: 'e1', label: 'Carlos Pérez' },
-  { id: 'e2', label: 'Laura Gómez' },
-  { id: 'e3', label: 'Andrés Ruiz' },
-];
-
-const DEFAULT_ACTIVITY_OPTIONS: readonly DashboardFilterOption[] = [
-  { id: 'a1', label: 'Limpieza área común' },
-  { id: 'a2', label: 'Mantenimiento zona 3' },
-  { id: 'a3', label: 'Revisión de acabados' },
-];
 
 const DEFAULT_PROJECT_STATUSES: readonly DashboardFilterOption[] = [
   { id: 'completed', label: 'Completados' },
@@ -56,14 +37,17 @@ const DEFAULT_ASSIGNMENT_STATUSES: readonly DashboardFilterOption[] = [
 })
 export class DashboardFilterDrawerComponent {
   @Input() isOpen = signal(false);
-  @Input() selectedDateRangeLabel = signal('14 Julio, 2023 - 14 Agosto, 2023');
+  @Input() selectedDateRangeLabel = signal('');
 
   @Output() readonly closed = new EventEmitter<void>();
   @Output() readonly filterApplied = new EventEmitter<DashboardFilterCriteria>();
 
-  protected readonly projectOptions = DEFAULT_PROJECT_OPTIONS;
-  protected readonly employeeOptions = DEFAULT_EMPLOYEE_OPTIONS;
-  protected readonly activityOptions = DEFAULT_ACTIVITY_OPTIONS;
+  readonly projectOptions = input<readonly DashboardFilterOption[]>([]);
+  readonly employeeOptions = input<readonly DashboardFilterOption[]>([]);
+  readonly activityOptions = input<readonly DashboardFilterOption[]>([]);
+  /** Falso para quien no tiene asignaciones. */
+  readonly showAssignmentStatus = input(true);
+
   protected readonly projectStatusOptions = DEFAULT_PROJECT_STATUSES;
   protected readonly assignmentStatusOptions = DEFAULT_ASSIGNMENT_STATUSES;
 
@@ -73,11 +57,11 @@ export class DashboardFilterDrawerComponent {
     activities: false,
   });
 
-  protected readonly selectedProjects = signal<string[]>(['p1']);
-  protected readonly selectedEmployees = signal<string[]>(['e1']);
-  protected readonly selectedActivities = signal<string[]>(['a1']);
-  protected readonly selectedProjectStatuses = signal<string[]>(['in_progress']);
-  protected readonly selectedAssignmentStatuses = signal<string[]>(['in_progress']);
+  protected readonly selectedProjects = signal<string[]>([]);
+  protected readonly selectedEmployees = signal<string[]>([]);
+  protected readonly selectedActivities = signal<string[]>([]);
+  protected readonly selectedProjectStatuses = signal<string[]>([]);
+  protected readonly selectedAssignmentStatuses = signal<string[]>([]);
 
   protected isSectionOpen(sectionId: string): boolean {
     return Boolean(this.openSections()[sectionId]);
@@ -148,14 +132,9 @@ export class DashboardFilterDrawerComponent {
 
   protected applyFilters(): void {
     this.filterApplied.emit({
-      dateRange: {
-        startDate: '2023-07-14',
-        endDate: '2023-08-14',
-        label: this.selectedDateRangeLabel(),
-      },
       projectIds: this.selectedProjects(),
       employeeIds: this.selectedEmployees(),
-      activityIds: this.selectedActivities(),
+      activities: this.selectedActivities(),
       projectStatuses: this.selectedProjectStatuses(),
       assignmentStatuses: this.selectedAssignmentStatuses(),
     });

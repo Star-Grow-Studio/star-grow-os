@@ -5,6 +5,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { DateFormatService } from '@core/preferences/date-format.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter, switchMap } from 'rxjs';
 import { CommonModule } from '@angular/common';
@@ -54,6 +55,7 @@ export type ActivityFilterType = 'all' | 'public' | 'internal';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RequestDetailPage {
+  private readonly dates = inject(DateFormatService);
   private readonly requestsService = inject(RequestsService);
   private readonly route = inject(ActivatedRoute);
 
@@ -222,13 +224,7 @@ export class RequestDetailPage {
   formatDate(isoString: string): string {
     try {
       const date = new Date(isoString);
-      return new Intl.DateTimeFormat('es-CO', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      }).format(date);
+      return this.dates.dateTime(date);
     } catch {
       return isoString;
     }

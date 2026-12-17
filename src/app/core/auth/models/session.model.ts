@@ -50,6 +50,7 @@ export interface MeResponse {
   readonly email: string;
   readonly firstName: string;
   readonly lastName: string;
+  readonly avatarUrl?: string | null;
   readonly mustChangePassword: boolean;
   readonly ctx: SessionContext;
   readonly role: BackendRole | null;

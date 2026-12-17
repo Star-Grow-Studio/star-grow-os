@@ -103,13 +103,17 @@ export class AuthService {
 
   /** Inicia sesión y persiste la sesión resultante (incluyendo `contexts` y `activeContext`). */
   login(credentials: AuthCredentials): Observable<AuthSessionPayload> {
-    return this.api.login(credentials).pipe(
-      tap((payload) => {
-        this.tenantService?.clearTenant();
-        this.tenantService?.setBackendTenant?.(payload.tenant ?? null);
-        this.session.setSession(payload, { persistent: credentials.remember });
-      }),
-    );
+    return this.api.login(credentials).pipe(tap((payload) => this.startSession(payload, credentials.remember)));
+  }
+
+  loginWithCode(challenge: string, code: string, remember?: boolean): Observable<AuthSessionPayload> {
+    return this.api.loginWithCode(challenge, code).pipe(tap((payload) => this.startSession(payload, remember)));
+  }
+
+  private startSession(payload: AuthSessionPayload, persistent?: boolean): void {
+    this.tenantService?.clearTenant();
+    this.tenantService?.setBackendTenant?.(payload.tenant ?? null);
+    this.session.setSession(payload, { persistent: persistent! });
   }
 
   /**

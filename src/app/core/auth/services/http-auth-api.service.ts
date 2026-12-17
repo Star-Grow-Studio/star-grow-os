@@ -1,7 +1,8 @@
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { forkJoin, map, of, switchMap, type Observable } from 'rxjs';
+import { forkJoin, map, of, switchMap, throwError, type Observable } from 'rxjs';
 
+import { TwoFactorRequired } from '@core/auth/models/two-factor';
 import { AuthApi } from '@core/auth/services/auth-api';
 import type { AuthCredentials } from '@core/auth/models/auth-credentials.model';
 import type {
@@ -47,6 +48,23 @@ export class HttpAuthApi extends AuthApi {
           password: credentials.password,
         },
         { context: createHttpContext({ skipAuth: true, skipTenant: true }) },
+      )
+      .pipe(
+        switchMap((loginRes) => {
+          const { twoFactorChallenge } = loginRes as { twoFactorChallenge?: string };
+          return twoFactorChallenge
+            ? throwError(() => new TwoFactorRequired(twoFactorChallenge))
+            : this.hydrateLoginResponse(loginRes);
+        }),
+      );
+  }
+
+  override loginWithCode(challenge: string, code: string): Observable<AuthSessionPayload> {
+    return this.http
+      .post<LoginResponse>(
+        this.url(API_ROUTES.auth.loginWithCode),
+        { challenge, code },
+        { context: createHttpContext({ skipAuth: true, skipTenant: true, silentError: true }) },
       )
       .pipe(switchMap((loginRes) => this.hydrateLoginResponse(loginRes)));
   }

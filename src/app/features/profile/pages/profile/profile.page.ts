@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { AccountSecurityComponent } from '@features/settings/components/account-security/account-security.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -42,7 +43,7 @@ interface ActivityLogItem {
 @Component({
   selector: 'sg-profile-page',
   standalone: true,
-  imports: [
+  imports: [AccountSecurityComponent, 
     CommonModule,
     FormsModule,
     RouterLink,
@@ -82,7 +83,7 @@ export class ProfilePage {
   readonly languageOptions: SelectOption[] = [
     { value: 'es-CO', label: 'Español (Colombia)' },
     { value: 'es-MX', label: 'Español (México)' },
-    { value: 'en-US', label: 'English (United States)' },
+    { value: 'es-ES', label: 'Español (España)' },
   ];
 
   readonly timezoneOptions: SelectOption[] = [
@@ -172,7 +173,8 @@ export class ProfilePage {
 
   constructor() {
     effect(() => this.resetProfileForm());
-    this.resetPreferencesForm();
+    effect(() => this.resetPreferencesForm());
+    this.settingsService.loadPreferences().subscribe();
     this.settingsService.loadProfile().subscribe();
   }
 
@@ -222,7 +224,10 @@ export class ProfilePage {
   }
 
   async onAvatarChange(event: Event): Promise<void> {
-    const file = (event.target as HTMLInputElement).files?.[0];
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    // Sin esto, volver a elegir el mismo archivo no dispara el cambio.
+    input.value = '';
     if (file) this.settingsService.updateAvatar(await toSmallDataUrl(file)).subscribe();
   }
 

@@ -1,6 +1,6 @@
 import type { Observable } from 'rxjs';
 
-import type { DashboardOverview } from '../models/dashboard.model';
+import type { DashboardOverview, DashboardQuery } from '../models/dashboard.model';
 
 /**
  * Puerto de datos del panel.
@@ -15,5 +15,5 @@ import type { DashboardOverview } from '../models/dashboard.model';
  *   recientes y avisos.
  */
 export abstract class DashboardApi {
-  abstract loadOverview(): Observable<DashboardOverview>;
+  abstract loadOverview(query?: DashboardQuery): Observable<DashboardOverview>;
 }

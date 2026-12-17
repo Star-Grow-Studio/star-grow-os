@@ -7,6 +7,7 @@
 export const API_ROUTES = {
   auth: {
     login: '/auth/login',
+    loginWithCode: '/auth/login/2fa',
     logout: '/auth/logout',
     refresh: '/auth/refresh',
     selectContext: '/auth/select-context',

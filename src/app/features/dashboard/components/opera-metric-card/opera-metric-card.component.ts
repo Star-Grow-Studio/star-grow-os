@@ -32,6 +32,7 @@ import type { IconName } from '@shared/components/icon/icon-registry';
       display: block;
       width: 100%;
       min-width: 0;
+      container-type: inline-size;
     }
 
     .opera-metric {
@@ -119,6 +120,24 @@ import type { IconName } from '@shared/components/icon/icon-registry';
         color: var(--color-text-strong);
         flex-shrink: 0;
         transition: background-color 0.15s ease;
+      }
+    }
+
+    // Cinco tarjetas en fila: se compacta para que el título no se monte sobre el icono.
+    @container (max-width: 210px) {
+      .opera-metric {
+        height: 100%;
+        gap: 8px;
+        padding: 14px;
+      }
+
+      .opera-metric__label {
+        font-size: 13px;
+      }
+
+      .opera-metric__icon-wrapper {
+        width: 32px;
+        height: 32px;
       }
     }
   `,

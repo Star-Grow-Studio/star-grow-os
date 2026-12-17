@@ -5,6 +5,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { DateFormatService } from '@core/preferences/date-format.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -42,6 +43,7 @@ export type PortalTab = 'create' | 'my_requests' | 'direct_radicado';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PublicPortalPage {
+  private readonly dates = inject(DateFormatService);
   private readonly publicRequestsService = inject(PublicRequestsService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -365,13 +367,7 @@ export class PublicPortalPage {
   formatDate(isoString: string): string {
     try {
       const d = new Date(isoString);
-      return new Intl.DateTimeFormat('es-CO', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      }).format(d);
+      return this.dates.dateTime(d);
     } catch {
       return isoString;
     }

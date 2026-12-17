@@ -1,10 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 
 import { SessionService } from '@core/auth/services/session.service';
+import { DateFormatService } from '@core/preferences/date-format.service';
 import { PermissionService } from '@core/permissions/services/permission.service';
 import { TenantService } from '@core/tenant/services/tenant.service';
 import { ButtonComponent } from '@shared/components/button/button.component';
-import { DateRangePickerComponent, type DateRangeValue } from '@shared/components';
+import {
+  DateRangePickerComponent,
+  type DateRangeValue,
+} from '@shared/components';
+import {
+  formatStandardDate,
+  parseStandardDate,
+} from '@shared/components/date-range-picker/date-range-picker.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
@@ -24,20 +32,20 @@ import {
   type DashboardAccessContext,
 } from '../../models/dashboard-access.util';
 import { DASHBOARD_QUICK_ACTIONS, createDashboardMetrics } from '../../models/dashboard-kpis';
-import type { DashboardAnalytics } from '../../models/dashboard.model';
+import type { DashboardOptions, DashboardQuery } from '../../models/dashboard.model';
 import { DashboardService } from '../../services/dashboard.service';
 
 const SKELETON_METRICS = [0, 1, 2, 3];
 const SKELETON_CHARTS = [0, 1, 2];
 const SKELETON_PANELS = [0, 1];
 
-const EMPTY_ANALYTICS: DashboardAnalytics = {
-  productivity: { points: [] },
-  projectStatus: { completed: 0, inProgress: 0, notStarted: 0, cancelled: 0 },
-  recentProjects: [],
-  recentAssignments: [],
-  recentNotifications: [],
-};
+const EMPTY_OPTIONS: DashboardOptions = { projects: [], employees: [], activities: [] };
+
+/** `yyyy-MM-dd` en hora local: es el día que la persona ve en el calendario. */
+function toDay(date: Date): string {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
 
 @Component({
   selector: 'sg-dashboard-page',
@@ -62,13 +70,13 @@ const EMPTY_ANALYTICS: DashboardAnalytics = {
 })
 export class DashboardPage {
   private readonly dashboard = inject(DashboardService);
+  private readonly dates = inject(DateFormatService);
   private readonly sessionService = inject(SessionService);
   private readonly tenantService = inject(TenantService);
   private readonly permissionService = inject(PermissionService);
 
   protected readonly projectsUrl = APP_URLS.app.projects;
   protected readonly assignmentsUrl = APP_URLS.app.assignments;
-  protected readonly notificationsUrl = APP_URLS.app.notifications;
 
   protected readonly skeletonMetrics = SKELETON_METRICS;
   protected readonly skeletonCharts = SKELETON_CHARTS;
@@ -77,13 +85,18 @@ export class DashboardPage {
   protected readonly loading = this.dashboard.loading;
   protected readonly failed = this.dashboard.failed;
   protected readonly summary = this.dashboard.summary;
-  protected readonly analytics = computed(() => this.dashboard.analytics() ?? EMPTY_ANALYTICS);
+  protected readonly analytics = this.dashboard.analytics;
+  protected readonly scope = computed(() => this.dashboard.overview()?.scope ?? 'none');
+  protected readonly options = computed(() => this.dashboard.overview()?.options ?? EMPTY_OPTIONS);
 
   protected readonly isFilterDrawerOpen = signal(false);
-  protected readonly dateRangeLabel = signal('Fecha: 14 Julio, 2023 - 14 Agosto, 2023');
+  /** Periodo que respondió el servidor, para mostrarlo en el panel de filtros. */
+  protected readonly dateRangeLabel = signal('');
+  private query: DashboardQuery = {};
 
   protected readonly locale = computed(() => this.tenantService.settings()?.locale ?? 'es');
-  protected readonly timezone = computed(() => this.tenantService.settings()?.timezone);
+  /** La zona que cada persona eligió en Preferencias. */
+  protected readonly timezone = computed(() => this.dates.preferences().timezone);
 
   private readonly accessContext = computed<DashboardAccessContext>(() => ({
     isFeatureEnabled: (feature) => this.tenantService.isFeatureEnabled(feature),
@@ -92,7 +105,9 @@ export class DashboardPage {
 
   protected readonly metrics = computed(() => {
     const summary = this.dashboard.summary();
-    return summary ? filterAccessible(createDashboardMetrics(summary), this.accessContext()) : [];
+    return summary
+      ? filterAccessible(createDashboardMetrics(summary, this.scope()), this.accessContext())
+      : [];
   });
 
   protected readonly quickActions = computed(() =>
@@ -109,7 +124,15 @@ export class DashboardPage {
   );
 
   constructor() {
-    this.dashboard.load();
+    // Siempre fresco y sin filtros: el estado sobrevive a la navegación y a un cambio de cuenta.
+    this.dashboard.load({ force: true, query: {} });
+
+    effect(() => {
+      const period = this.dashboard.overview()?.period;
+      if (!period) return;
+      const day = (value: string) => formatStandardDate(parseStandardDate(`${value}T00:00:00`));
+      this.dateRangeLabel.set(`${day(period.from)} - ${day(period.to)}`);
+    });
   }
 
   protected openFilterDrawer(): void {
@@ -121,18 +144,19 @@ export class DashboardPage {
   }
 
   protected onDateRangeChanged(range: DateRangeValue): void {
-    this.dateRangeLabel.set(range.label);
-    this.dashboard.load({ force: true });
+    this.search({ from: toDay(range.startDate), to: toDay(range.endDate) });
   }
 
   protected onFilterApplied(criteria: DashboardFilterCriteria): void {
-    if (criteria.dateRange.label) {
-      this.dateRangeLabel.set(`Fecha: ${criteria.dateRange.label}`);
-    }
-    this.dashboard.load({ force: true });
+    this.search(criteria);
   }
 
   protected reload(): void {
     this.dashboard.load({ force: true });
+  }
+
+  private search(changes: Partial<DashboardQuery>): void {
+    this.query = { ...this.query, ...changes };
+    this.dashboard.load({ force: true, query: this.query });
   }
 }

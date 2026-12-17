@@ -80,17 +80,22 @@
 
             <div class="profile-photo-row__actions">
               <div class="profile-photo-row__buttons">
-                <label class="profile-upload-trigger">
-                  <sg-button type="button" variant="secondary" size="sm" iconStart="camera">
-                    Cambiar foto
-                  </sg-button>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    class="visually-hidden-input"
-                    (change)="onAvatarChange($event)"
-                  />
-                </label>
+                <sg-button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  iconStart="camera"
+                  (click)="photoInput.click()"
+                >
+                  Cambiar foto
+                </sg-button>
+                <input
+                  #photoInput
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  class="visually-hidden-input"
+                  (change)="onAvatarChange($event)"
+                />
 
                 @if (settingsService.profile().avatarUrl) {
                   <sg-button
@@ -239,7 +244,7 @@
           <!-- Cambio de contraseña -->
           <sg-card
             title="Cambio de contraseña"
-            description="Por seguridad, utiliza una contraseña de al menos 8 caracteres con letras y números."
+            description="Por seguridad, utiliza una contraseña de al menos 10 caracteres."
             variant="outlined"
             padding="lg"
           >
@@ -283,39 +288,11 @@
             </form>
           </sg-card>
 
-          <!-- 2FA -->
-          <sg-card
-            title="Autenticación en dos pasos (2FA)"
-            description="Añade una capa adicional de protección a tu cuenta en cada inicio de sesión."
-            variant="outlined"
-            padding="lg"
-          >
-            <div class="security-2fa-row">
-              <div class="security-2fa-info">
-                <div class="security-2fa-header">
-                  <span class="security-2fa-title">Verificación en dos factores</span>
-                  <sg-badge [variant]="settingsService.security().twoFactorEnabled ? 'success' : 'warning'">
-                    {{ settingsService.security().twoFactorEnabled ? 'Activado' : 'Desactivado' }}
-                  </sg-badge>
-                </div>
-                <p class="security-2fa-desc">Todavía no está disponible.</p>
-              </div>
-
-              <sg-badge variant="info">Próximamente</sg-badge>
-            </div>
-          </sg-card>
+          <sg-account-security show="twoFactor" />
         </div>
 
-        <!-- Sesiones y dispositivos activos -->
         <aside class="profile-sidebar-col">
-          <sg-card
-            title="Dispositivos y sesiones activas"
-            description="Equipos con sesión iniciada actualmente."
-            variant="outlined"
-            padding="md"
-          >
-            <p class="security-2fa-desc">El registro de dispositivos estará disponible próximamente.</p>
-          </sg-card>
+          <sg-account-security show="sessions" />
         </aside>
       </div>
     }

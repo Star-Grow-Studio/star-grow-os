@@ -32,7 +32,7 @@
                 {{ row.assignment.activity }}
               </span>
               <span class="assignments-card__project-meta" [title]="row.assignment.projectName">
-                {{ row.assignment.projectName }} · {{ row.assignment.projectCode || 'P-1042' }}
+                {{ row.assignment.projectName }}@if (row.assignment.projectCode) { · {{ row.assignment.projectCode }} }
               </span>
             </div>
           </td>
@@ -118,7 +118,7 @@
             <!-- Project Context -->
             <div class="card-deck__project-info">
               <p class="card-deck__project-name">
-                {{ row.assignment.projectName }} · {{ row.assignment.projectCode || 'P-1042' }}
+                {{ row.assignment.projectName }}@if (row.assignment.projectCode) { · {{ row.assignment.projectCode }} }
               </p>
               <p class="card-deck__project-sub">
                 Torre A → Nivel 2

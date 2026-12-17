@@ -187,7 +187,7 @@
               <div class="card-meta-author">
                 <span class="author-name">{{ item.authorName }}</span>
                 <span class="meta-separator">·</span>
-                <span class="meta-date">{{ item.capturedAt | date:'dd MMM yyyy, HH:mm' }}</span>
+                <span class="meta-date">{{ item.capturedAt | sgDate }}</span>
               </div>
 
               <!-- Footer de la tarjeta con acción rápida -->
@@ -273,7 +273,7 @@
                   </div>
                 </td>
                 <td class="td-date">
-                  {{ item.capturedAt | date:'dd MMM yyyy, HH:mm' }}
+                  {{ item.capturedAt | sgDate }}
                 </td>
                 <td class="td-status">
                   <sg-badge [variant]="getStatusMeta(item.status).variant">

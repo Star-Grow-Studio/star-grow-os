@@ -6,7 +6,14 @@ import { DashboardApi } from './dashboard-api';
 import { DashboardService } from './dashboard.service';
 
 const OVERVIEW: DashboardOverview = {
+  scope: 'tenant',
+  period: { from: '2026-09-19', to: '2026-09-26' },
+  options: { projects: [], employees: [], activities: [] },
   summary: {
+    completedProjects: 3,
+    overdueAssignments: 0,
+    openRequests: 0,
+    readyReports: 0,
     activeProjects: 5,
     pendingAssignments: 20,
     runningAssignments: 4,

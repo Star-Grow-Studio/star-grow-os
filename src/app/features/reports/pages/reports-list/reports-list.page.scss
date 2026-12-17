@@ -1,4 +1,5 @@
 .reports-page {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
@@ -194,17 +195,21 @@
   }
 }
 
-// 4. Tabla de escritorio
+// 4. Tabla de escritorio. Según el ancho disponible (no el de la ventana): el menú lateral le quita espacio.
 .desktop-only {
   display: none;
-  @media (min-width: 960px) {
-    display: block;
-  }
 }
 
 .mobile-only {
   display: flex;
-  @media (min-width: 960px) {
+}
+
+@container (min-width: 46rem) {
+  .desktop-only {
+    display: block;
+  }
+
+  .mobile-only {
     display: none;
   }
 }
@@ -213,16 +218,16 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 12px;
-  overflow-x: auto;
 }
 
 .reports-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   text-align: left;
 
   th {
-    padding: 0.75rem 0.6rem;
+    padding: 0.75rem;
     font-size: 0.7rem;
     font-weight: 700;
     text-transform: uppercase;
@@ -230,11 +235,10 @@
     color: var(--color-text-muted);
     background: var(--color-surface-sunken);
     border-bottom: 1px solid var(--color-border);
-    white-space: nowrap;
   }
 
   td {
-    padding: 0.85rem 0.6rem;
+    padding: 0.85rem 0.75rem;
     border-bottom: 1px solid var(--color-border-soft);
     vertical-align: middle;
   }
@@ -242,6 +246,32 @@
   tbody tr:last-child td {
     border-bottom: none;
   }
+
+  th.col-project {
+    width: 24%;
+  }
+
+  th.col-compliance {
+    width: 8.5rem;
+  }
+
+  th.col-format {
+    width: 6rem;
+  }
+
+  th.col-actions {
+    width: 8.5rem;
+    text-align: right;
+  }
+}
+
+.cell-sub {
+  display: block;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .report-table-row {
@@ -251,10 +281,6 @@
   &:hover {
     background-color: var(--color-surface-sunken);
   }
-}
-
-.col-main {
-  max-width: 340px;
 }
 
 .report-main-cell {
@@ -279,7 +305,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
-  overflow: hidden;
+  min-width: 0;
 }
 
 .report-title-text {
@@ -298,6 +324,10 @@
 }
 
 .project-name-cell {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: 0.8rem;
   font-weight: 500;
   color: var(--color-text);
@@ -634,4 +664,8 @@
   justify-content: flex-end;
   gap: 0.75rem;
   margin-top: 0.25rem;
+}
+
+.format-badge {
+  white-space: nowrap;
 }

@@ -52,6 +52,18 @@
           </p>
         </div>
       }
+
+      <div class="rule">
+        <div class="rule__text">
+          <span class="rule__title">Aprobar las evidencias al completar la asignación</span>
+          <span class="rule__hint">Solo intervienes si algo está mal, pidiendo correcciones.</span>
+        </div>
+        <sg-switch
+          label="Aprobar las evidencias al completar la asignación"
+          [ngModel]="draft().autoApproveEvidence"
+          (ngModelChange)="set('autoApproveEvidence', $event)"
+        />
+      </div>
     </section>
 
     <section class="panel" aria-labelledby="rules-location">

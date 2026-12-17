@@ -1,0 +1,250 @@
+<div class="rules">
+  <div class="rules__main">
+    <section class="panel" aria-labelledby="report-head">
+      <header class="panel__head">
+        <span class="panel__icon"><sg-icon name="clipboard" [size]="20" /></span>
+        <div>
+          <h2 class="panel__title" id="report-head">Encabezado y pie</h2>
+          <p class="panel__subtitle">El nombre y el logotipo salen de la pestaña Organización.</p>
+        </div>
+      </header>
+
+      <label class="field">
+        <span class="field__label">Texto bajo el nombre de la empresa</span>
+        <input
+          class="field__input"
+          type="text"
+          maxlength="120"
+          [disabled]="!canEdit()"
+          [value]="draft().header"
+          (input)="set('header', $any($event.target).value)"
+        />
+      </label>
+
+      <label class="field">
+        <span class="field__label">Pie de página</span>
+        <input
+          class="field__input"
+          type="text"
+          maxlength="300"
+          placeholder="Ej. Documento confidencial · NIT 900.000.000-1"
+          [disabled]="!canEdit()"
+          [value]="draft().footer"
+          (input)="set('footer', $any($event.target).value)"
+        />
+      </label>
+
+      <div class="rule">
+        <div class="rule__text">
+          <span class="rule__title">Incluir el logotipo</span>
+          <span class="rule__hint">Si no aparece en el PDF, vuelve a subirlo en Organización.</span>
+        </div>
+        <sg-switch label="Incluir el logotipo" [ngModel]="draft().showLogo" (ngModelChange)="set('showLogo', $event)" />
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="report-sections">
+      <header class="panel__head">
+        <span class="panel__icon"><sg-icon name="chart" [size]="20" /></span>
+        <div>
+          <h2 class="panel__title" id="report-sections">Contenido de cada informe</h2>
+          <p class="panel__subtitle">Toca una sección para incluirla o quitarla.</p>
+        </div>
+      </header>
+
+      @for (type of types; track type.key) {
+        <div class="report-type">
+          <span class="rule__title">{{ type.label }}</span>
+          <div class="chips" role="group" [attr.aria-label]="type.label">
+            @for (section of type.sections; track section) {
+              <button
+                type="button"
+                class="chip"
+                [class.chip--on]="has(type.key, section)"
+                [attr.aria-pressed]="has(type.key, section)"
+                [disabled]="!canEdit()"
+                (click)="toggle(type, section)"
+              >
+                @if (has(type.key, section)) {
+                  <sg-icon name="check" [size]="14" />
+                }
+                {{ labels[section] }}
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </section>
+
+    <section class="panel" aria-labelledby="report-schedules">
+      <header class="panel__head">
+        <span class="panel__icon"><sg-icon name="calendar" [size]="20" /></span>
+        <div>
+          <h2 class="panel__title" id="report-schedules">Generación automática</h2>
+          <p class="panel__subtitle">Se generan desde las 6:00 a. m. y avisan a los administradores.</p>
+        </div>
+      </header>
+
+      @for (type of types; track type.key) {
+        @let plan = draft().schedules[type.key];
+        <div class="report-type">
+          <span class="rule__title">{{ type.label }}</span>
+          <span class="rule__hint">{{ covers(plan) }}</span>
+          <div class="schedule">
+            <sg-select
+              [ariaLabel]="'Frecuencia de ' + type.label"
+              [options]="frequencies"
+              [value]="plan.frequency"
+              (valueChange)="schedule(type.key, { frequency: $any($event) })"
+            />
+            @if (plan.frequency !== 'off') {
+              @if (plan.frequency !== 'biweekly') {
+                <sg-select
+                  [ariaLabel]="'Día de ' + type.label"
+                  [options]="plan.frequency === 'weekly' ? weekdays : monthDays"
+                  [value]="'' + plan.day"
+                  (valueChange)="schedule(type.key, { day: +$event })"
+                />
+              }
+              <sg-select
+                [ariaLabel]="'Alcance de ' + type.label"
+                [options]="scopes"
+                [value]="plan.perProject ? 'each' : 'all'"
+                (valueChange)="schedule(type.key, { perProject: $event === 'each' })"
+              />
+              <sg-select
+                [ariaLabel]="'Formato de ' + type.label"
+                [options]="formats"
+                [value]="plan.format"
+                (valueChange)="schedule(type.key, { format: $any($event) })"
+              />
+            }
+          </div>
+        </div>
+      }
+
+      <div class="push">
+        @switch (push.state()) {
+          @case ('on') {
+            <span class="rule__hint">Este navegador recibirá el aviso.</span>
+          }
+          @case ('blocked') {
+            <span class="rule__hint">El navegador tiene bloqueadas las notificaciones de este sitio.</span>
+          }
+          @case ('off') {
+            <span class="rule__hint">Para recibir el aviso en este navegador:</span>
+            <sg-button variant="secondary" size="sm" iconStart="bell" (click)="enablePush()">Activar notificaciones</sg-button>
+          }
+          @default {
+            <span class="rule__hint">Este navegador no admite notificaciones.</span>
+          }
+        }
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="report-photos">
+      <header class="panel__head">
+        <span class="panel__icon"><sg-icon name="camera" [size]="20" /></span>
+        <div>
+          <h2 class="panel__title" id="report-photos">Fotografías</h2>
+          <p class="panel__subtitle">Cómo se arma el registro fotográfico.</p>
+        </div>
+      </header>
+
+      <div class="rule">
+        <div class="rule__text">
+          <label class="rule__title" for="report-photo-limit">Fotos por asignación</label>
+          <span class="rule__hint">Con cero solo se listan las asignaciones.</span>
+        </div>
+        <div class="rule__field">
+          <sg-number-field
+            inputId="report-photo-limit"
+            [min]="0"
+            [max]="6"
+            [value]="draft().photosPerAssignment"
+            (valueChange)="set('photosPerAssignment', $event!)"
+          />
+        </div>
+      </div>
+
+      <div class="rule">
+        <div class="rule__text">
+          <span class="rule__title">Solo evidencias aprobadas</span>
+          <span class="rule__hint">Deja por fuera las pendientes y las devueltas.</span>
+        </div>
+        <sg-switch
+          label="Solo evidencias aprobadas"
+          [ngModel]="draft().onlyApprovedEvidence"
+          (ngModelChange)="set('onlyApprovedEvidence', $event)"
+        />
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="report-signatures">
+      <header class="panel__head">
+        <span class="panel__icon"><sg-icon name="user" [size]="20" /></span>
+        <div>
+          <h2 class="panel__title" id="report-signatures">Firmas</h2>
+          <p class="panel__subtitle">Líneas para firmar al final del PDF, hasta cuatro.</p>
+        </div>
+      </header>
+
+      @for (signature of draft().signatures; track $index) {
+        <div class="signature">
+          <input
+            class="field__input"
+            type="text"
+            maxlength="60"
+            [attr.aria-label]="'Firma ' + ($index + 1)"
+            [disabled]="!canEdit()"
+            [value]="signature"
+            (input)="setSignature($index, $any($event.target).value)"
+          />
+          <sg-button
+            variant="ghost"
+            size="sm"
+            iconStart="trash"
+            ariaLabel="Quitar firma"
+            [disabled]="!canEdit()"
+            (click)="removeSignature($index)"
+          />
+        </div>
+      }
+      @if (canAddSignature()) {
+        <sg-button variant="secondary" size="sm" iconStart="plus" [disabled]="!canEdit()" (click)="addSignature()">
+          Agregar firma
+        </sg-button>
+      }
+    </section>
+  </div>
+
+  <aside class="rules__aside">
+    <div class="panel">
+      <h2 class="panel__title">Así se verá</h2>
+
+      <div class="sheet" aria-hidden="true">
+        <strong>{{ companyName() }}</strong>
+        <span>{{ draft().header }}</span>
+        <div class="sheet__lines"></div>
+        <div class="sheet__signatures">
+          @for (signature of draft().signatures; track $index) {
+            <span>{{ signature }}</span>
+          }
+        </div>
+        <small>{{ draft().footer }}</small>
+      </div>
+
+      <div class="save">
+        <p class="save__state" [class.save__state--dirty]="dirty()" role="status">
+          {{ dirty() ? 'Tienes cambios sin guardar' : 'Todo está guardado' }}
+        </p>
+        <sg-button iconStart="check" [fullWidth]="true" [disabled]="!canEdit() || !dirty()" (click)="submit()">
+          Guardar opciones
+        </sg-button>
+        @if (dirty()) {
+          <sg-button variant="ghost" [fullWidth]="true" (click)="reset()">Descartar cambios</sg-button>
+        }
+      </div>
+    </div>
+  </aside>
+</div>

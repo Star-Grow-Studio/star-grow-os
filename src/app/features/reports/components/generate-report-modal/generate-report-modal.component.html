@@ -36,7 +36,7 @@
             id="report-title-input"
             type="text"
             class="form-input"
-            placeholder="Ej. Informe de Cierre Quincenal - Nuvolí 53"
+            placeholder="Ej. Informe de cierre quincenal"
             [value]="title()"
             (input)="title.set($any($event.target).value)"
           />
@@ -59,8 +59,8 @@
           <div class="form-group flex-1">
             <label class="form-label">Proyecto vinculado <span class="required-star">*</span></label>
             <sg-select
-              [options]="projectOptions"
-              [value]="selectedProjectId() ?? 'null'"
+              [options]="projectOptions()"
+              [value]="selectedProjectId()"
               (valueChange)="selectedProjectId.set($event)"
               ariaLabel="Seleccionar proyecto"
             />
@@ -109,7 +109,7 @@
               <sg-icon name="clipboard" [size]="20" class="format-icon" />
               <div class="format-info">
                 <strong>PDF Ejecutivo Oficial</strong>
-                <span>Diagramado con membrete, métricas y firmas de campo</span>
+                <span>Diagramado con encabezado, indicadores y firmas</span>
               </div>
             </label>
 
@@ -127,7 +127,7 @@
               />
               <sg-icon name="chart" [size]="20" class="format-icon" />
               <div class="format-info">
-                <strong>Excel / CSV Detallado</strong>
+                <strong>Excel detallado</strong>
                 <span>Tablas analíticas completas para procesamiento de datos</span>
               </div>
             </label>

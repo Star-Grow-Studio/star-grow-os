@@ -55,7 +55,12 @@ export class OperationRulesComponent {
     return [
       { title: 'Toma la asignación', detail: r.requireLocationToStart ? onSite : anywhere },
       { title: 'Registra evidencias', detail: `${photos} Siempre dentro del radio del proyecto.` },
-      { title: 'Completa', detail: r.requireLocationToComplete ? onSite : anywhere },
+      {
+        title: 'Completa',
+        detail: `${r.requireLocationToComplete ? onSite : anywhere} ${
+          r.autoApproveEvidence ? 'Las fotos quedan aprobadas.' : 'Las fotos esperan tu revisión.'
+        }`,
+      },
       {
         title: 'La novedad',
         detail: r.autoResolveRequest ? 'Queda resuelta automáticamente.' : 'Sigue abierta hasta cerrarla a mano.',
