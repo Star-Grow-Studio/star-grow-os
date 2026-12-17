@@ -13,7 +13,6 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
 import { IconComponent } from '@shared/components/icon/icon.component';
-import { BadgeComponent } from '@shared/components/badge/badge.component';
 import { SelectComponent, type SelectOption } from '@shared/components/select/select.component';
 import { RequestsService } from '../../services/requests.service';
 import type {
@@ -28,7 +27,6 @@ import type {
 import {
   REQUEST_CATEGORY_LABELS,
   REQUEST_PRIORITY_LABELS,
-  REQUEST_STATUS_MAP,
 } from '../../models/request.model';
 import { RequestStatusModalComponent } from '../../components/request-status-modal/request-status-modal.component';
 import { ConvertAssignmentModalComponent } from '../../components/convert-assignment-modal/convert-assignment-modal.component';
@@ -36,6 +34,21 @@ import { ButtonComponent } from '@shared/components/button/button.component';
 import { PhotoStripComponent } from '@shared/components/photo-strip/photo-strip.component';
 
 export type ActivityFilterType = 'all' | 'public' | 'internal';
+
+export interface RequestStep {
+  readonly label: string;
+  readonly state: 'done' | 'current' | 'pending' | 'rejected';
+}
+
+/** Camino normal de una novedad; «esperando al solicitante» es una pausa del progreso. */
+const FLOW: readonly { status: RequestStatus; label: string }[] = [
+  { status: 'RECEIVED', label: 'Recibida' },
+  { status: 'IN_REVIEW', label: 'En revisión' },
+  { status: 'ASSIGNED', label: 'Asignada' },
+  { status: 'IN_PROGRESS', label: 'En progreso' },
+  { status: 'RESOLVED', label: 'Resuelta' },
+  { status: 'CLOSED', label: 'Cerrada' },
+];
 
 @Component({
   selector: 'sg-request-detail-page',
@@ -45,7 +58,6 @@ export type ActivityFilterType = 'all' | 'public' | 'internal';
     RouterLink,
     FormsModule,
     IconComponent,
-    BadgeComponent,
     SelectComponent,
     RequestStatusModalComponent,
     ConvertAssignmentModalComponent,
@@ -109,6 +121,28 @@ export class RequestDetailPage {
       )
       .subscribe();
   }
+
+  readonly activityFilters: readonly { id: ActivityFilterType; label: string }[] = [
+    { id: 'all', label: 'Todo' },
+    { id: 'public', label: 'Públicas' },
+    { id: 'internal', label: 'Internas' },
+  ];
+
+  readonly steps = computed<readonly RequestStep[]>(() => {
+    const status = this.request()?.status;
+    if (status === 'REJECTED') {
+      return [
+        { label: 'Recibida', state: 'done' },
+        { label: 'Rechazada', state: 'rejected' },
+      ];
+    }
+    const waiting = status === 'WAITING_REQUESTER';
+    const current = FLOW.findIndex((s) => s.status === (waiting ? 'IN_PROGRESS' : status));
+    return FLOW.map((step, index) => ({
+      label: waiting && index === current ? 'En espera' : step.label,
+      state: index < current ? 'done' : index === current ? 'current' : 'pending',
+    }));
+  });
 
   readonly filteredActivities = computed<readonly RequestActivity[]>(() => {
     const req = this.request();
@@ -197,8 +231,14 @@ export class RequestDetailPage {
     });
   }
 
-  getStatusMeta(status: RequestStatus) {
-    return REQUEST_STATUS_MAP[status];
+  /** Los eventos del sistema, sin repetir lo que la pantalla ya dice. */
+  eventText(activity: RequestActivity): string {
+    if (activity.type === 'converted_to_assignment') {
+      const code = /\(([^()]+)\)\.?$/.exec(activity.content)?.[1];
+      return code ? `Se creó la asignación ${code}` : activity.content;
+    }
+    const text = activity.content.replace(/^Solicitud /, '').replace(/\.$/, '');
+    return text.charAt(0).toUpperCase() + text.slice(1);
   }
 
   getCategoryLabel(category: RequestCategory | string): string {

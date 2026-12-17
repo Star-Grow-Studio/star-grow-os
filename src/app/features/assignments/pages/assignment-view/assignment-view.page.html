@@ -1,1001 +1,471 @@
 @if (assignment(); as item) {
-  <div class="assignment-detail" [class.assignment-detail--employee]="isEmployee()">
-    <!-- Barra de Navegación y Breadcrumbs -->
-    <nav class="breadcrumb-nav" aria-label="Ruta de navegación">
-      <div class="breadcrumb-nav__trail">
-        <a routerLink="/app/assignments" class="breadcrumb-link">
-          <sg-icon name="clipboard" [size]="14" />
-          <span>Asignaciones</span>
-        </a>
-        <span class="breadcrumb-separator">/</span>
-        <span class="breadcrumb-current">{{ item.code }}</span>
-      </div>
-      @if (userRoleName(); as roleLabel) {
-        <span class="user-role-badge">
-          <sg-icon name="user" [size]="12" />
-          <span>{{ roleLabel }}</span>
-        </span>
-      }
-    </nav>
+  @let time = elapsedTimeInfo();
 
-    <!-- Banner de Alerta de Incumplimiento Activo -->
+  <div class="assignment">
+    <a routerLink="/app/assignments" class="back-link">
+      <sg-icon name="arrow-left" [size]="16" />
+      <span>Asignaciones</span>
+    </a>
+
+    <!-- Avisos: una línea cada uno -->
     @if (item.hasNonCompliance || item.overdue) {
-      <div class="non-compliance-alert" role="alert">
-        <div class="non-compliance-alert__content">
-          <sg-icon name="alert-circle" [size]="22" class="non-compliance-alert__icon" />
-          <div class="non-compliance-alert__text">
-            <h4 class="non-compliance-alert__title">
-              Atención: Incumplimiento registrado en plazo o especificación
-            </h4>
-            <p class="non-compliance-alert__desc">
-              Esta asignación superó el tiempo pactado o presenta observaciones técnicas pendientes de subsanar.
-              @if (openNonCompliance(); as open) {
-                <span><strong>Motivo:</strong> {{ open.title }}.</span>
-              }
-              @if (correction(); as fix) {
-                <span>
-                  <strong>{{ fix.overdue ? 'Subsanación vencida:' : 'Subsanar antes del:' }}</strong> {{ fix.date }}.
-                </span>
-              }
-            </p>
-          </div>
-        </div>
-
-        @if (!isEmployee()) {
-          <sg-button
-            class="btn btn--reopen-alert"
-            variant="danger"
-            [disabled]="!canReopen()"
-            (click)="reopenModalOpen.set(true)"
-            iconStart="refresh"
-          >
-            Reabrir asignación
-          </sg-button>
-        }
+      <div class="notice notice--danger" role="alert">
+        <sg-icon name="alert-circle" [size]="18" />
+        <p>
+          <strong>{{ openNonCompliance()?.title ?? 'Fuera de plazo' }}</strong>
+          @if (correction(); as fix) {
+            <span>
+              · {{ fix.overdue ? 'Subsanación vencida' : 'Subsanar antes del' }} {{ formatDay(fix.date) }}
+            </span>
+          }
+        </p>
       </div>
     }
-
-    <!-- Aviso de reapertura, mientras no haya un nuevo incumplimiento -->
     @if (activeReopening(); as reopening) {
-      <div class="non-compliance-alert non-compliance-alert--reopened" role="status">
-        <div class="non-compliance-alert__content">
-          <sg-icon name="refresh" [size]="22" class="non-compliance-alert__icon" />
-          <div class="non-compliance-alert__text">
-            <h4 class="non-compliance-alert__title">Esta asignación fue reabierta</h4>
-            <p class="non-compliance-alert__desc">
-              {{ reopening.reopenedByName }} la reabrió el {{ formatTimestamp(reopening.createdAt) }}.
-              Nueva fecha límite: {{ reopening.newDueDate }}.
-              <span><strong>Motivo:</strong> {{ reopening.reason }}</span>
-            </p>
-          </div>
-        </div>
+      <div class="notice notice--info" role="status">
+        <sg-icon name="refresh" [size]="18" />
+        <p>
+          <strong>Reabierta</strong> por {{ reopening.reopenedByName }} · nueva fecha límite
+          {{ formatDay(reopening.newDueDate) }} · {{ reopening.reason }}
+        </p>
       </div>
     }
-
     @if (cancellation(); as cancelled) {
-      <div class="non-compliance-alert non-compliance-alert--cancelled" role="status">
-        <div class="non-compliance-alert__content">
-          <sg-icon name="x" [size]="22" class="non-compliance-alert__icon" />
-          <div class="non-compliance-alert__text">
-            <h4 class="non-compliance-alert__title">Esta asignación fue cancelada</h4>
-            <p class="non-compliance-alert__desc">
-              {{ cancelled.actorName }} la canceló el {{ formatTimestamp(cancelled.createdAt) }}.
-              <span><strong>Motivo:</strong> {{ cancelled.metadata.reason }}</span>
-            </p>
-          </div>
-        </div>
+      <div class="notice notice--muted" role="status">
+        <sg-icon name="x" [size]="18" />
+        <p><strong>Cancelada</strong> por {{ cancelled.actorName }} · {{ cancelled.metadata.reason }}</p>
       </div>
     }
-
-    <!-- Mensaje de Feedback Temporal -->
     @if (feedbackMessage(); as msg) {
-      <div
-        class="toast-alert"
-        [class.toast-alert--success]="msg.type === 'success'"
-        [class.toast-alert--error]="msg.type === 'error'"
-        role="status"
-      >
-        <sg-icon [name]="msg.type === 'success' ? 'check' : 'alert-circle'" [size]="16" />
-        <span>{{ msg.text }}</span>
+      <div [class]="'notice notice--' + (msg.type === 'success' ? 'success' : 'danger')" role="status">
+        <sg-icon [name]="msg.type === 'success' ? 'check' : 'alert-circle'" [size]="18" />
+        <p>{{ msg.text }}</p>
       </div>
     }
 
-    <!-- Cabecera de la Asignación -->
-    <header class="detail-header">
-      <div class="detail-header__main">
-        <div class="detail-header__meta">
-          <span class="code-badge">{{ item.code }}</span>
-          <span
-            class="status-badge"
-            [class.status-badge--in-progress]="!item.overdue && item.status === 'in_progress'"
-            [class.status-badge--completed]="item.status === 'completed'"
-            [class.status-badge--pending]="!item.overdue && item.status === 'pending'"
-            [class.status-badge--overdue]="item.overdue"
-          >
-            {{ statusLabel(item) }}
-          </span>
-          <span class="priority-badge priority-badge--{{ item.priority.toLowerCase() }}">
-            Prioridad {{ item.priority }}
-          </span>
-        </div>
+    <header class="hero">
+      <div class="hero__top">
+        <div class="hero__identity">
+          <div class="hero__tags">
+            <span class="code">{{ item.code }}</span>
+            <span class="pill pill--{{ item.priority.toLowerCase() }}">{{ item.priority }}</span>
+          </div>
 
-        @if (!draft()) {
-          <h1 class="detail-title">{{ item.title }}</h1>
-          <p class="detail-description">{{ item.description || 'Sin descripción adicional registrada.' }}</p>
-        } @else {
-          <div class="edit-header-inputs">
+          @if (!draft()) {
+            <h1 class="hero__title">{{ item.title }}</h1>
+          } @else {
             <input
               type="text"
-              class="form-input form-input--title"
+              class="input input--title"
               maxlength="200"
               aria-label="Título de la asignación"
               [value]="draft()!.title"
               (input)="patchDraft({ title: $any($event.target).value })"
-              placeholder="Título de la asignación"
             />
-            <textarea
-              rows="2"
-              class="form-textarea"
-              maxlength="2000"
-              aria-label="Descripción de la actividad"
-              [value]="draft()!.description"
-              (input)="patchDraft({ description: $any($event.target).value })"
-              placeholder="Descripción de la actividad"
-            ></textarea>
-          </div>
-        }
+          }
+
+          <ul class="hero__meta">
+            <li><sg-icon name="user" [size]="14" />{{ item.assigneeName }}</li>
+            <li><sg-icon name="folder" [size]="14" />{{ item.projectName }}</li>
+            <li [class.is-late]="item.overdue">
+              <sg-icon name="calendar" [size]="14" />Vence {{ formatDay(item.dueDate) }}
+            </li>
+          </ul>
+        </div>
+
+        <div class="hero__actions" [class.hero__actions--field]="isEmployee()">
+          @if (!isEmployee() && draft()) {
+            <sg-button variant="secondary" (click)="draft.set(null)">Cancelar</sg-button>
+            <sg-button [disabled]="busy()" (click)="saveEdits()" iconStart="check">Guardar</sg-button>
+          } @else if (!isEmployee() && canManage) {
+            @if (canEdit()) {
+              <sg-button (click)="enableEditMode()" iconStart="pencil">Editar</sg-button>
+            } @else if (canReopen()) {
+              <sg-button (click)="reopenModalOpen.set(true)" iconStart="refresh">Reabrir</sg-button>
+            }
+
+            @if (item.status !== 'cancelled') {
+              <sg-dropdown panelLabel="Acciones de la asignación">
+                <sg-button
+                  sgDropdownTrigger
+                  variant="secondary"
+                  ariaLabel="Más acciones de la asignación"
+                  title="Más acciones"
+                  iconStart="dots"
+                />
+
+                <div sgDropdownPanel class="menu">
+                  <button type="button" role="menuitem" class="menu__item" (click)="nonComplianceModalOpen.set(true)">
+                    <sg-icon name="alert" [size]="16" />
+                    <span>Marcar como no cumplida</span>
+                  </button>
+                  @if (canEdit() && canReopen()) {
+                    <button type="button" role="menuitem" class="menu__item" (click)="reopenModalOpen.set(true)">
+                      <sg-icon name="refresh" [size]="16" />
+                      <span>Reabrir</span>
+                    </button>
+                  }
+                  @if (canEdit()) {
+                    <button type="button" role="menuitem" class="menu__item menu__item--danger" (click)="cancelModalOpen.set(true)">
+                      <sg-icon name="x" [size]="16" />
+                      <span>Cancelar asignación</span>
+                    </button>
+                  }
+                </div>
+              </sg-dropdown>
+            }
+          }
+
+          @if (isEmployee() && isMine()) {
+            @if (item.status === 'pending') {
+              <sg-button (click)="onStartExecution()" iconStart="player-play">Iniciar</sg-button>
+            }
+            @if (working() && item.progress === 100) {
+              <sg-button
+                variant="success"
+                (click)="onCompleteAssignment()"
+                [disabled]="busy() || evidences().length < minEvidences()"
+                iconStart="check"
+              >
+                Finalizar labor
+              </sg-button>
+            }
+            @if (working()) {
+              <sg-button variant="secondary" (click)="openCameraCapture()" [disabled]="!canCapture()" iconStart="camera">
+                Tomar foto
+              </sg-button>
+            }
+          }
+        </div>
       </div>
 
-      <!-- Acciones de Cabecera (Diferenciadas por Rol) -->
-      <div class="detail-header__actions">
-        <!-- Acciones del Asignador / Admin -->
-        @if (!isEmployee() && draft()) {
-          <sg-button class="btn btn--secondary" variant="secondary" (click)="draft.set(null)">Cancelar</sg-button>
-          <sg-button class="btn btn--primary" [disabled]="busy()" (click)="saveEdits()" iconStart="check">
-            Guardar cambios
-          </sg-button>
-        } @else if (!isEmployee() && canManage) {
-          @if (canEdit()) {
-            <sg-button class="btn btn--primary" (click)="enableEditMode()" iconStart="pencil">Editar asignación</sg-button>
-          } @else if (canReopen()) {
-            <sg-button class="btn btn--primary" (click)="reopenModalOpen.set(true)" iconStart="refresh">
-              Reabrir asignación
-            </sg-button>
-          }
-
-          @if (item.status !== 'cancelled') {
-            <sg-dropdown panelLabel="Acciones de la asignación">
-              <sg-button
-                sgDropdownTrigger
-                variant="secondary"
-                ariaLabel="Más acciones de la asignación"
-                title="Más acciones"
-                iconStart="dots"
-              />
-
-              <div sgDropdownPanel class="asg-menu">
-                <button type="button" role="menuitem" class="asg-menu__item" (click)="nonComplianceModalOpen.set(true)">
-                  <sg-icon name="alert" [size]="16" />
-                  <span>Marcar como no cumplida</span>
-                </button>
-                @if (canEdit() && canReopen()) {
-                  <button type="button" role="menuitem" class="asg-menu__item" (click)="reopenModalOpen.set(true)">
-                    <sg-icon name="refresh" [size]="16" />
-                    <span>Reabrir</span>
-                  </button>
-                }
-                @if (canEdit()) {
-                  <button type="button" role="menuitem" class="asg-menu__item asg-menu__item--danger" (click)="cancelModalOpen.set(true)">
-                    <sg-icon name="x" [size]="16" />
-                    <span>Cancelar asignación</span>
-                  </button>
-                }
-              </div>
-            </sg-dropdown>
-          }
+      <ol class="steps" aria-label="Estado de la asignación">
+        @for (step of steps(); track step.label) {
+          <li [class]="'step step--' + step.state">
+            <span class="step__dot">
+              @if (step.state === 'done') {
+                <sg-icon name="check" [size]="12" />
+              } @else if (step.state === 'rejected') {
+                <sg-icon name="x" [size]="12" />
+              }
+            </span>
+            <span class="step__label">{{ step.label }}</span>
+          </li>
         }
+      </ol>
 
-        <!-- Acciones principales de campo para el Empleado -->
-        @if (isEmployee()) {
-          @if (isMine() && item.status === 'pending') {
-            <sg-button class="btn btn--employee-start" (click)="onStartExecution()" iconStart="player-play">
-              Iniciar ejecución
-            </sg-button>
-          }
-
-          <sg-button
-            class="btn btn--employee-camera"
-            (click)="openCameraCapture()"
-            [disabled]="!canCapture()"
-            iconStart="camera"
-          >
-            Tomar fotografía
-          </sg-button>
-
-          @if (working() && item.progress === 100) {
-            <sg-button
-              class="btn btn--employee-complete"
-              variant="success"
-              (click)="onCompleteAssignment()"
-              [disabled]="busy() || evidences().length < minEvidences()"
-              iconStart="check"
-            >
-              Finalizar labor
-            </sg-button>
-          }
-        }
+      <!-- Las tres cifras que responden «¿cómo va?» -->
+      <div class="stats">
+        <div class="stat">
+          <span class="stat__label">Tareas</span>
+          <span class="stat__value">{{ completedTasksCount() }}<small>/{{ item.tasks.length }}</small></span>
+          <span class="meter"><span class="meter__fill" [style.width.%]="item.progress"></span></span>
+        </div>
+        <div class="stat">
+          <span class="stat__label">Tiempo</span>
+          <span class="stat__value">
+            {{ time && time.status !== 'not_started' ? time.formattedElapsed : '—' }}
+            @if (item.estimatedMinutes && time) {
+              <small>de {{ time.formattedEstimated }}</small>
+            }
+          </span>
+          <span [class]="'meter meter--' + time?.status">
+            <span class="meter__fill" [style.width.%]="item.estimatedMinutes ? time?.clampedPercent : 0"></span>
+          </span>
+        </div>
+        <div class="stat">
+          <span class="stat__label">Fotos</span>
+          <span class="stat__value">{{ evidences().length }}<small>/{{ maxEvidences() }}</small></span>
+          <span class="dots" aria-hidden="true">
+            @for (slot of evidenceSlots(); track slot) {
+              <span class="dots__item" [class.dots__item--on]="slot <= evidences().length"></span>
+            }
+          </span>
+        </div>
       </div>
     </header>
 
-    <!-- Indicador de Tiempo Estimado vs Transcurrido (Optimizado y Comprensible en 2s) -->
-    @if (elapsedTimeInfo(); as timeInfo) {
-      <section
-        class="time-card"
-        [class.time-card--exceeded]="timeInfo.status === 'exceeded'"
-        [class.time-card--warning]="timeInfo.status === 'warning'"
-        [class.time-card--completed]="timeInfo.status === 'completed'"
-        aria-label="Control de tiempos de ejecución"
-      >
-        <div class="time-card__header">
-          <div class="time-card__heading">
-            <div class="time-card__icon-box">
-              <sg-icon name="clock" [size]="18" />
-            </div>
-            <div class="time-card__titles">
-              <h3 class="time-card__title">Tiempo de ejecución</h3>
-              <p class="time-card__subtitle">{{ timeInfo.stateMessage }}</p>
-            </div>
-          </div>
-
-          <span class="time-pill time-pill--{{ timeInfo.status }}">
-            @if (timeInfo.status === 'exceeded') {
-              <sg-icon name="alert-circle" [size]="13" />
-            } @else if (timeInfo.status === 'warning') {
-              <sg-icon name="clock" [size]="13" />
-            } @else if (timeInfo.status === 'completed') {
-              <sg-icon name="check-circle" [size]="13" />
-            } @else {
-              <sg-icon name="check" [size]="13" />
+    <div class="layout">
+      <div class="column">
+        @if (item.description || draft() || requestPhotos().length) {
+          <section class="card">
+            @if (draft(); as form) {
+              <textarea
+                rows="3"
+                class="input"
+                maxlength="2000"
+                aria-label="Descripción de la actividad"
+                placeholder="Descripción"
+                [value]="form.description"
+                (input)="patchDraft({ description: $any($event.target).value })"
+              ></textarea>
+            } @else if (item.description) {
+              <p class="description">{{ item.description }}</p>
             }
-            <span>{{ timeInfo.statusLabel }}</span>
-          </span>
-        </div>
-
-        <div class="time-card__metrics">
-          <div class="time-stat time-stat--transcurrido">
-            <span class="time-stat__label">Tiempo transcurrido</span>
-            <span class="time-stat__value" [class.time-stat__value--exceeded]="timeInfo.status === 'exceeded'">
-              {{ timeInfo.formattedElapsed }}
-            </span>
-          </div>
-
-          <div class="time-stat__divider" aria-hidden="true">/</div>
-
-          <div class="time-stat time-stat--estimado">
-            <span class="time-stat__label">Límite estimado</span>
-            <span class="time-stat__value time-stat__value--muted">
-              {{ timeInfo.formattedEstimated }}
-            </span>
-          </div>
-
-          <div class="time-stat time-stat--balance">
-            <span class="time-stat__label">Balance</span>
-            <span class="time-stat__tag time-stat__tag--{{ timeInfo.status }}">
-              {{ timeInfo.differenceLabel }}
-            </span>
-          </div>
-        </div>
-
-        <div class="time-card__progress">
-          <div class="time-track">
-            <div
-              class="time-track__fill time-track__fill--{{ timeInfo.status }}"
-              [style.width.%]="timeInfo.clampedPercent"
-            ></div>
-          </div>
-          <div class="time-card__legend">
-            <span class="time-card__legend-left">{{ timeInfo.percent }}% consumido</span>
-            <span class="time-card__legend-right">
-              @if (timeInfo.status === 'exceeded') {
-                Excedido en {{ timeInfo.excessMinutes }} min
-              } @else if (timeInfo.remainingMinutes > 0) {
-                {{ timeInfo.remainingMinutes }} min restantes
-              } @else {
-                A tiempo
-              }
-            </span>
-          </div>
-        </div>
-      </section>
-    }
-
-    @if (working() && evidences().length < minEvidences()) {
-      <p class="evidence-guide-box__text" role="status">
-        Para completar sube al menos {{ minEvidences() }} fotos (llevas {{ evidences().length }}).
-      </p>
-    }
-
-    <!-- Disposición Principal (2 Columnas en Desktop, 1 Columna Fluida en Móvil) -->
-    <div class="detail-layout">
-      <!-- COLUMNA PRINCIPAL (Tareas, Evidencias, Comentarios) -->
-      <div class="detail-main-col">
-        @if (requestPhotos().length) {
-          <section class="content-card" aria-label="Fotografías de la novedad">
-            <div class="content-card__header">
-              <div>
-                <h2 class="content-card__title">Fotografías de la novedad</h2>
-                <p class="content-card__subtitle">Enviadas por quien reportó la novedad</p>
-              </div>
-            </div>
-            <sg-photo-strip [photos]="requestPhotos()" />
+            @if (requestPhotos().length) {
+              <h2 class="card__title">Fotografías de la novedad</h2>
+              <sg-photo-strip [photos]="requestPhotos()" />
+            }
           </section>
         }
 
-        <!-- 1. Tareas Asociadas y Checklist de Campo -->
-        <section class="content-card" aria-label="Tareas asociadas a la labor">
-          <div class="content-card__header">
-            <div>
-              <h2 class="content-card__title">Actividades y Tareas Asociadas</h2>
-              <p class="content-card__subtitle">
-                {{ completedTasksCount() }} de {{ item.tasks.length }} completadas ({{ item.progress }}% de avance)
-              </p>
-            </div>
+        <section class="card" aria-label="Tareas">
+          <header class="card__header">
+            <h2 class="card__title">Tareas</h2>
+            <span class="count">{{ item.progress }}%</span>
+          </header>
 
-            <div class="progress-pill">
-              <div class="progress-pill__bar">
-                <div class="progress-pill__fill" [style.width.%]="item.progress"></div>
-              </div>
-              <span class="progress-pill__text">{{ item.progress }}%</span>
-            </div>
-          </div>
-
-          <!-- Lista de Tareas -->
-          <div class="tasks-list">
+          <ul class="tasks">
             @for (task of item.tasks; track task.id) {
-              <div
-                class="task-row"
-                [class.task-row--completed]="task.completed"
-                (click)="onToggleTask(task.id, !task.completed)"
-              >
+              <li class="task" [class.task--done]="task.completed">
                 <button
                   type="button"
-                  class="task-check"
-                  [class.task-check--checked]="task.completed"
-                  [attr.aria-label]="task.completed ? 'Marcar como pendiente' : 'Marcar como completada'"
+                  class="task__toggle"
+                  role="checkbox"
+                  [attr.aria-checked]="task.completed"
                   [disabled]="!working() || busy()"
+                  (click)="onToggleTask(task.id, !task.completed)"
                 >
-                  @if (task.completed) {
-                    <sg-icon name="check" [size]="14" />
-                  }
-                </button>
-
-                <div class="task-info">
-                  <span class="task-title" [class.task-title--done]="task.completed">
-                    {{ task.title }}
+                  <span class="task__check">
+                    @if (task.completed) {
+                      <sg-icon name="check" [size]="13" />
+                    }
                   </span>
-                </div>
-
-                <div class="task-actions" (click)="$event.stopPropagation()">
-                  @if (!isEmployee()) {
-                    <sg-button class="btn-task-remove" variant="ghost" size="sm" [disabled]="!canEdit() || busy() || item.tasks.length === 1" (click)="onRemoveTask(task.id)" title="Eliminar tarea asociada" ariaLabel="Eliminar tarea" iconStart="trash" />
-                  }
-                </div>
-              </div>
+                  <span class="task__title">{{ task.title }}</span>
+                </button>
+                @if (!isEmployee() && canEdit() && item.tasks.length > 1) {
+                  <sg-button variant="ghost" size="sm" [disabled]="busy()" (click)="onRemoveTask(task.id)" title="Eliminar tarea" ariaLabel="Eliminar tarea" iconStart="trash" />
+                }
+              </li>
             } @empty {
-              <div class="empty-state">
-                <div class="empty-state__icon-box" aria-hidden="true">
-                  <sg-icon name="clipboard" [size]="22" />
-                </div>
-                <p class="empty-state__title">Sin tareas registradas</p>
-                <p class="empty-state__hint">No hay tareas asociadas registradas para esta asignación.</p>
-              </div>
+              <li class="empty">Sin tareas</li>
             }
-          </div>
+          </ul>
 
-          <!-- Agregar nueva tarea (Solo Administradores/Asignadores) -->
-          @if (!isEmployee()) {
-            <div class="add-task-form">
+          @if (!isEmployee() && canEdit()) {
+            <div class="add-task">
               <input
                 type="text"
-                class="form-input"
+                class="input"
                 maxlength="200"
                 aria-label="Nueva tarea"
-                placeholder="Agregar nueva actividad o tarea"
+                placeholder="Agregar tarea"
                 [value]="newTaskTitle()"
                 (input)="newTaskTitle.set($any($event.target).value)"
                 (keydown.enter)="onAddTask()"
-                [disabled]="!canEdit()"
               />
-              <sg-button
-                class="btn btn--secondary"
-                variant="secondary"
-                (click)="onAddTask()"
-                [disabled]="!canEdit() || busy() || !newTaskTitle().trim()"
-                iconStart="plus"
-              >
-                Agregar
-              </sg-button>
+              <sg-button variant="secondary" iconStart="plus" ariaLabel="Agregar tarea" title="Agregar tarea" [disabled]="busy() || !newTaskTitle().trim()" (click)="onAddTask()" />
             </div>
           }
         </section>
 
-        <!-- 2. Evidencias Fotográficas (Captura Directa de Cámara · Máximo configurable) -->
-        <section class="content-card content-card--evidences" aria-label="Evidencias fotográficas del proyecto">
-          <!-- Encabezado con Indicador Visual de Ranuras (Slots 1 a 5) y Acción Principal -->
-          <div class="content-card__header evidences-header">
-            <div class="evidences-header__title-group">
-              <div class="evidences-header__badge-row">
-                <span class="evidence-badge">
-                  <sg-icon name="camera" [size]="14" />
-                  <span>Evidencias Certificadas</span>
-                </span>
-                <span class="evidence-count-tag" [class.evidence-count-tag--limit]="isEvidenceLimitReached()">
-                  {{ evidences().length }}/{{ maxEvidences() }} fotos
-                </span>
-              </div>
+        <section class="card" aria-label="Evidencias fotográficas">
+          <header class="card__header">
+            <h2 class="card__title">Evidencias</h2>
+            @if (working() && evidences().length < minEvidences()) {
+              <span class="count count--warning" role="status">
+                Faltan {{ minEvidences() - evidences().length }} para finalizar
+              </span>
+            }
+          </header>
 
-              <h2 class="content-card__title">Evidencias Fotográficas</h2>
-              <p class="content-card__subtitle">
-                Captura en tiempo real con geolocalización GPS y marca temporal de captura
-              </p>
-
-              <!-- Barra visual de ranuras de fotografía (1 a 5) -->
-              <div class="evidence-slots-meter" [attr.aria-label]="evidences().length + ' de ' + maxEvidences() + ' fotos'">
-                <div class="evidence-slots-meter__track">
-                  @for (slot of evidenceSlots(); track slot) {
-                    <div
-                      class="evidence-slots-meter__dot"
-                      [class.evidence-slots-meter__dot--filled]="slot <= evidences().length"
-                      [title]="slot <= evidences().length ? 'Foto ' + slot + ' registrada' : 'Espacio ' + slot + ' disponible'"
-                    ></div>
-                  }
-                </div>
-                <span class="evidence-slots-meter__label">
-                  @if (isEvidenceLimitReached()) {
-                    Límite alcanzado ({{ maxEvidences() }}/{{ maxEvidences() }} fotos)
-                  } @else {
-                    {{ maxEvidences() - evidences().length }} {{ maxEvidences() - evidences().length === 1 ? 'espacio disponible' : 'espacios disponibles' }}
-                  }
-                </span>
-              </div>
-            </div>
-
-            <!-- Botón de Cámara Principal -->
-            <sg-button
-              class="btn btn--camera-primary"
-              [class.btn--camera-limit]="isEvidenceLimitReached()"
-              (click)="openCameraCapture()"
-              [disabled]="!canCapture()"
-              title="Abrir cámara del dispositivo para capturar evidencia"
-            >
-              @if (isEvidenceLimitReached()) {
-                <sg-icon name="check-circle" [size]="16" />
-                <span>Límite completado ({{ maxEvidences() }}/{{ maxEvidences() }})</span>
-              } @else {
-                <sg-icon name="camera" [size]="16" />
-                <span>Tomar fotografía</span>
-              }
-            </sg-button>
-          </div>
-
-          <!-- Galería Espaciosa y Moderna de Evidencias -->
-          <div class="evidences-grid">
-            @for (evid of evidences(); track evid.id; let idx = $index) {
-              <article class="evidence-card">
-                <!-- Visor de la fotografía con zoom sutil al hover -->
-                <div class="evidence-card__preview" (click)="openPreview(evid)">
+          @if (evidences().length || canCapture()) {
+            <div class="gallery">
+              @for (evid of evidences(); track evid.id; let idx = $index) {
+                <button type="button" class="shot" (click)="openPreview(evid)" [attr.aria-label]="'Ver foto ' + (idx + 1)">
                   <img [src]="evid.url" [alt]="evid.fileName" loading="lazy" />
-
-                  <!-- Pill flotante con número de foto -->
-                  <span class="evidence-card__index-pill">
-                    Foto #{{ idx + 1 }}
-                  </span>
-
-                  <!-- Badge flotante de GPS activo si tiene coordenadas -->
-                  @if (evid.latitude) {
-                    <span class="evidence-card__gps-pill" [title]="'GPS: ' + evid.latitude + ', ' + evid.longitude">
-                      <sg-icon name="map-pin" [size]="11" />
-                      <span>GPS</span>
-                    </span>
-                  }
-
-                  <!-- Overlay de inspección moderna con efecto glassmorphism -->
-                  <div class="evidence-card__overlay">
-                    <span class="evidence-card__overlay-btn">
-                      <sg-icon name="eye" [size]="16" />
-                      <span>Ampliar foto</span>
-                    </span>
-                  </div>
-                </div>
-
-                <!-- Botón de eliminación flotante -->
-                <button
-                  type="button"
-                  class="evidence-card__remove"
-                  disabled
-                  title="Eliminar aún no está disponible"
-                  aria-label="Eliminar evidencia"
-                >
-                  <sg-icon name="trash" [size]="14" />
-                </button>
-
-                <!-- Información amplia y ordenada de la fotografía -->
-                <div class="evidence-card__info">
-                  <div class="evidence-card__header-row">
-                    <h3 class="evidence-card__name" [title]="evid.fileName">{{ evid.fileName }}</h3>
-                    <span class="evidence-card__size-pill">{{ formatBytes(evid.sizeBytes) }}</span>
-                  </div>
-
-                  <div class="evidence-card__meta-row">
-                    <div class="evidence-card__meta-item">
-                      <sg-icon name="clock" [size]="12" class="evidence-card__meta-icon" />
-                      <span>{{ formatTimestamp(evid.createdAt) }}</span>
-                    </div>
-
+                  <span class="shot__caption">
                     @if (evid.latitude) {
-                      <div class="evidence-card__meta-item evidence-card__meta-item--gps">
-                        <sg-icon name="map-pin" [size]="12" class="evidence-card__meta-icon" />
-                        <span>{{ evid.latitude | number:'1.4-4' }}, {{ evid.longitude | number:'1.4-4' }}</span>
-                      </div>
+                      <sg-icon name="map-pin" [size]="12" />
                     }
-                  </div>
-
-                  <!-- Botón secundario para ver imagen completa -->
-                  <button
-                    type="button"
-                    class="evidence-card__view-action"
-                    (click)="openPreview(evid)"
-                  >
-                    <sg-icon name="eye" [size]="13" />
-                    <span>Ver fotografía</span>
-                  </button>
-                </div>
-              </article>
-            }
-
-            <!-- Ranura interactiva para capturar la siguiente foto (si aún hay cupo) -->
-            @if (canCapture()) {
-              <button
-                type="button"
-                class="evidence-slot-card"
-                (click)="openCameraCapture()"
-                aria-label="Tomar siguiente fotografía con la cámara"
-              >
-                <div class="evidence-slot-card__icon-box">
-                  <sg-icon name="camera" [size]="28" />
-                  <span class="evidence-slot-card__plus-badge">+</span>
-                </div>
-                <strong class="evidence-slot-card__title">Tomar foto {{ evidences().length + 1 }}</strong>
-                <span class="evidence-slot-card__subtitle">
-                  {{ evidences().length === 0 ? 'Primera evidencia de avance' : 'Siguiente foto de inspección' }}
-                </span>
-                <span class="evidence-slot-card__cta">
-                  <sg-icon name="plus" [size]="13" />
-                  <span>Abrir cámara</span>
-                </span>
-              </button>
-            }
-          </div>
-
-          <!-- Guía informativa cuando no hay fotos en absoluto -->
-          @if (evidences().length === 0) {
-            <div class="evidence-guide-box">
-              <div class="evidence-guide-box__icon">
-                <sg-icon name="info-circle" [size]="16" />
-              </div>
-              <p class="evidence-guide-box__text">
-                Para completar esta labor toma mínimo {{ minEvidences() }} y máximo {{ maxEvidences() }} fotografías desde la cámara del dispositivo móvil o tableta. Las fotos capturan automáticamente coordenadas GPS y hora exacta.
-              </p>
+                    {{ formatTimestamp(evid.createdAt) }}
+                  </span>
+                </button>
+              }
+              @if (canCapture()) {
+                <button type="button" class="shot shot--add" (click)="openCameraCapture()">
+                  <sg-icon name="camera" [size]="24" />
+                  <span>Tomar foto</span>
+                </button>
+              }
             </div>
+          } @else {
+            <p class="empty">
+              <sg-icon name="camera" [size]="18" />
+              Sin fotos todavía
+            </p>
           }
         </section>
 
-        <!-- 3. Reporte de Novedades y Feedback de Participantes (tabla feedback - Estilo Publicación Profesional) -->
-        <section class="content-card" aria-label="Comentarios y reporte de novedades">
-          <div class="content-card__header">
-            <div>
-              <h2 class="content-card__title">Novedades y Observaciones</h2>
-              <p class="content-card__subtitle">
-                Canal colaborativo y bitácora técnica de campo
-              </p>
-            </div>
-          </div>
+        <section class="card" aria-label="Novedades y observaciones">
+          <h2 class="card__title">Observaciones</h2>
 
           @if (canPost()) {
-          <!-- Publicador de Novedades / Publicación -->
-          <div class="feed-composer">
-            <div class="feed-composer__header">
-              <span class="feed-composer__label">Tipo de publicación:</span>
-              <div class="feed-composer__chips">
-                <button
-                  type="button"
-                  class="feed-chip"
-                  [class.feed-chip--active]="newCommentCategory() === 'novedad'"
-                  (click)="newCommentCategory.set('novedad')"
-                >
-                  <sg-icon name="info-circle" [size]="13" />
-                  <span>Novedad en sitio</span>
-                </button>
-                <button
-                  type="button"
-                  class="feed-chip"
-                  [class.feed-chip--active]="newCommentCategory() === 'acceso'"
-                  (click)="newCommentCategory.set('acceso')"
-                >
-                  <sg-icon name="lock" [size]="13" />
-                  <span>Área bloqueada / Acceso</span>
-                </button>
-                <button
-                  type="button"
-                  class="feed-chip"
-                  [class.feed-chip--active]="newCommentCategory() === 'comentario'"
-                  (click)="newCommentCategory.set('comentario')"
-                >
-                  <sg-icon name="message-circle" [size]="13" />
-                  <span>Observación general</span>
-                </button>
-              </div>
-            </div>
-
-            <div class="feed-composer__main">
-              <div class="feed-avatar feed-avatar--composer" aria-hidden="true">
-                {{ getUserInitials(userName()) }}
-              </div>
-              <div class="feed-composer__input-wrapper">
-                <textarea
-                  #feedComposerTextarea
-                  rows="3"
-                  class="feed-composer__textarea"
-                  placeholder="Escribe una observación detallada, novedad técnica o requerimiento de campo..."
-                  [value]="newCommentText()"
-                  (input)="newCommentText.set($any($event.target).value)"
-                ></textarea>
-                <div class="feed-composer__footer">
-                  <span class="feed-composer__hint">
-                    Visible para el equipo y la dirección técnica
-                  </span>
-                  <sg-button
-                    class="btn btn--primary btn--feed-publish"
-                    (click)="onSubmitComment()"
-                    [disabled]="!newCommentText().trim() || publishing()"
-                    iconStart="send"
-                  >
-                    Publicar novedad
-                  </sg-button>
+            <div class="composer">
+              <textarea
+                rows="2"
+                class="composer__input"
+                aria-label="Nueva observación"
+                placeholder="Escribe una observación…"
+                [value]="newCommentText()"
+                (input)="newCommentText.set($any($event.target).value)"
+                (keydown.control.enter)="onSubmitComment()"
+              ></textarea>
+              <div class="composer__bar">
+                <div class="composer__modes" role="radiogroup" aria-label="Tipo">
+                  @for (category of categories; track category) {
+                    <button
+                      type="button"
+                      role="radio"
+                      class="mode"
+                      [class.mode--active]="newCommentCategory() === category"
+                      [attr.aria-checked]="newCommentCategory() === category"
+                      [title]="getCategoryLabel(category)"
+                      (click)="newCommentCategory.set(category)"
+                    >
+                      <sg-icon [name]="getCategoryIcon(category)" [size]="14" />
+                      {{ categoryShort[category] }}
+                    </button>
+                  }
                 </div>
+                <sg-button size="sm" iconStart="send" [disabled]="!newCommentText().trim() || publishing()" (click)="onSubmitComment()">
+                  Enviar
+                </sg-button>
               </div>
             </div>
-          </div>
           }
 
-          <!-- Muro de Novedades y Observaciones (Feed Profesional) -->
-          <div class="feed-stream">
-            @for (fb of feedbacks(); track fb.id) {
-              <article class="feed-post">
-                <div class="feed-post__top">
-                  <!-- Avatar con iniciales calculadas -->
-                  <div class="feed-avatar" aria-hidden="true">
-                    {{ getUserInitials(fb.authorName) }}
-                  </div>
+          @for (fb of feedbacks(); track fb.id) {
+            <article class="post">
+              <span class="avatar">{{ getUserInitials(fb.authorName) }}</span>
+              <div class="post__body">
+                <div class="bubble">
+                  <header class="bubble__header">
+                    <strong>{{ fb.authorName }}</strong>
+                    <sg-icon [name]="getCategoryIcon(fb.category)" [size]="12" [title]="getCategoryLabel(fb.category)" />
+                    <time [dateTime]="fb.createdAt">{{ formatTimestamp(fb.createdAt) }}</time>
+                  </header>
+                  <p>{{ fb.comment }}</p>
+                </div>
 
-                  <!-- Metadata del autor y categorización -->
-                  <div class="feed-post__author-meta">
-                    <div class="feed-post__headline">
-                      <strong class="feed-post__author-name">{{ fb.authorName }}</strong>
-                      @if (fb.authorRole) {
-                        <span class="feed-post__author-role">· {{ fb.authorRole }}</span>
-                      }
-                      <span class="feed-category-badge feed-category-badge--{{ fb.category }}">
-                        <sg-icon [name]="getCategoryIcon(fb.category)" [size]="12" />
-                        <span>{{ getCategoryLabel(fb.category) }}</span>
-                      </span>
+                @for (reply of fb.replies; track reply.id) {
+                  <div class="bubble bubble--reply">
+                    <header class="bubble__header">
+                      <strong>{{ reply.authorName }}</strong>
+                      <time [dateTime]="reply.createdAt">{{ formatTimestamp(reply.createdAt) }}</time>
+                    </header>
+                    <p>{{ reply.comment }}</p>
+                  </div>
+                }
+
+                @if (canPost()) {
+                  @if (activeReplyPostId() === fb.id) {
+                    <div class="reply">
+                      <input
+                        type="text"
+                        class="input"
+                        aria-label="Respuesta"
+                        placeholder="Responde…"
+                        [value]="replyDraftText()"
+                        (input)="replyDraftText.set($any($event.target).value)"
+                        (keydown.enter)="onSubmitReply(fb.id)"
+                        (keydown.escape)="toggleReplyInput(fb.id)"
+                      />
+                      <sg-button iconStart="send" ariaLabel="Enviar respuesta" title="Enviar" [disabled]="!replyDraftText().trim() || publishing()" (click)="onSubmitReply(fb.id)" />
                     </div>
-
-                    <time class="feed-post__timestamp" [dateTime]="fb.createdAt">
-                      <sg-icon name="clock" [size]="12" />
-                      <span>{{ formatTimestamp(fb.createdAt) }}</span>
-                    </time>
-                  </div>
-                </div>
-
-                <!-- Contenido legible y estructurado -->
-                <div class="feed-post__content">
-                  <p class="feed-post__text">{{ fb.comment }}</p>
-
-                </div>
-
-                <!-- Respuestas anidadas si existen en el hilo -->
-                @if (fb.replies && fb.replies.length > 0) {
-                  <div class="feed-replies">
-                    @for (reply of fb.replies; track reply.id) {
-                      <div class="feed-reply">
-                        <div class="feed-avatar feed-avatar--reply" aria-hidden="true">
-                          {{ getUserInitials(reply.authorName) }}
-                        </div>
-                        <div class="feed-reply__content">
-                          <div class="feed-reply__header">
-                            <strong class="feed-reply__author">{{ reply.authorName }}</strong>
-                            @if (reply.authorRole) {
-                              <span class="feed-reply__role">· {{ reply.authorRole }}</span>
-                            }
-                            <time class="feed-reply__time">{{ formatTimestamp(reply.createdAt) }}</time>
-                          </div>
-                          <p class="feed-reply__text">{{ reply.comment }}</p>
-                        </div>
-                      </div>
-                    }
-                  </div>
-                }
-
-                @if (canPost()) {
-                <!-- Barra de interacción -->
-                <div class="feed-post__actions">
-                  <button
-                    type="button"
-                    class="feed-action-btn"
-                    (click)="toggleReplyInput(fb.id)"
-                  >
-                    <sg-icon name="message" [size]="13" />
-                    <span>{{ activeReplyPostId() === fb.id ? 'Cerrar respuesta' : 'Responder' }}</span>
-                  </button>
-                </div>
-
-                <!-- Campo para responder al post -->
-                @if (activeReplyPostId() === fb.id) {
-                  <div class="feed-reply-box">
-                    <input
-                      type="text"
-                      class="feed-reply-input"
-                      placeholder="Escribe una respuesta técnica..."
-                      [value]="replyDraftText()"
-                      (input)="replyDraftText.set($any($event.target).value)"
-                      (keydown.enter)="onSubmitReply(fb.id)"
-                    />
-                    <sg-button
-                      class="btn btn--primary btn--reply-submit"
-                      (click)="onSubmitReply(fb.id)"
-                      [disabled]="!replyDraftText().trim() || publishing()"
-                    >
-                      Responder
-                    </sg-button>
-                  </div>
-                }
-                }
-              </article>
-            } @empty {
-              <div class="feed-empty-state" role="status" aria-live="polite">
-                <div class="feed-empty-state__left">
-                  <div class="feed-empty-state__icon" aria-hidden="true">
-                    <sg-icon name="message-circle" [size]="20" />
-                  </div>
-                  <div class="feed-empty-state__copy">
-                    <p class="feed-empty-state__title">Sin novedades registradas</p>
-                    <p class="feed-empty-state__desc">
-                      Los reportes de campo, alertas de acceso y observaciones del equipo aparecerán aquí.
-                    </p>
-                  </div>
-                </div>
-                @if (canPost()) {
-                <button
-                  type="button"
-                  class="feed-empty-state__btn"
-                  (click)="focusComposer()"
-                >
-                  <sg-icon name="pencil" [size]="14" />
-                  <span>Escribir observación</span>
-                </button>
+                  } @else {
+                    <button type="button" class="link" (click)="toggleReplyInput(fb.id)">Responder</button>
+                  }
                 }
               </div>
+            </article>
+          } @empty {
+            @if (!canPost()) {
+              <p class="empty">Sin observaciones</p>
             }
-          </div>
+          }
         </section>
       </div>
 
-      <!-- COLUMNA LATERAL (Información de la actividad, Historial y Trazabilidad) -->
-      <aside class="detail-sidebar-col">
-        <!-- Ficha de Información de la Actividad (Rediseño con espacios amplios y semántica adecuada) -->
-        <section class="content-card activity-info-card" aria-label="Información de la actividad">
-          <div class="content-card__header">
-            <div>
-              <h2 class="content-card__title">Información de la actividad</h2>
-              <p class="content-card__subtitle">Ubicación, parámetros y responsable</p>
-            </div>
-          </div>
+      <aside class="column">
+        <section class="card" aria-label="Detalles">
+          <h2 class="card__title">Detalles</h2>
 
-          <div class="activity-info-body">
-            <!-- Bloque 1: Ubicación -->
-            <div class="activity-info-section">
-              <div class="activity-info-section__header">
-                <sg-icon name="building" [size]="14" />
-                <span>Ubicación</span>
-              </div>
-              <div class="activity-info-fields">
-                <div class="activity-field">
-                  <span class="activity-field__label">Proyecto</span>
-                  <span class="activity-field__value">{{ item.projectName }} <small class="activity-field__code">({{ item.projectCode }})</small></span>
-                </div>
-
-                <div class="activity-field">
-                  <span class="activity-field__label">Área operativa</span>
-                  <span class="activity-field__value">{{ item.areaName || 'Área general' }}</span>
-                </div>
-
-                @if (item.subareaName) {
-                  <div class="activity-field">
-                    <span class="activity-field__label">Subárea</span>
-                    <span class="activity-field__value">{{ item.subareaName }}</span>
-                  </div>
-                }
-              </div>
-            </div>
-
-            <!-- Bloque 2: Planificación -->
-            <div class="activity-info-section">
-              <div class="activity-info-section__header">
-                <sg-icon name="calendar" [size]="14" />
-                <span>Planificación</span>
-              </div>
-              @if (draft(); as form) {
-                <div class="activity-info-fields">
-                  <sg-select
-                    label="Responsable asignado"
-                    [options]="assigneeOptions()"
-                    [value]="form.assigneeId"
-                    (valueChange)="patchDraft({ assigneeId: $event })"
-                  />
-                  @if (form.assigneeId !== item.assigneeId) {
-                    <small>Quedará pendiente para que el nuevo responsable la inicie.</small>
-                  }
-                  <sg-select
-                    label="Prioridad"
-                    [options]="priorityOptions"
-                    [value]="form.priority"
-                    (valueChange)="patchDraft({ priority: $any($event) })"
-                  />
-                  <label class="activity-field">
-                    <span class="activity-field__label">Fecha programada</span>
-                    <sg-date-field [value]="form.startDate" (valueChange)="patchDraft({ startDate: $event })" />
-                  </label>
-                  <label class="activity-field">
-                    <span class="activity-field__label">Fecha límite</span>
-                    <sg-date-field [value]="form.dueDate" (valueChange)="patchDraft({ dueDate: $event })" />
-                  </label>
-                  <label class="activity-field">
-                    <span class="activity-field__label">Tiempo estimado (minutos)</span>
-                    <sg-number-field [min]="1" [max]="10080" [value]="form.estimatedMinutes" [nullable]="true" (valueChange)="patchDraft({ estimatedMinutes: $event })" />
-                  </label>
-                </div>
-              } @else {
-              <div class="activity-info-fields">
-                <div class="activity-field">
-                  <span class="activity-field__label">Responsable asignado</span>
-                  <span class="activity-field__value font-semibold">
-                    {{ item.assigneeName }}
-                  </span>
-                </div>
-
-                <div class="activity-field">
-                  <span class="activity-field__label">Fecha programada</span>
-                  <span class="activity-field__value">{{ item.startDate || 'No programada' }}</span>
-                </div>
-
-                <div class="activity-field">
-                  <span class="activity-field__label">Fecha límite</span>
-                  <span class="activity-field__value font-semibold text-strong">{{ item.dueDate }}</span>
-                </div>
-
-                <div class="activity-field">
-                  <span class="activity-field__label">Tiempo estimado pactado</span>
-                  <span class="activity-field__value">{{ formatEstimatedMinutes(item.estimatedMinutes) }}</span>
-                </div>
-              </div>
+          @if (draft(); as form) {
+            <sg-select label="Responsable" [options]="assigneeOptions()" [value]="form.assigneeId" (valueChange)="patchDraft({ assigneeId: $event })" />
+            @if (form.assigneeId !== item.assigneeId) {
+              <small class="hint">Quedará pendiente para que el nuevo responsable la inicie.</small>
+            }
+            <sg-select label="Prioridad" [options]="priorityOptions" [value]="form.priority" (valueChange)="patchDraft({ priority: $any($event) })" />
+            <label class="field">
+              <span>Fecha programada</span>
+              <sg-date-field [value]="form.startDate" (valueChange)="patchDraft({ startDate: $event })" />
+            </label>
+            <label class="field">
+              <span>Fecha límite</span>
+              <sg-date-field [value]="form.dueDate" (valueChange)="patchDraft({ dueDate: $event })" />
+            </label>
+            <label class="field">
+              <span>Tiempo estimado (minutos)</span>
+              <sg-number-field [min]="1" [max]="10080" [value]="form.estimatedMinutes" [nullable]="true" (valueChange)="patchDraft({ estimatedMinutes: $event })" />
+            </label>
+          } @else {
+            <dl class="facts">
+              <div><dt>Área</dt><dd>{{ item.areaName || 'General' }}</dd></div>
+              @if (item.subareaName) {
+                <div><dt>Subárea</dt><dd>{{ item.subareaName }}</dd></div>
               }
-            </div>
-          </div>
+              <div><dt>Proyecto</dt><dd>{{ item.projectCode }}</dd></div>
+              <div><dt>Programada</dt><dd>{{ item.startDate ? formatDay(item.startDate) : '—' }}</dd></div>
+              <div><dt>Fecha límite</dt><dd>{{ formatDay(item.dueDate) }}</dd></div>
+              <div><dt>Estimado</dt><dd>{{ formatEstimatedMinutes(item.estimatedMinutes) }}</dd></div>
+            </dl>
+          }
         </section>
 
-        <!-- Historial Cronológico y Trazabilidad (Auditoría limpia y compacta en móvil) -->
-        <section class="content-card timeline-card" aria-label="Historial y auditoría de eventos">
-          <div class="content-card__header">
-            <div>
-              <h2 class="content-card__title">Historial y trazabilidad</h2>
-              <p class="content-card__subtitle">Registro cronológico de actividades</p>
-            </div>
-            <span class="timeline-count-badge">
-              {{ timelineEvents().length }} {{ timelineEvents().length === 1 ? 'evento' : 'eventos' }}
-            </span>
-          </div>
+        <section class="card" aria-label="Historial">
+          <h2 class="card__title">Historial</h2>
 
-          <div class="timeline">
+          <ol class="history">
             @for (ev of visibleTimelineEvents(); track ev.id) {
-              <div class="timeline-item timeline-item--{{ ev.badgeSeverity || 'info' }}">
-                <div class="timeline-item__icon-node">
-                  <sg-icon [name]="ev.iconName || 'check-circle'" [size]="13" />
+              <li class="event event--{{ ev.badgeSeverity }}">
+                <span class="event__icon"><sg-icon [name]="ev.iconName" [size]="12" /></span>
+                <div class="event__body">
+                  <span class="event__title" [title]="ev.description ?? ''">{{ ev.title }}</span>
+                  <span class="event__meta">{{ ev.author }} · {{ formatTimestamp(ev.timestamp) }}</span>
                 </div>
-                <div class="timeline-item__content">
-                  <div class="timeline-item__header">
-                    <span class="timeline-item__title">{{ ev.title }}</span>
-                    <span class="timeline-item__time">{{ formatTimestamp(ev.timestamp) }}</span>
-                  </div>
-                  @if (ev.description) {
-                    <p class="timeline-item__desc">{{ ev.description }}</p>
-                  }
-                  <div class="timeline-item__footer">
-                    <sg-icon name="user" [size]="11" class="timeline-item__actor-icon" />
-                    <span class="timeline-item__actor">{{ ev.author }}</span>
-                  </div>
-                </div>
-              </div>
+              </li>
             } @empty {
-              <p class="timeline-empty">Sin eventos registrados.</p>
+              <li class="empty">Sin eventos</li>
             }
-          </div>
+          </ol>
 
           @if (timelineEvents().length > 3) {
-            <button
-              type="button"
-              class="btn-timeline-toggle"
-              (click)="toggleTimelineExpanded()"
-            >
-              <sg-icon [name]="isTimelineExpanded() ? 'chevron-up' : 'chevron-down'" [size]="14" />
-              <span>
-                {{ isTimelineExpanded() ? 'Mostrar menos' : 'Ver historial completo (' + timelineEvents().length + ' eventos)' }}
-              </span>
+            <button type="button" class="link" (click)="toggleTimelineExpanded()">
+              {{ isTimelineExpanded() ? 'Ver menos' : 'Ver todo (' + timelineEvents().length + ')' }}
             </button>
           }
         </section>
       </aside>
     </div>
 
-    <!-- Barra de Acciones Móvil Fija (Mobile Floating / Sticky Action Bar) -->
-    <div class="mobile-sticky-action-bar">
-      @if (isEmployee()) {
-        @if (isMine() && item.status === 'pending') {
-          <sg-button class="btn btn--mobile-primary" (click)="onStartExecution()" iconStart="player-play">
-            Iniciar ejecución
+    <!-- En el móvil, quien ejecuta tiene la acción siempre a mano -->
+    @if (isEmployee() && isMine() && (item.status === 'pending' || working())) {
+      <div class="action-bar">
+        @if (item.status === 'pending') {
+          <sg-button (click)="onStartExecution()" iconStart="player-play">Iniciar</sg-button>
+        } @else {
+          <sg-button variant="secondary" (click)="openCameraCapture()" [disabled]="!canCapture()" iconStart="camera">
+            Tomar foto
           </sg-button>
+          @if (item.progress === 100) {
+            <sg-button variant="success" (click)="onCompleteAssignment()" [disabled]="busy() || evidences().length < minEvidences()" iconStart="check">
+              Finalizar
+            </sg-button>
+          }
         }
-
-        <sg-button
-          class="btn btn--mobile-camera"
-          (click)="openCameraCapture()"
-          [disabled]="!canCapture()"
-          iconStart="camera"
-        >
-          {{ isEvidenceLimitReached() ? 'Fotos completas (' + maxEvidences() + '/' + maxEvidences() + ')' : 'Tomar fotografía' }}
-        </sg-button>
-
-        @if (working() && item.progress === 100) {
-          <sg-button
-            class="btn btn--mobile-complete"
-            variant="success"
-            (click)="onCompleteAssignment()"
-            [disabled]="busy() || evidences().length < minEvidences()"
-            iconStart="check"
-          >
-            Finalizar labor
-          </sg-button>
-        }
-      } @else {
-        <sg-button
-          class="btn btn--mobile-secondary"
-          variant="secondary"
-          [disabled]="!canManage"
-          (click)="nonComplianceModalOpen.set(true)"
-          iconStart="alert"
-        >
-          Incumplimiento
-        </sg-button>
-        <sg-button
-          class="btn btn--mobile-primary"
-          [disabled]="!canReopen()"
-          (click)="reopenModalOpen.set(true)"
-          iconStart="refresh"
-        >
-          Reabrir
-        </sg-button>
-      }
-    </div>
+      </div>
+    }
 
     @if (cameraOpen() && item.latitude !== null && item.longitude !== null) {
       <sg-field-camera
@@ -1057,7 +527,7 @@
     <sg-icon name="alert-circle" [size]="48" class="not-found-icon" />
     <h2>Asignación no encontrada</h2>
     <p>El identificador no corresponde a ninguna asignación activa de la cartera.</p>
-    <sg-button class="btn btn--primary" link="/app/assignments">Volver a asignaciones</sg-button>
+    <sg-button link="/app/assignments">Volver a asignaciones</sg-button>
   </div>
   } @else {
     <p role="status">Cargando asignación…</p>

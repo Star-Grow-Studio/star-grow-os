@@ -3,11 +3,9 @@ import { DateFormatService } from '@core/preferences/date-format.service';
 import {
   ChangeDetectionStrategy,
   Component,
-  type ElementRef,
   computed,
   inject,
   signal,
-  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
@@ -34,7 +32,6 @@ import {
 } from '../../models/assignment.model';
 import {
   AssignmentsApiService,
-  statusLabel,
   type Assignment,
   type AssignmentHistory,
   type Assignee,
@@ -77,24 +74,7 @@ type EvidencePhoto = Evidence & { readonly latitude?: number; readonly longitude
     DropdownTriggerDirective,
   ],
   templateUrl: './assignment-view.page.html',
-  styleUrl: '../assignment-detail/assignment-detail.page.scss',
-  styles: `
-    :host button:disabled { opacity: 0.55; cursor: not-allowed; }
-    .non-compliance-alert--reopened { background: var(--color-info-soft, rgba(59, 130, 246, 0.1)); }
-    .non-compliance-alert--reopened .non-compliance-alert__icon,
-    .non-compliance-alert--reopened .non-compliance-alert__title { color: var(--color-info); }
-    .non-compliance-alert--cancelled { background: var(--color-surface-muted); }
-    .non-compliance-alert--cancelled .non-compliance-alert__icon,
-    .non-compliance-alert--cancelled .non-compliance-alert__title { color: inherit; }
-    .asg-menu { display: flex; flex-direction: column; gap: 2px; }
-    .asg-menu__item {
-      display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px;
-      border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-text-strong);
-      font-family: inherit; font-size: 13px; font-weight: 500; text-align: left; white-space: nowrap; cursor: pointer;
-    }
-    .asg-menu__item:hover, .asg-menu__item:focus-visible { background: var(--color-surface-muted); }
-    .asg-menu__item--danger { color: var(--color-danger); }
-  `,
+  styleUrl: './assignment-view.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AssignmentViewPage {
@@ -103,7 +83,28 @@ export class AssignmentViewPage {
   private readonly session = inject(SessionService);
   private readonly permissions = inject(PermissionService);
 
-  protected readonly statusLabel = statusLabel;
+  protected readonly categories: readonly FeedbackCategory[] = ['novedad', 'acceso', 'comentario'];
+  protected readonly categoryShort: Readonly<Record<FeedbackCategory, string>> = {
+    novedad: 'Novedad',
+    acceso: 'Acceso',
+    comentario: 'Comentario',
+  };
+  protected readonly steps = computed(() => {
+    const item = this.assignment();
+    if (!item) return [];
+    if (item.status === 'cancelled') {
+      return [
+        { label: 'Pendiente', state: 'done' },
+        { label: 'Cancelada', state: 'rejected' },
+      ];
+    }
+    const flow = ['pending', 'in_progress', 'completed'];
+    const current = item.status === 'completed' ? flow.length : flow.indexOf(item.status);
+    return ['Pendiente', 'En curso', 'Completada'].map((label, index) => ({
+      label: item.overdue && index === current ? `${label} · vencida` : label,
+      state: index < current ? 'done' : index > current ? 'pending' : item.overdue ? 'late' : 'current',
+    }));
+  });
   protected readonly maxEvidences = computed(
     () => this.assignment()?.rules?.maxEvidences ?? MAX_EVIDENCES_PER_ASSIGNMENT,
   );
@@ -128,24 +129,8 @@ export class AssignmentViewPage {
   protected readonly newCommentCategory = signal<FeedbackCategory>('novedad');
   protected readonly activeReplyPostId = signal<string | null>(null);
   protected readonly replyDraftText = signal('');
-  private readonly composer = viewChild<ElementRef<HTMLTextAreaElement>>('feedComposerTextarea');
 
   protected readonly isEmployee = computed(() => this.permissions.primaryRole() === UserRole.EMPLOYEE);
-  protected readonly userRoleName = computed(() => {
-    switch (this.permissions.primaryRole()) {
-      case UserRole.PLATFORM_ADMIN:
-        return 'Administrador de plataforma';
-      case UserRole.TENANT_ADMIN:
-        return 'Administrador';
-      case UserRole.OWNER:
-        return 'Responsable del proyecto';
-      case UserRole.EMPLOYEE:
-        return 'Colaborador en campo';
-      default:
-        return 'Colaborador';
-    }
-  });
-
   protected readonly canManage = this.permissions.hasBackendPermission('assignments:create');
   protected readonly history = signal<AssignmentHistory>({ nonCompliances: [], reopenings: [], changes: [] });
   /** Copia editable; `null` fuera del modo edición. */
@@ -292,8 +277,7 @@ export class AssignmentViewPage {
     return {
       status: isDone ? ('completed' as const) : status,
       label: isDone ? 'Labor completada' : status === 'exceeded' ? 'Tiempo superado' : 'En ejecución',
-      statusLabel,
-      stateMessage,
+          stateMessage,
       estimatedText: `${estimated} min (${(estimated / 60).toFixed(1)}h)`,
       formattedEstimated: formatMins(estimated),
       elapsedMinutes,
@@ -618,10 +602,6 @@ export class AssignmentViewPage {
     });
   }
 
-  protected focusComposer(): void {
-    this.composer()?.nativeElement.focus();
-  }
-
   protected getUserInitials(name: string): string {
     const [first = '', second] = name.trim().split(/\s+/);
     return (second ? first.charAt(0) + second.charAt(0) : first.slice(0, 2)).toUpperCase() || 'CO';
@@ -659,6 +639,10 @@ export class AssignmentViewPage {
     const mb = bytes / (1024 * 1024);
     if (mb >= 1) return `${mb.toFixed(1)} MB`;
     return `${Math.round(bytes / 1024)} KB`;
+  }
+
+  protected formatDay(day: string): string {
+    return this.dates.date(day);
   }
 
   protected formatTimestamp(iso: string): string {
