@@ -1,6 +1,8 @@
+import { createAppError } from '@shared/models/app-error.model';
+import { STORAGE_KEYS } from '@core/storage/storage-keys';
 import '@angular/compiler';
 import { TestBed } from '@angular/core/testing';
-import { forkJoin, of, Subject, throwError } from 'rxjs';
+import { forkJoin, of, Subject, throwError, firstValueFrom } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type {
@@ -139,6 +141,41 @@ describe('AuthService', () => {
     session = TestBed.inject(SessionService);
   });
 
+  describe('renovación transparente', () => {
+    const signIn = () =>
+      firstValueFrom(service.login({ email: 'admin@platform.local', password: 'Dev12345!', remember: true }));
+    const failWith = (kind: 'network' | 'unauthorized') =>
+      apiMock.refresh.mockReturnValue(throwError(() => createAppError({ kind, userMessage: kind })));
+
+    it('conserva la sesión si el servidor no responde', async () => {
+      await signIn();
+      failWith('network');
+      await expect(firstValueFrom(service.refreshOnce())).rejects.toBeTruthy();
+      expect(session.refreshToken()).toBe('ref-1');
+    });
+
+    it('la cierra si el servidor la rechaza', async () => {
+      await signIn();
+      failWith('unauthorized');
+      await expect(firstValueFrom(service.refreshOnce())).rejects.toBeTruthy();
+      expect(session.isAuthenticated()).toBe(false);
+    });
+
+    it('usa los tokens que otra pestaña ya renovó en vez de reutilizar los viejos', async () => {
+      await signIn();
+      const storage = TestBed.inject(StorageService);
+      storage.write(STORAGE_KEYS.session, {
+        ...session.session()!,
+        tokens: { accessToken: 'acc-otra', refreshToken: 'ref-otra' },
+      });
+      await expect(firstValueFrom(service.refreshOnce())).resolves.toEqual({
+        accessToken: 'acc-otra',
+        refreshToken: 'ref-otra',
+      });
+      expect(apiMock.refresh).not.toHaveBeenCalled();
+    });
+  });
+
   it('comparte un único refresh en vuelo para llamadas concurrentes (refreshOnce)', async () => {
     await new Promise<void>((resolve) => {
       service.login({ email: 'admin@platform.local', password: 'Dev12345!', remember: true }).subscribe(() => resolve());
@@ -186,7 +223,7 @@ describe('AuthService', () => {
       service.login({ email: 'admin@platform.local', password: 'Dev12345!', remember: true }).subscribe(() => resolve());
     });
 
-    apiMock.refresh.mockReturnValue(throwError(() => new Error('revoked')));
+    apiMock.refresh.mockReturnValue(throwError(() => createAppError({ kind: 'unauthorized', userMessage: 'revocado' })));
 
     await new Promise<void>((resolve) => {
       service.refreshOnce().subscribe({

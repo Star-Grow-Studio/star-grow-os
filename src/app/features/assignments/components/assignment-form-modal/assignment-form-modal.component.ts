@@ -20,11 +20,14 @@ import type {
   CreateAssignmentDto,
   UpdateAssignmentDto,
 } from '../../models/assignment.model';
+import { DateFieldComponent } from '@shared/components/date-field/date-field.component';
+import { ButtonComponent } from '@shared/components/button/button.component';
+import { NumberFieldComponent } from '@shared/components/number-field/number-field.component';
 
 @Component({
   selector: 'sg-assignment-form-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, IconComponent, SelectComponent],
+  imports: [NumberFieldComponent, ButtonComponent, DateFieldComponent, CommonModule, FormsModule, IconComponent, SelectComponent],
   templateUrl: './assignment-form-modal.component.html',
   styleUrl: './assignment-form-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

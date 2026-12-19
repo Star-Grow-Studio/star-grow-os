@@ -12,11 +12,6 @@ describe('SelectComponent (UI Directorio)', () => {
     { value: '3', label: 'Opción 3' },
   ];
 
-  const sixteenOptions: SelectOption[] = Array.from({ length: 16 }, (_, i) => ({
-    value: `opt-${i + 1}`,
-    label: `Elemento ${i + 1} Catálogo`,
-  }));
-
   const fifteenOptions: SelectOption[] = Array.from({ length: 15 }, (_, i) => ({
     value: `opt-${i + 1}`,
     label: `Elemento ${i + 1}`,
@@ -53,8 +48,8 @@ describe('SelectComponent (UI Directorio)', () => {
   });
 
   describe('2. Regla de visualización del buscador dinámico (Sección 3.1)', () => {
-    it('NO activa el buscador cuando hay 15 opciones o menos', () => {
-      fixture.componentRef.setInput('options', fifteenOptions);
+    it('NO activa el buscador con menos de 10 opciones', () => {
+      fixture.componentRef.setInput('options', fifteenOptions.slice(0, 9));
       fixture.detectChanges();
 
       expect(component['hasSearch']()).toBe(false);
@@ -66,8 +61,8 @@ describe('SelectComponent (UI Directorio)', () => {
       expect(searchInput).toBeNull();
     });
 
-    it('DEBE activar automáticamente el buscador cuando hay 16 opciones o más', () => {
-      fixture.componentRef.setInput('options', sixteenOptions);
+    it('DEBE activar automáticamente el buscador desde 10 opciones', () => {
+      fixture.componentRef.setInput('options', fifteenOptions.slice(0, 10));
       fixture.detectChanges();
 
       expect(component['hasSearch']()).toBe(true);
@@ -178,6 +173,7 @@ describe('SelectComponent (UI Directorio)', () => {
       let emittedOption: SelectOption | undefined;
       component.selectionChange.subscribe((o) => (emittedOption = o));
 
+      component['toggleOpen']();
       component['selectOption'](smallOptions[0]);
       fixture.detectChanges();
 

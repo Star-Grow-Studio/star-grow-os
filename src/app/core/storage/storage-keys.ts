@@ -11,6 +11,11 @@ export const STORAGE_KEYS = {
   sidebarCollapsed: 'layout.sidebarCollapsed',
   /** Portafolio de proyectos (creados/editados en modo simulado). */
   projects: 'projects.items',
+  /**
+   * Datos de un proyecto que la API aún no gestiona (tareas, fotos, equipo, actividad).
+   * Se guardan localmente por id mientras esos módulos se migran al backend.
+   */
+  projectExtras: 'projects.extras',
   /** Solicitudes / Novedades de usuarios y reportantes (project_requests). */
   requests: 'requests.items',
   /** Configuraciones del portal público por proyecto. */

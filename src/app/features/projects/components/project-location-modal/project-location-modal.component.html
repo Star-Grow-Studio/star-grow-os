@@ -1,0 +1,32 @@
+<div class="backdrop" (click)="closeModal.emit()">
+  <form
+    class="card form"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Ubicación del proyecto"
+    (click)="$event.stopPropagation()"
+    (ngSubmit)="save()"
+  >
+    <h2>Ubicación del proyecto</h2>
+    <p class="muted">Las fotos de las asignaciones solo se aceptan dentro de este radio.</p>
+    <sg-location-picker [(value)]="point" [radius]="radius()" />
+    <label>
+      Radio permitido
+      <sg-select
+        [options]="radiusOptions"
+        [value]="radius().toString()"
+        (valueChange)="radius.set(+$event)"
+        ariaLabel="Radio permitido"
+      />
+    </label>
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    <div class="actions">
+      <sg-button class="btn btn--primary" type="submit" [disabled]="busy()">
+        {{ busy() ? 'Guardando…' : 'Guardar' }}
+      </sg-button>
+      <sg-button class="btn" variant="secondary" (click)="closeModal.emit()">Cancelar</sg-button>
+    </div>
+  </form>
+</div>

@@ -1,0 +1,35 @@
+@if (isOpen()) {
+  <div class="modal-overlay" (click)="onClose()"></div>
+
+  <div class="modal-dialog" role="alertdialog" aria-modal="true" aria-labelledby="archive-project-title">
+    <div class="modal-icon-box modal-icon-box--warning">
+      <sg-icon name="alert" [size]="24" />
+    </div>
+
+    <h3 id="archive-project-title" class="modal-title">¿Archivar este proyecto?</h3>
+    <p class="modal-description">
+      <strong>«{{ projectName() }}»</strong> dejará de aparecer en el listado. La información se
+      conserva en el sistema y su código no podrá reutilizarse.
+    </p>
+
+    <div class="modal-actions">
+      <button
+        type="button"
+        class="modal-btn modal-btn--secondary"
+        [disabled]="isBusy()"
+        (click)="onClose()"
+      >
+        Cancelar
+      </button>
+
+      <button
+        type="button"
+        class="modal-btn modal-btn--danger"
+        [disabled]="isBusy()"
+        (click)="onConfirm()"
+      >
+        <span>{{ isBusy() ? 'Archivando…' : 'Archivar proyecto' }}</span>
+      </button>
+    </div>
+  </div>
+}

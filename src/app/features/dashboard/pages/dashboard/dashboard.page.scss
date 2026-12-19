@@ -134,7 +134,8 @@
   }
 
   @include bp.up('lg') {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    // Las tarjetas dependen del rol: se reparten el ancho sin dejar una sola abajo.
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
     gap: 16px;
   }
 }
@@ -173,5 +174,16 @@
 .dashboard__analytics-row--split {
   @include bp.up('lg') {
     grid-template-columns: 1.6fr 1fr;
+  }
+}
+
+// Según el rol faltan bloques: los que quedan ocupan todo el ancho.
+.dashboard__analytics-row > :only-child {
+  grid-column: 1 / -1;
+}
+
+@include bp.up('lg') {
+  .dashboard__analytics-row:not(.dashboard__analytics-row--split):has(> :nth-child(2):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

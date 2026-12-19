@@ -14,20 +14,27 @@
   }
 </ng-template>
 
-@if (routerLink(); as link) {
+@if (link() ?? routerLink(); as destination) {
   <a
     class="sg-button__control"
-    [routerLink]="link"
+    [routerLink]="destination"
+    [queryParams]="queryParams()"
+    [attr.target]="target()"
     [attr.aria-label]="ariaLabel()"
     [attr.aria-busy]="loading() || null"
     [attr.aria-disabled]="isDisabled() || null"
   >
     <ng-container [ngTemplateOutlet]="content" />
   </a>
+} @else if (href(); as url) {
+  <a class="sg-button__control" [href]="url" [attr.target]="target()" [attr.aria-label]="ariaLabel()">
+    <ng-container [ngTemplateOutlet]="content" />
+  </a>
 } @else {
   <button
     class="sg-button__control"
     [attr.type]="type()"
+    [attr.form]="form()"
     [disabled]="isDisabled()"
     [attr.aria-label]="ariaLabel()"
     [attr.aria-busy]="loading() || null"

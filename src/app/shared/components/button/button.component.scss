@@ -1,7 +1,7 @@
 :host {
   display: inline-flex;
+  flex-shrink: 0;
   max-width: 100%;
-  min-width: 0;
 }
 
 :host(.sg-button--full) {
@@ -16,13 +16,14 @@
   justify-content: center;
   width: 100%;
   min-height: var(--control-height-md);
+  padding-block: var(--space-1);
   padding-inline: var(--space-4);
   border: 1px solid transparent;
   border-radius: var(--radius-base);
   font-family: var(--font-family-base);
   font-size: var(--font-size-md);
   font-weight: 600;
-  white-space: nowrap;
+  text-align: center;
   text-decoration: none;
   cursor: pointer;
   transition:
@@ -52,8 +53,21 @@
   }
 }
 
+// Cuando el ícono llega como contenido (etiquetas condicionales), se alinea igual que `iconStart`.
+.sg-button__label {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: center;
+}
+
 .sg-button__label:empty {
   display: none;
+}
+
+// El ícono nunca cede su espacio al texto.
+.sg-button__control sg-icon {
+  flex-shrink: 0;
 }
 
 .sg-button__spinner {
@@ -114,6 +128,25 @@
   }
 }
 
+:host(.sg-button--success) .sg-button__control {
+  background-color: var(--color-success);
+  color: var(--color-on-primary);
+
+  &:hover:not(:disabled):not([aria-disabled='true']) {
+    background-color: color-mix(in srgb, var(--color-success) 88%, black);
+  }
+}
+
+:host(.sg-button--danger-outline) .sg-button__control {
+  border-color: var(--color-danger);
+  background-color: transparent;
+  color: var(--color-danger);
+
+  &:hover:not(:disabled):not([aria-disabled='true']) {
+    background-color: var(--color-danger-soft);
+  }
+}
+
 // --- Densidades --------------------------------------------------------------
 
 :host(.sg-button--sm) .sg-button__control {
@@ -126,4 +159,11 @@
   min-height: var(--control-height-lg);
   padding-inline: var(--space-5);
   font-size: var(--font-size-lg);
+}
+
+// --- Solo ícono ---------------------------------------------------------------
+
+:host .sg-button__control:has(.sg-button__label:empty) {
+  aspect-ratio: 1;
+  padding-inline: 0;
 }

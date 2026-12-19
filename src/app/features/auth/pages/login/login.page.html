@@ -5,13 +5,26 @@
     </div>
 
     <div class="login-page__form-wrapper">
-      <sg-login-form
-        #loginForm
-        [minPasswordLength]="minPasswordLength"
-        [isSubmitting]="submitting()"
-        [errorMessage]="errorMessage()"
-        (formSubmitted)="onFormSubmitted($event)"
-      />
+      @if (challenge()) {
+        <form class="login-page__code" (ngSubmit)="submitCode()">
+          <h1 class="login-page__code-title">Verificación en dos pasos</h1>
+          <p class="login-page__code-text">Escribe el código de tu app autenticadora o uno de respaldo.</p>
+          @if (errorMessage()) {
+            <p class="login-page__code-error" role="alert">{{ errorMessage() }}</p>
+          }
+          <sg-input-field label="Código" [(ngModel)]="code" name="code" autocomplete="one-time-code" />
+          <sg-button type="submit" variant="primary" size="lg" [fullWidth]="true" [loading]="submitting()">Verificar</sg-button>
+          <sg-button variant="ghost" [fullWidth]="true" (click)="cancelCode()">Volver</sg-button>
+        </form>
+      } @else {
+        <sg-login-form
+          #loginForm
+          [minPasswordLength]="minPasswordLength"
+          [isSubmitting]="submitting()"
+          [errorMessage]="errorMessage()"
+          (formSubmitted)="onFormSubmitted($event)"
+        />
+      }
 
       <!-- @if (demoAccounts().length > 0) {
         <aside class="login-page__demo">

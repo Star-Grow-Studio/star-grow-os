@@ -1,0 +1,164 @@
+@if (hasAreas()) {
+  <div class="gallery-toolbar">
+    <span class="gallery-toolbar__hint">
+      {{ readonly() ? '' : 'Marca una o varias fotos para moverlas de ubicación.' }}
+    </span>
+    <button type="button" class="gallery-link" (click)="toggleAll()">
+      {{ allCollapsed() ? 'Expandir todo' : 'Contraer todo' }}
+    </button>
+  </div>
+}
+
+@for (group of groups(); track group.id) {
+  <section
+    class="location"
+    [class.location--unassigned]="!group.id && hasAreas()"
+    [class.location--drop]="dropTarget() === group.id"
+    [attr.id]="'photos-' + group.id"
+    [attr.aria-label]="group.name"
+    (dragover)="onDragOver($event, group.id)"
+    (dragleave)="onDragLeave($event)"
+    (drop)="onDrop($event, group.id)"
+  >
+    @let open = !collapsed().has(group.id);
+
+    @if (hasAreas()) {
+      <ng-container
+        [ngTemplateOutlet]="header"
+        [ngTemplateOutletContext]="{ $implicit: group, level: 0 }"
+      />
+    }
+
+    @if (open || !hasAreas()) {
+      <div class="location__body">
+        @if (group.photos.length) {
+          <ng-container [ngTemplateOutlet]="grid" [ngTemplateOutletContext]="{ $implicit: group.photos }" />
+        }
+
+        @for (sub of group.subgroups; track sub.id) {
+          <div
+            class="sublocation"
+            [class.location--drop]="dropTarget() === sub.id"
+            [attr.id]="'photos-' + sub.id"
+            (dragover)="onDragOver($event, sub.id)"
+            (dragleave)="onDragLeave($event)"
+            (drop)="onDrop($event, sub.id)"
+          >
+            <ng-container
+              [ngTemplateOutlet]="header"
+              [ngTemplateOutletContext]="{ $implicit: sub, level: 1 }"
+            />
+            @if (sub.photos.length && !collapsed().has(sub.id)) {
+              <ng-container [ngTemplateOutlet]="grid" [ngTemplateOutletContext]="{ $implicit: sub.photos }" />
+            }
+          </div>
+        }
+      </div>
+    }
+  </section>
+}
+
+@if (selected().length) {
+  <div class="selection-bar" role="region" aria-label="Fotos seleccionadas">
+    <span class="selection-bar__count" aria-live="polite">
+      {{ selected().length === 1 ? '1 seleccionada' : selected().length + ' seleccionadas' }}
+    </span>
+    <button type="button" class="selection-bar__primary" (click)="move.emit(selected())">
+      <sg-icon name="folder" [size]="15" />
+      <span>Mover</span>
+    </button>
+    <button type="button" class="gallery-link" (click)="clearSelection()">Cancelar</button>
+  </div>
+}
+
+<ng-template #header let-group let-level="level">
+  @let expandable = group.photos.length > 0 || group.subgroups.length > 0;
+  @let expanded = !collapsed().has(group.id);
+
+  <header class="location__header" [class.location__header--sub]="level">
+    <button
+      type="button"
+      class="location__toggle"
+      [disabled]="!expandable"
+      [attr.aria-expanded]="expandable ? expanded : null"
+      (click)="toggleCollapsed(group.id)"
+    >
+      <sg-icon
+        class="location__chevron"
+        [name]="expandable && expanded ? 'chevron-down' : 'chevron-right'"
+        [size]="14"
+      />
+      @if (!level) {
+        <sg-icon class="location__icon" [name]="group.id ? 'folder' : 'image'" [size]="16" />
+      }
+      <span class="location__name" [title]="group.name">{{ group.name }}</span>
+      <span class="location__count">{{ countLabel(group.total) }}</span>
+    </button>
+
+    @if (group.photos.length > 1 && !readonly()) {
+      <button type="button" class="gallery-link" (click)="toggleGroupSelection(group)">
+        {{ isGroupSelected(group) ? 'Quitar selección' : 'Seleccionar' }}
+      </button>
+    }
+    @if (group.id && !readonly()) {
+      <button
+        type="button"
+        class="location__upload"
+        (click)="requestUpload(group.id)"
+        [attr.aria-label]="'Subir fotos a ' + group.name"
+        [title]="'Subir fotos a ' + group.name"
+      >
+        <sg-icon name="upload" [size]="14" />
+        <span>Subir</span>
+      </button>
+    }
+  </header>
+</ng-template>
+
+<ng-template #grid let-photos>
+  <ul class="photo-grid">
+    @for (photo of photos; track photo.id) {
+      <li class="photo-card" [class.photo-card--selected]="isSelected(photo)">
+        <button
+          type="button"
+          class="photo-card__preview"
+          (click)="selected().length ? toggleSelected(photo) : this.open.emit(photo)"
+          [attr.aria-label]="'Ver fotografía ' + photo.code + ' de ' + photo.area"
+        >
+          @if (photo.imageUrl) {
+            <img [src]="photo.imageUrl" alt="" class="photo-card__img" loading="lazy" />
+          } @else {
+            <sg-icon name="image" [size]="24" />
+          }
+        </button>
+
+        @if (hasAreas() && !readonly()) {
+          <label class="photo-card__check">
+            <input
+              type="checkbox"
+              [checked]="isSelected(photo)"
+              (change)="toggleSelected(photo)"
+              [attr.aria-label]="'Seleccionar ' + photo.code"
+            />
+          </label>
+        }
+        @if (!readonly()) {
+          <button
+            type="button"
+            class="photo-card__delete-btn"
+            (click)="this.remove.emit(photo)"
+            [attr.aria-label]="'Eliminar fotografía ' + photo.code"
+            title="Eliminar fotografía"
+          >
+            <sg-icon name="trash" [size]="13" />
+          </button>
+        }
+
+        <span class="photo-card__code" [title]="photo.fileName ?? photo.code">
+          {{ photo.fileName ?? photo.code }}
+        </span>
+        <span class="photo-card__date">{{ photo.date }}</span>
+      </li>
+    }
+  </ul>
+</ng-template>

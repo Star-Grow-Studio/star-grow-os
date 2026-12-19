@@ -10,11 +10,14 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import type { ReopenAssignmentDto } from '../../models/assignment.model';
+import { DateFieldComponent } from '@shared/components/date-field/date-field.component';
+import { ButtonComponent } from '@shared/components/button/button.component';
+import { NumberFieldComponent } from '@shared/components/number-field/number-field.component';
 
 @Component({
   selector: 'sg-reopen-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, IconComponent],
+  imports: [NumberFieldComponent, ButtonComponent, DateFieldComponent, CommonModule, FormsModule, IconComponent],
   templateUrl: './reopen-modal.component.html',
   styleUrl: './reopen-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

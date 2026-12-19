@@ -45,10 +45,10 @@ export class RecentAssignmentsComponent {
   protected readonly currentCardIndex = signal(0);
 
   protected readonly tableColumns: readonly DataColumn<AssignmentTableRow>[] = [
-    { key: 'activity', header: 'Asignación', width: '38%' },
-    { key: 'employee', header: 'Responsable', width: '28%' },
-    { key: 'progress', header: 'Avance', width: '18%' },
-    { key: 'status', header: 'Estado', width: '16%' },
+    { key: 'activity', header: 'Asignación', width: '34%' },
+    { key: 'employee', header: 'Responsable', width: '29%' },
+    { key: 'progress', header: 'Avance', width: '15%' },
+    { key: 'status', header: 'Estado', width: '22%' },
   ];
 
   protected readonly rows = computed<readonly AssignmentTableRow[]>(() => {

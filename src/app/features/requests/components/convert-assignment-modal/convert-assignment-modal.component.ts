@@ -1,69 +1,82 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
+  effect,
   inject,
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { SelectComponent, type SelectOption } from '@shared/components/select/select.component';
+import { AreasService } from '../../../projects/services/areas.service';
 import { RequestsService } from '../../services/requests.service';
-import type { RequestItem } from '../../models/request.model';
+import type { ConvertToAssignmentDto, RequestItem } from '../../models/request.model';
+import { DateFieldComponent } from '@shared/components/date-field/date-field.component';
+import { ButtonComponent } from '@shared/components/button/button.component';
+import { NumberFieldComponent } from '@shared/components/number-field/number-field.component';
+
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
 
 @Component({
   selector: 'sg-convert-assignment-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, IconComponent, SelectComponent],
+  imports: [NumberFieldComponent, ButtonComponent, DateFieldComponent, CommonModule, FormsModule, IconComponent, SelectComponent],
   templateUrl: './convert-assignment-modal.component.html',
   styleUrl: './convert-assignment-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConvertAssignmentModalComponent {
   private readonly requestsService = inject(RequestsService);
+  private readonly areasService = inject(AreasService);
 
   readonly isOpen = input<boolean>(false);
   readonly request = input<RequestItem | null>(null);
 
-  readonly converted = output<{
-    title: string;
-    collaboratorId: string;
-    areaId?: string;
-    estimatedMinutes: number;
-    description?: string;
-  }>();
+  readonly converted = output<ConvertToAssignmentDto>();
 
   readonly cancelled = output<void>();
 
   readonly titleInput = signal('');
-  readonly selectedCollaborator = signal<string>('collab-2');
-  readonly selectedArea = signal<string>('area-101');
-  readonly estimatedMinutes = signal<number>(60);
+  readonly selectedCollaborator = signal('');
+  readonly selectedArea = signal('');
+  readonly dueDate = signal(today());
+  readonly estimatedMinutes = signal(60);
   readonly errorMessage = signal('');
+  readonly minDate = today();
 
-  readonly collaboratorOptions: readonly SelectOption[] = [
-    { value: 'collab-1', label: 'Carlos Pérez (Operaciones de Campo)' },
-    { value: 'collab-2', label: 'Laura Gómez (Técnica de Mantenimiento)' },
-    { value: 'collab-3', label: 'Andrés Ruiz (Coordinador Eléctrico)' },
-  ];
+  readonly collaboratorOptions = computed<readonly SelectOption[]>(() =>
+    this.requestsService.collaborators().map((c) => ({ value: c.id, label: c.name })),
+  );
 
-  readonly areaOptions: readonly SelectOption[] = [
-    { value: 'area-101', label: 'Torre Residencial A' },
-    { value: 'area-102', label: 'Zonas Comunes y Recreación' },
-    { value: 'area-103', label: 'Sótano y Parqueaderos' },
-  ];
+  readonly areaOptions = computed<readonly SelectOption[]>(() => [
+    { value: '', label: 'Sin área específica' },
+    ...this.areasService
+      .optionsOf(this.request()?.projectId ?? '')
+      .map((a) => ({ value: a.value, label: a.label })),
+  ]);
 
-  ngOnChanges(): void {
-    const req = this.request();
-    if (req) {
-      this.titleInput.set(`Atención de novedad: ${req.spaceLocation} · ${req.categoryLabel}`);
-      if (req.assignedEmployeeId) {
-        this.selectedCollaborator.set(req.assignedEmployeeId);
-      }
-    }
+  private readonly requestId = computed(() => this.request()?.id);
+
+  constructor() {
+    // Cada vez que se abre: se propone el título y se cargan las áreas del proyecto.
+    effect(() => {
+      const id = this.requestId();
+      if (!this.isOpen() || !id) return;
+      untracked(() => {
+        const req = this.request()!;
+        this.titleInput.set(`Atención de novedad: ${req.spaceLocation} · ${req.categoryLabel}`.slice(0, 200));
+        this.selectedCollaborator.set(req.assignedEmployeeId ?? '');
+        this.selectedArea.set('');
+        this.dueDate.set(today());
+        this.areasService.load(req.projectId).subscribe({ error: () => undefined });
+      });
+    });
   }
 
   onConfirm(): void {
@@ -78,13 +91,18 @@ export class ConvertAssignmentModalComponent {
       return;
     }
 
+    if (!this.dueDate()) {
+      this.errorMessage.set('Indica la fecha límite.');
+      return;
+    }
+
     this.errorMessage.set('');
     this.converted.emit({
       title,
       collaboratorId: this.selectedCollaborator(),
       areaId: this.selectedArea() || undefined,
       estimatedMinutes: this.estimatedMinutes() || 60,
-      description: this.request()?.description,
+      dueDate: this.dueDate(),
     });
   }
 

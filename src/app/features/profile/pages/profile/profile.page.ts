@@ -1,20 +1,18 @@
 import { CommonModule } from '@angular/common';
+import { AccountSecurityComponent } from '@features/settings/components/account-security/account-security.component';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
-import { AuthService } from '@core/auth/services/auth.service';
 import { SessionService } from '@core/auth/services/session.service';
-import { AppConfigService } from '@core/config/services/app-config.service';
-import { NotificationService } from '@core/notifications/services/notification.service';
 import { TenantService } from '@core/tenant/services/tenant.service';
-import { isAppError } from '@shared/models/app-error.model';
 import {
   AvatarComponent,
   BadgeComponent,
@@ -28,15 +26,8 @@ import {
   type SegmentedOption,
   type SelectOption,
 } from '@shared/components';
-import {
-  SettingsService,
-} from '@features/settings/services/settings.service';
-import type {
-  DeviceSession,
-  NotificationChannelPreference,
-  RegionalPreferences,
-  UserProfile,
-} from '@features/settings/models/settings.model';
+import { toSmallDataUrl } from '@shared/utils/image.util';
+import { SettingsService } from '@features/settings/services/settings.service';
 
 export type ProfileTab = 'general' | 'security' | 'preferences' | 'activity';
 
@@ -52,7 +43,7 @@ interface ActivityLogItem {
 @Component({
   selector: 'sg-profile-page',
   standalone: true,
-  imports: [
+  imports: [AccountSecurityComponent, 
     CommonModule,
     FormsModule,
     RouterLink,
@@ -71,13 +62,6 @@ interface ActivityLogItem {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfilePage {
-  readonly settingsService: SettingsService;
-  readonly sessionService: SessionService;
-  readonly notificationService: NotificationService;
-  readonly tenantService?: TenantService;
-  private readonly authService?: AuthService;
-  private readonly configService?: AppConfigService;
-
   readonly activeTab = signal<ProfileTab>('general');
 
   // Pestañas de navegación
@@ -99,7 +83,7 @@ export class ProfilePage {
   readonly languageOptions: SelectOption[] = [
     { value: 'es-CO', label: 'Español (Colombia)' },
     { value: 'es-MX', label: 'Español (México)' },
-    { value: 'en-US', label: 'English (United States)' },
+    { value: 'es-ES', label: 'Español (España)' },
   ];
 
   readonly timezoneOptions: SelectOption[] = [
@@ -174,75 +158,24 @@ export class ProfilePage {
     },
   ];
 
+  readonly settingsService = inject(SettingsService);
+  readonly sessionService = inject(SessionService);
+  readonly tenantService = inject(TenantService);
+
   // Computeds
   readonly user = computed(() => this.sessionService.user());
-  readonly tenantName = computed(() => this.tenantService?.tenant()?.name ?? 'Star Grow Studio');
+  readonly tenantName = computed(() => this.tenantService.tenant()?.name ?? '');
 
   readonly fullName = computed(() => {
     const p = this.settingsService.profile();
     return `${p.firstName} ${p.lastName}`.trim();
   });
 
-  constructor(
-    settingsService?: SettingsService,
-    sessionService?: SessionService,
-    notificationService?: NotificationService,
-    tenantService?: TenantService,
-  ) {
-    if (settingsService) {
-      this.settingsService = settingsService;
-    } else {
-      try {
-        this.settingsService = inject(SettingsService);
-      } catch {
-        this.settingsService = new SettingsService();
-      }
-    }
-
-    if (sessionService) {
-      this.sessionService = sessionService;
-    } else {
-      try {
-        this.sessionService = inject(SessionService);
-      } catch {
-        this.sessionService = {} as SessionService;
-      }
-    }
-
-    if (notificationService) {
-      this.notificationService = notificationService;
-    } else {
-      try {
-        this.notificationService = inject(NotificationService);
-      } catch {
-        this.notificationService = { push: () => '' } as unknown as NotificationService;
-      }
-    }
-
-    if (tenantService) {
-      this.tenantService = tenantService;
-    } else {
-      try {
-        this.tenantService = inject(TenantService);
-      } catch {
-        this.tenantService = undefined;
-      }
-    }
-
-    try {
-      this.authService = inject(AuthService);
-    } catch {
-      this.authService = undefined;
-    }
-
-    try {
-      this.configService = inject(AppConfigService);
-    } catch {
-      this.configService = undefined;
-    }
-
-    this.resetProfileForm();
-    this.resetPreferencesForm();
+  constructor() {
+    effect(() => this.resetProfileForm());
+    effect(() => this.resetPreferencesForm());
+    this.settingsService.loadPreferences().subscribe();
+    this.settingsService.loadProfile().subscribe();
   }
 
   // --- Reset Forms ---
@@ -274,129 +207,40 @@ export class ProfilePage {
 
   // --- Acciones de Perfil ---
   saveProfile(): void {
-    const ok = this.settingsService.updateProfile({
-      firstName: this.profileForm.firstName,
-      lastName: this.profileForm.lastName,
-      roleTitle: this.profileForm.roleTitle,
-      specialty: this.profileForm.specialty,
-      phone: this.profileForm.phone,
-      location: this.profileForm.location,
-    });
-
-    if (ok) {
-      const currentUser = this.sessionService.user();
-      if (currentUser && this.sessionService.patchUser) {
-        this.sessionService.patchUser({
-          ...currentUser,
-          firstName: this.profileForm.firstName,
-          lastName: this.profileForm.lastName,
-        });
-      }
-    }
+    this.settingsService
+      .updateProfile({
+        firstName: this.profileForm.firstName,
+        lastName: this.profileForm.lastName,
+        roleTitle: this.profileForm.roleTitle,
+        specialty: this.profileForm.specialty,
+        phone: this.profileForm.phone,
+        location: this.profileForm.location,
+      })
+      .subscribe();
   }
 
   cancelProfile(): void {
     this.resetProfileForm();
   }
 
-  onAvatarChange(event: Event): void {
+  async onAvatarChange(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
-    if (input.files && input.files[0]) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const result = e.target?.result as string;
-        if (result) {
-          this.settingsService.updateAvatar(result);
-          const currentUser = this.sessionService.user();
-          if (currentUser && this.sessionService.patchUser) {
-            this.sessionService.patchUser({
-              ...currentUser,
-              avatarUrl: result,
-            });
-          }
-        }
-      };
-      reader.readAsDataURL(input.files[0]);
-    }
+    const file = input.files?.[0];
+    // Sin esto, volver a elegir el mismo archivo no dispara el cambio.
+    input.value = '';
+    if (file) this.settingsService.updateAvatar(await toSmallDataUrl(file)).subscribe();
   }
 
   removeAvatar(): void {
-    this.settingsService.removeAvatar();
-    const currentUser = this.sessionService.user();
-    if (currentUser && this.sessionService.patchUser) {
-      this.sessionService.patchUser({
-        ...currentUser,
-        avatarUrl: undefined,
-      });
-    }
+    this.settingsService.removeAvatar().subscribe();
   }
 
   // --- Acciones de Seguridad ---
   updatePassword(): void {
-    if (this.authService && this.configService && !this.configService.useMockAuth) {
-      const { current, newPass, confirm } = this.passwordForm;
-      if (!current || !newPass || !confirm) {
-        this.notificationService.push({
-          severity: 'error',
-          title: 'Error de validación',
-          message: 'Por favor completa todos los campos de contraseña.',
-        });
-        return;
-      }
-      if (newPass.length < 10) {
-        this.notificationService.push({
-          severity: 'error',
-          title: 'Contraseña insegura',
-          message: 'La nueva contraseña debe tener al menos 10 caracteres.',
-        });
-        return;
-      }
-      if (newPass !== confirm) {
-        this.notificationService.push({
-          severity: 'error',
-          title: 'Error de validación',
-          message: 'Las contraseñas no coinciden.',
-        });
-        return;
-      }
-
-      this.authService.changePassword({ currentPassword: current, newPassword: newPass }).subscribe({
-        next: () => {
-          this.passwordForm = { current: '', newPass: '', confirm: '' };
-          this.notificationService.push({
-            severity: 'success',
-            title: 'Contraseña actualizada',
-            message: 'Tu contraseña se cambió correctamente.',
-          });
-        },
-        error: (error: unknown) => {
-          this.notificationService.push({
-            severity: 'error',
-            title: 'No se pudo cambiar la contraseña',
-            message: isAppError(error) ? error.userMessage : 'Inténtalo nuevamente.',
-          });
-        },
-      });
-      return;
-    }
-
-    const res = this.settingsService.updatePassword(
-      this.passwordForm.current,
-      this.passwordForm.newPass,
-      this.passwordForm.confirm,
-    );
-
-    if (res.success) {
-      this.passwordForm = { current: '', newPass: '', confirm: '' };
-    }
-  }
-
-  toggle2FA(): void {
-    this.settingsService.toggle2FA();
-  }
-
-  closeOtherSessions(): void {
-    this.settingsService.terminateOtherSessions();
+    const { current, newPass, confirm } = this.passwordForm;
+    this.settingsService.updatePassword(current, newPass, confirm).subscribe((done) => {
+      if (done) this.passwordForm = { current: '', newPass: '', confirm: '' };
+    });
   }
 
   // --- Acciones de Preferencias ---

@@ -14,14 +14,7 @@
           <p class="modal-header__subtitle">{{ assignmentTitle() }}</p>
         </div>
 
-        <button
-          type="button"
-          class="btn-close"
-          (click)="onClose()"
-          aria-label="Cerrar modal"
-        >
-          <sg-icon name="x" [size]="18" />
-        </button>
+        <sg-button class="btn-close" variant="ghost" size="sm" (click)="onClose()" ariaLabel="Cerrar modal" iconStart="x" />
       </div>
 
       <!-- Formulario -->
@@ -113,34 +106,18 @@
             Fecha límite de subsanación
             <span class="optional">· opcional</span>
           </label>
-          <input
-            id="nc-due-date"
-            type="date"
-            class="form-input"
-            [value]="dueDate()"
-            (input)="dueDate.set($any($event.target).value)"
-          />
+          <sg-date-field inputId="nc-due-date" [value]="dueDate()" (valueChange)="dueDate.set($event)" [clearable]="true" />
         </div>
 
         </div>
 
         <!-- Pie de botones Sticky con fondo sólido -->
         <footer class="modal-footer">
-          <button
-            type="button"
-            class="btn btn--secondary"
-            (click)="onClose()"
-          >
-            Cancelar
-          </button>
+          <sg-button class="btn btn--secondary" variant="secondary" (click)="onClose()">Cancelar</sg-button>
 
-          <button
-            type="submit"
-            class="btn btn--danger"
-          >
-            <sg-icon name="alert" [size]="16" />
-            <span>Registrar incumplimiento</span>
-          </button>
+          <sg-button class="btn btn--danger" variant="danger" type="submit" iconStart="alert">
+            Registrar incumplimiento
+          </sg-button>
         </footer>
       </form>
     </div>

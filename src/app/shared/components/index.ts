@@ -42,6 +42,7 @@ export {
   type SelectOption,
   type SelectOptionInput,
 } from './select/select.component';
+export { ConfirmDialogComponent, type ConfirmTone } from './confirm-dialog/confirm-dialog.component';
 export { SidebarComponent } from './sidebar/sidebar.component';
 export { SkeletonComponent } from './skeleton/skeleton.component';
 export { SplashScreenComponent } from './splash-screen/splash-screen.component';

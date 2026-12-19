@@ -1,0 +1,82 @@
+<ul class="legend" aria-label="Niveles de acceso">
+  @for (level of levels; track level.id) {
+    <li class="legend__item">
+      <span class="level" [class]="'level level--' + level.id" aria-hidden="true"></span>
+      {{ level.name }}
+    </li>
+  }
+</ul>
+
+<table class="matrix">
+  <thead>
+    <tr>
+      <th scope="col">Módulo</th>
+      @for (role of matrix().roles; track role.code) {
+        <th scope="col">
+          {{ role.name }}
+          @if (role.custom && canEdit()) {
+            <button type="button" class="restore" (click)="save.emit({ role: role.code, permissions: null })">
+              Restaurar
+            </button>
+          }
+        </th>
+      }
+    </tr>
+  </thead>
+  <tbody>
+    @for (row of rows(); track row.code) {
+      <tr>
+        <th scope="row">
+          <div class="module">
+            <span class="module__icon"><sg-icon [name]="row.icon" [size]="18" /></span>
+            <div>
+              <span class="module__name">{{ row.name }}</span>
+              <span class="module__description">{{ row.description }}</span>
+            </div>
+          </div>
+        </th>
+        @for (cell of row.cells; track cell.role.code) {
+          <td [attr.data-role]="cell.role.name">
+            <button
+              type="button"
+              class="access"
+              [class.access--none]="cell.level === 'none'"
+              [disabled]="!canEdit() || !cell.role.editable"
+              [attr.aria-expanded]="isEditing(row, cell.role)"
+              [attr.aria-label]="row.name + ', ' + cell.role.name + ': ' + cell.levelName"
+              (click)="toggleCell(row, cell.role)"
+            >
+              <span [class]="'level level--' + cell.level" aria-hidden="true"></span>
+              <span>
+                <span class="access__level">{{ cell.levelName }}</span>
+                @if (cell.detail) {
+                  <span class="access__detail">{{ cell.detail }}</span>
+                }
+              </span>
+            </button>
+
+            @if (isEditing(row, cell.role)) {
+              <div class="options">
+                @for (permission of row.permissions; track permission.code) {
+                  <sg-checkbox
+                    [label]="permission.name"
+                    [ngModel]="has(cell.role, permission.code)"
+                    (ngModelChange)="set(cell.role, permission.code, $event)"
+                  />
+                }
+              </div>
+            }
+          </td>
+        }
+      </tr>
+    }
+  </tbody>
+</table>
+
+@if (changed().length) {
+  <div class="actions">
+    <span class="actions__text">Cambios sin guardar en {{ changed().length }} rol(es).</span>
+    <sg-button variant="secondary" size="sm" (click)="discard()">Descartar</sg-button>
+    <sg-button variant="primary" size="sm" iconStart="check" (click)="submit()">Guardar permisos</sg-button>
+  </div>
+}

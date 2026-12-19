@@ -19,15 +19,7 @@
           </p>
         </div>
 
-        <button
-          type="button"
-          class="modal-dialog__close"
-          [disabled]="saving()"
-          (click)="close()"
-          aria-label="Cerrar modal de plan"
-        >
-          <sg-icon name="x" [size]="18" />
-        </button>
+        <sg-button class="modal-dialog__close" variant="ghost" size="sm" [disabled]="saving()" (click)="close()" ariaLabel="Cerrar modal de plan" iconStart="x" />
       </div>
 
       <form class="modal-dialog__form" (ngSubmit)="submit()">

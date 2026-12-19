@@ -25,7 +25,7 @@ export function provideDashboard(): Provider[] {
     {
       provide: DashboardApi,
       useFactory: () =>
-        inject(AppConfigService).isEnabled('useMockBackend')
+        inject(AppConfigService).useMockDashboard
           ? inject(MockDashboardApi)
           : inject(HttpDashboardApi),
     },

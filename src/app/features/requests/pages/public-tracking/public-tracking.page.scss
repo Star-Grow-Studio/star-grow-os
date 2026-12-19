@@ -329,26 +329,3 @@
   font-family: monospace;
   font-size: 0.85rem;
 }
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 40px;
-  padding: 0 16px;
-  border-radius: var(--radius-base);
-  font-family: inherit;
-  font-size: 0.825rem;
-  font-weight: 600;
-  cursor: pointer;
-  border: 1px solid transparent;
-
-  &--primary {
-    background: var(--color-primary);
-    color: var(--color-on-primary, #ffffff);
-    &:hover {
-      background: color-mix(in srgb, var(--color-primary) 88%, #000);
-    }
-  }
-}

@@ -88,17 +88,6 @@ export interface EvidenceKPIs {
   readonly rejected: number;
 }
 
-export interface CreateEvidenceDto {
-  readonly title: string;
-  readonly description: string;
-  readonly projectId: string;
-  readonly assignmentId: string;
-  readonly file?: File;
-  readonly imageDataUrl?: string;
-  readonly latitude?: number;
-  readonly longitude?: number;
-}
-
 export interface RequestCorrectionsDto {
   readonly evidenceId: string;
   readonly reason: string;

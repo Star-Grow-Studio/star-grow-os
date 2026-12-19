@@ -1,22 +1,33 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  computed,
+  DestroyRef,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Subject, catchError, debounceTime, of, switchMap } from 'rxjs';
 
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { ProjectsService } from '../../services/projects.service';
 import { ProjectNavigationCoordinator } from '../../services/project-navigation-coordinator.service';
-import type { ProjectItem, ProjectStatus } from '../../models/project.model';
+import {
+  PROJECT_STATUS_LABELS,
+  type ProjectItem,
+  type ProjectStatus,
+} from '../../models/project.model';
 
 export interface ProjectFilterOption {
   readonly id: string;
   readonly label: string;
 }
+
+const PICKER_PAGE_SIZE = 50;
+const SEARCH_DEBOUNCE_MS = 250;
 
 @Component({
   selector: 'sg-project-picker-modal',
@@ -29,11 +40,16 @@ export interface ProjectFilterOption {
 export class ProjectPickerModalComponent {
   private readonly coordinator = inject(ProjectNavigationCoordinator);
   private readonly projectsService = inject(ProjectsService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly fetchRequests = new Subject<void>();
 
   readonly isOpen = this.coordinator.isPickerOpen;
   readonly targetAction = this.coordinator.pickerTargetAction;
 
-  readonly allProjects = this.projectsService.projects;
+  /** Resultados de la última consulta (propia: no comparte estado con el listado). */
+  readonly filteredProjects = signal<readonly ProjectItem[]>([]);
+  readonly total = signal(0);
+  readonly isLoading = signal(false);
 
   readonly searchQuery = signal('');
   readonly selectedStatus = signal<string>('all');
@@ -45,27 +61,43 @@ export class ProjectPickerModalComponent {
     { id: 'not_started', label: 'Sin iniciar' },
   ];
 
-  readonly filteredProjects = computed<readonly ProjectItem[]>(() => {
-    const query = this.searchQuery().trim().toLowerCase();
-    const status = this.selectedStatus();
+  constructor() {
+    this.fetchRequests
+      .pipe(
+        debounceTime(SEARCH_DEBOUNCE_MS),
+        switchMap(() => {
+          this.isLoading.set(true);
+          const status = this.selectedStatus();
+          return this.projectsService
+            .search({
+              search: this.searchQuery().trim() || undefined,
+              status: status === 'all' ? undefined : (status as ProjectStatus),
+              sortBy: 'name',
+              sortDir: 'asc',
+              limit: PICKER_PAGE_SIZE,
+              offset: 0,
+            })
+            .pipe(catchError(() => of(null)));
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((page) => {
+        this.isLoading.set(false);
+        if (!page) return;
+        this.filteredProjects.set(page.items);
+        this.total.set(page.total);
+      });
 
-    return this.allProjects().filter((p) => {
-      if (
-        query &&
-        !p.name.toLowerCase().includes(query) &&
-        !p.code.toLowerCase().includes(query) &&
-        !p.client.toLowerCase().includes(query)
-      ) {
-        return false;
-      }
-
-      if (status !== 'all' && p.status !== status) {
-        return false;
-      }
-
-      return true;
+    // Al abrir el selector se trae la lista actualizada.
+    effect(() => {
+      if (this.isOpen()) untracked(() => this.fetchRequests.next());
     });
-  });
+  }
+
+  protected onSearchChanged(value: string): void {
+    this.searchQuery.set(value);
+    this.fetchRequests.next();
+  }
 
   protected close(): void {
     this.coordinator.closePicker();
@@ -79,6 +111,7 @@ export class ProjectPickerModalComponent {
 
   protected setStatus(statusId: string): void {
     this.selectedStatus.set(statusId);
+    this.fetchRequests.next();
   }
 
   protected resetFilters(): void {
@@ -87,16 +120,7 @@ export class ProjectPickerModalComponent {
   }
 
   protected getStatusLabel(status: ProjectStatus): string {
-    switch (status) {
-      case 'in_progress':
-        return 'En curso';
-      case 'completed':
-        return 'Completado';
-      case 'not_started':
-        return 'Sin iniciar';
-      case 'cancelled':
-        return 'Cancelado';
-    }
+    return PROJECT_STATUS_LABELS[status];
   }
 
   protected getStatusClass(status: ProjectStatus): string {

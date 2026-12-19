@@ -18,9 +18,7 @@
         </span>
       </div>
 
-      <button type="button" class="btn-icon" (click)="onCancel()" aria-label="Cerrar ventana">
-        <sg-icon name="x" [size]="16" />
-      </button>
+      <sg-button class="btn-icon" variant="ghost" size="sm" (click)="onCancel()" ariaLabel="Cerrar ventana" iconStart="x" />
     </header>
 
     <div class="modal-dialog__body">
@@ -69,17 +67,9 @@
     </div>
 
     <footer class="modal-dialog__footer">
-      <button type="button" class="btn btn--secondary" (click)="onCancel()">
-        Cancelar
-      </button>
+      <sg-button class="btn btn--secondary" variant="secondary" (click)="onCancel()">Cancelar</sg-button>
 
-      <button
-        type="button"
-        class="btn"
-        [class.btn--danger]="isRejection()"
-        [class.btn--primary]="!isRejection()"
-        (click)="onConfirm()"
-      >
+      <sg-button class="btn" [variant]="!isRejection() ? 'primary' : 'secondary'" (click)="onConfirm()">
         @if (isRejection()) {
           <sg-icon name="x" [size]="15" />
           <span>Confirmar rechazo</span>
@@ -90,7 +80,7 @@
           <sg-icon name="check" [size]="15" />
           <span>Aplicar cambio de estado</span>
         }
-      </button>
+      </sg-button>
     </footer>
   </div>
 }

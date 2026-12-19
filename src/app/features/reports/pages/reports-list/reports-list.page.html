@@ -9,14 +9,11 @@
     </div>
 
     <div class="page-header__actions">
-      <button
-        type="button"
-        class="btn btn--primary"
-        (click)="openGenerateModal()"
-      >
-        <sg-icon name="plus" [size]="16" />
-        <span>Generar nuevo informe</span>
-      </button>
+      @if (reportsService.canManage()) {
+        <sg-button class="btn btn--primary" (click)="openGenerateModal()" iconStart="plus">
+        Generar nuevo informe
+      </sg-button>
+      }
     </div>
   </header>
 
@@ -41,7 +38,7 @@
         <span class="kpi-card__label">Mes actual</span>
       </div>
       <div class="kpi-card__value">{{ kpis.thisMonth }}</div>
-      <span class="kpi-card__meta">Emitidos en Noviembre 2026</span>
+      <span class="kpi-card__meta">Emitidos en {{ monthLabel }}</span>
     </div>
 
     <div class="kpi-card">
@@ -62,7 +59,7 @@
         </span>
         <span class="kpi-card__label">Cumplimiento promedio</span>
       </div>
-      <div class="kpi-card__value">{{ kpis.avgCompliance }}%</div>
+      <div class="kpi-card__value">{{ kpis.avgCompliance === null ? '—' : kpis.avgCompliance + '%' }}</div>
       <span class="kpi-card__meta">Eficacia técnica documentada</span>
     </div>
   </section>
@@ -80,14 +77,7 @@
         aria-label="Buscar informes"
       />
       @if (filters.search) {
-        <button
-          type="button"
-          class="search-box__clear"
-          (click)="clearSearch()"
-          aria-label="Limpiar búsqueda"
-        >
-          <sg-icon name="x" [size]="14" />
-        </button>
+        <sg-button class="search-box__clear" variant="ghost" size="sm" (click)="clearSearch()" ariaLabel="Limpiar búsqueda" iconStart="x" />
       }
     </div>
 
@@ -120,15 +110,7 @@
       </div>
 
       @if (hasActiveFilters) {
-        <button
-          type="button"
-          class="btn-reset"
-          (click)="resetFilters()"
-          title="Limpiar todos los filtros"
-        >
-          <sg-icon name="x" [size]="14" />
-          <span>Limpiar</span>
-        </button>
+        <sg-button class="btn-reset" variant="ghost" size="sm" (click)="resetFilters()" title="Limpiar todos los filtros" iconStart="x">Limpiar</sg-button>
       }
     </div>
   </section>
@@ -140,12 +122,10 @@
       <table class="reports-table">
         <thead>
           <tr>
-            <th>Informe & Periodo</th>
-            <th>Tipo Clasificado</th>
-            <th>Proyecto</th>
-            <th>Cumplimiento</th>
-            <th>Formato</th>
-            <th>Generado por</th>
+            <th class="col-main">Informe</th>
+            <th class="col-project">Proyecto y autor</th>
+            <th class="col-compliance">Cumplimiento</th>
+            <th class="col-format">Archivo</th>
             <th class="col-actions">Acciones</th>
           </tr>
         </thead>
@@ -154,94 +134,57 @@
             @let typeMeta = getTypeMeta(rep.type);
 
             <tr class="report-table-row" (click)="openPreview(rep)">
-              <!-- Informe & Periodo -->
               <td class="col-main">
                 <div class="report-main-cell">
-                  <div class="report-type-avatar">
+                  <div class="report-type-avatar" [title]="typeMeta.label">
                     <sg-icon [name]="typeMeta.icon" [size]="18" />
                   </div>
                   <div class="report-titles">
-                    <strong class="report-title-text">{{ rep.title }}</strong>
-                    <span class="report-period-text">
-                      <sg-icon name="calendar" [size]="12" />
-                      <span>Periodo: {{ rep.periodStart }} al {{ rep.periodEnd }}</span>
-                    </span>
+                    <strong class="report-title-text" [title]="rep.title">{{ rep.title }}</strong>
+                    <span class="cell-sub">{{ typeMeta.label }}</span>
+                    <span class="cell-sub">{{ periodLabel(rep) }}</span>
                   </div>
                 </div>
               </td>
 
-              <!-- Tipo clasificado -->
-              <td class="col-type">
-                <sg-badge [variant]="typeMeta.badgeVariant">
-                  {{ typeMeta.label }}
-                </sg-badge>
-              </td>
-
-              <!-- Proyecto -->
               <td class="col-project">
-                <span class="project-name-cell">{{ rep.projectName }}</span>
+                <span class="project-name-cell" [title]="rep.projectName">{{ rep.projectName }}</span>
+                <span class="cell-sub">{{ rep.authorName }}</span>
+                <span class="cell-sub">{{ rep.createdAt | sgDate }}</span>
               </td>
 
-              <!-- Cumplimiento -->
               <td class="col-compliance">
                 <div class="compliance-cell">
                   <div class="progress-bar-wrap">
-                    <div
-                      class="progress-bar-fill"
-                      [style.width]="rep.summaryMetrics.complianceRate + '%'"
-                    ></div>
+                    <div class="progress-bar-fill" [style.width]="rep.summaryMetrics.complianceRate + '%'"></div>
                   </div>
-                  <strong class="compliance-pct">{{ rep.summaryMetrics.complianceRate }}%</strong>
+                  <strong class="compliance-pct">{{
+                    rep.summaryMetrics.assignmentsTotal ? rep.summaryMetrics.complianceRate + '%' : '—'
+                  }}</strong>
                 </div>
               </td>
 
-              <!-- Formato y tamaño -->
               <td class="col-format">
                 <span class="format-badge" [class.format-badge--pdf]="rep.format === 'PDF'" [class.format-badge--excel]="rep.format === 'EXCEL'">
-                  {{ rep.format }} · {{ rep.fileSizeFormatted }}
+                  {{ rep.status === 'generating' ? 'Generando…' : rep.status === 'error' ? 'Falló' : rep.format }}
                 </span>
-              </td>
-
-              <!-- Generado por -->
-              <td class="col-author">
-                <div class="author-cell">
-                  <span class="author-name">{{ rep.authorName }}</span>
-                  <span class="author-date">{{ rep.createdAt | date:'dd MMM yyyy, HH:mm' }}</span>
-                </div>
+                @if (rep.status === 'ready') {
+                  <span class="cell-sub">{{ rep.fileSizeFormatted }}</span>
+                }
               </td>
 
               <!-- Acciones -->
               <td class="col-actions" (click)="$event.stopPropagation()">
                 <div class="table-actions-row">
-                  <button
-                    type="button"
-                    class="btn-icon-subtle"
-                    (click)="downloadReport(rep.id, rep.format)"
-                    title="Descargar informe {{ rep.format }}"
-                    aria-label="Descargar informe"
-                  >
-                    <sg-icon name="download" [size]="15" />
-                  </button>
+                  @if (rep.status === 'ready') {
+                    <sg-button class="btn-icon-subtle" variant="ghost" size="sm" (click)="downloadReport(rep.id, rep.format)" title="Descargar informe {{ rep.format }}" ariaLabel="Descargar informe" iconStart="download" />
+                  }
 
-                  <button
-                    type="button"
-                    class="btn-icon-subtle"
-                    (click)="openPreview(rep)"
-                    title="Previsualizar informe"
-                    aria-label="Previsualizar"
-                  >
-                    <sg-icon name="eye" [size]="15" />
-                  </button>
+                  <sg-button class="btn-icon-subtle" variant="ghost" size="sm" (click)="openPreview(rep)" title="Previsualizar informe" ariaLabel="Previsualizar" iconStart="eye" />
 
-                  <button
-                    type="button"
-                    class="btn-icon-subtle btn-icon-subtle--danger"
-                    (click)="requestDelete(rep)"
-                    title="Eliminar informe"
-                    aria-label="Eliminar"
-                  >
-                    <sg-icon name="trash" [size]="14" />
-                  </button>
+                  @if (reportsService.canManage()) {
+                    <sg-button class="btn-icon-subtle btn-icon-subtle--danger" variant="ghost" size="sm" (click)="requestDelete(rep)" title="Eliminar informe" ariaLabel="Eliminar" iconStart="trash" />
+                  }
                 </div>
               </td>
             </tr>
@@ -290,22 +233,25 @@
           </div>
 
           <footer class="mobile-report-card__foot" (click)="$event.stopPropagation()">
-            <button
-              type="button"
+            <sg-button
               class="btn btn--secondary btn--sm flex-1"
+              variant="secondary"
+              size="sm"
               (click)="openPreview(rep)"
             >
-              <span>Ver informe</span>
-            </button>
+              Ver informe
+            </sg-button>
 
-            <button
-              type="button"
+            <sg-button
               class="btn btn--secondary btn--sm flex-1"
+              variant="secondary"
+              size="sm"
               (click)="downloadReport(rep.id, rep.format)"
+              [disabled]="rep.status !== 'ready'"
+              iconStart="download"
             >
-              <sg-icon name="download" [size]="14" />
-              <span>Descargar</span>
-            </button>
+              Descargar
+            </sg-button>
           </footer>
         </article>
       }
@@ -328,14 +274,13 @@
       </p>
       <div class="empty-state__actions">
         @if (hasActiveFilters) {
-          <button type="button" class="btn btn--secondary" (click)="resetFilters()">
+          <sg-button class="btn btn--secondary" variant="secondary" (click)="resetFilters()">
             Restablecer filtros
-          </button>
+          </sg-button>
         } @else {
-          <button type="button" class="btn btn--primary" (click)="openGenerateModal()">
-            <sg-icon name="plus" [size]="16" />
-            <span>Generar informe</span>
-          </button>
+          @if (reportsService.canManage()) {
+            <sg-button class="btn btn--primary" (click)="openGenerateModal()" iconStart="plus">Generar informe</sg-button>
+          }
         }
       </div>
     </div>
@@ -343,6 +288,7 @@
 
   <!-- Modales -->
   <sg-generate-report-modal
+    [projects]="reportsService.projects()"
     [isOpen]="isGenerateModalOpen()"
     (close)="closeGenerateModal()"
     (generate)="handleGenerateReport($event)"
@@ -378,12 +324,8 @@
         </div>
 
         <footer class="confirm-actions">
-          <button type="button" class="btn btn--secondary" (click)="cancelDelete()">
-            Cancelar
-          </button>
-          <button type="button" class="btn btn--danger" (click)="confirmDelete()">
-            Eliminar informe
-          </button>
+          <sg-button class="btn btn--secondary" variant="secondary" (click)="cancelDelete()">Cancelar</sg-button>
+          <sg-button class="btn btn--danger" variant="danger" (click)="confirmDelete()">Eliminar informe</sg-button>
         </footer>
       </div>
     </div>

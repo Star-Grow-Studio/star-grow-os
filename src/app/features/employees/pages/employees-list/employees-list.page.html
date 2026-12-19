@@ -9,14 +9,7 @@
     </div>
 
     <div class="page-header__actions">
-      <button
-        type="button"
-        class="btn btn--primary"
-        (click)="openCreateModal()"
-      >
-        <sg-icon name="plus" [size]="16" />
-        <span>Nuevo colaborador</span>
-      </button>
+      <sg-button class="btn btn--primary" (click)="openCreateModal()" iconStart="plus">Nuevo colaborador</sg-button>
     </div>
   </header>
 
@@ -80,14 +73,7 @@
         aria-label="Buscar colaboradores"
       />
       @if (filters.search) {
-        <button
-          type="button"
-          class="search-box__clear"
-          (click)="clearSearch()"
-          aria-label="Limpiar búsqueda"
-        >
-          <sg-icon name="x" [size]="14" />
-        </button>
+        <sg-button class="search-box__clear" variant="ghost" size="sm" (click)="clearSearch()" ariaLabel="Limpiar búsqueda" iconStart="x" />
       }
     </div>
 
@@ -120,15 +106,7 @@
       </div>
 
       @if (hasActiveFilters) {
-        <button
-          type="button"
-          class="btn-reset"
-          (click)="resetFilters()"
-          title="Limpiar todos los filtros"
-        >
-          <sg-icon name="x" [size]="14" />
-          <span>Limpiar</span>
-        </button>
+        <sg-button class="btn-reset" variant="ghost" size="sm" (click)="resetFilters()" title="Limpiar todos los filtros" iconStart="x">Limpiar</sg-button>
       }
     </div>
 
@@ -211,7 +189,7 @@
               <div class="performance-block">
                 <div class="perf-labels">
                   <span class="perf-title">Cumplimiento</span>
-                  <strong class="perf-value">{{ emp.completionRate }}%</strong>
+                  <strong class="perf-value">{{ emp.totalAssignmentsCount ? emp.completionRate + '%' : '—' }}</strong>
                 </div>
                 <div class="perf-progress-bar">
                   <div
@@ -228,23 +206,11 @@
 
             <!-- Acciones de contacto y gestión -->
             <footer class="emp-card__footer" (click)="$event.stopPropagation()">
-              <a
-                [href]="'tel:' + emp.phone"
-                class="btn-icon-action"
-                title="Llamar al colaborador"
-                aria-label="Llamar"
-              >
-                <sg-icon name="phone" [size]="15" />
-              </a>
+              @if (emp.phone) {
+                <sg-button class="btn-icon-action" variant="ghost" size="sm" iconStart="phone" [href]="'tel:' + emp.phone" title="Llamar al colaborador" ariaLabel="Llamar" />
+              }
 
-              <a
-                [href]="'mailto:' + emp.email"
-                class="btn-icon-action"
-                title="Enviar correo electrónico"
-                aria-label="Enviar correo"
-              >
-                <sg-icon name="mail" [size]="15" />
-              </a>
+              <sg-button class="btn-icon-action" variant="ghost" size="sm" iconStart="mail" [href]="'mailto:' + emp.email" title="Enviar correo electrónico" ariaLabel="Enviar correo" />
 
               <button
                 type="button"
@@ -254,25 +220,11 @@
                 <span>Ver perfil</span>
               </button>
 
-              <button
-                type="button"
-                class="btn-icon-action"
-                (click)="openEditModal(emp)"
-                title="Editar colaborador"
-                aria-label="Editar"
-              >
-                <sg-icon name="pencil" [size]="14" />
-              </button>
+              <sg-button class="btn-icon-action" variant="ghost" size="sm" (click)="openEditModal(emp)" title="Editar colaborador" ariaLabel="Editar" iconStart="pencil" />
 
-              <button
-                type="button"
-                class="btn-icon-action btn-icon-action--danger"
-                (click)="requestDelete(emp)"
-                title="Eliminar colaborador"
-                aria-label="Eliminar"
-              >
-                <sg-icon name="trash" [size]="14" />
-              </button>
+              @if (!isSelf(emp.id) && emp.status !== 'inactive') {
+                <sg-button class="btn-icon-action btn-icon-action--danger" variant="ghost" size="sm" (click)="requestDelete(emp)" title="Desactivar colaborador" ariaLabel="Desactivar" iconStart="trash" />
+              }
             </footer>
           </article>
         }
@@ -348,7 +300,7 @@
                         [style.width]="emp.completionRate + '%'"
                       ></div>
                     </div>
-                    <span class="perf-pct">{{ emp.completionRate }}%</span>
+                    <span class="perf-pct">{{ emp.totalAssignmentsCount ? emp.completionRate + '%' : '—' }}</span>
                   </div>
                 </td>
 
@@ -362,24 +314,10 @@
                 <!-- Acciones -->
                 <td class="col-actions" (click)="$event.stopPropagation()">
                   <div class="table-actions-row">
-                    <button
-                      type="button"
-                      class="btn-icon-subtle"
-                      (click)="openEditModal(emp)"
-                      title="Editar"
-                      aria-label="Editar"
-                    >
-                      <sg-icon name="pencil" [size]="14" />
-                    </button>
-                    <button
-                      type="button"
-                      class="btn-icon-subtle btn-icon-subtle--danger"
-                      (click)="requestDelete(emp)"
-                      title="Eliminar"
-                      aria-label="Eliminar"
-                    >
-                      <sg-icon name="trash" [size]="14" />
-                    </button>
+                    <sg-button class="btn-icon-subtle" variant="ghost" size="sm" (click)="openEditModal(emp)" title="Editar" ariaLabel="Editar" iconStart="pencil" />
+                    @if (!isSelf(emp.id) && emp.status !== 'inactive') {
+                      <sg-button class="btn-icon-subtle btn-icon-subtle--danger" variant="ghost" size="sm" (click)="requestDelete(emp)" title="Desactivar" ariaLabel="Desactivar" iconStart="trash" />
+                    }
                   </div>
                 </td>
               </tr>
@@ -417,7 +355,7 @@
               <div class="performance-block">
                 <div class="perf-labels">
                   <span class="perf-title">Cumplimiento</span>
-                  <strong class="perf-value">{{ emp.completionRate }}%</strong>
+                  <strong class="perf-value">{{ emp.totalAssignmentsCount ? emp.completionRate + '%' : '—' }}</strong>
                 </div>
                 <div class="perf-progress-bar">
                   <div class="perf-progress-fill" [style.width]="emp.completionRate + '%'"></div>
@@ -426,15 +364,13 @@
             </div>
 
             <footer class="emp-card__footer" (click)="$event.stopPropagation()">
-              <a [href]="'tel:' + emp.phone" class="btn-icon-action" aria-label="Llamar">
-                <sg-icon name="phone" [size]="15" />
-              </a>
+              @if (emp.phone) {
+                <sg-button class="btn-icon-action" variant="ghost" size="sm" iconStart="phone" [href]="'tel:' + emp.phone" ariaLabel="Llamar" />
+              }
               <button type="button" class="btn-text-action" (click)="openDetailModal(emp)">
                 <span>Ver perfil</span>
               </button>
-              <button type="button" class="btn-icon-action" (click)="openEditModal(emp)" aria-label="Editar">
-                <sg-icon name="pencil" [size]="14" />
-              </button>
+              <sg-button class="btn-icon-action" variant="ghost" size="sm" (click)="openEditModal(emp)" ariaLabel="Editar" iconStart="pencil" />
             </footer>
           </article>
         }
@@ -458,14 +394,13 @@
       </p>
       <div class="empty-state__actions">
         @if (hasActiveFilters) {
-          <button type="button" class="btn btn--secondary" (click)="resetFilters()">
+          <sg-button class="btn btn--secondary" variant="secondary" (click)="resetFilters()">
             Restablecer filtros
-          </button>
+          </sg-button>
         } @else {
-          <button type="button" class="btn btn--primary" (click)="openCreateModal()">
-            <sg-icon name="plus" [size]="16" />
-            <span>Registrar colaborador</span>
-          </button>
+          <sg-button class="btn btn--primary" (click)="openCreateModal()" iconStart="plus">
+            Registrar colaborador
+          </sg-button>
         }
       </div>
     </div>
@@ -473,6 +408,8 @@
 
   <!-- Modales -->
   <sg-employee-form-modal
+    [projects]="employeesService.projects()"
+    [roleOptions]="employeesService.roleOptions()"
     [isOpen]="isFormModalOpen()"
     [employeeToEdit]="employeeToEdit()"
     (close)="closeFormModal()"
@@ -480,6 +417,7 @@
   />
 
   <sg-employee-detail-modal
+    [isSelf]="isSelf(employeeToView()?.id ?? '')"
     [isOpen]="isDetailModalOpen()"
     [employee]="employeeToView()"
     (close)="closeDetailModal()"
@@ -502,20 +440,16 @@
             <sg-icon name="alert-circle" [size]="22" />
           </span>
           <div>
-            <h2 id="confirm-delete-title" class="confirm-title">¿Eliminar colaborador?</h2>
+            <h2 id="confirm-delete-title" class="confirm-title">¿Desactivar colaborador?</h2>
             <p class="confirm-desc">
-              Se eliminará del equipo operativo a <strong>{{ target.name }}</strong> ({{ target.roleTitle }}). Sus asignaciones previas se conservarán en auditoría.
+              <strong>{{ target.name }}</strong> ({{ target.roleTitle }}) perderá el acceso a la empresa. Su historial se conserva y puedes reactivarlo.
             </p>
           </div>
         </div>
 
         <footer class="confirm-actions">
-          <button type="button" class="btn btn--secondary" (click)="cancelDelete()">
-            Cancelar
-          </button>
-          <button type="button" class="btn btn--danger" (click)="confirmDelete()">
-            Eliminar colaborador
-          </button>
+          <sg-button class="btn btn--secondary" variant="secondary" (click)="cancelDelete()">Cancelar</sg-button>
+          <sg-button class="btn btn--danger" variant="danger" (click)="confirmDelete()">Desactivar colaborador</sg-button>
         </footer>
       </div>
     </div>

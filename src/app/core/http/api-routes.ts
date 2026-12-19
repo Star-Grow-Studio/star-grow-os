@@ -7,6 +7,7 @@
 export const API_ROUTES = {
   auth: {
     login: '/auth/login',
+    loginWithCode: '/auth/login/2fa',
     logout: '/auth/logout',
     refresh: '/auth/refresh',
     selectContext: '/auth/select-context',
@@ -49,6 +50,28 @@ export const API_ROUTES = {
     publicPortal: (slug: string): string => `/public/requests-portal/${encodeURIComponent(slug)}`,
     publicSubmit: (slug: string): string => `/public/requests-portal/${encodeURIComponent(slug)}/submit`,
     publicTracking: (token: string): string => `/public/requests-tracking/${encodeURIComponent(token)}`,
+  },
+  projects: {
+    /** Listado (GET, con filtros/orden/paginación) y alta (POST). */
+    list: '/projects',
+    /** KPIs del portafolio. */
+    summary: '/projects/summary',
+    /** Valores distintos de cliente y responsable (para filtros). */
+    facets: '/projects/facets',
+    /** Detalle (GET), edición (PATCH) y archivado (DELETE). */
+    detail: (id: string): string => `/projects/${encodeURIComponent(id)}`,
+    /** Áreas y subáreas: listado (GET) y alta (POST). */
+    members: (id: string): string => `/projects/${encodeURIComponent(id)}/members`,
+
+    areas: (id: string): string => `/projects/${encodeURIComponent(id)}/areas`,
+    /** Un área: edición (PATCH) y borrado (DELETE). */
+    area: (id: string, areaId: string): string =>
+      `/projects/${encodeURIComponent(id)}/areas/${encodeURIComponent(areaId)}`,
+    /** Fotos del proyecto: listado (GET) y subida multipart (POST). */
+    photos: (id: string): string => `/projects/${encodeURIComponent(id)}/photos`,
+    /** Una foto: edición (PATCH) y borrado (DELETE). */
+    photo: (id: string, photoId: string): string =>
+      `/projects/${encodeURIComponent(id)}/photos/${encodeURIComponent(photoId)}`,
   },
   platform: {
     /** Listado y alta de empresas (área de plataforma). */

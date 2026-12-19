@@ -1,0 +1,114 @@
+@if (show() !== 'sessions') {
+  <sg-card
+    title="Autenticación de dos factores"
+    description="Además de la contraseña, un código de tu teléfono al iniciar sesión."
+    variant="outlined"
+    padding="lg"
+  >
+    <div class="row">
+      <sg-icon name="shield" [size]="22" />
+      <span class="grow">Estado actual</span>
+      @if (status()?.enabled) {
+        <sg-badge variant="success" icon="check-circle">Activado</sg-badge>
+      } @else {
+        <sg-badge variant="warning" icon="alert">Desactivado</sg-badge>
+      }
+    </div>
+
+    @switch (step()) {
+      @case ('password') {
+        <form class="stack" (ngSubmit)="start()">
+          <sg-input-field label="Confirma tu contraseña" type="password" icon="lock" [(ngModel)]="password" name="tfaPassword" />
+          <div class="row row--end">
+            <sg-button variant="secondary" size="sm" (click)="open('idle')">Cancelar</sg-button>
+            <sg-button type="submit" variant="primary" size="sm" [loading]="busy()">Continuar</sg-button>
+          </div>
+        </form>
+      }
+      @case ('scan') {
+        <form class="stack" (ngSubmit)="confirm()">
+          <p class="hint">Escanéalo con Google Authenticator, Microsoft Authenticator u otra app de códigos.</p>
+          @if (setup(); as data) {
+            <img class="qr" [src]="data.qr" alt="Código QR para la app autenticadora" width="180" height="180" />
+            <p class="hint">¿No puedes escanearlo? Escribe esta clave: <code>{{ data.secret }}</code></p>
+          }
+          <sg-input-field label="Código de 6 dígitos" [(ngModel)]="code" name="tfaCode" autocomplete="one-time-code" />
+          <div class="row row--end">
+            <sg-button variant="secondary" size="sm" (click)="open('idle')">Cancelar</sg-button>
+            <sg-button type="submit" variant="primary" size="sm" [loading]="busy()">Activar</sg-button>
+          </div>
+        </form>
+      }
+      @case ('codes') {
+        <div class="stack">
+          <p class="hint">
+            Guarda estos códigos de respaldo: cada uno sirve una vez si pierdes el teléfono. No se vuelven a mostrar.
+          </p>
+          <ul class="codes">
+            @for (item of recoveryCodes(); track item) {
+              <li><code>{{ item }}</code></li>
+            }
+          </ul>
+          <div class="row row--end">
+            <sg-button variant="secondary" size="sm" iconStart="copy" (click)="copyCodes()">Copiar</sg-button>
+            <sg-button variant="primary" size="sm" (click)="open('idle')">Ya los guardé</sg-button>
+          </div>
+        </div>
+      }
+      @case ('disable') {
+        <form class="stack" (ngSubmit)="disable()">
+          <sg-input-field label="Contraseña" type="password" icon="lock" [(ngModel)]="password" name="offPassword" />
+          <sg-input-field label="Código de la app o de respaldo" [(ngModel)]="code" name="offCode" />
+          <div class="row row--end">
+            <sg-button variant="secondary" size="sm" (click)="open('idle')">Cancelar</sg-button>
+            <sg-button type="submit" variant="danger" size="sm" [loading]="busy()">Desactivar</sg-button>
+          </div>
+        </form>
+      }
+      @default {
+        <div class="row row--end">
+          @if (status()?.enabled) {
+            <span class="hint grow">Te quedan {{ status()?.recoveryCodesLeft }} códigos de respaldo.</span>
+            <sg-button variant="secondary" size="sm" (click)="open('disable')">Desactivar</sg-button>
+          } @else {
+            <sg-button variant="primary" size="sm" iconStart="shield" (click)="open('password')">Activar</sg-button>
+          }
+        </div>
+      }
+    }
+  </sg-card>
+}
+
+@if (show() !== 'twoFactor') {
+  <sg-card
+    class="sessions"
+    title="Sesiones activas"
+    description="Dispositivos con tu sesión abierta."
+    variant="outlined"
+    padding="lg"
+  >
+    <ul class="list">
+      @for (session of sessions(); track session.id) {
+        <li class="row">
+          <span class="device">
+            <sg-icon [name]="deviceIcon(session.userAgent)" [size]="20" />
+          </span>
+          <div class="grow">
+            <strong>{{ device(session.userAgent) }}</strong>
+            <span class="hint">{{ session.ip }} · {{ session.lastActiveAt | sgDate }}</span>
+          </div>
+          @if (session.current) {
+            <sg-badge variant="success">Esta</sg-badge>
+          } @else {
+            <sg-button variant="secondary" size="sm" (click)="revoke(session.id)">Cerrar</sg-button>
+          }
+        </li>
+      }
+    </ul>
+    @if (sessions().length > 1) {
+      <div class="row row--end">
+        <sg-button variant="secondary" size="sm" [loading]="busy()" (click)="revokeOthers()">Cerrar las demás</sg-button>
+      </div>
+    }
+  </sg-card>
+}

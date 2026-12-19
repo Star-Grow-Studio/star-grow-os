@@ -1,80 +1,72 @@
-import '@angular/compiler';
-import { describe, it, expect, beforeEach } from 'vitest';
-import { RequestDetailPage } from './request-detail.page';
-import { RequestsService } from '../../services/requests.service';
 import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute } from '@angular/router';
+import { of } from 'rxjs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-class MockStorageService {
-  private data: Record<string, unknown> = {};
-  read<T>(key: string): T | null {
-    return (this.data[key] as T) ?? null;
-  }
-  write<T>(key: string, value: T): void {
-    this.data[key] = value;
-  }
-}
+import { RequestsService } from '../../services/requests.service';
+import { RequestDetailPage } from './request-detail.page';
 
-class MockNotificationService {
-  success(): void {}
-  error(): void {}
-  warning(): void {}
-}
-
-class MockRouter {
-  navigate(commands: any[]): Promise<boolean> {
-    return Promise.resolve(true);
-  }
-}
+const request = {
+  id: 'r1',
+  status: 'RECEIVED',
+  activities: [{ type: 'public_response' }, { type: 'internal_note' }],
+};
 
 describe('RequestDetailPage', () => {
+  const service = {
+    changes: () => of({ type: 'connected' }),
+    collaborators: signal([{ id: 'u1', name: 'Laura' }]),
+    canManageRequests: () => true,
+    getRequestById: () => request,
+    loadCollaborators: vi.fn(),
+    loadOne: vi.fn(() => of(true)),
+    assignEmployee: vi.fn(),
+    addActivity: vi.fn(),
+  };
   let page: RequestDetailPage;
-  let requestsService: RequestsService;
 
   beforeEach(() => {
-    requestsService = new RequestsService(new MockStorageService() as any, new MockNotificationService() as any, null, null);
-    page = new RequestDetailPage(requestsService, new MockRouter() as any);
+    vi.clearAllMocks();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: RequestsService, useValue: service },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => 'r1' } } } },
+      ],
+    });
+    page = TestBed.runInInjectionContext(() => new RequestDetailPage());
   });
 
-  it('debe cargar la solicitud correspondiente al id', () => {
-    const req = page.request();
-    expect(req).not.toBeNull();
-    expect(req?.radicado).toBe('NOV-1042-01');
-    expect(req?.requesterName).toBe('Mariana Duarte');
+  it('carga la solicitud de la ruta', () => {
+    expect(service.loadOne).toHaveBeenCalledWith('r1');
+    // Una carga inicial y otra al conectar el stream.
+    expect(service.loadOne).toHaveBeenCalledTimes(2);
+    expect(page.loading()).toBe(false);
   });
 
-  it('debe filtrar actividades por públicas o internas', () => {
-    page.activityFilter.set('public');
-    const pub = page.filteredActivities();
-    expect(pub.every((a) => a.type === 'public_response' || a.type === 'status_change')).toBe(true);
-
-    page.activityFilter.set('internal');
-    const internal = page.filteredActivities();
-    expect(
-      internal.every(
-        (a) =>
-          a.type === 'internal_note' ||
-          a.type === 'assignment_change' ||
-          a.type === 'converted_to_assignment'
-      )
-    ).toBe(true);
-  });
-
-  it('debe permitir publicar una respuesta pública desde el composer', () => {
-    page.composerMode.set('public_response');
-    page.composerText.set('Técnico en camino.');
-    page.submitActivity();
-
-    expect(page.composerText()).toBe('');
-    const updated = page.request();
-    expect(updated?.activities[0].content).toBe('Técnico en camino.');
-    expect(updated?.activities[0].type).toBe('public_response');
-  });
-
-  it('debe abrir y cerrar modal de cambio de estado', () => {
-    expect(page.isStatusModalOpen()).toBe(false);
-
-    page.onSelectStatusChange('RESOLVED');
-    expect(page.pendingTargetStatus()).toBe('RESOLVED');
+  it('pide confirmación antes de cambiar el estado', () => {
+    page.onSelectStatusChange('REJECTED');
     expect(page.isStatusModalOpen()).toBe(true);
+  });
+
+  it('asigna el responsable elegido e ignora «sin asignar»', () => {
+    page.onCollaboratorChange('unassigned');
+    page.onCollaboratorChange('u1');
+    expect(service.assignEmployee).toHaveBeenCalledTimes(1);
+  });
+
+  it('conserva el texto si el mensaje no se pudo registrar', () => {
+    service.addActivity.mockReturnValue(of(false));
+    page.composerText.set('hola');
+    page.submitActivity();
+    expect(page.composerText()).toBe('hola');
+    service.addActivity.mockReturnValue(of(true));
+    page.submitActivity();
+    expect(page.composerText()).toBe('');
+  });
+
+  it('separa las respuestas públicas de las notas internas', () => {
+    page.activityFilter.set('internal');
+    expect(page.filteredActivities().map((a) => a.type)).toEqual(['internal_note']);
   });
 });

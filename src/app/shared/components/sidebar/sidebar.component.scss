@@ -20,8 +20,7 @@
   padding: var(--space-4);
   border-inline-end: 1px solid var(--color-border-soft);
   background-color: var(--color-surface);
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow: hidden;
   transform: translateX(-100%);
   transition:
     transform var(--transition-base),
@@ -49,6 +48,7 @@
   gap: var(--space-3);
   align-items: center;
   justify-content: space-between;
+  flex-shrink: 0;
   min-height: 2.25rem;
 }
 
@@ -78,12 +78,21 @@
 
 // --- Navegación y pie ---------------------------------------------------------
 
+// Solo el menú se desplaza: la marca y el perfil quedan siempre visibles.
 .sidebar__nav {
   flex: 1 1 auto;
+  min-height: 0;
+  // Holgura para que el recorte del scroll no corte el anillo de foco.
+  margin: -0.25rem;
+  padding: 0.25rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .sidebar__footer {
   display: flex;
+  flex-shrink: 0;
   gap: var(--space-3);
   align-items: center;
   padding-block-start: var(--space-4);
@@ -148,8 +157,6 @@
     padding-block-start: var(--space-3);
   }
 
-  // Nota: al colapsar, el sidebar NO debe recortar ni desplazarse en horizontal.
-  // `overflow-y: auto` implica `overflow-x: auto`, así que aquí no puede vivir
-  // ningún elemento que sobresalga del ancho del rail (las etiquetas del rail se
-  // muestran con el tooltip flotante de `sgTooltip`, que se pinta fuera).
+  // Nota: nada del menú puede sobresalir del ancho del rail, porque se recorta
+  // (las etiquetas del rail usan el tooltip flotante de `sgTooltip`).
 }

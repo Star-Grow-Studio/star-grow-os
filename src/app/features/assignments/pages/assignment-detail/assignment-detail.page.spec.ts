@@ -1,3 +1,4 @@
+import { TestBed } from '@angular/core/testing';
 import '@angular/compiler';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { ActivatedRoute, Router } from '@angular/router';
@@ -29,7 +30,7 @@ describe('AssignmentDetailPage', () => {
       navigate: vi.fn(),
     } as unknown as Router;
 
-    page = new AssignmentDetailPage(service, mockRouter, mockRoute);
+    page = TestBed.runInInjectionContext(() => new AssignmentDetailPage(service, mockRouter, mockRoute));
   });
 
   it('obtiene la asignación por parámetro de ruta', () => {

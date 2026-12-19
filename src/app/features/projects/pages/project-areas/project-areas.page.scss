@@ -392,47 +392,6 @@
   &__actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 }
 
-.action-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: 8px;
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  color: var(--color-text-strong);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s ease;
-
-  &:hover {
-    background-color: var(--color-surface-muted);
-    border-color: var(--color-border-strong);
-  }
-
-  &--subarea {
-    color: var(--color-primary);
-    border-color: var(--color-primary-soft);
-    background-color: var(--color-primary-soft);
-    &:hover {
-      background-color: var(--color-primary);
-      color: var(--color-on-primary);
-      border-color: var(--color-primary);
-    }
-    @media (max-width: 600px) {
-      .action-btn__text { display: none; }
-      padding: 0 8px;
-    }
-  }
-
-  &--edit:hover { color: var(--color-primary); border-color: var(--color-primary); }
-  &--delete:hover { color: var(--color-danger); border-color: var(--color-danger); }
-}
-
 .subareas-wrapper {
   background-color: var(--color-surface-sunken);
   border-top: 1px solid var(--color-border-soft);

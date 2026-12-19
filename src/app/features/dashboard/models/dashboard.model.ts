@@ -76,33 +76,65 @@ export interface DashboardNotification {
  * cómo se lee, no qué se cuenta.
  */
 export interface DashboardAnalytics {
-  readonly productivity: DashboardProductivity;
-  readonly projectStatus: DashboardProjectStatusCounts;
-  readonly recentProjects: readonly DashboardProject[];
-  readonly recentAssignments: readonly DashboardAssignment[];
+  readonly productivity: DashboardProductivity | null;
+  readonly projectStatus: DashboardProjectStatusCounts | null;
+  readonly recentProjects: readonly DashboardProject[] | null;
+  readonly recentAssignments: readonly DashboardAssignment[] | null;
   readonly recentNotifications: readonly DashboardNotification[];
 }
 
 /**
  * Cifras del panel.
  *
- * Es el contrato de datos: el backend sólo devuelve números crudos. Decidir
- * cuáles se muestran y con qué lectura es responsabilidad de la interfaz
- * (`dashboard.presentation.ts`).
+ * Es el contrato de datos: el backend devuelve números crudos y `null` en lo que
+ * no le corresponde ver a quien consulta. Cómo se leen lo decide la interfaz.
  */
 export interface DashboardSummary {
-  readonly activeProjects: number;
-  readonly pendingAssignments: number;
-  readonly runningAssignments: number;
-  readonly completedAssignments: number;
-  readonly activeCollaborators: number;
-  readonly pendingEvidence: number;
+  readonly activeProjects: number | null;
+  readonly completedProjects: number | null;
+  readonly pendingAssignments: number | null;
+  readonly runningAssignments: number | null;
+  readonly completedAssignments: number | null;
+  readonly overdueAssignments: number | null;
+  readonly activeCollaborators: number | null;
+  readonly pendingEvidence: number | null;
+  readonly openRequests: number | null;
+  readonly readyReports: number | null;
+}
+
+/** Alcance de las asignaciones que se están viendo. */
+export type DashboardScope = 'tenant' | 'own' | 'none';
+
+export interface DashboardChoice {
+  readonly id: string;
+  readonly label: string;
+}
+
+/** Valores elegibles en los filtros, dentro del alcance del usuario. */
+export interface DashboardOptions {
+  readonly projects: readonly DashboardChoice[];
+  readonly employees: readonly DashboardChoice[];
+  readonly activities: readonly DashboardChoice[];
+}
+
+/** Periodo y filtros de la consulta. Las fechas van como `yyyy-MM-dd`. */
+export interface DashboardQuery {
+  readonly from?: string;
+  readonly to?: string;
+  readonly projectIds?: readonly string[];
+  readonly employeeIds?: readonly string[];
+  readonly activities?: readonly string[];
+  readonly projectStatuses?: readonly string[];
+  readonly assignmentStatuses?: readonly string[];
 }
 
 /** Contenido completo del panel. */
 export interface DashboardOverview {
+  readonly scope: DashboardScope;
+  readonly period: { readonly from: string; readonly to: string };
   readonly summary: DashboardSummary;
   readonly analytics: DashboardAnalytics;
+  readonly options: DashboardOptions;
   /** ISO 8601 del momento en que se calcularon los datos. */
   readonly updatedAt: string;
 }

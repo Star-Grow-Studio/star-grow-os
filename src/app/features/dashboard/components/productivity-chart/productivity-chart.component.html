@@ -1,11 +1,11 @@
-<sg-card title="Productividad del equipo">
+<sg-card [title]="title()">
   <sg-chart
     type="line"
     [labels]="labels()"
     [datasets]="datasets()"
     [empty]="empty()"
-    emptyMessage="Todavía no hay productividad registrada en el periodo."
-    [ariaLabel]="'Productividad por día: ' + summary()"
+    emptyMessage="Todavía no hay asignaciones completadas en el periodo."
+    [ariaLabel]="'Asignaciones completadas: ' + summary()"
     height="13.5rem"
   />
 </sg-card>

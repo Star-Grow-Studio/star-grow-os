@@ -1,99 +1,92 @@
-import '@angular/compiler';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import type { Router } from '@angular/router';
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { of } from 'rxjs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { Permission } from '@core/permissions/models/permission.model';
+import { NotificationService } from '@core/notifications/services/notification.service';
 import { UserRole } from '@core/permissions/models/role.model';
-import type { PermissionService } from '@core/permissions/services/permission.service';
-import { AssignmentsService } from '../../services/assignments.service';
+import { PermissionService } from '@core/permissions/services/permission.service';
+
+import { RecurrentTasksApiService, type RecurrentTaskRow } from '../../services/recurrent-tasks-api.service';
 import { RecurrentTasksPage } from './recurrent-tasks.page';
 
-function makePermissionService(
-  role: UserRole,
-  permissions: readonly Permission[],
-): PermissionService {
-  return {
-    hasAnyRole: (roles: readonly UserRole[]) => roles.includes(role),
-    hasAllPermissions: (required: readonly Permission[]) =>
-      required.every((p) => permissions.includes(p)),
-  } as unknown as PermissionService;
-}
+const task = (id: string, changes: Partial<RecurrentTaskRow> = {}): RecurrentTaskRow => ({
+  id,
+  tenantId: '',
+  projectId: 'p1',
+  projectName: 'Obra',
+  areaId: '',
+  areaName: '',
+  defaultEmployee: 'u1',
+  defaultEmployeeName: 'Laura',
+  title: `Tarea ${id}`,
+  description: '',
+  estimatedMinutes: 30,
+  isActive: true,
+  periodicity: { frequency: 'daily', label: 'Diaria', daysOfWeek: [1] },
+  configured: true,
+  todayAssignment: null,
+  ...changes,
+});
+
+const TASKS = [
+  task('1', { title: 'Revisión de bombas hidráulicas', todayAssignment: { id: 'a1', code: 'A-001' } }),
+  task('2', { isActive: false }),
+  task('3', { configured: false }),
+];
 
 describe('RecurrentTasksPage', () => {
-  let service: AssignmentsService;
-  let mockRouter: Router;
-  let page: RecurrentTasksPage;
+  const api = {
+    list: vi.fn(() => of(TASKS)),
+    setActive: vi.fn(() => of(null)),
+    duplicate: vi.fn(() => of(null)),
+    remove: vi.fn(() => of(null)),
+    generate: vi.fn(() => of({ id: 'a9' })),
+  };
+  const navigate = vi.fn();
 
-  beforeEach(() => {
-    service = new AssignmentsService(
-      undefined,
-      makePermissionService(UserRole.TENANT_ADMIN, [
-        Permission.ASSIGNMENT_VIEW,
-        Permission.ASSIGNMENT_MANAGE,
-      ]),
-    );
-    mockRouter = {
-      navigate: vi.fn(),
-    } as unknown as Router;
-    page = new RecurrentTasksPage(service, mockRouter);
+  function createPage(role: UserRole): RecurrentTasksPage {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: RecurrentTasksApiService, useValue: api },
+        { provide: Router, useValue: { navigate } },
+        { provide: NotificationService, useValue: { success: vi.fn(), error: vi.fn() } },
+        {
+          provide: PermissionService,
+          useValue: {
+            hasAnyRole: (roles: readonly UserRole[]) => roles.includes(role),
+            hasAllPermissions: () => true,
+          },
+        },
+      ],
+    });
+    return TestBed.runInInjectionContext(() => new RecurrentTasksPage());
+  }
+
+  beforeEach(() => vi.clearAllMocks());
+
+  it('solo carga las tareas para el rol Asignador', () => {
+    expect(createPage(UserRole.EMPLOYEE).canManage()).toBe(false);
+    expect(api.list).not.toHaveBeenCalled();
   });
 
-  it('autoriza el acceso al rol Asignador y bloquea a Empleado y Dueño del proyecto', () => {
-    expect(page.canManage()).toBe(true);
-
-    const ownerService = new AssignmentsService(
-      undefined,
-      makePermissionService(UserRole.OWNER, [Permission.ASSIGNMENT_VIEW]),
-    );
-    const ownerPage = new RecurrentTasksPage(ownerService, mockRouter);
-    expect(ownerPage.canManage()).toBe(false);
-
-    const employeeService = new AssignmentsService(
-      undefined,
-      makePermissionService(UserRole.EMPLOYEE, [Permission.ASSIGNMENT_VIEW]),
-    );
-    const employeePage = new RecurrentTasksPage(employeeService, mockRouter);
-    expect(employeePage.canManage()).toBe(false);
-  });
-
-  it('calcula métricas de resumen (activas, inactivas y pendientes de configuración)', () => {
-    const summary = page.summary();
-    expect(summary.total).toBeGreaterThanOrEqual(5);
-    expect(summary.active).toBeGreaterThanOrEqual(3);
-    expect(summary.inactive).toBeGreaterThanOrEqual(1);
-    expect(summary.pendingConfig).toBeGreaterThanOrEqual(1);
-  });
-
-  it('filtra tareas por estado, frecuencia y búsqueda insensible a tildes', () => {
-    page.toggleSummaryStatusFilter('inactive');
-    expect(page.filteredTasks().every((t) => page.getTaskState(t) === 'inactive')).toBe(true);
-
-    page.resetFilters();
+  it('resume estados y las ejecutadas hoy, y busca sin tildes', () => {
+    const page = createPage(UserRole.TENANT_ADMIN);
+    expect(page.summary()).toEqual({ total: 3, active: 1, inactive: 1, pendingConfig: 1, generatedToday: 1 });
     page.searchTerm.set('hidraulicas');
-    expect(page.filteredTasks().length).toBe(1);
-    expect(page.filteredTasks()[0].title).toContain('bombas hidráulicas');
+    expect(page.filteredTasks().map((t) => t.id)).toEqual(['1']);
   });
 
-  it('permite abrir el modal desde una plantilla, activar/pausar, duplicar y eliminar', () => {
-    const activeTask = page.filteredTasks().find((t) => page.getTaskState(t) === 'active')!;
-    page.onToggleTaskStatus(activeTask);
-    expect(service.recurrentTasks().find((t) => t.id === activeTask.id)?.isActive).toBe(false);
-
-    const beforeCount = service.recurrentTasks().length;
-    page.onDuplicateTask(activeTask);
-    expect(service.recurrentTasks().length).toBe(beforeCount + 1);
-
-    const duplicated = service.recurrentTasks()[0];
-    page.requestDelete(duplicated);
-    expect(page.taskPendingDelete()?.id).toBe(duplicated.id);
+  it('pausa, duplica, elimina y genera contra la API', () => {
+    const page = createPage(UserRole.TENANT_ADMIN);
+    page.onToggleTaskStatus(TASKS[0]);
+    expect(api.setActive).toHaveBeenCalledWith('1', false);
+    page.onDuplicateTask(TASKS[0]);
+    expect(api.duplicate).toHaveBeenCalledWith('1');
+    page.requestDelete(TASKS[1]);
     page.confirmDelete();
-    expect(page.taskPendingDelete()).toBeNull();
-    expect(service.recurrentTasks().length).toBe(beforeCount);
-  });
-
-  it('genera ejecución diaria de una tarea activa y navega al detalle', () => {
-    const activeTask = service.recurrentTasks().find((t) => service.getRecurrentTaskState(t) === 'active')!;
-    page.onGenerateExecution(activeTask);
-    expect(mockRouter.navigate).toHaveBeenCalled();
+    expect(api.remove).toHaveBeenCalledWith('2');
+    page.onGenerateExecution(TASKS[0]);
+    expect(navigate).toHaveBeenCalledWith(['/app/assignments', 'a9']);
   });
 });

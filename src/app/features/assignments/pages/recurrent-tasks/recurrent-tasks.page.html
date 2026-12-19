@@ -6,9 +6,9 @@
       <p class="unauthorized-card__desc">
         No tienes permisos para consultar o administrar tareas recurrentes y plantillas.
       </p>
-      <a [routerLink]="['/app/assignments']" class="btn btn--secondary">
+      <sg-button class="btn btn--secondary" variant="secondary" [link]="['/app/assignments']">
         Volver a Asignaciones de Cartera
-      </a>
+      </sg-button>
     </section>
   } @else {
     <!-- Encabezado de la nueva sección -->
@@ -21,23 +21,18 @@
       </div>
 
       <div class="page-header__actions">
-        <button
-          type="button"
+        <sg-button
           class="btn btn--secondary"
+          variant="secondary"
           (click)="openTemplatesDrawer()"
+          iconStart="layers"
         >
-          <sg-icon name="layers" [size]="16" />
-          <span>Plantillas</span>
-        </button>
+          Plantillas
+        </sg-button>
 
-        <button
-          type="button"
-          class="btn btn--primary"
-          (click)="openCreateModal()"
-        >
-          <sg-icon name="plus" [size]="16" />
-          <span>Nueva tarea recurrente</span>
-        </button>
+        <sg-button class="btn btn--primary" (click)="openCreateModal()" iconStart="plus">
+          Nueva tarea recurrente
+        </sg-button>
       </div>
     </header>
 
@@ -82,7 +77,7 @@
           <span class="summary-card__label">Por configurar</span>
         </div>
         <div class="summary-card__value">{{ summary().pendingConfig }}</div>
-        <span class="summary-card__meta">Falta área o responsable</span>
+        <span class="summary-card__meta">Falta responsable o ubicación</span>
       </button>
 
       <div class="summary-card summary-card--static">
@@ -110,14 +105,7 @@
           aria-label="Buscar tareas recurrentes"
         />
         @if (searchTerm()) {
-          <button
-            type="button"
-            class="search-box__clear"
-            aria-label="Limpiar búsqueda"
-            (click)="searchTerm.set('')"
-          >
-            <sg-icon name="x" [size]="14" />
-          </button>
+          <sg-button class="search-box__clear" variant="ghost" size="sm" ariaLabel="Limpiar búsqueda" (click)="searchTerm.set('')" iconStart="x" />
         }
       </div>
 
@@ -150,10 +138,7 @@
         </div>
 
         @if (hasActiveFilters()) {
-          <button type="button" class="btn-reset" (click)="resetFilters()">
-            <sg-icon name="x" [size]="14" />
-            <span>Limpiar</span>
-          </button>
+          <sg-button class="btn-reset" variant="ghost" size="sm" (click)="resetFilters()" iconStart="x">Limpiar</sg-button>
         }
       </div>
     </section>
@@ -221,7 +206,7 @@
                     @if (task.areaName) {
                       <span class="area-name">{{ task.areaName }}</span>
                     } @else {
-                      <span class="missing-tag">Área por definir</span>
+                      <span class="area-name">Área general</span>
                     }
                   </div>
                 </td>
@@ -298,66 +283,59 @@
                 <td class="col-actions">
                   <div class="actions-cell">
                     @if (state === 'pending_config') {
-                      <button
-                        type="button"
-                        class="btn-inline btn-inline--warning"
+                      <sg-button
+                        variant="secondary"
                         (click)="openEditModal(task)"
+                        iconStart="pencil"
                       >
-                        <sg-icon name="pencil" [size]="13" />
-                        <span>Configurar</span>
-                      </button>
+                        Configurar
+                      </sg-button>
                     } @else if (todayAsg) {
-                      <a
-                        [routerLink]="['/app/assignments', todayAsg.id]"
-                        class="btn-inline btn-inline--subtle"
-                        title="Abrir asignación generada hoy"
+                      <sg-button
+                        variant="secondary"
+                        [link]="['/app/assignments', todayAsg.id]"
+                        iconStart="eye"
                       >
-                        <sg-icon name="eye" [size]="13" />
-                        <span>Ver hoy</span>
-                      </a>
+                        Ver hoy
+                      </sg-button>
                     } @else if (state === 'active') {
-                      <button
-                        type="button"
-                        class="btn-inline btn-inline--primary"
+                      <sg-button
+                        variant="primary"
                         (click)="onGenerateExecution(task)"
-                        title="Generar asignación de hoy"
+                        iconStart="player-play"
                       >
-                        <sg-icon name="player-play" [size]="13" />
-                        <span>Ejecutar</span>
-                      </button>
+                        Ejecutar
+                      </sg-button>
                     }
 
-                    <div class="icon-actions-group">
-                      <button
-                        type="button"
-                        class="btn-icon"
-                        (click)="openEditModal(task)"
-                        title="Editar configuración"
-                        aria-label="Editar tarea recurrente"
-                      >
-                        <sg-icon name="pencil" [size]="15" />
-                      </button>
-
-                      <button
-                        type="button"
-                        class="btn-icon"
-                        (click)="onDuplicateTask(task)"
-                        title="Duplicar como plantilla"
-                        aria-label="Duplicar tarea recurrente"
-                      >
-                        <sg-icon name="copy" [size]="15" />
-                      </button>
-
-                      <button
-                        type="button"
-                        class="btn-icon btn-icon--danger"
-                        (click)="requestDelete(task)"
-                        title="Eliminar plantilla"
-                        aria-label="Eliminar tarea recurrente"
-                      >
-                        <sg-icon name="trash" [size]="15" />
-                      </button>
-                    </div>
+                    <sg-dropdown panelLabel="Más acciones de la tarea">
+                      <sg-button
+                        sgDropdownTrigger
+                        variant="ghost"
+                        iconStart="dots"
+                        ariaLabel="Más acciones de la tarea recurrente"
+                        title="Más acciones"
+                      />
+                      <div sgDropdownPanel class="row-menu">
+                        <button type="button" role="menuitem" class="row-menu__item" (click)="openEditModal(task)">
+                          <sg-icon name="pencil" [size]="16" />
+                          <span>Editar</span>
+                        </button>
+                        <button type="button" role="menuitem" class="row-menu__item" (click)="onDuplicateTask(task)">
+                          <sg-icon name="copy" [size]="16" />
+                          <span>Duplicar</span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          class="row-menu__item row-menu__item--danger"
+                          (click)="requestDelete(task)"
+                        >
+                          <sg-icon name="trash" [size]="16" />
+                          <span>Eliminar</span>
+                        </button>
+                      </div>
+                    </sg-dropdown>
                   </div>
                 </td>
               </tr>
@@ -440,58 +418,37 @@
 
             <footer class="mobile-task-card__footer">
               @if (state === 'pending_config') {
-                <button
-                  type="button"
+                <sg-button
                   class="btn btn--secondary btn--mobile-main"
+                  variant="secondary"
                   (click)="openEditModal(task)"
+                  iconStart="pencil"
                 >
-                  <sg-icon name="pencil" [size]="15" />
-                  <span>Completar configuración</span>
-                </button>
+                  Completar configuración
+                </sg-button>
               } @else if (todayAsg) {
-                <a
-                  [routerLink]="['/app/assignments', todayAsg.id]"
+                <sg-button
                   class="btn btn--secondary btn--mobile-main"
+                  variant="secondary"
+                  [link]="['/app/assignments', todayAsg.id]"
+                  iconStart="eye"
                 >
-                  <sg-icon name="eye" [size]="15" />
-                  <span>Ver hoy ({{ todayAsg.code }})</span>
-                </a>
+                  Ver hoy ({{ todayAsg.code }})
+                </sg-button>
               } @else if (state === 'active') {
-                <button
-                  type="button"
+                <sg-button
                   class="btn btn--primary btn--mobile-main"
                   (click)="onGenerateExecution(task)"
+                  iconStart="player-play"
                 >
-                  <sg-icon name="player-play" [size]="15" />
-                  <span>Ejecutar hoy</span>
-                </button>
+                  Ejecutar hoy
+                </sg-button>
               }
 
               <div class="mobile-task-card__icon-btns">
-                <button
-                  type="button"
-                  class="btn-icon"
-                  (click)="openEditModal(task)"
-                  aria-label="Editar tarea"
-                >
-                  <sg-icon name="pencil" [size]="16" />
-                </button>
-                <button
-                  type="button"
-                  class="btn-icon"
-                  (click)="onDuplicateTask(task)"
-                  aria-label="Duplicar tarea"
-                >
-                  <sg-icon name="copy" [size]="16" />
-                </button>
-                <button
-                  type="button"
-                  class="btn-icon btn-icon--danger"
-                  (click)="requestDelete(task)"
-                  aria-label="Eliminar tarea"
-                >
-                  <sg-icon name="trash" [size]="16" />
-                </button>
+                <sg-button class="btn-icon" variant="ghost" size="sm" (click)="openEditModal(task)" ariaLabel="Editar tarea" iconStart="pencil" />
+                <sg-button class="btn-icon" variant="ghost" size="sm" (click)="onDuplicateTask(task)" ariaLabel="Duplicar tarea" iconStart="copy" />
+                <sg-button class="btn-icon btn-icon--danger" variant="ghost" size="sm" (click)="requestDelete(task)" ariaLabel="Eliminar tarea" iconStart="trash" />
               </div>
             </footer>
           </article>
@@ -515,14 +472,13 @@
         </p>
         <div class="empty-card__actions">
           @if (hasActiveFilters()) {
-            <button type="button" class="btn btn--secondary" (click)="resetFilters()">
+            <sg-button class="btn btn--secondary" variant="secondary" (click)="resetFilters()">
               Restablecer filtros
-            </button>
+            </sg-button>
           } @else {
-            <button type="button" class="btn btn--primary" (click)="openCreateModal()">
-              <sg-icon name="plus" [size]="16" />
-              <span>Crear tarea recurrente</span>
-            </button>
+            <sg-button class="btn btn--primary" (click)="openCreateModal()" iconStart="plus">
+              Crear tarea recurrente
+            </sg-button>
           }
         </div>
       </div>
@@ -548,14 +504,7 @@
           </p>
         </div>
 
-        <button
-          type="button"
-          class="btn-icon"
-          (click)="closeTemplatesDrawer()"
-          aria-label="Cerrar panel de plantillas"
-        >
-          <sg-icon name="x" [size]="18" />
-        </button>
+        <sg-button class="btn-icon" variant="ghost" size="sm" (click)="closeTemplatesDrawer()" ariaLabel="Cerrar panel de plantillas" iconStart="x" />
       </header>
 
       <div class="templates-drawer__controls">
@@ -569,14 +518,7 @@
             (input)="onTemplatesSearchInput($event)"
           />
           @if (templatesSearchTerm()) {
-            <button
-              type="button"
-              class="search-box__clear"
-              aria-label="Limpiar"
-              (click)="templatesSearchTerm.set('')"
-            >
-              <sg-icon name="x" [size]="14" />
-            </button>
+            <sg-button class="search-box__clear" variant="ghost" size="sm" ariaLabel="Limpiar" (click)="templatesSearchTerm.set('')" iconStart="x" />
           }
         </div>
 
@@ -654,15 +596,7 @@
                 <span>Editar</span>
               </button>
 
-              <button
-                type="button"
-                class="btn-icon btn-icon--danger"
-                (click)="requestDelete(tpl)"
-                title="Eliminar plantilla"
-                aria-label="Eliminar plantilla"
-              >
-                <sg-icon name="trash" [size]="14" />
-              </button>
+              <sg-button class="btn-icon btn-icon--danger" variant="ghost" size="sm" (click)="requestDelete(tpl)" title="Eliminar plantilla" ariaLabel="Eliminar plantilla" iconStart="trash" />
             </div>
           </article>
         } @empty {
@@ -671,14 +605,14 @@
       </div>
 
       <footer class="templates-drawer__footer">
-        <button
-          type="button"
+        <sg-button
           class="btn btn--primary btn--full"
           (click)="closeTemplatesDrawer(); openCreateModal()"
+          [fullWidth]="true"
+          iconStart="plus"
         >
-          <sg-icon name="plus" [size]="16" />
-          <span>Crear nueva plantilla</span>
-        </button>
+          Crear nueva plantilla
+        </sg-button>
       </footer>
     </aside>
   }
@@ -708,12 +642,8 @@
         </div>
 
         <footer class="confirm-dialog__actions">
-          <button type="button" class="btn btn--secondary" (click)="cancelDelete()">
-            Cancelar
-          </button>
-          <button type="button" class="btn btn--danger" (click)="confirmDelete()">
-            Eliminar plantilla
-          </button>
+          <sg-button class="btn btn--secondary" variant="secondary" (click)="cancelDelete()">Cancelar</sg-button>
+          <sg-button class="btn btn--danger" variant="danger" (click)="confirmDelete()">Eliminar plantilla</sg-button>
         </footer>
       </div>
     </div>
@@ -725,5 +655,6 @@
     [task]="editingTask()"
     [prefillTemplate]="prefillTemplate()"
     (closeModal)="closeTaskModal()"
+    (saved)="onSaved()"
   />
 </div>

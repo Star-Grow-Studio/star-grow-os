@@ -67,24 +67,6 @@
   line-height: 1.45;
 }
 
-.btn-close {
-  background: transparent;
-  border: none;
-  color: var(--color-text-muted);
-  padding: 0.35rem;
-  border-radius: 8px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.15s ease;
-
-  &:hover {
-    background-color: var(--color-surface-muted);
-    color: var(--color-text-strong);
-  }
-}
-
 .evidence-context-banner {
   margin: 0 1.75rem 1.25rem;
   padding: 0.65rem 0.85rem;
@@ -208,45 +190,6 @@
   padding: 1rem 1.75rem;
   border-top: 1px solid var(--color-border);
   flex-shrink: 0;
-}
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.65rem 1.25rem;
-  font-size: 0.845rem;
-  font-weight: 600;
-  border-radius: var(--radius-base, 10px);
-  cursor: pointer;
-  transition: all 0.15s ease;
-  border: 1px solid transparent;
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-}
-
-.btn--primary {
-  background-color: var(--color-danger);
-  color: #ffffff;
-
-  &:hover:not(:disabled) {
-    filter: brightness(0.92);
-  }
-}
-
-.btn--secondary {
-  background-color: var(--color-surface);
-  color: var(--color-text);
-  border-color: var(--color-border);
-
-  &:hover:not(:disabled) {
-    background-color: var(--color-surface-muted);
-    color: var(--color-text-strong);
-  }
 }
 
 @keyframes fadeIn {

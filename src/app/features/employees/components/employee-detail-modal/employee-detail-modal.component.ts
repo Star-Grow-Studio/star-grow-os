@@ -10,11 +10,12 @@ import { BadgeComponent } from '@shared/components/badge/badge.component';
 
 import type { Employee, EmployeeStatus } from '../../models/employee.model';
 import { EMPLOYEE_STATUS_MAP } from '../../models/employee.model';
+import { ButtonComponent } from '@shared/components/button/button.component';
 
 @Component({
   selector: 'sg-employee-detail-modal',
   standalone: true,
-  imports: [CommonModule, IconComponent, BadgeComponent],
+  imports: [ButtonComponent, CommonModule, IconComponent, BadgeComponent],
   templateUrl: './employee-detail-modal.component.html',
   styleUrl: './employee-detail-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -22,6 +23,7 @@ import { EMPLOYEE_STATUS_MAP } from '../../models/employee.model';
 export class EmployeeDetailModalComponent {
   readonly isOpen = input<boolean>(false);
   readonly employee = input<Employee | null>(null);
+  readonly isSelf = input(false);
 
   readonly close = output<void>();
   readonly edit = output<Employee>();

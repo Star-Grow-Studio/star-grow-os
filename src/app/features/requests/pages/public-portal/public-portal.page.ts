@@ -3,12 +3,15 @@ import {
   Component,
   computed,
   inject,
-  input,
   signal,
 } from '@angular/core';
+import { DateFormatService } from '@core/preferences/date-format.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
+
+import type { AppError } from '@shared/models/app-error.model';
 
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { BadgeComponent } from '@shared/components/badge/badge.component';
@@ -16,7 +19,6 @@ import { SelectComponent, type SelectOption } from '@shared/components/select/se
 import { PublicRequestsService } from '../../services/public-requests.service';
 import type {
   ContactLookupType,
-  CreatePublicRequestDto,
   ProjectPortalConfig,
   PublicRequestSummary,
   RequestCategory,
@@ -24,24 +26,30 @@ import type {
   StatusMetadata,
 } from '../../models/request.model';
 import { REQUEST_CATEGORY_LABELS, REQUEST_STATUS_MAP } from '../../models/request.model';
+import { ButtonComponent } from '@shared/components/button/button.component';
+
+const MAX_FILES = 3;
+const MAX_BYTES = 5 * 1024 * 1024;
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 export type PortalTab = 'create' | 'my_requests' | 'direct_radicado';
 
 @Component({
   selector: 'sg-public-portal-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, IconComponent, BadgeComponent, SelectComponent],
+  imports: [ButtonComponent, CommonModule, FormsModule, RouterLink, IconComponent, BadgeComponent, SelectComponent],
   templateUrl: './public-portal.page.html',
   styleUrl: './public-portal.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PublicPortalPage {
-  private readonly publicRequestsService: PublicRequestsService;
-  private readonly router: Router;
-  private readonly route?: ActivatedRoute;
+  private readonly dates = inject(DateFormatService);
+  private readonly publicRequestsService = inject(PublicRequestsService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   // Signal del slug de ruta (/solicitudes/:slug)
-  readonly slug = signal<string>('nuvoli-53');
+  readonly slug = signal(this.route.snapshot.paramMap.get('slug') ?? '');
 
   // Pestaña activa: 'create' | 'my_requests' | 'direct_radicado'
   readonly activeTab = signal<PortalTab>('create');
@@ -57,7 +65,7 @@ export class PublicPortalPage {
   readonly category = signal<RequestCategory>('maintenance');
   readonly description = signal('');
   readonly selectedFiles = signal<
-    Array<{ name: string; sizeBytes: number; mimeType: string; url: string }>
+    Array<{ name: string; sizeBytes: number; mimeType: string; url: string; file: File }>
   >([]);
 
   // Estados de proceso y respuesta de radicación
@@ -76,58 +84,24 @@ export class PublicPortalPage {
   readonly isVerifyingCode = signal(false);
   readonly lookupError = signal('');
   readonly lookupFeedback = signal('');
-  readonly simulatedOtpBanner = signal<string | null>(null);
-  readonly remainingAttempts = signal<number>(5);
   readonly lookupResults = signal<readonly PublicRequestSummary[]>([]);
 
   // Consulta directa por código de radicado o token
   readonly directQueryInput = signal('');
   readonly directQueryError = signal('');
 
-  constructor(
-    publicRequestsService?: PublicRequestsService,
-    router?: Router,
-    route?: ActivatedRoute
-  ) {
-    if (publicRequestsService) {
-      this.publicRequestsService = publicRequestsService;
-    } else {
-      try {
-        this.publicRequestsService = inject(PublicRequestsService);
-      } catch {
-        this.publicRequestsService = new PublicRequestsService();
-      }
-    }
+  /** `undefined` mientras carga; `null` si no existe o no está publicado. */
+  readonly config = signal<ProjectPortalConfig | null | undefined>(undefined);
 
-    if (router) {
-      this.router = router;
-    } else {
-      try {
-        this.router = inject(Router);
-      } catch {
-        this.router = undefined as any;
-      }
-    }
-
-    if (route) {
-      this.route = route;
-    } else {
-      try {
-        this.route = inject(ActivatedRoute, { optional: true }) ?? undefined;
-      } catch {
-        this.route = undefined;
-      }
-    }
-
-    const routeSlug = this.route?.snapshot?.paramMap?.get('slug');
-    if (routeSlug) {
-      this.slug.set(routeSlug);
-    }
+  constructor() {
+    this.publicRequestsService.getPortalConfig(this.slug()).subscribe({
+      next: (config) => {
+        this.config.set(config);
+        if (config.categories.length) this.category.set(config.categories[0].id);
+      },
+      error: () => this.config.set(null),
+    });
   }
-
-  readonly config = computed<ProjectPortalConfig | null>(() => {
-    return this.publicRequestsService.getPortalConfig(this.slug());
-  });
 
   readonly availableCategories = computed(() => {
     const cfg = this.config();
@@ -168,23 +142,34 @@ export class PublicPortalPage {
     const target = event.target as HTMLInputElement;
     if (!target.files || target.files.length === 0) return;
 
-    const filesArray = Array.from(target.files);
-    const mapped = filesArray.map((f) => ({
-      name: f.name,
-      sizeBytes: f.size,
-      mimeType: f.type || 'application/octet-stream',
-      url: URL.createObjectURL(f),
-    }));
-
-    this.selectedFiles.update((current) => [...current, ...mapped]);
+    const incoming = Array.from(target.files);
     target.value = '';
+    if (
+      this.selectedFiles().length + incoming.length > MAX_FILES ||
+      incoming.some((f) => !IMAGE_TYPES.includes(f.type) || f.size > MAX_BYTES)
+    ) {
+      this.errorMessage.set('Puedes adjuntar hasta 3 fotos JPG, PNG o WEBP de máximo 5 MB cada una.');
+      return;
+    }
+
+    this.errorMessage.set('');
+    this.selectedFiles.update((current) => [
+      ...current,
+      ...incoming.map((f) => ({
+        name: f.name,
+        sizeBytes: f.size,
+        mimeType: f.type,
+        url: URL.createObjectURL(f),
+        file: f,
+      })),
+    ]);
   }
 
   removeFile(index: number): void {
     this.selectedFiles.update((current) => current.filter((_, i) => i !== index));
   }
 
-  async onSubmit(): Promise<void> {
+  onSubmit(): void {
     this.errorMessage.set('');
 
     const cfg = this.config();
@@ -223,33 +208,32 @@ export class PublicPortalPage {
       return;
     }
 
-    this.isSubmitting.set(true);
-
-    try {
-      const payload: CreatePublicRequestDto = {
-        requesterName: this.requesterName(),
-        requesterEmail: this.requesterEmail() || undefined,
-        requesterPhone: this.requesterPhone() || undefined,
-        spaceLocation: this.spaceLocation(),
-        category: this.category(),
-        description: this.description(),
-        attachments: this.selectedFiles(),
-      };
-
-      const result = await this.publicRequestsService.submitRequest(this.slug(), payload);
-
-      if (result.success && result.radicado && result.trackingToken) {
-        this.generatedRadicado.set(result.radicado);
-        this.generatedToken.set(result.trackingToken);
-        this.formViewMode.set('success');
-      } else {
-        this.errorMessage.set(result.error || 'Ocurrió un error al registrar la solicitud.');
-      }
-    } catch {
-      this.errorMessage.set('Ocurrió un error de conexión al enviar tu solicitud.');
-    } finally {
-      this.isSubmitting.set(false);
+    const body = new FormData();
+    const fields = {
+      requesterName: this.requesterName().trim(),
+      requesterEmail: this.requesterEmail().trim(),
+      requesterPhone: this.requesterPhone().trim(),
+      spaceLocation: this.spaceLocation().trim(),
+      category: this.category(),
+      description: this.description().trim(),
+    };
+    for (const [key, value] of Object.entries(fields)) {
+      if (value) body.append(key, value);
     }
+    for (const { file } of this.selectedFiles()) body.append('files', file);
+
+    this.isSubmitting.set(true);
+    this.publicRequestsService
+      .submitRequest(this.slug(), body)
+      .pipe(finalize(() => this.isSubmitting.set(false)))
+      .subscribe({
+        next: (result) => {
+          this.generatedRadicado.set(result.radicado);
+          this.generatedToken.set(result.trackingToken);
+          this.formViewMode.set('success');
+        },
+        error: (error: AppError) => this.errorMessage.set(error.userMessage),
+      });
   }
 
   // Métodos de consulta de solicitudes (Req 3.4)
@@ -259,14 +243,12 @@ export class PublicPortalPage {
     this.lookupOtpCode.set('');
     this.lookupError.set('');
     this.lookupFeedback.set('');
-    this.simulatedOtpBanner.set(null);
     this.lookupStep.set('input');
   }
 
-  async onRequestVerificationCode(): Promise<void> {
+  onRequestVerificationCode(): void {
     this.lookupError.set('');
     this.lookupFeedback.set('');
-    this.simulatedOtpBanner.set(null);
 
     const val = this.lookupContactValue().trim();
     if (!val) {
@@ -284,42 +266,26 @@ export class PublicPortalPage {
     }
 
     if (this.lookupContactType() === 'phone') {
-      const cleanPhone = val.replace(/[^0-9]/g, '');
-      if (cleanPhone.length < 7) {
-        this.lookupError.set('El teléfono debe tener al menos 7 dígitos.');
-        return;
-      }
+      this.lookupError.set(
+        'La consulta por teléfono aún no está disponible. Usa tu correo o el número de radicado.',
+      );
+      return;
     }
 
     this.isRequestingCode.set(true);
-    try {
-      const res = await this.publicRequestsService.requestVerificationCode(
-        this.slug(),
-        this.lookupContactType(),
-        val
-      );
-
-      if (!res.success) {
-        this.lookupError.set(res.message);
-        if (res.remainingAttempts !== undefined) {
-          this.remainingAttempts.set(res.remainingAttempts);
-        }
-      } else {
-        this.lookupFeedback.set(res.message);
-        if (res.simulatedCode) {
-          this.simulatedOtpBanner.set(res.simulatedCode);
-          this.lookupOtpCode.set(res.simulatedCode); // Autocompletado asistido para demostración
-        }
-        this.lookupStep.set('otp');
-      }
-    } catch {
-      this.lookupError.set('Error de conexión al solicitar el código de verificación.');
-    } finally {
-      this.isRequestingCode.set(false);
-    }
+    this.publicRequestsService
+      .requestVerificationCode(this.slug(), val)
+      .pipe(finalize(() => this.isRequestingCode.set(false)))
+      .subscribe({
+        next: ({ message }) => {
+          this.lookupFeedback.set(message);
+          this.lookupStep.set('otp');
+        },
+        error: (error: AppError) => this.lookupError.set(error.userMessage),
+      });
   }
 
-  async onVerifyAndLookup(): Promise<void> {
+  onVerifyAndLookup(): void {
     this.lookupError.set('');
     const code = this.lookupOtpCode().trim();
     if (!code) {
@@ -328,25 +294,16 @@ export class PublicPortalPage {
     }
 
     this.isVerifyingCode.set(true);
-    try {
-      const res = await this.publicRequestsService.verifyAndLookupRequests(
-        this.slug(),
-        this.lookupContactType(),
-        this.lookupContactValue().trim(),
-        code
-      );
-
-      if (!res.success) {
-        this.lookupError.set(res.error || 'Código incorrecto.');
-      } else {
-        this.lookupResults.set(res.requests ?? []);
-        this.lookupStep.set('results');
-      }
-    } catch {
-      this.lookupError.set('Error de conexión al verificar el código.');
-    } finally {
-      this.isVerifyingCode.set(false);
-    }
+    this.publicRequestsService
+      .verifyAndLookupRequests(this.slug(), this.lookupContactValue().trim(), code)
+      .pipe(finalize(() => this.isVerifyingCode.set(false)))
+      .subscribe({
+        next: (requests) => {
+          this.lookupResults.set(requests);
+          this.lookupStep.set('results');
+        },
+        error: (error: AppError) => this.lookupError.set(error.userMessage),
+      });
   }
 
   resetLookup(): void {
@@ -354,7 +311,6 @@ export class PublicPortalPage {
     this.lookupOtpCode.set('');
     this.lookupError.set('');
     this.lookupFeedback.set('');
-    this.simulatedOtpBanner.set(null);
     this.lookupResults.set([]);
     this.lookupStep.set('input');
   }
@@ -399,7 +355,7 @@ export class PublicPortalPage {
     this.requesterEmail.set('');
     this.requesterPhone.set('');
     this.spaceLocation.set('');
-    this.category.set('maintenance');
+    this.category.set(this.availableCategories()[0]?.id ?? 'maintenance');
     this.description.set('');
     this.selectedFiles.set([]);
     this.errorMessage.set('');
@@ -411,13 +367,7 @@ export class PublicPortalPage {
   formatDate(isoString: string): string {
     try {
       const d = new Date(isoString);
-      return new Intl.DateTimeFormat('es-CO', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      }).format(d);
+      return this.dates.dateTime(d);
     } catch {
       return isoString;
     }

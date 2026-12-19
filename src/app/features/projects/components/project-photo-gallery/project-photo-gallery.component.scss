@@ -1,0 +1,348 @@
+:host {
+  display: block;
+  padding-bottom: 8px;
+}
+
+button {
+  font-family: inherit;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.gallery-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 20px 4px;
+
+  &__hint {
+    color: var(--color-text-muted);
+    font-size: 12px;
+  }
+}
+
+.gallery-link {
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-primary-softer);
+  }
+}
+
+.location {
+  padding: 4px 12px;
+  border: 1px dashed transparent;
+  border-radius: var(--radius-base);
+  transition: background var(--transition-fast);
+
+  &--unassigned {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--color-border-soft);
+    border-radius: 0;
+  }
+
+  &--drop {
+    border-color: var(--color-primary);
+    border-radius: var(--radius-base);
+    background: var(--color-primary-softer);
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-sunken);
+
+    &--sub {
+      background: none;
+    }
+  }
+
+  &__toggle {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 34px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text-strong);
+    font-size: 14px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+
+    &:disabled {
+      cursor: default;
+
+      .location__chevron {
+        visibility: hidden;
+      }
+    }
+  }
+
+  &__header--sub &__toggle {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  &__icon {
+    color: var(--color-text-muted);
+  }
+
+  &__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__count {
+    flex-shrink: 0;
+    color: var(--color-text-muted);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  &__upload {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--color-primary-soft);
+      color: var(--color-primary);
+    }
+  }
+
+  // La línea guía une las subáreas (y las fotos) con su área.
+  &__body:not(:empty) {
+    margin-left: 14px;
+    padding-left: 12px;
+    border-left: 1px solid var(--color-border);
+  }
+}
+
+.sublocation {
+  border: 1px dashed transparent;
+  border-radius: var(--radius-sm);
+
+  &.location--drop {
+    border-color: var(--color-primary);
+  }
+}
+
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 190px));
+  gap: 14px;
+  margin: 0;
+  padding: 10px 8px 14px;
+  list-style: none;
+}
+
+.photo-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  &__preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 4 / 3;
+    margin-bottom: 4px;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-base);
+    background: var(--color-surface-muted);
+    color: var(--color-text-subtle);
+    cursor: pointer;
+  }
+
+  &__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform var(--transition-base);
+  }
+
+  &__preview:hover &__img {
+    transform: scale(1.03);
+  }
+
+  &--selected &__preview {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 2px var(--color-primary);
+  }
+
+  &__check,
+  &__delete-btn {
+    position: absolute;
+    top: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity var(--transition-fast);
+  }
+
+  &__check {
+    left: 6px;
+
+    input {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: var(--color-primary);
+      cursor: pointer;
+    }
+  }
+
+  &__delete-btn {
+    right: 6px;
+    padding: 0;
+    color: var(--color-text-muted);
+
+    &:hover {
+      color: var(--color-danger);
+    }
+  }
+
+  &:hover &__check,
+  &:hover &__delete-btn,
+  &:focus-within &__check,
+  &:focus-within &__delete-btn,
+  &--selected &__check {
+    opacity: 1;
+  }
+
+  &__code,
+  &__date {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__code {
+    color: var(--color-text-strong);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  &__date {
+    color: var(--color-text-muted);
+    font-size: 11px;
+  }
+}
+
+.selection-bar {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  z-index: var(--z-sticky);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100vw - 24px);
+  padding: 8px 10px 8px 16px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-elevated);
+  box-shadow: var(--shadow-lg);
+  transform: translateX(-50%);
+  white-space: nowrap;
+
+  &__count {
+    color: var(--color-text-strong);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  &__primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}
+
+@media (max-width: 600px) {
+  .gallery-toolbar {
+    padding-inline: 12px;
+  }
+
+  .location {
+    padding-inline: 6px;
+
+    &__body:not(:empty) {
+      margin-left: 8px;
+      padding-left: 6px;
+    }
+
+    &__upload span {
+      display: none;
+    }
+  }
+
+  .photo-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding-inline: 4px;
+  }
+}
+
+// En táctil no hay hover: las acciones quedan siempre a la vista.
+@media (hover: none) {
+  .photo-card__check,
+  .photo-card__delete-btn {
+    width: 36px;
+    height: 36px;
+    opacity: 1;
+  }
+}

@@ -1,519 +1,526 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { StorageService } from '@core/storage/services/storage.service';
-import { NotificationService } from '@core/notifications/services/notification.service';
-import { TenantService } from '@core/tenant/services/tenant.service';
+import { Observable, catchError, forkJoin, map, of, tap } from 'rxjs';
 
-import {
-  DEFAULT_ORGANIZATION_LOGO,
-  type DeviceSession,
-  type NotificationChannelPreference,
-  type OrganizationMember,
-  type OrganizationProfile,
-  type RegionalPreferences,
-  type RoleCardItem,
-  type RoleModulePermission,
-  type SecuritySettings,
-  type SettingsTab,
-  type UserProfile,
+import { AuthService } from '@core/auth/services/auth.service';
+import { ApiService } from '@core/http/api.service';
+import { NotificationService } from '@core/notifications/services/notification.service';
+import { PermissionService } from '@core/permissions/services/permission.service';
+import { DateFormatService } from '@core/preferences/date-format.service';
+import { TenantService } from '@core/tenant/services/tenant.service';
+import { isAppError } from '@shared/models/app-error.model';
+
+import type {
+  NotificationChannelPreference,
+  OperationRules,
+  OrganizationMember,
+  OrganizationProfile,
+  RegionalPreferences,
+  ReportOptions,
+  PermissionMatrixData,
+  RoleCardItem,
+  SettingsTab,
+  UserPreferences,
+  UserProfile,
 } from '../models/settings.model';
 import {
   INITIAL_NOTIFICATION_CHANNELS,
   INITIAL_ORGANIZATION_PROFILE,
-  INITIAL_PERMISSIONS_MATRIX,
   INITIAL_REGIONAL_PREFERENCES,
-  INITIAL_ROLES_LIST,
-  INITIAL_SECURITY_SETTINGS,
   INITIAL_USER_PROFILE,
 } from '../models/settings-seed.data';
 
-const STORAGE_KEYS = {
-  PROFILE: 'opera_settings_profile_v1',
-  SECURITY: 'opera_settings_security_v1',
-  PREFERENCES: 'opera_settings_preferences_v1',
-  CHANNELS: 'opera_settings_channels_v1',
-  ORGANIZATION: 'opera_settings_org_v1',
-  ROLES: 'opera_settings_roles_v1',
-  PERMISSIONS: 'opera_settings_permissions_v1',
+const SILENT = { silentError: true } as const;
+const MIN_PASSWORD_LENGTH = 10;
+
+interface MeResponse {
+  readonly id: string;
+  readonly email: string;
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly phone: string | null;
+  readonly jobTitle: string | null;
+  readonly specialty: string | null;
+  readonly location: string | null;
+  readonly avatarUrl: string | null;
+  readonly joinedAt: string;
+  readonly role: { readonly name: string } | null;
+}
+
+interface OrganizationResponse {
+  readonly name: string;
+  readonly taxId: string | null;
+  readonly registryNumber: string | null;
+  readonly contactEmail: string | null;
+  readonly phone: string | null;
+  readonly address: string | null;
+  readonly city: string | null;
+  readonly logoUrl: string | null;
+  readonly planName: string;
+  readonly maxUsers: number;
+  readonly activeUsers: number;
+}
+
+interface MemberResponse {
+  readonly userId: string;
+  readonly email: string;
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly status: 'active' | 'inactive';
+  readonly roleCode: string;
+  readonly roleName: string;
+  readonly manageable: boolean;
+}
+
+interface RoleResponse {
+  readonly code: string;
+  readonly name: string;
+  readonly description: string | null;
+}
+
+const ROLE_VARIANTS: Record<string, RoleCardItem['badgeVariant']> = {
+  tenant_admin: 'primary',
+  team_lead: 'info',
 };
 
-@Injectable({
-  providedIn: 'root',
-})
+@Injectable({ providedIn: 'root' })
 export class SettingsService {
-  private readonly storageService: StorageService;
-  private readonly notificationService: NotificationService;
-  private readonly tenantService?: TenantService;
+  private readonly api = inject(ApiService);
+  private readonly auth = inject(AuthService);
+  private readonly notifications = inject(NotificationService);
+  private readonly permissions = inject(PermissionService);
+  private readonly dates = inject(DateFormatService);
+  private readonly tenant = inject(TenantService);
 
   readonly activeTab = signal<SettingsTab>('perfil');
 
-  // Datasets
   readonly profile = signal<UserProfile>(INITIAL_USER_PROFILE);
-  readonly security = signal<SecuritySettings>(INITIAL_SECURITY_SETTINGS);
   readonly preferences = signal<RegionalPreferences>(INITIAL_REGIONAL_PREFERENCES);
   readonly notificationChannels = signal<NotificationChannelPreference[]>(INITIAL_NOTIFICATION_CHANNELS);
   readonly organization = signal<OrganizationProfile>(INITIAL_ORGANIZATION_PROFILE);
-  readonly roles = signal<RoleCardItem[]>(INITIAL_ROLES_LIST);
-  readonly permissionsMatrix = signal<RoleModulePermission[]>(INITIAL_PERMISSIONS_MATRIX);
+  readonly rules = signal<OperationRules | null>(null);
+  readonly reportOptions = signal<ReportOptions | null>(null);
+  readonly permissionsMatrix = signal<PermissionMatrixData | null>(null);
+  private readonly assignableRoles = signal<readonly RoleResponse[]>([]);
+  private readonly invitationIds = signal<readonly string[]>([]);
 
-  // Computeds
+  readonly canReadSettings = computed(() => this.permissions.hasBackendPermission('settings:read'));
+  readonly canEditSettings = computed(() => this.permissions.hasBackendPermission('settings:update'));
+  readonly canReadUsers = computed(() => this.permissions.hasBackendPermission('users:read'));
+  readonly canInvite = computed(() => this.permissions.hasBackendPermission('users:create'));
+  readonly canAssignRoles = computed(() => this.permissions.hasBackendPermission('users:assign-role'));
+  readonly canUpdateUsers = computed(() => this.permissions.hasBackendPermission('users:update'));
+
   readonly totalLicenses = computed(() => this.organization().totalLicenses);
   readonly activeLicenses = computed(() => this.organization().activeLicenses);
   readonly availableLicenses = computed(() => Math.max(0, this.totalLicenses() - this.activeLicenses()));
 
-  constructor(
-    storageService?: StorageService,
-    notificationService?: NotificationService,
-    tenantService?: TenantService,
-  ) {
-    if (storageService) {
-      this.storageService = storageService;
-    } else {
-      try {
-        this.storageService = inject(StorageService);
-      } catch {
-        this.storageService = {
-          read: <T>(_: string): T | null => null,
-          write: <T>(_: string, __: T): void => {},
-        } as StorageService;
-      }
-    }
-
-    if (notificationService) {
-      this.notificationService = notificationService;
-    } else {
-      try {
-        this.notificationService = inject(NotificationService);
-      } catch {
-        this.notificationService = {
-          push: (_: unknown) => '',
-        } as unknown as NotificationService;
-      }
-    }
-
-    if (tenantService) {
-      this.tenantService = tenantService;
-    } else {
-      try {
-        this.tenantService = inject(TenantService);
-      } catch {
-        this.tenantService = undefined;
-      }
-    }
-
-    this.loadPersistedData();
-  }
+  readonly roleOptions = computed(() => this.assignableRoles().map((r) => ({ value: r.code, label: r.name })));
+  readonly roles = computed<readonly RoleCardItem[]>(() =>
+    this.assignableRoles().map((role) => ({
+      id: role.code,
+      name: role.name,
+      description: role.description ?? '',
+      badgeVariant: ROLE_VARIANTS[role.code] ?? 'neutral',
+      memberCount: this.organization().members.filter((m) => m.roleCode === role.code).length,
+    })),
+  );
 
   setActiveTab(tab: SettingsTab): void {
     this.activeTab.set(tab);
   }
 
+  // --- Carga ---
+  loadProfile(): Observable<boolean> {
+    return this.attempt(
+      this.api.get<MeResponse>('/me', SILENT).pipe(tap((me) => this.applyProfile(me))),
+      'No se pudo cargar tu perfil',
+    );
+  }
+
+  loadOrganization(): Observable<boolean> {
+    if (!this.canReadSettings()) return of(false);
+    return this.attempt(
+      this.api
+        .get<OrganizationResponse>('/settings/organization', SILENT)
+        .pipe(tap((data) => this.applyOrganization(data))),
+      'No se pudo cargar la organización',
+    );
+  }
+
+  loadRules(): Observable<boolean> {
+    if (!this.canReadSettings()) return of(false);
+    return this.attempt(
+      this.api.get<OperationRules>('/settings/operations', SILENT).pipe(tap((rules) => this.rules.set(rules))),
+      'No se pudieron cargar las reglas',
+    );
+  }
+
+  loadMembers(): Observable<boolean> {
+    if (!this.canReadUsers()) return of(false);
+    return this.attempt(
+      forkJoin({
+        members: this.api.get<{ items: MemberResponse[] }>('/users', { ...SILENT, params: { limit: 100 } }),
+        roles: this.api.get<RoleResponse[]>('/users/roles', SILENT),
+        invitations: this.api.get<{ id: string }[]>('/users/invitations', SILENT),
+      }).pipe(
+        tap(({ members, roles, invitations }) => {
+          this.assignableRoles.set(roles);
+          this.invitationIds.set(invitations.map((i) => i.id));
+          this.organization.update((org) => ({
+            ...org,
+            // Los retirados dejan de listarse; su historial se conserva en el servidor.
+            members: members.items.filter((m) => m.status === 'active').map((m) => this.toMember(m)),
+            pendingInvitations: invitations.length,
+          }));
+        }),
+      ),
+      'No se pudieron cargar los miembros',
+    );
+  }
+
+  loadReportOptions(): Observable<boolean> {
+    if (!this.canReadSettings()) return of(false);
+    return this.attempt(
+      this.api.get<ReportOptions>('/settings/reports', SILENT).pipe(tap((o) => this.reportOptions.set(o))),
+      'No se pudieron cargar las opciones de informes',
+    );
+  }
+
   // --- Perfil ---
-  updateProfile(data: Partial<UserProfile>): boolean {
-    const current = this.profile();
-    const updated: UserProfile = { ...current, ...data };
-    this.profile.set(updated);
-    this.persist(STORAGE_KEYS.PROFILE, updated);
-    this.notificationService.push({
-      severity: 'success',
-      title: 'Perfil actualizado',
-      message: 'Los datos personales han sido guardados correctamente.',
-    });
-    return true;
+  updateProfile(data: Partial<UserProfile>): Observable<boolean> {
+    const next = { ...this.profile(), ...data };
+    return this.attempt(
+      this.api
+        .patch<MeResponse>(
+          '/me',
+          {
+            firstName: next.firstName,
+            lastName: next.lastName,
+            phone: next.phone,
+            jobTitle: next.roleTitle,
+            specialty: next.specialty,
+            location: next.location,
+            // Solo viaja la foto cuando cambia.
+            ...(data.avatarUrl === undefined ? {} : { avatarUrl: data.avatarUrl }),
+          },
+          SILENT,
+        )
+        .pipe(
+          tap((me) => {
+            this.applyProfile(me);
+            // El nombre del encabezado sale de la sesión.
+            this.auth.loadSessionContext().subscribe({ error: () => undefined });
+          }),
+        ),
+      'No se pudo guardar tu perfil',
+      { title: 'Perfil actualizado', message: 'Tus datos se guardaron.' },
+    );
   }
 
-  updateAvatar(avatarUrl: string): void {
-    this.updateProfile({ avatarUrl });
+  updateAvatar(avatarUrl: string): Observable<boolean> {
+    return this.updateProfile({ avatarUrl });
   }
 
-  removeAvatar(): void {
-    this.updateProfile({ avatarUrl: '' });
+  removeAvatar(): Observable<boolean> {
+    return this.updateProfile({ avatarUrl: '' });
   }
 
   // --- Seguridad ---
-  updatePassword(currentPass: string, newPass: string, confirmPass: string): { success: boolean; error?: string } {
-    if (!currentPass || !newPass || !confirmPass) {
-      const errorMsg = 'Por favor completa todos los campos de contraseña.';
-      this.notificationService.push({
-        severity: 'error',
-        title: 'Error de validación',
-        message: errorMsg,
-      });
-      return { success: false, error: errorMsg };
+  updatePassword(currentPassword: string, newPassword: string, confirm: string): Observable<boolean> {
+    const problem =
+      !currentPassword || !newPassword || !confirm
+        ? 'Completa los tres campos de contraseña.'
+        : newPassword.length < MIN_PASSWORD_LENGTH
+          ? `La nueva contraseña debe tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`
+          : newPassword !== confirm
+            ? 'La confirmación no coincide con la nueva contraseña.'
+            : null;
+    if (problem) {
+      this.notifications.push({ severity: 'error', title: 'Revisa la contraseña', message: problem });
+      return of(false);
     }
-
-    if (newPass.length < 8) {
-      const errorMsg = 'La nueva contraseña debe tener como mínimo 8 caracteres.';
-      this.notificationService.push({
-        severity: 'error',
-        title: 'Contraseña insegura',
-        message: errorMsg,
-      });
-      return { success: false, error: errorMsg };
-    }
-
-    if (newPass !== confirmPass) {
-      const errorMsg = 'La confirmación no coincide con la nueva contraseña.';
-      this.notificationService.push({
-        severity: 'error',
-        title: 'Las contraseñas no coinciden',
-        message: errorMsg,
-      });
-      return { success: false, error: errorMsg };
-    }
-
-    this.notificationService.push({
-      severity: 'success',
-      title: 'Contraseña actualizada',
-      message: 'Tu contraseña de acceso ha sido cambiada con éxito.',
-    });
-    return { success: true };
+    return this.attempt(
+      this.auth.changePassword({ currentPassword, newPassword }),
+      'No se pudo cambiar la contraseña',
+      { title: 'Contraseña actualizada', message: 'Tu contraseña se cambió correctamente.' },
+    );
   }
 
-  toggle2FA(): void {
-    const current = this.security();
-    const newState = !current.twoFactorEnabled;
-    const updated: SecuritySettings = {
-      ...current,
-      twoFactorEnabled: newState,
-    };
-    this.security.set(updated);
-    this.persist(STORAGE_KEYS.SECURITY, updated);
-
-    this.notificationService.push({
-      severity: newState ? 'success' : 'warning',
-      title: newState ? '2FA Activado' : '2FA Desactivado',
-      message: newState
-        ? 'La autenticación de dos factores está ahora activa.'
-        : 'Has desactivado la autenticación de dos factores.',
-    });
+  // --- Preferencias ---
+  loadPreferences(): Observable<boolean> {
+    return this.attempt(
+      this.api.get<UserPreferences>('/me/preferences', SILENT).pipe(tap((p) => this.applyPreferences(p))),
+      'No se pudieron cargar tus preferencias',
+    );
   }
 
-  terminateSession(sessionId: string): void {
-    const current = this.security();
-    const target = current.activeSessions.find((s) => s.id === sessionId);
-    if (!target || target.isCurrent) return;
-
-    const filtered = current.activeSessions.filter((s) => s.id !== sessionId);
-    const updated: SecuritySettings = {
-      ...current,
-      activeSessions: filtered,
-    };
-    this.security.set(updated);
-    this.persist(STORAGE_KEYS.SECURITY, updated);
-
-    this.notificationService.push({
-      severity: 'info',
-      title: 'Sesión finalizada',
-      message: `Se cerró la sesión del dispositivo ${target.deviceName}.`,
-    });
-  }
-
-  terminateOtherSessions(): void {
-    const current = this.security();
-    const onlyCurrent = current.activeSessions.filter((s) => s.isCurrent);
-    const updated: SecuritySettings = {
-      ...current,
-      activeSessions: onlyCurrent,
-    };
-    this.security.set(updated);
-    this.persist(STORAGE_KEYS.SECURITY, updated);
-
-    this.notificationService.push({
-      severity: 'info',
-      title: 'Sesiones cerradas',
-      message: 'Se han cerrado todas las sesiones en otros dispositivos.',
-    });
-  }
-
-  // --- Preferencias y Notificaciones ---
   updatePreferences(data: Partial<RegionalPreferences>): void {
-    const current = this.preferences();
-    const updated: RegionalPreferences = { ...current, ...data };
-    this.preferences.set(updated);
-    this.persist(STORAGE_KEYS.PREFERENCES, updated);
+    this.preferences.update((current) => ({ ...current, ...data }));
+    this.persistPreferences();
   }
 
   toggleNotificationChannel(id: string, channel: 'email' | 'inApp'): void {
-    const channels = this.notificationChannels().map((ch) => {
-      if (ch.id === id) {
-        return {
-          ...ch,
-          [channel]: !ch[channel],
-        };
-      }
-      return ch;
-    });
-    this.notificationChannels.set(channels);
-    this.persist(STORAGE_KEYS.CHANNELS, channels);
+    this.notificationChannels.update((list) =>
+      list.map((c) => (c.id === id ? { ...c, [channel]: !c[channel] } : c)),
+    );
+    this.persistPreferences();
   }
 
   saveAllPreferences(): void {
-    this.persist(STORAGE_KEYS.PREFERENCES, this.preferences());
-    this.persist(STORAGE_KEYS.CHANNELS, this.notificationChannels());
-
-    this.notificationService.push({
-      severity: 'success',
-      title: 'Preferencias guardadas',
-      message: 'Tus preferencias regionales y de alertas se actualizaron.',
-    });
+    this.persistPreferences({ title: 'Preferencias guardadas', message: 'Se aplican en todos tus dispositivos.' });
   }
 
+  /** El servidor completa lo que falte con los valores de fábrica. */
   resetPreferences(): void {
-    this.preferences.set(INITIAL_REGIONAL_PREFERENCES);
-    this.notificationChannels.set(INITIAL_NOTIFICATION_CHANNELS);
-    this.persist(STORAGE_KEYS.PREFERENCES, INITIAL_REGIONAL_PREFERENCES);
-    this.persist(STORAGE_KEYS.CHANNELS, INITIAL_NOTIFICATION_CHANNELS);
+    this.persistPreferences(
+      { title: 'Preferencias restablecidas', message: 'Volviste a los valores iniciales.' },
+      { locale: '', timezone: '', dateFormat: '', notifications: {} },
+    );
+  }
 
-    this.notificationService.push({
-      severity: 'info',
-      title: 'Valores restablecidos',
-      message: 'Se han reestablecido los valores predeterminados de la plataforma.',
-    });
+  private persistPreferences(success?: { title: string; message: string }, body?: UserPreferences): void {
+    const next: UserPreferences = body ?? {
+      ...this.preferences(),
+      notifications: Object.fromEntries(
+        this.notificationChannels().map((c) => [c.id, { email: c.email, push: c.inApp }]),
+      ),
+    };
+    this.attempt(
+      this.api.put<UserPreferences>('/me/preferences', next, SILENT).pipe(tap((p) => this.applyPreferences(p))),
+      'No se pudieron guardar tus preferencias',
+      success,
+    ).subscribe();
+  }
+
+  private applyPreferences({ locale, timezone, dateFormat, notifications }: UserPreferences): void {
+    this.preferences.set({ locale, timezone, dateFormat });
+    this.dates.preferences.set({ timezone, dateFormat });
+    this.notificationChannels.update((list) =>
+      list.map((c) => ({ ...c, email: !!notifications[c.id]?.email, inApp: !!notifications[c.id]?.push })),
+    );
+  }
+
+  // --- Permisos por rol ---
+  loadPermissions(): Observable<boolean> {
+    if (!this.canReadSettings()) return of(false);
+    return this.attempt(
+      this.api.get<PermissionMatrixData>('/settings/permissions', SILENT).pipe(tap((m) => this.permissionsMatrix.set(m))),
+      'No se pudieron cargar los permisos',
+    );
+  }
+
+  /** `permissions` nulo vuelve a los de fábrica. */
+  saveRolePermissions(role: string, permissions: readonly string[] | null): Observable<boolean> {
+    const path = `/settings/permissions/${encodeURIComponent(role)}`;
+    const request = permissions
+      ? this.api.put<PermissionMatrixData>(path, { permissions }, SILENT)
+      : this.api.delete<PermissionMatrixData>(path, SILENT);
+    return this.attempt(
+      request.pipe(tap((m) => this.permissionsMatrix.set(m))),
+      'No se pudieron guardar los permisos',
+      { title: 'Permisos guardados', message: 'Quienes tengan el rol los verán al recargar.' },
+    );
   }
 
   // --- Organización ---
-  updateOrganization(data: Partial<OrganizationProfile>): boolean {
-    const current = this.organization();
-    const updated: OrganizationProfile = { ...current, ...data };
-    this.organization.set(updated);
-    this.persist(STORAGE_KEYS.ORGANIZATION, updated);
-
-    // Sincronizar reactivamente con TenantService para reflejar logotipo y razón social en el sidebar
-    if (this.tenantService) {
-      const companyName = data.name ?? updated.name;
-      const logoUrl = data.logoUrl !== undefined ? data.logoUrl : updated.logoUrl;
-      this.tenantService.updateTenantIdentity(companyName, logoUrl);
-    }
-
-    this.notificationService.push({
-      severity: 'success',
-      title: 'Organización guardada',
-      message: 'Los datos corporativos se han guardado correctamente.',
-    });
-    return true;
-  }
-
-  loadDefaultLogo(): void {
-    const current = this.organization();
-    this.updateOrganization({
-      logoUrl: DEFAULT_ORGANIZATION_LOGO,
-      name: current.name,
-    });
-  }
-
-  removeLogo(): void {
-    const current = this.organization();
-    this.updateOrganization({
-      logoUrl: '',
-      name: current.name,
-    });
-  }
-
-  inviteMember(name: string, email: string, role: string): boolean {
-    if (!email) {
-      this.notificationService.push({
-        severity: 'error',
-        title: 'Correo requerido',
-        message: 'Debes ingresar un correo electrónico corporativo válido.',
-      });
-      return false;
-    }
-
-    const current = this.organization();
-    const initials = name
-      .split(' ')
-      .map((part) => part[0])
-      .slice(0, 2)
-      .join('')
-      .toUpperCase() || 'MB';
-
-    const newMember: OrganizationMember = {
-      id: `mem-${Date.now()}`,
-      name: name || email,
-      email,
-      role: role || 'Colaborador técnico',
-      initials,
-    };
-
-    const updatedMembers = [...current.members, newMember];
-    const updated: OrganizationProfile = {
-      ...current,
-      members: updatedMembers,
-      activeLicenses: Math.min(current.totalLicenses, current.activeLicenses + 1),
-      pendingInvitations: current.pendingInvitations + 1,
-    };
-
-    this.organization.set(updated);
-    this.persist(STORAGE_KEYS.ORGANIZATION, updated);
-    this.syncRoleCounts(updatedMembers);
-
-    this.notificationService.push({
-      severity: 'success',
-      title: 'Invitación enviada',
-      message: `Se ha enviado el enlace de acceso a ${email}.`,
-    });
-    return true;
-  }
-
-  removeMember(memberId: string): void {
-    const current = this.organization();
-    const filtered = current.members.filter((m) => m.id !== memberId);
-    const updated: OrganizationProfile = {
-      ...current,
-      members: filtered,
-      activeLicenses: Math.max(1, current.activeLicenses - 1),
-    };
-    this.organization.set(updated);
-    this.persist(STORAGE_KEYS.ORGANIZATION, updated);
-    this.syncRoleCounts(filtered);
-
-    this.notificationService.push({
-      severity: 'info',
-      title: 'Miembro retirado',
-      message: 'El miembro ha sido desvinculado de la organización.',
-    });
-  }
-
-  resendPendingInvitations(): void {
-    this.notificationService.push({
-      severity: 'success',
-      title: 'Invitaciones reenviadas',
-      message: `Se reenviaron ${this.organization().pendingInvitations} invitaciones pendientes por correo.`,
-    });
-  }
-
-  revokePendingInvitations(): void {
-    const current = this.organization();
-    const updated: OrganizationProfile = {
-      ...current,
-      pendingInvitations: 0,
-    };
-    this.organization.set(updated);
-    this.persist(STORAGE_KEYS.ORGANIZATION, updated);
-
-    this.notificationService.push({
-      severity: 'info',
-      title: 'Invitaciones revocadas',
-      message: 'Se han anulado los enlaces de invitación pendientes.',
-    });
-  }
-
-  // --- Roles y permisos ---
-  /**
-   * Reasigna el rol a un colaborador del tenant.
-   * Actualiza el perfil de miembros, sincroniza los conteos de cada rol y notifica.
-   */
-  updateMemberRole(memberId: string, newRole: string): boolean {
-    const current = this.organization();
-    const memberIndex = current.members.findIndex((m) => m.id === memberId);
-    if (memberIndex === -1) {
-      return false;
-    }
-
-    const member = current.members[memberIndex];
-    if (member.role === newRole) {
-      return true;
-    }
-
-    const updatedMembers = current.members.map((m) =>
-      m.id === memberId ? { ...m, role: newRole } : m,
+  updateOrganization(data: Partial<OrganizationProfile>): Observable<boolean> {
+    const next = { ...this.organization(), ...data };
+    return this.attempt(
+      this.api
+        .put<OrganizationResponse>(
+          '/settings/organization',
+          {
+            name: next.name,
+            taxId: next.nit,
+            registryNumber: next.rut,
+            contactEmail: next.email,
+            phone: next.phone,
+            address: next.address,
+            city: next.countryCity,
+            ...(data.logoUrl === undefined ? {} : { logoUrl: data.logoUrl }),
+          },
+          SILENT,
+        )
+        .pipe(
+          tap((saved) => {
+            this.applyOrganization(saved);
+            this.tenant.updateTenantIdentity(saved.name, saved.logoUrl ?? '');
+          }),
+        ),
+      'No se pudo guardar la organización',
+      { title: 'Organización guardada', message: 'Los datos corporativos se guardaron.' },
     );
-
-    const updated: OrganizationProfile = {
-      ...current,
-      members: updatedMembers,
-    };
-
-    this.organization.set(updated);
-    this.persist(STORAGE_KEYS.ORGANIZATION, updated);
-    this.syncRoleCounts(updatedMembers);
-
-    this.notificationService.push({
-      severity: 'success',
-      title: 'Rol actualizado',
-      message: `Se ha asignado el rol "${newRole}" a ${member.name}.`,
-    });
-    return true;
   }
 
-  /** Sincroniza dinámicamente los contadores de las tarjetas de rol con base en los miembros reales */
-  syncRoleCounts(members: readonly OrganizationMember[]): void {
-    const currentRoles = this.roles();
-    const updatedRoles = currentRoles.map((role) => {
-      let count = 0;
-      if (role.id === 'admin') {
-        count = members.filter((m) => m.role === 'Administrador general').length;
-      } else if (role.id === 'coordinator') {
-        count = members.filter(
-          (m) => m.role === 'Coordinador de Proyectos' || m.role === 'Coordinador de Obra',
-        ).length;
-      } else if (role.id === 'collaborator') {
-        count = members.filter(
-          (m) => m.role === 'Colaborador técnico' || m.role === 'Colaborador especialista',
-        ).length;
-      } else {
-        count = members.filter((m) => m.role === role.name).length;
-      }
-      return {
-        ...role,
-        name: role.id === 'coordinator' && role.name === 'Coordinador de Obra' ? 'Coordinador de Proyectos' : role.name,
-        memberCount: count,
-      };
-    });
-
-    this.roles.set(updatedRoles);
-    this.persist(STORAGE_KEYS.ROLES, updatedRoles);
+  removeLogo(): Observable<boolean> {
+    return this.updateOrganization({ logoUrl: '' });
   }
 
-  // --- Helpers de persistencia ---
-  private loadPersistedData(): void {
-    const savedProfile = this.storageService.read<UserProfile>(STORAGE_KEYS.PROFILE);
-    if (savedProfile) {
-      this.profile.set({
-        ...savedProfile,
-        roleTitle: savedProfile.roleTitle === 'Coordinador de Obra' ? 'Coordinador de Proyectos' : savedProfile.roleTitle,
+  // --- Reglas de operación ---
+  updateRules(rules: OperationRules): Observable<boolean> {
+    return this.attempt(
+      this.api
+        .put<OperationRules>('/settings/operations', rules, SILENT)
+        .pipe(tap((saved) => this.rules.set(saved))),
+      'No se pudieron guardar las reglas',
+      { title: 'Reglas guardadas', message: 'Se aplican desde ya a las asignaciones.' },
+    );
+  }
+
+  // --- Opciones de informes ---
+  updateReportOptions(options: ReportOptions): Observable<boolean> {
+    return this.attempt(
+      this.api
+        .put<ReportOptions>('/settings/reports', options, SILENT)
+        .pipe(tap((saved) => this.reportOptions.set(saved))),
+      'No se pudieron guardar las opciones',
+      { title: 'Opciones guardadas', message: 'Se aplican a los informes que generes desde ahora.' },
+    );
+  }
+
+  // --- Miembros ---
+  inviteMember(email: string, roleCode: string): Observable<boolean> {
+    if (!email.trim() || !roleCode) {
+      this.notifications.push({
+        severity: 'error',
+        title: 'Faltan datos',
+        message: 'Escribe el correo y elige un rol.',
       });
+      return of(false);
     }
-
-    const savedSecurity = this.storageService.read<SecuritySettings>(STORAGE_KEYS.SECURITY);
-    if (savedSecurity) this.security.set(savedSecurity);
-
-    const savedPrefs = this.storageService.read<RegionalPreferences>(STORAGE_KEYS.PREFERENCES);
-    if (savedPrefs) this.preferences.set(savedPrefs);
-
-    const savedChannels = this.storageService.read<NotificationChannelPreference[]>(STORAGE_KEYS.CHANNELS);
-    if (savedChannels) this.notificationChannels.set(savedChannels);
-
-    const savedOrg = this.storageService.read<OrganizationProfile>(STORAGE_KEYS.ORGANIZATION);
-    if (savedOrg) {
-      const sanitizedMembers = savedOrg.members?.map((m) => ({
-        ...m,
-        role: m.role === 'Coordinador de Obra' ? 'Coordinador de Proyectos' : m.role,
-      })) ?? savedOrg.members;
-      const sanitizedOrg = { ...savedOrg, members: sanitizedMembers };
-      this.organization.set(sanitizedOrg);
-      if (this.tenantService) {
-        this.tenantService.updateTenantIdentity(savedOrg.name, savedOrg.logoUrl);
-      }
-    }
-
-    const savedRoles = this.storageService.read<RoleCardItem[]>(STORAGE_KEYS.ROLES);
-    if (savedRoles) {
-      const sanitizedRoles = savedRoles.map((r) => ({
-        ...r,
-        name: r.name === 'Coordinador de Obra' ? 'Coordinador de Proyectos' : r.name,
-      }));
-      this.roles.set(sanitizedRoles);
-    } else {
-      this.syncRoleCounts(this.organization().members);
-    }
+    return this.reloadAfter(
+      this.api.post<{ emailSent: boolean }>('/users/invitations', { email: email.trim(), roleCode }, SILENT).pipe(
+        tap(({ emailSent }) =>
+          this.notifications.push(
+            emailSent
+              ? { severity: 'success', title: 'Invitación enviada', message: `Enviamos el enlace a ${email}.` }
+              : {
+                  severity: 'warning',
+                  title: 'Invitación creada',
+                  message: 'No se pudo enviar el correo; usa «Reenviar enlaces».',
+                },
+          ),
+        ),
+      ),
+      'No se pudo invitar',
+    );
   }
 
-  private persist<T>(key: string, value: T): void {
-    try {
-      this.storageService.write(key, value);
-    } catch {
-      // noop
-    }
+  updateMemberRole(userId: string, roleCode: string): Observable<boolean> {
+    return this.reloadAfter(
+      this.api.put(`/users/${encodeURIComponent(userId)}/role`, { roleCode }, SILENT),
+      'No se pudo cambiar el rol',
+      { title: 'Rol actualizado', message: 'El cambio aplica en su próxima acción.' },
+    );
+  }
+
+  deactivateMember(userId: string): Observable<boolean> {
+    return this.reloadAfter(
+      this.api.post(`/users/${encodeURIComponent(userId)}/deactivate`, {}, SILENT),
+      'No se pudo retirar',
+      { title: 'Miembro retirado', message: 'Ya no puede ingresar; su historial se conserva.' },
+    );
+  }
+
+  resendPendingInvitations(): Observable<boolean> {
+    const ids = this.invitationIds();
+    if (!ids.length) return of(false);
+    return this.reloadAfter(
+      forkJoin(ids.map((id) => this.api.post(`/users/invitations/${id}/resend`, {}, SILENT))),
+      'No se pudieron reenviar',
+      { title: 'Invitaciones reenviadas', message: `Se reenviaron ${ids.length}.` },
+    );
+  }
+
+  revokePendingInvitations(): Observable<boolean> {
+    const ids = this.invitationIds();
+    if (!ids.length) return of(false);
+    return this.reloadAfter(
+      forkJoin(ids.map((id) => this.api.delete(`/users/invitations/${id}`, SILENT))),
+      'No se pudieron revocar',
+      { title: 'Invitaciones revocadas', message: 'Los enlaces pendientes dejaron de funcionar.' },
+    );
+  }
+
+  // --- Apoyo ---
+  private reloadAfter(
+    action: Observable<unknown>,
+    failure: string,
+    success?: { title: string; message: string },
+  ): Observable<boolean> {
+    return this.attempt(
+      action.pipe(tap(() => this.loadMembers().subscribe())),
+      failure,
+      success,
+    );
+  }
+
+  /** Avisa el resultado y lo resume en un booleano: nunca falla hacia la pantalla. */
+  private attempt(
+    action: Observable<unknown>,
+    failure: string,
+    success?: { title: string; message: string },
+  ): Observable<boolean> {
+    return action.pipe(
+      map(() => true),
+      tap(() => success && this.notifications.push({ severity: 'success', ...success })),
+      catchError((error: unknown) => {
+        this.notifications.push({
+          severity: 'error',
+          title: failure,
+          message: isAppError(error) ? error.userMessage : 'Inténtalo nuevamente.',
+        });
+        return of(false);
+      }),
+    );
+  }
+
+  private applyProfile(me: MeResponse): void {
+    this.profile.set({
+      id: me.id,
+      firstName: me.firstName,
+      lastName: me.lastName,
+      email: me.email,
+      roleTitle: me.jobTitle ?? '',
+      specialty: me.specialty ?? '',
+      phone: me.phone ?? '',
+      location: me.location ?? '',
+      avatarUrl: me.avatarUrl ?? '',
+      status: 'active',
+      roleName: me.role?.name ?? '',
+      joinDate: new Date(me.joinedAt).toLocaleDateString('es-CO', { dateStyle: 'long' }),
+      userIdCode: me.id,
+    });
+  }
+
+  private applyOrganization(data: OrganizationResponse): void {
+    this.organization.update((current) => ({
+      ...current,
+      name: data.name,
+      nit: data.taxId ?? '',
+      rut: data.registryNumber ?? '',
+      email: data.contactEmail ?? '',
+      phone: data.phone ?? '',
+      address: data.address ?? '',
+      countryCity: data.city ?? '',
+      logoUrl: data.logoUrl ?? '',
+      planName: data.planName,
+      totalLicenses: data.maxUsers,
+      activeLicenses: data.activeUsers,
+    }));
+  }
+
+  private toMember(m: MemberResponse): OrganizationMember {
+    const name = `${m.firstName} ${m.lastName}`.trim() || m.email;
+    return {
+      id: m.userId,
+      name,
+      email: m.email,
+      role: m.roleName,
+      roleCode: m.roleCode,
+      status: m.status,
+      manageable: m.manageable,
+      initials: name.split(' ').map((part) => part[0]).slice(0, 2).join('').toUpperCase(),
+    };
   }
 }

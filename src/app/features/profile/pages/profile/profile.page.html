@@ -80,17 +80,22 @@
 
             <div class="profile-photo-row__actions">
               <div class="profile-photo-row__buttons">
-                <label class="profile-upload-trigger">
-                  <sg-button type="button" variant="secondary" size="sm" iconStart="camera">
-                    Cambiar foto
-                  </sg-button>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    class="visually-hidden-input"
-                    (change)="onAvatarChange($event)"
-                  />
-                </label>
+                <sg-button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  iconStart="camera"
+                  (click)="photoInput.click()"
+                >
+                  Cambiar foto
+                </sg-button>
+                <input
+                  #photoInput
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  class="visually-hidden-input"
+                  (change)="onAvatarChange($event)"
+                />
 
                 @if (settingsService.profile().avatarUrl) {
                   <sg-button
@@ -221,11 +226,6 @@
               </div>
 
               <div class="account-details-item">
-                <span class="account-details-item__label">Último acceso al sistema</span>
-                <span class="account-details-item__value">{{ settingsService.profile().lastAccess }}</span>
-              </div>
-
-              <div class="account-details-item">
                 <span class="account-details-item__label">Organización activa</span>
                 <span class="account-details-item__value">{{ tenantName() }}</span>
               </div>
@@ -244,7 +244,7 @@
           <!-- Cambio de contraseña -->
           <sg-card
             title="Cambio de contraseña"
-            description="Por seguridad, utiliza una contraseña de al menos 8 caracteres con letras y números."
+            description="Por seguridad, utiliza una contraseña de al menos 10 caracteres."
             variant="outlined"
             padding="lg"
           >
@@ -264,7 +264,7 @@
                 <sg-input-field
                   label="Nueva contraseña"
                   type="password"
-                  placeholder="Mínimo 8 caracteres"
+                  placeholder="Mínimo 10 caracteres"
                   icon="lock"
                   [(ngModel)]="passwordForm.newPass"
                   name="newPassword"
@@ -288,75 +288,11 @@
             </form>
           </sg-card>
 
-          <!-- 2FA -->
-          <sg-card
-            title="Autenticación en dos pasos (2FA)"
-            description="Añade una capa adicional de protección a tu cuenta en cada inicio de sesión."
-            variant="outlined"
-            padding="lg"
-          >
-            <div class="security-2fa-row">
-              <div class="security-2fa-info">
-                <div class="security-2fa-header">
-                  <span class="security-2fa-title">Verificación en dos factores</span>
-                  <sg-badge [variant]="settingsService.security().twoFactorEnabled ? 'success' : 'warning'">
-                    {{ settingsService.security().twoFactorEnabled ? 'Activado' : 'Desactivado' }}
-                  </sg-badge>
-                </div>
-                <p class="security-2fa-desc">
-                  Método activo: {{ settingsService.security().twoFactorMethod }}. Se solicitará un código cada vez que inicies sesión en un nuevo dispositivo.
-                </p>
-              </div>
-
-              <sg-switch
-                label="Autenticación en dos factores"
-                [ngModel]="settingsService.security().twoFactorEnabled"
-                (ngModelChange)="toggle2FA()"
-              />
-            </div>
-          </sg-card>
+          <sg-account-security show="twoFactor" />
         </div>
 
-        <!-- Sesiones y dispositivos activos -->
         <aside class="profile-sidebar-col">
-          <sg-card
-            title="Dispositivos y sesiones activas"
-            description="Equipos con sesión iniciada actualmente."
-            variant="outlined"
-            padding="md"
-          >
-            <div class="sessions-list">
-              @for (s of settingsService.security().activeSessions; track s.id) {
-                <div class="session-card" [class.session-card--current]="s.isCurrent">
-                  <div class="session-card__icon">
-                    <sg-icon [name]="s.icon" [size]="18" />
-                  </div>
-                  <div class="session-card__info">
-                    <div class="session-card__title-row">
-                      <span class="session-card__name">{{ s.deviceName }}</span>
-                      @if (s.isCurrent) {
-                        <sg-badge variant="success">Esta sesión</sg-badge>
-                      }
-                    </div>
-                    <span class="session-card__meta">{{ s.browser }} · {{ s.location }}</span>
-                    <span class="session-card__time">{{ s.lastActive }}</span>
-                  </div>
-                </div>
-              }
-            </div>
-
-            <div class="sessions-card-footer">
-              <sg-button
-                type="button"
-                variant="danger"
-                size="sm"
-                iconStart="log-out"
-                (click)="closeOtherSessions()"
-              >
-                Cerrar las demás sesiones
-              </sg-button>
-            </div>
-          </sg-card>
+          <sg-account-security show="sessions" />
         </aside>
       </div>
     }

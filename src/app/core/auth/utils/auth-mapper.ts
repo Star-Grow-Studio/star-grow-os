@@ -6,7 +6,7 @@ import type {
   SessionContext,
 } from '@core/auth/models/session.model';
 import type { User } from '@core/auth/models/user.model';
-import { toPermissions } from '@core/permissions/models/permission.model';
+import { permissionsFromBackend } from '@core/permissions/models/permission.model';
 import { UserRole } from '@core/permissions/models/role.model';
 
 /** Claims esperados dentro del JWT emitido por `api-stos`. */
@@ -97,8 +97,9 @@ export function buildUserFromMe(me: MeResponse, access: MeAccessResponse | null)
     email: me.email,
     firstName: me.firstName,
     lastName: me.lastName,
+    avatarUrl: me.avatarUrl ?? undefined,
     roles: mapBackendRoleToUserRoles(me.ctx, me.role?.code),
-    permissions: toPermissions(access?.permissions ?? []),
+    permissions: permissionsFromBackend(access?.permissions ?? []),
   };
 }
 

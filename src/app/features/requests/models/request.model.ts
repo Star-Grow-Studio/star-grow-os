@@ -185,6 +185,7 @@ export interface ConvertToAssignmentDto {
   readonly areaId?: string;
   readonly collaboratorId: string;
   readonly title: string;
+  readonly dueDate: string;
   readonly description?: string;
   readonly estimatedMinutes?: number;
 }

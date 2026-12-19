@@ -68,31 +68,41 @@
 
     <!-- Analytics Section (Chart.js charts preserved as requested) -->
     <section class="dashboard__analytics" aria-label="Analítica de la operación">
-      <div class="dashboard__analytics-row">
-        <sg-productivity-chart [productivity]="analytics().productivity" />
-        <sg-project-status-chart [status]="analytics().projectStatus" />
+      @if (analytics(); as blocks) {
+        @if (blocks.productivity || blocks.projectStatus) {
+          <div class="dashboard__analytics-row">
+            @if (blocks.productivity; as productivity) {
+              <sg-productivity-chart
+                [title]="scope() === 'own' ? 'Mi productividad' : 'Productividad del equipo'"
+                [productivity]="productivity"
+              />
+            }
+            @if (blocks.projectStatus; as status) {
+              <sg-project-status-chart [status]="status" />
+            }
+            @if (blocks.recentProjects; as projects) {
+              <sg-recent-projects [projects]="projects" [viewAllRoute]="projectsUrl" />
+            }
+          </div>
+        }
 
-        <sg-recent-projects
-          [projects]="analytics().recentProjects"
-          [viewAllRoute]="projectsUrl"
-        />
-      </div>
+        <div class="dashboard__analytics-row dashboard__analytics-row--split">
+          @if (blocks.recentAssignments; as assignments) {
+            <sg-recent-assignments
+              [assignments]="assignments"
+              [viewAllRoute]="assignmentsUrl"
+              [locale]="locale()"
+              [timezone]="timezone()"
+            />
+          }
 
-      <div class="dashboard__analytics-row dashboard__analytics-row--split">
-        <sg-recent-assignments
-          [assignments]="analytics().recentAssignments"
-          [viewAllRoute]="assignmentsUrl"
-          [locale]="locale()"
-          [timezone]="timezone()"
-        />
-
-        <sg-recent-notifications
-          [notifications]="analytics().recentNotifications"
-          [viewAllRoute]="notificationsUrl"
-          [locale]="locale()"
-          [timezone]="timezone()"
-        />
-      </div>
+          <sg-recent-notifications
+            [notifications]="blocks.recentNotifications"
+            [locale]="locale()"
+            [timezone]="timezone()"
+          />
+        </div>
+      }
 
       @if (quickActions().length > 0) {
         <sg-quick-actions [actions]="quickActions()" />
@@ -104,6 +114,10 @@
   <sg-dashboard-filter-drawer
     [isOpen]="isFilterDrawerOpen"
     [selectedDateRangeLabel]="dateRangeLabel"
+    [projectOptions]="options().projects"
+    [employeeOptions]="options().employees"
+    [activityOptions]="options().activities"
+    [showAssignmentStatus]="scope() !== 'none'"
     (closed)="closeFilterDrawer()"
     (filterApplied)="onFilterApplied($event)"
   />

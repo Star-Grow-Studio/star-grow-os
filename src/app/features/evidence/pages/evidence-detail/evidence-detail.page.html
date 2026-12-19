@@ -16,26 +16,22 @@
       </div>
 
       <div class="nav-actions">
-        @if (ev.status !== 'rejected') {
-          <button
-            type="button"
+        @if (canReview() && ev.status !== 'rejected') {
+          <sg-button
             class="btn btn--secondary btn--sm"
+            variant="secondary"
+            size="sm"
             (click)="openCorrectionsModal()"
+            iconStart="alert-circle"
           >
-            <sg-icon name="alert-circle" [size]="15" />
-            <span>Solicitar correcciones</span>
-          </button>
+            Solicitar correcciones
+          </sg-button>
         }
 
-        @if (ev.status !== 'approved') {
-          <button
-            type="button"
-            class="btn btn--primary btn--sm"
-            (click)="handleApprove()"
-          >
-            <sg-icon name="check" [size]="15" />
-            <span>Aprobar evidencia</span>
-          </button>
+        @if (canReview() && ev.status !== 'approved') {
+          <sg-button class="btn btn--primary btn--sm" (click)="handleApprove()" size="sm" iconStart="check">
+            Aprobar evidencia
+          </sg-button>
         }
       </div>
     </nav>
@@ -56,7 +52,7 @@
         <p class="header-subtitle">
           <span>Capturada por <strong>{{ ev.authorName }}</strong></span>
           <span class="sep">·</span>
-          <span>{{ ev.capturedAt | date:'dd MMM yyyy, HH:mm' }}</span>
+          <span>{{ ev.capturedAt | sgDate }}</span>
           <span class="sep">·</span>
           <span>Proyecto: {{ ev.projectName }}</span>
         </p>
@@ -182,7 +178,7 @@
 
           <div class="cajetin-cell">
             <span class="cajetin-label">Fecha y hora</span>
-            <strong class="cajetin-val">{{ ev.capturedAt | date:'dd MMM yyyy, HH:mm' }}</strong>
+            <strong class="cajetin-val">{{ ev.capturedAt | sgDate }}</strong>
           </div>
 
           <div class="cajetin-cell flex-link">
@@ -253,11 +249,13 @@
               />
               <div class="review-banner__content">
                 <strong>
-                  {{ rev.status === 'approved' ? 'Aprobada por' : 'Correcciones solicitadas por' }}
+                  {{
+                    rev.status !== 'approved' ? 'Correcciones solicitadas por' : rev.reviewedBy ? 'Aprobada por' : 'Aprobada automáticamente'
+                  }}
                   {{ rev.reviewedBy }}
                 </strong>
                 <span class="review-date">
-                  {{ rev.reviewedAt | date:'dd MMM yyyy, HH:mm' }}
+                  {{ rev.reviewedAt | sgDate }}
                 </span>
                 @if (rev.note) {
                   <p class="review-note">{{ rev.note }}</p>
@@ -316,7 +314,7 @@
                     @if (comment.authorRole) {
                       <span class="author-role">({{ comment.authorRole }})</span>
                     }
-                    <span class="comment-date">· {{ comment.createdAt | date:'HH:mm' }}</span>
+                    <span class="comment-date">· {{ comment.createdAt | sgDate:'time' }}</span>
                   </div>
                   <p class="comment-text">{{ comment.content }}</p>
                 </div>
@@ -343,42 +341,44 @@
               (keydown.enter)="$event.preventDefault(); handleAddComment()"
             ></textarea>
             <div class="comment-actions">
-              <button
-                type="button"
+              <sg-button
                 class="btn btn--primary btn--sm"
                 [disabled]="!newCommentText().trim()"
+                size="sm"
                 (click)="handleAddComment()"
+                iconStart="send"
               >
-                <sg-icon name="send" [size]="14" />
-                <span>Comentar</span>
-              </button>
+                Comentar
+              </sg-button>
             </div>
           </div>
         </div>
 
+        @if (canReview()) {
         <!-- Tarjeta 3: Acciones operativas de supervisión -->
         <div class="info-card actions-card">
           <div class="review-buttons">
-            @if (ev.status !== 'rejected') {
-              <button
-                type="button"
+            @if (canReview() && ev.status !== 'rejected') {
+              <sg-button
                 class="btn btn--secondary btn--full"
+                variant="secondary"
                 (click)="openCorrectionsModal()"
+                [fullWidth]="true"
+                iconStart="alert-circle"
               >
-                <sg-icon name="alert-circle" [size]="16" />
-                <span>Solicitar correcciones</span>
-              </button>
+                Solicitar correcciones
+              </sg-button>
             }
 
-            @if (ev.status !== 'approved') {
-              <button
-                type="button"
+            @if (canReview() && ev.status !== 'approved') {
+              <sg-button
                 class="btn btn--primary btn--full"
                 (click)="handleApprove()"
+                [fullWidth]="true"
+                iconStart="check"
               >
-                <sg-icon name="check" [size]="16" />
-                <span>Aprobar evidencia</span>
-              </button>
+                Aprobar evidencia
+              </sg-button>
             }
           </div>
 
@@ -386,6 +386,7 @@
             Solo administradores y supervisores técnicos pueden aprobar o rechazar evidencias del proyecto.
           </p>
         </div>
+        }
       </aside>
     </main>
 
@@ -397,7 +398,7 @@
       (submitCorrections)="handleSubmitCorrections($event)"
     />
   </div>
-} @else {
+} @else if (!loading()) {
   <!-- Estado de evidencia no encontrada -->
   <div class="not-found-page">
     <div class="not-found-card">
@@ -406,10 +407,7 @@
       <p class="not-found-desc">
         La evidencia solicitada no existe o fue eliminada del registro.
       </p>
-      <a routerLink="/app/evidence" class="btn btn--primary">
-        <sg-icon name="arrow-left" [size]="16" />
-        <span>Volver a Evidencias</span>
-      </a>
+      <sg-button class="btn btn--primary" link="/app/evidence" iconStart="arrow-left">Volver a Evidencias</sg-button>
     </div>
   </div>
 }

@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import type { Subscription } from 'rxjs';
 
-import type { DashboardAnalytics, DashboardOverview, DashboardSummary } from '../models/dashboard.model';
+import type { DashboardAnalytics, DashboardOverview, DashboardQuery, DashboardSummary } from '../models/dashboard.model';
 import { DashboardApi } from './dashboard-api';
 
 /** Estado de carga del panel. */
@@ -27,7 +28,8 @@ const INITIAL_STATE: DashboardState = { status: 'idle', overview: null };
 export class DashboardService {
   private readonly api = inject(DashboardApi);
   private readonly state = signal<DashboardState>(INITIAL_STATE);
-  private inFlight = false;
+  private request: Subscription | null = null;
+  private query: DashboardQuery = {};
 
   readonly status = computed(() => this.state().status);
   readonly loading = computed(() => this.state().status === 'loading');
@@ -42,29 +44,33 @@ export class DashboardService {
   );
 
   /**
-   * Carga el panel. Las llamadas concurrentes se ignoran y, salvo que se fuerce,
-   * no se repite la petición si ya hay datos.
+   * Carga el panel. Salvo que se fuerce, no se repite si ya hay datos o hay una
+   * consulta en vuelo. Una consulta forzada reemplaza a la anterior, para que
+   * nunca gane la respuesta de unos filtros que ya no se ven.
    */
-  load(options: { force?: boolean } = {}): void {
-    const force = options.force ?? false;
-
-    if (this.inFlight || (!force && this.state().status === 'loaded')) {
+  load(options: { force?: boolean; query?: DashboardQuery } = {}): void {
+    if (!options.force && (this.request || this.state().status === 'loaded')) {
       return;
     }
 
-    this.inFlight = true;
+    this.query = options.query ?? this.query;
+    this.request?.unsubscribe();
     this.state.update((state) => ({ ...state, status: 'loading' }));
 
-    this.api.loadOverview().subscribe({
+    let settled = false;
+    const request = this.api.loadOverview(this.query).subscribe({
       next: (overview) => {
+        settled = true;
+        this.request = null;
         this.state.set({ status: 'loaded', overview });
-        this.inFlight = false;
       },
       error: () => {
         // El interceptor global ya ha informado del fallo.
+        settled = true;
+        this.request = null;
         this.state.update((state) => ({ ...state, status: 'error' }));
-        this.inFlight = false;
       },
     });
+    this.request = settled ? null : request;
   }
 }

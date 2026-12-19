@@ -5,3 +5,36 @@
   grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
+
+// En pantallas bajas (p. ej. 1280×800 con la barra del navegador) el formulario cabe sin scroll.
+@media (max-height: 820px) {
+  .auth-split__form-section {
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+
+  .auth-split__brand {
+    margin-bottom: 0;
+  }
+
+  .auth-split__content {
+    padding: 8px 0;
+  }
+
+  .auth-card,
+  .auth-card__fields {
+    gap: 12px;
+  }
+
+  .auth-card__header {
+    gap: 4px;
+  }
+
+  .auth-card__title {
+    font-size: 26px;
+  }
+
+  .auth-card__subtitle {
+    font-size: 14px;
+  }
+}

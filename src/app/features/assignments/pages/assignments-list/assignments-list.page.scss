@@ -173,27 +173,6 @@
   max-width: 200px;
 }
 
-.btn-reset-filters {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 38px;
-  padding: 0 12px;
-  border-radius: var(--radius-base);
-  border: 1px dashed var(--color-border-strong);
-  background-color: transparent;
-  color: var(--color-text-muted);
-  font-size: 0.8rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all var(--transition-fast);
-
-  &:hover {
-    border-color: var(--color-danger);
-    color: var(--color-danger);
-  }
-}
-
 /* Visibilidad Responsive */
 .desktop-only {
   display: block;
@@ -488,20 +467,6 @@
   }
 }
 
-.btn--mobile-card-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 12px;
-  background-color: var(--color-primary);
-  color: #fff;
-  border-radius: var(--radius-base);
-  font-size: 0.8rem;
-  font-weight: 600;
-  text-decoration: none;
-}
-
 /* Paginación */
 .pagination-bar {
   display: flex;
@@ -580,30 +545,43 @@
   }
 }
 
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 16px;
-  border-radius: var(--radius-base);
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-  border: none;
-  font-family: inherit;
-  transition: all var(--transition-fast);
+/* Columnas de ancho fijo: la tabla se ajusta a la tarjeta en lugar de desplazarse. */
+.assignments-table--fixed {
+  table-layout: fixed;
 
-  &--primary {
-    background-color: var(--color-primary);
-    color: #fff;
-    &:hover { filter: brightness(0.92); }
+  .col-assignee { width: 19%; }
+  .col-due { width: 15%; }
+  .col-status { width: 14%; }
+  .col-actions { width: 7.5rem; }
+
+  .task-title-link,
+  .task-context,
+  .assignee-name {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  &--secondary {
-    background-color: var(--color-surface-sunken);
-    color: var(--color-text);
-    border: 1px solid var(--color-border);
-    &:hover { background-color: var(--color-surface-muted); }
+  .task-context,
+  .cell-hint {
+    font-size: 0.75rem;
+    color: var(--color-text-subtle);
   }
+
+  .cell-hint {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .progress-cell {
+    margin-block-start: 6px;
+  }
+}
+
+.page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
 }

@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   input,
   output,
   signal,
@@ -16,11 +17,19 @@ import type {
   ReportType,
 } from '../../models/report.model';
 import { REPORT_TYPE_MAP } from '../../models/report.model';
+import { DateFieldComponent, toIsoDate } from '@shared/components/date-field/date-field.component';
+import { ButtonComponent } from '@shared/components/button/button.component';
+
+function daysAgo(days: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() - days);
+  return toIsoDate(date);
+}
 
 @Component({
   selector: 'sg-generate-report-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, IconComponent, SelectComponent],
+  imports: [ButtonComponent, DateFieldComponent, CommonModule, FormsModule, IconComponent, SelectComponent],
   templateUrl: './generate-report-modal.component.html',
   styleUrl: './generate-report-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,9 +42,9 @@ export class GenerateReportModalComponent {
 
   readonly title = signal('');
   readonly selectedType = signal<ReportType>('weekly_progress');
-  readonly selectedProjectId = signal<string | null>('p-1');
-  readonly periodStart = signal('2026-11-01');
-  readonly periodEnd = signal('2026-11-14');
+  readonly selectedProjectId = signal('null');
+  readonly periodStart = signal(daysAgo(6));
+  readonly periodEnd = signal(daysAgo(0));
   readonly format = signal<ReportFormat>('PDF');
   readonly errorMessage = signal('');
 
@@ -46,27 +55,27 @@ export class GenerateReportModalComponent {
     { value: 'evidence_summary', label: 'Dossier de Evidencias' },
   ];
 
-  readonly projectOptions: readonly SelectOption[] = [
-    { value: 'p-1', label: 'Conjunto Residencial Nuvolí 53' },
-    { value: 'p-2', label: 'Centro Empresarial Connecta' },
-    { value: 'p-3', label: 'Torre Médica Sanitas' },
+  readonly projects = input<readonly SelectOption[]>([]);
+  readonly projectOptions = computed<readonly SelectOption[]>(() => [
     { value: 'null', label: 'Consolidado Multi-Proyecto' },
-  ];
+    ...this.projects(),
+  ]);
 
   getTypeDescription(type: ReportType): string {
     return REPORT_TYPE_MAP[type]?.description ?? '';
   }
 
   applyPreset(preset: 'week' | 'month' | 'prev_month'): void {
+    const now = new Date();
     if (preset === 'week') {
-      this.periodStart.set('2026-11-08');
-      this.periodEnd.set('2026-11-14');
+      this.periodStart.set(daysAgo(6));
+      this.periodEnd.set(daysAgo(0));
     } else if (preset === 'month') {
-      this.periodStart.set('2026-11-01');
-      this.periodEnd.set('2026-11-14');
-    } else if (preset === 'prev_month') {
-      this.periodStart.set('2026-10-01');
-      this.periodEnd.set('2026-10-31');
+      this.periodStart.set(toIsoDate(new Date(now.getFullYear(), now.getMonth(), 1)));
+      this.periodEnd.set(daysAgo(0));
+    } else {
+      this.periodStart.set(toIsoDate(new Date(now.getFullYear(), now.getMonth() - 1, 1)));
+      this.periodEnd.set(toIsoDate(new Date(now.getFullYear(), now.getMonth(), 0)));
     }
   }
 

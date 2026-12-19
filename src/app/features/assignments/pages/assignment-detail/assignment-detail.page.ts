@@ -5,6 +5,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { DateFormatService } from '@core/preferences/date-format.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -29,6 +30,7 @@ import {
 import { CameraCaptureModalComponent } from '../../components/camera-capture-modal/camera-capture-modal.component';
 import { NonComplianceModalComponent } from '../../components/non-compliance-modal/non-compliance-modal.component';
 import { ReopenModalComponent } from '../../components/reopen-modal/reopen-modal.component';
+import { ButtonComponent } from '@shared/components/button/button.component';
 
 export interface TimelineEvent {
   readonly id: string;
@@ -45,7 +47,7 @@ export interface TimelineEvent {
 @Component({
   selector: 'sg-assignment-detail-page',
   standalone: true,
-  imports: [
+  imports: [ButtonComponent, 
     CommonModule,
     FormsModule,
     RouterLink,
@@ -59,6 +61,7 @@ export interface TimelineEvent {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AssignmentDetailPage {
+  private readonly dates = inject(DateFormatService);
   private readonly route: ActivatedRoute;
   private readonly router: Router;
   private readonly assignmentsService: AssignmentsService;
@@ -92,7 +95,7 @@ export class AssignmentDetailPage {
       case UserRole.TENANT_ADMIN:
         return 'Administrador';
       case UserRole.OWNER:
-        return 'Propietario';
+        return 'Responsable del proyecto';
       case UserRole.EMPLOYEE:
         return 'Colaborador en campo';
       default:
@@ -720,12 +723,7 @@ export class AssignmentDetailPage {
   protected formatTimestamp(iso: string): string {
     try {
       const date = new Date(iso);
-      return date.toLocaleDateString('es-CO', {
-        day: '2-digit',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
+      return this.dates.dateTime(date);
     } catch {
       return iso;
     }

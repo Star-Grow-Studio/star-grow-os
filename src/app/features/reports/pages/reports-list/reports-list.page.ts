@@ -4,11 +4,12 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { DateFormatService } from '@core/preferences/date-format.service';
+import { SgDatePipe } from '@shared/pipes/sg-date.pipe';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { IconComponent } from '@shared/components/icon/icon.component';
-import { BadgeComponent } from '@shared/components/badge/badge.component';
 import { SelectComponent } from '@shared/components/select/select.component';
 
 import { ReportsService } from '../../services/reports.service';
@@ -21,15 +22,15 @@ import type {
 import { REPORT_TYPE_MAP } from '../../models/report.model';
 import { GenerateReportModalComponent } from '../../components/generate-report-modal/generate-report-modal.component';
 import { ReportPreviewModalComponent } from '../../components/report-preview-modal/report-preview-modal.component';
+import { ButtonComponent } from '@shared/components/button/button.component';
 
 @Component({
   selector: 'sg-reports-list-page',
   standalone: true,
-  imports: [
+  imports: [SgDatePipe, ButtonComponent, 
     CommonModule,
     FormsModule,
     IconComponent,
-    BadgeComponent,
     SelectComponent,
     GenerateReportModalComponent,
     ReportPreviewModalComponent,
@@ -39,23 +40,20 @@ import { ReportPreviewModalComponent } from '../../components/report-preview-mod
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReportsListPage {
-  readonly reportsService: ReportsService;
+  private readonly dates = inject(DateFormatService);
+  readonly reportsService = inject(ReportsService);
+
+  /** Para el rótulo de la tarjeta «Mes actual». */
+  protected readonly monthLabel = new Intl.DateTimeFormat('es-CO', { month: 'long', year: 'numeric' }).format(new Date());
 
   readonly isGenerateModalOpen = signal(false);
   readonly isPreviewModalOpen = signal(false);
   readonly reportToPreview = signal<ReportItem | null>(null);
   readonly reportPendingDelete = signal<ReportItem | null>(null);
 
-  constructor(reportsService?: ReportsService) {
-    if (reportsService) {
-      this.reportsService = reportsService;
-    } else {
-      try {
-        this.reportsService = inject(ReportsService);
-      } catch {
-        this.reportsService = new ReportsService();
-      }
-    }
+  constructor() {
+    this.reportsService.load();
+    this.reportsService.loadProjects();
   }
 
   get reports() {
@@ -75,7 +73,7 @@ export class ReportsListPage {
   }
 
   get projectOptions() {
-    return this.reportsService.projectOptions;
+    return this.reportsService.projectOptions();
   }
 
   get typeOptions() {
@@ -88,6 +86,10 @@ export class ReportsListPage {
 
   get hasActiveFilters() {
     return this.reportsService.hasActiveFilters();
+  }
+
+  periodLabel({ periodStart, periodEnd }: ReportItem): string {
+    return `${this.dates.date(periodStart)} – ${this.dates.date(periodEnd)}`;
   }
 
   getTypeMeta(type: ReportType) {

@@ -1,4 +1,4 @@
-import type { Observable } from 'rxjs';
+import { throwError, type Observable } from 'rxjs';
 
 import type { AuthCredentials } from '@core/auth/models/auth-credentials.model';
 import type {
@@ -39,6 +39,11 @@ import type { User } from '@core/auth/models/user.model';
  */
 export abstract class AuthApi {
   abstract login(credentials: AuthCredentials): Observable<AuthSessionPayload>;
+  /** Segundo paso, para cuentas con verificación en dos pasos. */
+  loginWithCode(_challenge: string, _code: string): Observable<AuthSessionPayload> {
+    return throwError(() => new Error('Sin verificación en dos pasos'));
+  }
+
   abstract selectContext(payload: SelectContextPayload): Observable<AuthTokens>;
   abstract listContexts(): Observable<readonly ContextOption[]>;
   abstract refresh(refreshToken: string): Observable<AuthTokens>;

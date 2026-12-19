@@ -35,6 +35,37 @@ export function isPermission(value: string): value is Permission {
   return (PERMISSIONS as readonly string[]).includes(value);
 }
 
+/** Códigos de `api-stos` que abren cada permiso de la interfaz. */
+const BACKEND_GRANTS: Readonly<Partial<Record<Permission, readonly string[]>>> = {
+  [Permission.PROJECT_VIEW]: ['projects:read'],
+  [Permission.PROJECT_MANAGE]: ['projects:create', 'projects:update', 'projects:archive'],
+  [Permission.ASSIGNMENT_VIEW]: ['assignments:read'],
+  [Permission.ASSIGNMENT_MANAGE]: ['assignments:create'],
+  [Permission.EMPLOYEE_VIEW]: ['employees:read'],
+  [Permission.EMPLOYEE_MANAGE]: ['employees:manage'],
+  [Permission.EVIDENCE_VIEW]: ['evidence:read'],
+  [Permission.EVIDENCE_MANAGE]: ['evidence:upload', 'evidence:review'],
+  [Permission.REPORT_VIEW]: ['reports:read'],
+  [Permission.REPORT_MANAGE]: ['reports:export'],
+  [Permission.FEEDBACK_VIEW]: ['feedback:read'],
+  [Permission.FEEDBACK_MANAGE]: ['feedback:create'],
+  [Permission.REQUEST_VIEW]: ['requests:read'],
+  [Permission.REQUEST_MANAGE]: ['requests:manage', 'requests:convert'],
+  [Permission.USER_VIEW]: ['users:read'],
+  [Permission.USER_MANAGE]: ['users:create', 'users:update', 'users:assign-role'],
+  [Permission.SETTINGS_MANAGE]: ['settings:update'],
+};
+
+/** Traduce lo que devuelve `GET /me/access`; así el menú sigue la matriz de permisos. */
+export function permissionsFromBackend(codes: readonly string[]): readonly Permission[] {
+  if (!codes.length) return [];
+  const granted = PERMISSIONS.filter(
+    (permission) => codes.includes(permission) || BACKEND_GRANTS[permission]?.some((code) => codes.includes(code)),
+  );
+  // La cuenta propia (perfil, seguridad, preferencias) la puede abrir cualquiera.
+  return [...new Set([...granted, Permission.SETTINGS_VIEW])];
+}
+
 /** Filtra una lista de strings dejando sólo permisos conocidos. */
 export function toPermissions(values: readonly string[]): readonly Permission[] {
   return values.filter(isPermission);

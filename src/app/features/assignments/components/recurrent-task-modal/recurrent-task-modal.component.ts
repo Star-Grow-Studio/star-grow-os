@@ -8,19 +8,25 @@ import {
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { SelectComponent, type SelectOption } from '@shared/components/select/select.component';
-import { AssignmentsService } from '../../services/assignments.service';
-import type {
-  CreateRecurrentTaskDto,
-  RecurrentFrequency,
-  RecurrentTask,
-  UpdateRecurrentTaskDto,
-} from '../../models/assignment.model';
+import { ApiService } from '@core/http/api.service';
+
+import { AreasService } from '../../../projects/services/areas.service';
+import type { RecurrentFrequency, RecurrentTask } from '../../models/assignment.model';
+import { AssignmentsApiService } from '../../services/assignments-api.service';
+import {
+  RecurrentTasksApiService,
+  periodicityLabel,
+  type RecurrentTaskRow,
+} from '../../services/recurrent-tasks-api.service';
+import { ButtonComponent } from '@shared/components/button/button.component';
+import { NumberFieldComponent } from '@shared/components/number-field/number-field.component';
 
 interface WeekdayOption {
   readonly index: number;
@@ -41,13 +47,16 @@ const WEEKDAYS: readonly WeekdayOption[] = [
 @Component({
   selector: 'sg-recurrent-task-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, IconComponent, SelectComponent],
+  imports: [NumberFieldComponent, ButtonComponent, CommonModule, FormsModule, IconComponent, SelectComponent],
   templateUrl: './recurrent-task-modal.component.html',
   styleUrl: './recurrent-task-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RecurrentTaskModalComponent {
-  private readonly assignmentsService = inject(AssignmentsService);
+  private readonly service = inject(RecurrentTasksApiService);
+  private readonly api = inject(ApiService);
+  private readonly areasService = inject(AreasService);
+  private readonly assignmentsApi = inject(AssignmentsApiService);
 
   readonly isOpen = input<boolean>(false);
   readonly task = input<RecurrentTask | null>(null);
@@ -55,10 +64,11 @@ export class RecurrentTaskModalComponent {
 
   readonly closeModal = output<void>();
   readonly saved = output<RecurrentTask>();
+  protected readonly saving = signal(false);
 
-  protected readonly projectId = signal<string>('p-1');
-  protected readonly areaId = signal<string>('area-101');
-  protected readonly defaultEmployee = signal<string>('collab-2');
+  protected readonly projectId = signal<string>('');
+  protected readonly areaId = signal<string>('');
+  protected readonly defaultEmployee = signal<string>('');
   protected readonly title = signal<string>('');
   protected readonly description = signal<string>('');
   protected readonly frequency = signal<RecurrentFrequency>('daily');
@@ -71,7 +81,7 @@ export class RecurrentTaskModalComponent {
   protected readonly isEditMode = computed(() => this.task() !== null);
   protected readonly isCompletingConfig = computed(() => {
     const existing = this.task();
-    return existing !== null && this.assignmentsService.getRecurrentTaskState(existing) === 'pending_config';
+    return existing !== null && !(existing as RecurrentTaskRow).configured;
   });
 
   protected readonly weekdays = WEEKDAYS;
@@ -87,71 +97,34 @@ export class RecurrentTaskModalComponent {
     { value: 'monthly', label: 'Mensual' },
   ];
 
-  protected readonly projectOptions: readonly SelectOption[] = [
-    { value: 'p-1', label: 'Conjunto Residencial Nuvolí 53 · P-1042' },
-    { value: 'p-2', label: 'CC Portal Del Prado · P-1045' },
-    { value: 'p-3', label: 'Torre Empresarial · P-1038' },
-    { value: 'p-4', label: 'Teatro Amira de la Rosa · P-1050' },
-    { value: 'p-5', label: 'Hospital Barranquilla · P-1052' },
-  ];
+  protected readonly projectOptions = signal<readonly SelectOption[]>([]);
+  protected readonly collaboratorOptions = signal<readonly SelectOption[]>([]);
+  private readonly loadedProject = signal('');
 
   protected readonly areaOptions = computed<readonly SelectOption[]>(() => {
-    const pid = this.projectId();
-    if (pid === 'p-1') {
-      return [
-        { value: 'area-101', label: 'Torre Residencial A' },
-        { value: 'area-102', label: 'Zonas Comunes y Recreación' },
-      ];
-    }
-    if (pid === 'p-2') {
-      return [
-        { value: 'area-201', label: 'Plaza Central' },
-        { value: 'area-202', label: 'Locales Comerciales' },
-      ];
-    }
-    if (pid === 'p-3') {
-      return [
-        { value: 'area-301', label: 'Pisos Corporativos' },
-        { value: 'area-302', label: 'Estacionamientos' },
-      ];
-    }
-    if (pid === 'p-5') {
-      return [
-        { value: 'area-501', label: 'Urgencias y Pabellón A' },
-        { value: 'area-502', label: 'Consulta Externa' },
-      ];
-    }
-    return [{ value: 'area-gen', label: 'Área General de Obra' }];
+    const id = this.loadedProject();
+    return [
+      { value: '', label: 'Área general del proyecto' },
+      ...(id && id === this.projectId() ? this.areasService.optionsOf(id) : []),
+    ];
   });
 
-  protected readonly collaboratorOptions: readonly SelectOption[] = [
-    { value: 'collab-2', label: 'Laura Gómez (Coordinación técnica)' },
-    { value: 'collab-1', label: 'Carlos Pérez (Responsable del proyecto)' },
-    { value: 'collab-3', label: 'Andrés Ruiz (Supervisión de obra)' },
-  ];
-
-  protected readonly schedulePreviewLabel = computed<string>(() => {
-    const freq = this.frequency();
-    const dayLabels = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'] as const;
-
-    if (freq === 'monthly') {
-      return `Mensual (Día ${this.dayOfMonth()} de cada mes)`;
-    }
-
-    const sorted = [...this.daysOfWeek()].sort((a, b) => a - b);
-    if (freq === 'weekly') {
-      const names = (sorted.length > 0 ? sorted : [1]).map((d) => dayLabels[d]).join(', ');
-      return `Semanal (${names})`;
-    }
-
-    if (sorted.length === 7) return 'Diaria (Todos los días)';
-    if (sorted.join(',') === '1,2,3,4,5') return 'Diaria (Lunes a Viernes)';
-    if (sorted.join(',') === '1,2,3,4,5,6') return 'Diaria (Lunes a Sábado)';
-    const names = (sorted.length > 0 ? sorted : [1, 2, 3, 4, 5]).map((d) => dayLabels[d]).join(', ');
-    return `Diaria (${names})`;
-  });
+  protected readonly schedulePreviewLabel = computed<string>(() =>
+    periodicityLabel(this.frequency(), this.daysOfWeek(), this.dayOfMonth()),
+  );
 
   constructor() {
+    this.api
+      .get<{ items: { id: string; name: string; code: string }[] }>('/projects', { params: { limit: 100 } })
+      .subscribe((page) =>
+        this.projectOptions.set(page.items.map((p) => ({ value: p.id, label: `${p.name} · ${p.code}` }))),
+      );
+    this.assignmentsApi
+      .assignees()
+      .subscribe((people) =>
+        this.collaboratorOptions.set(people.map((p) => ({ value: p.userId, label: p.name }))),
+      );
+
     effect(() => {
       if (!this.isOpen()) return;
 
@@ -160,7 +133,8 @@ export class RecurrentTaskModalComponent {
       const source = existing ?? prefill;
 
       if (source) {
-        this.projectId.set(source.projectId || 'p-1');
+        this.projectId.set(source.projectId);
+        untracked(() => this.loadAreas(source.projectId));
         this.areaId.set(source.areaId || '');
         this.defaultEmployee.set(source.defaultEmployee || '');
         this.title.set(existing ? source.title : `${source.title} (Copia)`);
@@ -174,14 +148,12 @@ export class RecurrentTaskModalComponent {
         this.dayOfMonth.set(source.periodicity.dayOfMonth ?? 1);
         this.estimatedMinutes.set(source.estimatedMinutes || 45);
         // Al completar configuración pendiente o usar plantilla base, sugerimos activar por defecto.
-        const isPending = existing
-          ? this.assignmentsService.getRecurrentTaskState(existing) === 'pending_config'
-          : true;
+        const isPending = existing ? !(existing as RecurrentTaskRow).configured : true;
         this.isActive.set(isPending ? true : source.isActive !== false);
       } else {
-        this.projectId.set('p-1');
-        this.areaId.set('area-101');
-        this.defaultEmployee.set('collab-2');
+        this.projectId.set('');
+        this.areaId.set('');
+        this.defaultEmployee.set('');
         this.title.set('');
         this.description.set('');
         this.frequency.set('daily');
@@ -202,12 +174,16 @@ export class RecurrentTaskModalComponent {
     }
   }
 
-  protected onProjectChange(newProjectId: string): void {
-    this.projectId.set(newProjectId);
-    const validAreas = this.areaOptions();
-    if (validAreas.length > 0) {
-      this.areaId.set(validAreas[0].value);
-    }
+  protected onProjectChange(projectId: string): void {
+    this.projectId.set(projectId);
+    this.areaId.set('');
+    this.errorMessage.set(null);
+    this.loadAreas(projectId);
+  }
+
+  private loadAreas(projectId: string): void {
+    if (!projectId) return;
+    this.areasService.load(projectId).subscribe(() => this.loadedProject.set(projectId));
   }
 
   protected setFrequency(freq: RecurrentFrequency): void {
@@ -240,63 +216,44 @@ export class RecurrentTaskModalComponent {
   }
 
   protected onSubmit(): void {
-    const trimmedTitle = this.title().trim();
-    if (!trimmedTitle) {
-      this.errorMessage.set('El título de la tarea recurrente es obligatorio.');
-      return;
-    }
+    if (this.saving()) return;
+    const title = this.title().trim();
+    const problem =
+      title.length < 2
+        ? 'El título de la tarea recurrente es obligatorio.'
+        : !this.projectId()
+          ? 'Selecciona el proyecto.'
+          : !this.defaultEmployee()
+            ? 'Asigna un colaborador predeterminado para la programación.'
+            : null;
+    this.errorMessage.set(problem);
+    if (problem) return;
 
-    if (!this.areaId().trim()) {
-      this.errorMessage.set('Selecciona el área operativa donde se ejecutará la tarea.');
-      return;
-    }
-
-    if (!this.defaultEmployee().trim()) {
-      this.errorMessage.set('Asigna un colaborador predeterminado para la programación.');
-      return;
-    }
-
-    const minutes = Math.max(5, Number(this.estimatedMinutes()) || 45);
-    const current = this.task();
-
-    if (current) {
-      const updateDto: UpdateRecurrentTaskDto = {
+    const monthly = this.frequency() === 'monthly';
+    this.saving.set(true);
+    this.service
+      .save(this.task()?.id ?? null, {
         projectId: this.projectId(),
-        areaId: this.areaId(),
-        defaultEmployee: this.defaultEmployee(),
-        title: trimmedTitle,
-        description: this.description().trim(),
-        estimatedMinutes: minutes,
+        areaId: this.areaId() || undefined,
+        assigneeId: this.defaultEmployee(),
+        title,
+        description: this.description().trim() || undefined,
+        estimatedMinutes: Math.max(5, Number(this.estimatedMinutes()) || 45),
         frequency: this.frequency(),
-        daysOfWeek: this.frequency() !== 'monthly' ? this.daysOfWeek() : undefined,
-        dayOfMonth: this.frequency() === 'monthly' ? this.dayOfMonth() : undefined,
+        daysOfWeek: monthly ? undefined : this.daysOfWeek(),
+        dayOfMonth: monthly ? Number(this.dayOfMonth()) || 1 : undefined,
         isActive: this.isActive(),
-        isTemplate: true,
-      };
-      const updated = this.assignmentsService.updateRecurrentTask(current.id, updateDto);
-      if (updated) {
-        this.saved.emit(updated);
-        this.closeModal.emit();
-      }
-    } else {
-      const createDto: CreateRecurrentTaskDto = {
-        projectId: this.projectId(),
-        areaId: this.areaId(),
-        defaultEmployee: this.defaultEmployee(),
-        title: trimmedTitle,
-        description: this.description().trim(),
-        estimatedMinutes: minutes,
-        frequency: this.frequency(),
-        daysOfWeek: this.frequency() !== 'monthly' ? this.daysOfWeek() : undefined,
-        dayOfMonth: this.frequency() === 'monthly' ? this.dayOfMonth() : undefined,
-        isActive: this.isActive(),
-        isTemplate: true,
-      };
-      const created = this.assignmentsService.createRecurrentTask(createDto);
-      if (created) {
-        this.saved.emit(created);
-        this.closeModal.emit();
-      }
-    }
+      })
+      .subscribe({
+        next: (task) => {
+          this.saving.set(false);
+          this.saved.emit(task);
+          this.closeModal.emit();
+        },
+        error: (error: { userMessage?: string }) => {
+          this.saving.set(false);
+          this.errorMessage.set(error.userMessage ?? 'No se pudo guardar la tarea.');
+        },
+      });
   }
 }

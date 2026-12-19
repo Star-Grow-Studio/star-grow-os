@@ -10,9 +10,7 @@
         </p>
       </div>
 
-      <button type="button" class="btn-icon" (click)="onClose()" aria-label="Cerrar panel">
-        <sg-icon name="x" [size]="18" />
-      </button>
+      <sg-button class="btn-icon" variant="ghost" size="sm" (click)="onClose()" ariaLabel="Cerrar panel" iconStart="x" />
     </header>
 
     <!-- Selector dinámico de proyecto -->
@@ -135,9 +133,7 @@
       </div>
 
       <footer class="portal-drawer__footer">
-        <button type="button" class="btn btn--secondary" (click)="onClose()">
-          Cerrar
-        </button>
+        <sg-button class="btn btn--secondary" variant="secondary" (click)="onClose()">Cerrar</sg-button>
       </footer>
     }
   </aside>

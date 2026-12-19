@@ -9,8 +9,11 @@
         <div class="project-overview-card__meta-item">
           <sg-icon name="user" [size]="16" class="project-overview-card__meta-icon" />
           <div class="project-overview-card__meta-text">
-            <span class="project-overview-card__meta-label">Dueño del proyecto</span>
+            <span class="project-overview-card__meta-label">Responsable del proyecto</span>
             <span class="project-overview-card__meta-val">{{ p.owner }}</span>
+            @if (p.ownerEmail) {
+              <a class="project-overview-card__meta-link" [href]="'mailto:' + p.ownerEmail">{{ p.ownerEmail }}</a>
+            }
           </div>
         </div>
 
@@ -18,7 +21,7 @@
           <sg-icon name="calendar" [size]="16" class="project-overview-card__meta-icon" />
           <div class="project-overview-card__meta-text">
             <span class="project-overview-card__meta-label">Fecha de inicio</span>
-            <span class="project-overview-card__meta-val">{{ p.startDate }}</span>
+            <span class="project-overview-card__meta-val">{{ p.startDate | sgProjectDate }}</span>
           </div>
         </div>
 
@@ -26,7 +29,7 @@
           <sg-icon name="calendar" [size]="16" class="project-overview-card__meta-icon" />
           <div class="project-overview-card__meta-text">
             <span class="project-overview-card__meta-label">Fecha de fin</span>
-            <span class="project-overview-card__meta-val">{{ p.endDate }}</span>
+            <span class="project-overview-card__meta-val">{{ p.endDate | sgProjectDate }}</span>
           </div>
         </div>
       </div>

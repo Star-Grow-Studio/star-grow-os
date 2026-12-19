@@ -23,6 +23,7 @@ import type {
   ProjectTaskPriority,
   ProjectTaskStatus,
 } from '../../models/project.model';
+import { DateFieldComponent } from '@shared/components/date-field/date-field.component';
 
 interface DraftTaskItem {
   readonly id: string;
@@ -67,7 +68,7 @@ const SHORT_MONTHS = [
 @Component({
   selector: 'sg-project-tasks-drawer',
   standalone: true,
-  imports: [CommonModule, FormsModule, IconComponent, SelectComponent],
+  imports: [DateFieldComponent, CommonModule, FormsModule, IconComponent, SelectComponent],
   templateUrl: './project-tasks-drawer.component.html',
   styleUrl: './project-tasks-drawer.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

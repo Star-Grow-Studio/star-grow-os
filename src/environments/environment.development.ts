@@ -19,6 +19,8 @@ export const environment: AppConfig = {
     useMockBackend: true,
     useMockAuth: false,
     useMockPlatformTenants: false,
+    useMockProjects: false,
+    useMockDashboard: false,
   },
   tenant: {
     strategy: 'hostname',

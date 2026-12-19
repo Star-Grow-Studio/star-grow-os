@@ -5,6 +5,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { SgDatePipe } from '@shared/pipes/sg-date.pipe';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -13,87 +14,48 @@ import { IconComponent } from '@shared/components/icon/icon.component';
 import { BadgeComponent } from '@shared/components/badge/badge.component';
 import { SelectComponent } from '@shared/components/select/select.component';
 import { PermissionService } from '@core/permissions/services/permission.service';
-import { UserRole } from '@core/permissions/models/role.model';
 
 import { EvidenceService } from '../../services/evidence.service';
 import type {
-  CreateEvidenceDto,
   EvidenceFilters,
   EvidenceItem,
   EvidenceStatus,
   EvidenceViewMode,
 } from '../../models/evidence.model';
 import { EVIDENCE_STATUS_MAP } from '../../models/evidence.model';
-import { TakeEvidenceModalComponent } from '../../components/take-evidence-modal/take-evidence-modal.component';
+import { ButtonComponent } from '@shared/components/button/button.component';
 
 @Component({
   selector: 'sg-evidence-list-page',
   standalone: true,
-  imports: [
+  imports: [SgDatePipe, ButtonComponent, 
     CommonModule,
     FormsModule,
     IconComponent,
     BadgeComponent,
     SelectComponent,
-    TakeEvidenceModalComponent,
   ],
   templateUrl: './evidence-list.page.html',
   styleUrl: './evidence-list.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EvidenceListPage {
-  private readonly evidenceService: EvidenceService;
-  private readonly router?: Router;
-  private readonly permissionService?: PermissionService;
-
-  // Modales
-  readonly isTakeModalOpen = signal(false);
+  private readonly evidenceService = inject(EvidenceService);
+  private readonly router = inject(Router);
+  private readonly permissionService = inject(PermissionService);
 
   // Paginación
   readonly pageSize = signal(6);
   readonly currentPage = signal(1);
 
-  constructor(
-    evidenceService?: EvidenceService,
-    router?: Router,
-    permissionService?: PermissionService,
-  ) {
-    if (evidenceService) {
-      this.evidenceService = evidenceService;
-    } else {
-      try {
-        this.evidenceService = inject(EvidenceService);
-      } catch {
-        this.evidenceService = new EvidenceService();
-      }
-    }
-
-    if (router) {
-      this.router = router;
-    } else {
-      try {
-        this.router = inject(Router);
-      } catch {
-        this.router = undefined;
-      }
-    }
-
-    if (permissionService) {
-      this.permissionService = permissionService;
-    } else {
-      try {
-        this.permissionService = inject(PermissionService);
-      } catch {
-        this.permissionService = undefined;
-      }
-    }
+  constructor() {
+    this.evidenceService.load();
   }
 
-  readonly isEmployee = computed(() => {
-    return this.permissionService?.primaryRole() === UserRole.EMPLOYEE;
-  });
-
-  readonly canFilterByCollaborator = computed(() => !this.isEmployee());
+  /** Sin ver las labores de todos solo hay evidencias propias: no hay a quién filtrar. */
+  readonly canFilterByCollaborator = computed(() =>
+    this.permissionService.hasBackendPermission('assignments:read-all'),
+  );
 
   getItemPhotos(item: EvidenceItem): readonly string[] {
     if (item.photos && item.photos.length > 0) {
@@ -167,7 +129,7 @@ export class EvidenceListPage {
     if (total === 0) return 'Sin resultados';
     const start = (this.currentPage() - 1) * this.pageSize() + 1;
     const end = Math.min(this.currentPage() * this.pageSize(), total);
-    return `Mostrando ${start}–${end} de ${total} fotografías`;
+    return `Mostrando ${start}–${end} de ${total} evidencias`;
   });
 
   getStatusMeta(status: EvidenceStatus) {
@@ -195,23 +157,7 @@ export class EvidenceListPage {
 
   openPreview(item: EvidenceItem): void {
     this.evidenceService.selectEvidence(item.id);
-    this.router?.navigate(['/app/evidence', item.id]);
-  }
-
-  openTakeModal(): void {
-    this.isTakeModalOpen.set(true);
-  }
-
-  closeTakeModal(): void {
-    this.isTakeModalOpen.set(false);
-  }
-
-  handleCreateEvidence(dto: CreateEvidenceDto): void {
-    const created = this.evidenceService.createEvidence(dto);
-    this.closeTakeModal();
-    if (created) {
-      this.openPreview(created);
-    }
+    this.router.navigate(['/app/evidence', item.id]);
   }
 
   prevPage(): void {

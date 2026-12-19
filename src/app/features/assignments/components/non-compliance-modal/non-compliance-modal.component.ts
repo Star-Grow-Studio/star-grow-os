@@ -15,11 +15,13 @@ import type {
   NonComplianceSeverity,
   NonComplianceType,
 } from '../../models/assignment.model';
+import { DateFieldComponent } from '@shared/components/date-field/date-field.component';
+import { ButtonComponent } from '@shared/components/button/button.component';
 
 @Component({
   selector: 'sg-non-compliance-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, IconComponent, SelectComponent],
+  imports: [ButtonComponent, DateFieldComponent, CommonModule, FormsModule, IconComponent, SelectComponent],
   templateUrl: './non-compliance-modal.component.html',
   styleUrl: './non-compliance-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

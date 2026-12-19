@@ -21,6 +21,7 @@ export interface BackendRole {
 
 /** Resumen del tenant activo reportado por `GET /me`. */
 export interface BackendTenantSummary {
+  readonly logoUrl?: string | null;
   readonly id: string;
   readonly name: string;
   readonly slug: string;
@@ -49,6 +50,7 @@ export interface MeResponse {
   readonly email: string;
   readonly firstName: string;
   readonly lastName: string;
+  readonly avatarUrl?: string | null;
   readonly mustChangePassword: boolean;
   readonly ctx: SessionContext;
   readonly role: BackendRole | null;

@@ -36,53 +36,6 @@
   line-height: 1.45;
 }
 
-// Botones generales
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  height: 40px;
-  padding: 0 1.15rem;
-  border-radius: var(--radius-base, 8px);
-  font-size: 0.825rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  white-space: nowrap;
-
-  &--primary {
-    background-color: var(--color-primary);
-    color: var(--color-on-primary, #ffffff);
-    border: none;
-
-    &:hover {
-      filter: brightness(0.92);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
-    }
-  }
-
-  &--secondary {
-    background-color: var(--color-surface);
-    color: var(--color-text);
-    border: 1px solid var(--color-border);
-
-    &:hover {
-      background-color: var(--color-surface-muted);
-      color: var(--color-text-strong);
-    }
-  }
-
-  &--danger {
-    background-color: var(--color-danger);
-    color: #ffffff;
-    border: none;
-
-    &:hover {
-      filter: brightness(0.92);
-    }
-  }
-}
-
 // 2. Grid de KPIs
 .kpi-grid {
   display: grid;
@@ -241,27 +194,6 @@
 
   @media (max-width: 640px) {
     flex: 1 1 calc(50% - 0.35rem);
-  }
-}
-
-.btn-reset {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  height: 38px;
-  padding: 0 0.75rem;
-  border-radius: var(--radius-base, 8px);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface-sunken);
-  color: var(--color-text-muted);
-  font-size: 0.775rem;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:hover {
-    color: var(--color-text-strong);
-    background: var(--color-surface-muted);
-    border-color: var(--color-border-strong);
   }
 }
 
@@ -686,29 +618,7 @@
   gap: 0.35rem;
 }
 
-.btn-icon-subtle {
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  border: none;
-  background: transparent;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.15s ease;
-
-  &:hover {
-    background: var(--color-surface-muted);
-    color: var(--color-text-strong);
-  }
-
-  &--danger:hover {
-    background: var(--color-danger-soft, rgba(239, 68, 68, 0.12));
-    color: var(--color-danger);
-  }
-}
+.btn-icon-subtle { width: 28px; }
 
 // Estado Vacío
 .empty-state {

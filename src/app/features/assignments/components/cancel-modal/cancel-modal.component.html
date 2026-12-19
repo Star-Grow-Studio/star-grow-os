@@ -1,0 +1,38 @@
+<div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="cancel-title">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <div class="modal-header__info">
+        <h2 id="cancel-title" class="modal-header__title">Cancelar asignación</h2>
+        <p class="modal-header__subtitle">El historial, las tareas y las fotos se conservan.</p>
+      </div>
+      <sg-button class="btn-close" variant="ghost" size="sm" (click)="closeModal.emit()" ariaLabel="Cerrar modal" iconStart="x" />
+    </div>
+
+    <form class="modal-form" (submit)="onSubmit($event)">
+      <div class="modal-body">
+        @if (errorMessage(); as error) {
+          <div class="alert alert--danger" role="alert">
+            <sg-icon name="alert-circle" [size]="16" />
+            <span>{{ error }}</span>
+          </div>
+        }
+        <div class="form-field">
+          <label class="form-label" for="cancel-reason">Motivo <span class="required">*</span></label>
+          <textarea
+            id="cancel-reason"
+            rows="3"
+            maxlength="2000"
+            class="form-textarea"
+            [value]="reason()"
+            (input)="reason.set($any($event.target).value)"
+          ></textarea>
+        </div>
+      </div>
+
+      <footer class="modal-footer">
+        <sg-button class="btn btn--secondary" variant="secondary" (click)="closeModal.emit()">Volver</sg-button>
+        <sg-button class="btn btn--primary" type="submit">Confirmar cancelación</sg-button>
+      </footer>
+    </form>
+  </div>
+</div>

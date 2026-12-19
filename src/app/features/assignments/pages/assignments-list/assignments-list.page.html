@@ -8,14 +8,7 @@
 
     <div class="page-header__actions">
       @if (!isEmployee()) {
-        <button
-          type="button"
-          class="btn btn--primary"
-          (click)="openCreateModal()"
-        >
-          <sg-icon name="plus" [size]="16" />
-          <span>Crear asignación</span>
-        </button>
+        <sg-button class="btn btn--primary" (click)="openCreateModal()" iconStart="plus">Crear asignación</sg-button>
       }
     </div>
   </header>
@@ -82,14 +75,7 @@
           (input)="onSearch($event)"
         />
         @if (activeFilters().search) {
-          <button
-            type="button"
-            class="search-box__clear"
-            (click)="onFilterChange('search', '')"
-            aria-label="Limpiar búsqueda"
-          >
-            <sg-icon name="x" [size]="14" />
-          </button>
+          <sg-button class="search-box__clear" variant="ghost" size="sm" (click)="onFilterChange('search', '')" ariaLabel="Limpiar búsqueda" iconStart="x" />
         }
       </div>
 
@@ -150,15 +136,7 @@
         </div>
 
         @if (hasActiveFilters()) {
-          <button
-            type="button"
-            class="btn-reset-filters"
-            (click)="resetAllFilters()"
-            title="Restablecer todos los filtros"
-          >
-            <sg-icon name="x" [size]="14" />
-            <span>Limpiar</span>
-          </button>
+          <sg-button class="btn-reset-filters" variant="ghost" size="sm" (click)="resetAllFilters()" title="Restablecer todos los filtros" iconStart="x">Limpiar</sg-button>
         }
       </div>
     </section>
@@ -251,23 +229,8 @@
                 <!-- Botones de Acción con Iconos (Ver y Editar Detalle) -->
                 <td class="col-actions">
                   <div class="actions-cell">
-                    <a
-                      [routerLink]="['/app/assignments', item.id]"
-                      class="btn-icon-action"
-                      title="Ver detalle de la asignación"
-                      aria-label="Ver detalle"
-                    >
-                      <sg-icon name="eye" [size]="16" />
-                    </a>
-                    <a
-                      [routerLink]="['/app/assignments', item.id]"
-                      [queryParams]="{ edit: 'true' }"
-                      class="btn-icon-action btn-icon-action--edit"
-                      title="Editar parámetros"
-                      aria-label="Editar asignación"
-                    >
-                      <sg-icon name="pencil" [size]="16" />
-                    </a>
+                    <sg-button class="btn-icon-action" variant="ghost" size="sm" [link]="['/app/assignments', item.id]" title="Ver detalle de la asignación" ariaLabel="Ver detalle" iconStart="eye" />
+                    <sg-button class="btn-icon-action btn-icon-action--edit" variant="ghost" size="sm" iconStart="pencil" [link]="['/app/assignments', item.id]" [queryParams]="{ edit: 'true' }" title="Editar parámetros" ariaLabel="Editar asignación" />
                   </div>
                 </td>
               </tr>
@@ -333,10 +296,9 @@
                 <span>{{ item.progress }}% ({{ item.tasks.length }} tareas)</span>
               </div>
 
-              <a [routerLink]="['/app/assignments', item.id]" class="btn btn--mobile-card-action">
-                <span>Ver detalle</span>
-                <sg-icon name="eye" [size]="14" />
-              </a>
+              <sg-button class="btn btn--mobile-card-action" [link]="['/app/assignments', item.id]" iconEnd="eye">
+                Ver detalle
+              </sg-button>
             </footer>
           </article>
         }
@@ -380,9 +342,9 @@
         <p class="empty-state__description">
           No hay asignaciones que coincidan con los filtros seleccionados.
         </p>
-        <button type="button" class="btn btn--secondary" (click)="resetAllFilters()">
+        <sg-button class="btn btn--secondary" variant="secondary" (click)="resetAllFilters()">
           Limpiar filtros
-        </button>
+        </sg-button>
       </div>
     }
 

@@ -1,111 +1,39 @@
-import '@angular/compiler';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { describe, expect, it } from 'vitest';
 
-import { SettingsService } from '@features/settings/services/settings.service';
+import { provideSettingsFakes } from '@features/settings/testing/settings-fakes';
 import { ProfilePage } from './profile.page';
 
-class MockStorageService {
-  private data: Record<string, unknown> = {};
-  read<T>(key: string): T | null {
-    return (this.data[key] as T) ?? null;
-  }
-  write<T>(key: string, value: T): void {
-    this.data[key] = value;
-  }
-}
-
-class MockNotificationService {
-  readonly pushes: unknown[] = [];
-  push(input: unknown): string {
-    this.pushes.push(input);
-    return 'notif-id';
-  }
-}
-
-class MockSessionService {
-  private currentUser: any = {
-    id: 'usr-1',
-    firstName: 'Carlos',
-    lastName: 'Mendoza Ramos',
-    email: 'carlos@opera.co',
-    roles: ['TENANT_ADMIN'],
-    permissions: [],
-  };
-
-  user() {
-    return this.currentUser;
-  }
-
-  patchUser(user: any) {
-    this.currentUser = { ...this.currentUser, ...user };
-  }
-}
-
 describe('ProfilePage', () => {
-  let settingsService: SettingsService;
-  let sessionService: MockSessionService;
-  let notifService: MockNotificationService;
-  let page: ProfilePage;
+  async function create() {
+    const fakes = provideSettingsFakes([]);
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(ProfilePage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    return { ...fakes, fixture, page: fixture.componentInstance };
+  }
 
-  beforeEach(() => {
-    sessionService = new MockSessionService();
-    notifService = new MockNotificationService();
-    settingsService = new SettingsService(
-      new MockStorageService() as any,
-      notifService as any,
-      undefined,
-    );
-
-    page = new ProfilePage(
-      settingsService,
-      sessionService as any,
-      notifService as any,
-      undefined,
-    );
+  it('muestra los datos reales de la cuenta', async () => {
+    const { page } = await create();
+    expect(page.profileForm.firstName).toBe('Ana');
+    expect(page.fullName()).toBe('Ana Ruiz');
+    expect(page.tenantName()).toBe('Empresa Demo');
   });
 
-  it('debe crearse e inicializar formulario de perfil con datos del servicio', () => {
-    expect(page).toBeTruthy();
-    expect(page.profileForm.firstName).toBe('Carlos');
-    expect(page.profileForm.lastName).toBe('Mendoza Ramos');
-    expect(page.activeTab()).toBe('general');
-  });
-
-  it('debe cambiar de pestaña de navegación', () => {
-    page.onSelectTab('security');
-    expect(page.activeTab()).toBe('security');
-  });
-
-  it('debe guardar cambios de perfil y sincronizar con SessionService', () => {
-    page.profileForm.firstName = 'Andrés';
-    page.profileForm.lastName = 'Gómez';
+  it('guarda los cambios en el servidor', async () => {
+    const { page, api } = await create();
+    page.profileForm.phone = '300';
     page.saveProfile();
-
-    expect(settingsService.profile().firstName).toBe('Andrés');
-    expect(settingsService.profile().lastName).toBe('Gómez');
-    expect(sessionService.user().firstName).toBe('Andrés');
-    expect(notifService.pushes.length).toBeGreaterThan(0);
+    expect(api.patch).toHaveBeenCalledWith('/me', expect.objectContaining({ phone: '300' }), expect.anything());
   });
 
-  it('debe restaurar valores al cancelar edición', () => {
-    page.profileForm.firstName = 'Nombre temporal';
-    page.cancelProfile();
-    expect(page.profileForm.firstName).toBe('Carlos');
-  });
-
-  it('debe alternar estado de 2FA', () => {
-    const initialState = settingsService.security().twoFactorEnabled;
-    page.toggle2FA();
-    expect(settingsService.security().twoFactorEnabled).toBe(!initialState);
-  });
-
-  it('debe validar y actualizar contraseña', () => {
-    page.passwordForm.current = 'pass123';
-    page.passwordForm.newPass = 'nuevaPass123';
-    page.passwordForm.confirm = 'nuevaPass123';
-
+  it('vacía el formulario de contraseña solo si se cambió', async () => {
+    const { page, auth } = await create();
+    page.passwordForm = { current: 'actual', newPass: 'una-clave-larga', confirm: 'una-clave-larga' };
     page.updatePassword();
+    expect(auth.changePassword).toHaveBeenCalled();
     expect(page.passwordForm.current).toBe('');
-    expect(page.passwordForm.newPass).toBe('');
   });
 });

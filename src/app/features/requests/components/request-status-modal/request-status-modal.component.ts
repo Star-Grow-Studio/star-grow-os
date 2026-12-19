@@ -14,11 +14,12 @@ import { IconComponent } from '@shared/components/icon/icon.component';
 import { BadgeComponent } from '@shared/components/badge/badge.component';
 import type { RequestItem, RequestStatus } from '../../models/request.model';
 import { REQUEST_STATUS_MAP } from '../../models/request.model';
+import { ButtonComponent } from '@shared/components/button/button.component';
 
 @Component({
   selector: 'sg-request-status-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, IconComponent, BadgeComponent],
+  imports: [ButtonComponent, CommonModule, FormsModule, IconComponent, BadgeComponent],
   templateUrl: './request-status-modal.component.html',
   styleUrl: './request-status-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
