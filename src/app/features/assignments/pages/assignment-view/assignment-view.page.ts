@@ -15,7 +15,6 @@ import { Observable, distinctUntilChanged, filter, map, switchMap, tap } from 'r
 import { SessionService } from '@core/auth/services/session.service';
 import { UserRole } from '@core/permissions/models/role.model';
 import { PermissionService } from '@core/permissions/services/permission.service';
-import { SelectComponent } from '@shared/components/select/select.component';
 import { DropdownComponent, DropdownTriggerDirective } from '@shared/components/dropdown/dropdown.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import type { IconName } from '@shared/components/icon/icon-registry';
@@ -24,6 +23,10 @@ import { FieldCameraComponent } from '../../components/field-camera/field-camera
 import { CancelModalComponent } from '../../components/cancel-modal/cancel-modal.component';
 import { NonComplianceModalComponent } from '../../components/non-compliance-modal/non-compliance-modal.component';
 import { ReopenModalComponent } from '../../components/reopen-modal/reopen-modal.component';
+import {
+  AssignmentEditDrawerComponent,
+  type AssignmentEditPayload,
+} from '../../components/assignment-edit-drawer/assignment-edit-drawer.component';
 import {
   MAX_EVIDENCES_PER_ASSIGNMENT,
   MIN_EVIDENCES_PER_ASSIGNMENT,
@@ -34,16 +37,13 @@ import {
   AssignmentsApiService,
   type Assignment,
   type AssignmentHistory,
-  type Assignee,
   type Evidence,
   type FeedbackCategory,
   type FeedbackPost,
   type PhotoCapture,
 } from '../../services/assignments-api.service';
-import { DateFieldComponent } from '@shared/components/date-field/date-field.component';
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { PhotoStripComponent, type StripPhoto } from '@shared/components/photo-strip/photo-strip.component';
-import { NumberFieldComponent } from '@shared/components/number-field/number-field.component';
 
 interface TimelineEvent {
   readonly id: string;
@@ -61,7 +61,7 @@ type EvidencePhoto = Evidence & { readonly latitude?: number; readonly longitude
 @Component({
   selector: 'sg-assignment-view',
   standalone: true,
-  imports: [NumberFieldComponent, PhotoStripComponent, ButtonComponent, DateFieldComponent, 
+  imports: [PhotoStripComponent, ButtonComponent,
     CommonModule,
     RouterLink,
     IconComponent,
@@ -69,7 +69,7 @@ type EvidencePhoto = Evidence & { readonly latitude?: number; readonly longitude
     NonComplianceModalComponent,
     ReopenModalComponent,
     CancelModalComponent,
-    SelectComponent,
+    AssignmentEditDrawerComponent,
     DropdownComponent,
     DropdownTriggerDirective,
   ],
@@ -133,24 +133,14 @@ export class AssignmentViewPage {
   protected readonly isEmployee = computed(() => this.permissions.primaryRole() === UserRole.EMPLOYEE);
   protected readonly canManage = this.permissions.hasBackendPermission('assignments:create');
   protected readonly history = signal<AssignmentHistory>({ nonCompliances: [], reopenings: [], changes: [] });
-  /** Copia editable; `null` fuera del modo edición. */
-  protected readonly draft = signal<Draft | null>(null);
-  protected readonly assignees = signal<readonly Assignee[]>([]);
+  /** Causa del último guardado fallido en el cajón de edición. */
+  protected readonly editError = signal<string | null>(null);
+  protected readonly editDrawerOpen = signal(false);
   protected readonly newTaskTitle = signal('');
   protected readonly cancelModalOpen = signal(false);
-  protected readonly priorityOptions = ['Alta', 'Media', 'Baja'].map((value) => ({ value, label: value }));
   protected readonly canEdit = computed(() => {
     const status = this.assignment()?.status;
     return this.canManage && (status === 'pending' || status === 'in_progress');
-  });
-  protected readonly assigneeOptions = computed(() => {
-    const options = this.assignees().map((p) => ({ value: p.userId, label: p.name }));
-    const item = this.assignment();
-    // El responsable actual puede haber quedado inactivo.
-    if (item && !options.some((o) => o.value === item.assigneeId)) {
-      options.unshift({ value: item.assigneeId, label: item.assigneeName });
-    }
-    return options;
   });
   protected readonly cancellation = computed(() =>
     this.assignment()?.status === 'cancelled'
@@ -420,7 +410,6 @@ export class AssignmentViewPage {
           this.evidences.set([]);
           this.feedbacks.set([]);
           this.history.set({ nonCompliances: [], reopenings: [], changes: [] });
-          this.draft.set(null);
           this.newTaskTitle.set('');
           this.newCommentText.set('');
           this.activeReplyPostId.set(null);
@@ -511,54 +500,35 @@ export class AssignmentViewPage {
     );
   }
 
-  protected enableEditMode(): void {
+  protected openEditDrawer(): void {
     const item = this.assignment();
     if (!item || !this.canEdit()) return;
     this.feedbackMessage.set(null);
-    this.draft.set({
-      assigneeId: item.assigneeId,
-      title: item.title,
-      description: item.description ?? '',
-      priority: item.priority,
-      startDate: item.startDate ?? '',
-      dueDate: item.dueDate,
-      estimatedMinutes: item.estimatedMinutes,
-    });
-    this.service.assignees().subscribe((people) => this.assignees.set(people));
+    this.editError.set(null);
+    this.editDrawerOpen.set(true);
   }
 
-  protected patchDraft(changes: Partial<Draft>): void {
-    this.draft.update((draft) => draft && { ...draft, ...changes });
-  }
-
-  protected saveEdits(): void {
-    const form = this.draft();
-    if (!form) return;
-    if (form.title.trim().length < 2 || !form.dueDate) {
-      this.feedbackMessage.set({ type: 'error', text: 'El título y la fecha límite son obligatorios.' });
-      return;
-    }
+  protected onSaveEdit(payload: AssignmentEditPayload): void {
     this.busy.set(true);
-    this.feedbackMessage.set(null);
+    this.editError.set(null);
     this.service
       .update(this.id, {
-        ...form,
-        title: form.title.trim(),
-        startDate: form.startDate || undefined,
-        estimatedMinutes: form.estimatedMinutes ?? undefined,
+        ...payload,
+        startDate: payload.startDate || undefined,
+        estimatedMinutes: payload.estimatedMinutes ?? undefined,
       })
       .subscribe({
         next: (assignment) => {
           this.busy.set(false);
-          this.draft.set(null);
+          this.editDrawerOpen.set(false);
           this.assignment.set(assignment);
           this.feedbackMessage.set({ type: 'success', text: 'Asignación actualizada correctamente.' });
           this.load();
         },
-        // Se conserva lo escrito para corregirlo.
+        // Se conserva el cajón abierto para corregir el dato.
         error: (error: { userMessage?: string }) => {
           this.busy.set(false);
-          this.feedbackMessage.set({ type: 'error', text: error.userMessage ?? 'No se pudo guardar el cambio.' });
+          this.editError.set(error.userMessage ?? 'No se pudo guardar el cambio.');
         },
       });
   }
@@ -709,7 +679,7 @@ export class AssignmentViewPage {
         this.assignment.set(assignment);
         if (this.editRequested) {
           this.editRequested = false;
-          this.enableEditMode();
+          this.openEditDrawer();
         }
       },
       error: () => this.notFound.set(true),
@@ -728,16 +698,6 @@ export class AssignmentViewPage {
       error: () => undefined,
     });
   }
-}
-
-interface Draft {
-  assigneeId: string;
-  title: string;
-  description: string;
-  priority: Assignment['priority'];
-  startDate: string;
-  dueDate: string;
-  estimatedMinutes: number | null;
 }
 
 function describeChange({ action, metadata }: AssignmentHistory['changes'][number]) {
