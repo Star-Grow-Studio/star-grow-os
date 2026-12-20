@@ -24,7 +24,8 @@ const SHORT_MONTHS = [
   'Dic',
 ] as const;
 
-const TEAM_AVATAR_PALETTE: readonly { readonly bg: string; readonly text: string }[] = [
+/** Paleta de avatares compartida entre el equipo guardado y el directorio. */
+export const TEAM_AVATAR_PALETTE: readonly { readonly bg: string; readonly text: string }[] = [
   { bg: '#e7f5ff', text: '#0d99ff' },
   { bg: '#e6f7f0', text: '#109b74' },
   { bg: '#f8efe2', text: '#8c6b3d' },

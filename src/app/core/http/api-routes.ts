@@ -23,6 +23,10 @@ export const API_ROUTES = {
     profile: '/me',
     access: '/me/access',
   },
+  users: {
+    /** Miembros activos del tenant: alimenta el directorio de personas (GET). */
+    list: '/users',
+  },
   tenants: {
     /** Configuración completa (branding, features, settings) del tenant. */
     config: (slug: string): string => `/tenants/${encodeURIComponent(slug)}/config`,

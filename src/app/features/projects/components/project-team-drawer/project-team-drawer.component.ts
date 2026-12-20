@@ -4,6 +4,7 @@ import {
   HostListener,
   computed,
   effect,
+  inject,
   input,
   output,
   signal,
@@ -14,6 +15,11 @@ import { FormsModule } from '@angular/forms';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { SelectComponent, type SelectOption } from '@shared/components/select/select.component';
 import type { ProjectItem, SaveProjectTeamMemberDto } from '../../models/project.model';
+import {
+  ProjectTeamDirectoryService,
+  type TeamDirectoryPerson,
+} from '../../services/project-team-directory.service';
+import { TEAM_AVATAR_PALETTE } from '../../utils/project-mutations.util';
 
 interface DirectoryPerson {
   readonly id: string;
@@ -30,56 +36,8 @@ interface RosterMemberItem extends DirectoryPerson {
   readonly taskCount: number;
 }
 
-const ORGANIZATION_DIRECTORY: readonly DirectoryPerson[] = [
-  {
-    id: 'dir-1',
-    name: 'Carlos Pérez',
-    initials: 'CP',
-    defaultRole: 'Responsable del proyecto',
-    colorBg: '#e7f5ff',
-    colorText: '#0d99ff',
-  },
-  {
-    id: 'dir-2',
-    name: 'Laura Gómez',
-    initials: 'LG',
-    defaultRole: 'Coordinación técnica',
-    colorBg: '#e6f7f0',
-    colorText: '#109b74',
-  },
-  {
-    id: 'dir-3',
-    name: 'Andrés Ruiz',
-    initials: 'AR',
-    defaultRole: 'Supervisión de obra',
-    colorBg: '#f8efe2',
-    colorText: '#8c6b3d',
-  },
-  {
-    id: 'dir-4',
-    name: 'Sofía Martínez',
-    initials: 'SM',
-    defaultRole: 'Residente de obra',
-    colorBg: '#f3f2fe',
-    colorText: '#6155e5',
-  },
-  {
-    id: 'dir-5',
-    name: 'Mateo Vargas',
-    initials: 'MV',
-    defaultRole: 'Seguridad y SST',
-    colorBg: '#e7f5ff',
-    colorText: '#0d99ff',
-  },
-  {
-    id: 'dir-6',
-    name: 'Camila Herrera',
-    initials: 'CH',
-    defaultRole: 'Control de calidad',
-    colorBg: '#e6f7f0',
-    colorText: '#109b74',
-  },
-];
+/** Ciclo de vida del directorio real (`GET /users`). */
+type DirectoryState = 'idle' | 'loading' | 'ready' | 'error';
 
 const PROJECT_ROLES: readonly string[] = [
   'Responsable del proyecto',
@@ -101,11 +59,19 @@ const PROJECT_ROLES: readonly string[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProjectTeamDrawerComponent {
+  private readonly directoryService = inject(ProjectTeamDirectoryService);
+
   readonly isOpen = input<boolean>(false);
   readonly project = input.required<ProjectItem>();
 
   readonly closeDrawer = output<void>();
   readonly teamSaved = output<readonly SaveProjectTeamMemberDto[]>();
+
+  /** Directorio real de la empresa (`GET /users`), sin datos fijos en el cliente. */
+  protected readonly directory = signal<readonly DirectoryPerson[]>([]);
+  protected readonly directoryState = signal<DirectoryState>('idle');
+  /** `true` cuando el usuario ya tocó el roster: la llegada del directorio no lo pisa. */
+  private rosterDirty = false;
 
   protected readonly searchQuery = signal('');
   protected readonly roster = signal<readonly RosterMemberItem[]>([]);
@@ -142,10 +108,23 @@ export class ProjectTeamDrawerComponent {
   });
 
   constructor() {
+    // El directorio se pide en cada apertura; si falló, el cierre deja 'idle' para reintentar.
     effect(() => {
       if (this.isOpen()) {
-        this.initializeRoster();
+        if (this.directoryState() === 'idle') this.loadDirectory();
+      } else if (this.directoryState() !== 'idle') {
+        this.directoryState.set('idle');
       }
+    });
+
+    // (Re)construye el roster al abrir y cuando llega el directorio, salvo que ya se haya editado.
+    effect(() => {
+      if (!this.isOpen()) {
+        this.rosterDirty = false;
+        return;
+      }
+      if (this.rosterDirty) return;
+      this.initializeRoster();
     });
   }
 
@@ -161,12 +140,14 @@ export class ProjectTeamDrawerComponent {
   }
 
   protected toggleMember(memberId: string): void {
+    this.rosterDirty = true;
     this.roster.update((list) =>
       list.map((m) => (m.id === memberId ? { ...m, selected: !m.selected } : m)),
     );
   }
 
   protected updateMemberRole(memberId: string, role: string): void {
+    this.rosterDirty = true;
     this.roster.update((list) =>
       list.map((m) => (m.id === memberId ? { ...m, assignedRole: role } : m)),
     );
@@ -190,6 +171,7 @@ export class ProjectTeamDrawerComponent {
       this.customError.set('Ingresa el nombre del colaborador.');
       return;
     }
+    this.rosterDirty = true;
 
     const exists = this.roster().find((m) => m.name.toLowerCase() === name.toLowerCase());
     if (exists) {
@@ -220,6 +202,11 @@ export class ProjectTeamDrawerComponent {
 
   protected clearSearch(): void {
     this.searchQuery.set('');
+  }
+
+  /** Vuelve a intentar cargar el directorio tras un fallo. */
+  protected retryDirectory(): void {
+    this.directoryState.set('idle');
   }
 
   protected onSave(): void {
@@ -263,7 +250,7 @@ export class ProjectTeamDrawerComponent {
 
     // 2. Si el dueño del proyecto no está en el directorio estándar ni en el equipo, incluirlo disponible
     if (p.owner?.trim() && !seen.has(p.owner.trim().toLowerCase())) {
-      const inDirectory = ORGANIZATION_DIRECTORY.find(
+      const inDirectory = this.directory().find(
         (d) => d.name.toLowerCase() === p.owner.trim().toLowerCase(),
       );
       if (!inDirectory) {
@@ -283,7 +270,7 @@ export class ProjectTeamDrawerComponent {
     }
 
     // 3. Resto del directorio de colaboradores
-    for (const person of ORGANIZATION_DIRECTORY) {
+    for (const person of this.directory()) {
       if (seen.has(person.name.toLowerCase())) continue;
       seen.add(person.name.toLowerCase());
 
@@ -299,6 +286,31 @@ export class ProjectTeamDrawerComponent {
     this.roster.set(items);
     this.searchQuery.set('');
     this.resetCustomForm();
+    this.rosterDirty = false;
+  }
+
+  /** Pide el directorio real; el aviso lo da el propio estado del drawer. */
+  private loadDirectory(): void {
+    this.directoryState.set('loading');
+    this.directoryService.list().subscribe({
+      next: (people) => {
+        this.directory.set(people.map((person, index) => this.toDirectoryPerson(person, index)));
+        this.directoryState.set('ready');
+      },
+      error: () => this.directoryState.set('error'),
+    });
+  }
+
+  private toDirectoryPerson(person: TeamDirectoryPerson, index: number): DirectoryPerson {
+    const palette = TEAM_AVATAR_PALETTE[index % TEAM_AVATAR_PALETTE.length];
+    return {
+      id: person.id,
+      name: person.name,
+      initials: this.extractInitials(person.name),
+      defaultRole: person.role,
+      colorBg: palette.bg,
+      colorText: palette.text,
+    };
   }
 
   private resetCustomForm(): void {
