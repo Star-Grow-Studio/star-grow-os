@@ -28,6 +28,7 @@ const SUGGESTION_ATTEMPTS = 5;
 export class MockTenantsApi extends TenantsApi {
   private tenants: TenantSummary[] = [...createSeedTenants()];
   private sequence = this.tenants.length;
+  private quickComments = new Map<string, readonly string[]>();
 
   override list(): Observable<readonly TenantSummary[]> {
     return of([...this.tenants]).pipe(delay(MOCK_LATENCY_MS));
@@ -135,6 +136,25 @@ export class MockTenantsApi extends TenantsApi {
     const available: AvailabilityCheck = { status: 'available' };
 
     return of(available).pipe(delay(MOCK_LATENCY_MS));
+  }
+
+  override getQuickComments(slug: string): Observable<readonly string[]> {
+    return of([...(this.quickComments.get(slug) ?? [])]).pipe(delay(MOCK_LATENCY_MS));
+  }
+
+  override updateQuickComments(
+    slug: string,
+    comments: readonly string[],
+  ): Observable<readonly string[]> {
+    if (!this.find(slug)) {
+      return throwError(() => new Error('La empresa no existe.'));
+    }
+
+    const normalized = [...new Set(comments.map((comment) => comment.trim()).filter(Boolean))];
+
+    this.quickComments.set(slug, normalized);
+
+    return of([...normalized]).pipe(delay(MOCK_LATENCY_MS));
   }
 
   private find(slug: string): TenantSummary | null {

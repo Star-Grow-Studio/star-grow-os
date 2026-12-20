@@ -122,6 +122,26 @@ export class HttpTenantsApi extends TenantsApi {
       { params },
     );
   }
+
+  override getQuickComments(slug: string): Observable<readonly string[]> {
+    return this.http
+      .get<{ comments: readonly string[] }>(
+        this.config.apiUrlFor(API_ROUTES.platform.tenantQuickComments(slug)),
+      )
+      .pipe(map((response) => response.comments));
+  }
+
+  override updateQuickComments(
+    slug: string,
+    comments: readonly string[],
+  ): Observable<readonly string[]> {
+    return this.http
+      .put<{ comments: readonly string[] }>(
+        this.config.apiUrlFor(API_ROUTES.platform.tenantQuickComments(slug)),
+        { comments },
+      )
+      .pipe(map((response) => response.comments));
+  }
 }
 
 function toTenantMutationBody(draft: TenantDraft) {

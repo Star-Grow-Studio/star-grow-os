@@ -457,6 +457,14 @@
       <sg-cancel-modal (closeModal)="cancelModalOpen.set(false)" (confirmed)="onCancelAssignment($event)" />
     }
 
+    @if (completeModalOpen()) {
+      <sg-complete-modal
+        [quickComments]="quickComments()"
+        (closeModal)="completeModalOpen.set(false)"
+        (confirmed)="onConfirmComplete($event)"
+      />
+    }
+
     <sg-assignment-edit-drawer
       [isOpen]="editDrawerOpen()"
       [assignment]="item"

@@ -77,6 +77,22 @@ class ExposedTenantDetailPage extends TenantDetailPage {
   setReason(reason: string): void {
     this.statusReasonControl.setValue(reason);
   }
+  get vmQuickComments() {
+    return this.quickComments();
+  }
+  get vmCommentsDirty() {
+    return this.commentsDirty();
+  }
+  addComment(text: string): void {
+    this.newCommentControl.setValue(text);
+    this.addQuickComment();
+  }
+  removeComment(text: string): void {
+    this.removeQuickComment(text);
+  }
+  saveComments(): Promise<void> {
+    return this.saveQuickComments();
+  }
   triggerOpenConfirm(action: 'suspend' | 'cancel'): void {
     this.openConfirmModal(action);
   }
@@ -94,6 +110,8 @@ class ExposedTenantDetailPage extends TenantDetailPage {
 describe('TenantDetailPage lifecycle', () => {
   let getSpy: ReturnType<typeof vi.fn>;
   let changeStatusSpy: ReturnType<typeof vi.fn>;
+  let getQuickCommentsSpy: ReturnType<typeof vi.fn>;
+  let updateQuickCommentsSpy: ReturnType<typeof vi.fn>;
   let notificationsSpy: {
     success: ReturnType<typeof vi.fn>;
     warning: ReturnType<typeof vi.fn>;
@@ -105,6 +123,8 @@ describe('TenantDetailPage lifecycle', () => {
     changeStatusSpy = vi.fn((_slug: string, action: string) =>
       of(makeTenant(action === 'cancel' ? 'archived' : action === 'suspend' ? 'suspended' : 'active')),
     );
+    getQuickCommentsSpy = vi.fn(() => of(['Trabajo sin novedades']));
+    updateQuickCommentsSpy = vi.fn((_slug: string, comments: readonly string[]) => of(comments));
     notificationsSpy = {
       success: vi.fn(),
       warning: vi.fn(),
@@ -119,7 +139,12 @@ describe('TenantDetailPage lifecycle', () => {
         },
         {
           provide: TenantsApi,
-          useValue: { get: getSpy, changeStatus: changeStatusSpy },
+          useValue: {
+            get: getSpy,
+            changeStatus: changeStatusSpy,
+            getQuickComments: getQuickCommentsSpy,
+            updateQuickComments: updateQuickCommentsSpy,
+          },
         },
         {
           provide: NotificationService,
@@ -198,5 +223,29 @@ describe('TenantDetailPage lifecycle', () => {
     expect(page.vmCanUnarchive).toBe(false);
     expect(page.vmCanEdit).toBe(true);
     expect(notificationsSpy.success).toHaveBeenCalledWith('Empresa desarchivada.');
+  });
+
+  it('edits and saves the quick completion comments', async () => {
+    const page = TestBed.runInInjectionContext(() => new ExposedTenantDetailPage());
+    await vi.waitFor(() => expect(page.vmStatus).toBe('active'));
+    await vi.waitFor(() => expect(getQuickCommentsSpy).toHaveBeenCalledWith('holnex'));
+    expect(page.vmQuickComments).toEqual(['Trabajo sin novedades']);
+    expect(page.vmCommentsDirty).toBe(false);
+
+    page.addComment('Trabajo sin novedades');
+    expect(page.vmCommentsDirty).toBe(false); // duplicado descartado
+
+    page.addComment('Fachada revisada sin novedades');
+    expect(page.vmQuickComments).toEqual(['Trabajo sin novedades', 'Fachada revisada sin novedades']);
+    expect(page.vmCommentsDirty).toBe(true);
+
+    page.removeComment('Trabajo sin novedades');
+    expect(page.vmQuickComments).toEqual(['Fachada revisada sin novedades']);
+
+    await page.saveComments();
+
+    expect(updateQuickCommentsSpy).toHaveBeenCalledWith('holnex', ['Fachada revisada sin novedades']);
+    expect(page.vmCommentsDirty).toBe(false);
+    expect(notificationsSpy.success).toHaveBeenCalledWith('Comentarios rápidos guardados.');
   });
 });

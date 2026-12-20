@@ -71,6 +71,9 @@ const CRITICAL_CONFIRM_COPY: Readonly<Record<CriticalStatusAction, CriticalConfi
 };
 
 const STATUS_REASON_MAX_LENGTH = 240;
+/** Límites del DTO `QuickCommentsDto` del backend. */
+const QUICK_COMMENT_MAX_LENGTH = 140;
+const QUICK_COMMENTS_MAX = 20;
 
 /**
  * Ficha de una empresa.
@@ -112,12 +115,21 @@ export class TenantDetailPage {
   protected readonly statusReasonControl = new FormControl('', { nonNullable: true });
   protected readonly statusReasonMaxLength = STATUS_REASON_MAX_LENGTH;
   protected readonly tenantsUrl = APP_URLS.platform.tenants;
+  protected readonly quickCommentMaxLength = QUICK_COMMENT_MAX_LENGTH;
+  protected readonly newCommentControl = new FormControl('', { nonNullable: true });
+  protected readonly quickComments = signal<readonly string[]>([]);
+  protected readonly savedQuickComments = signal<readonly string[]>([]);
+  protected readonly savingComments = signal(false);
 
   protected readonly confirmModal = computed<CriticalConfirmCopy | null>(() => {
     const action = this.confirmAction();
 
     return action ? CRITICAL_CONFIRM_COPY[action] : null;
   });
+
+  protected readonly commentsDirty = computed(
+    () => JSON.stringify(this.quickComments()) !== JSON.stringify(this.savedQuickComments()),
+  );
 
   protected readonly status = computed<TenantStatusPresentation | null>(() => {
     const tenant = this.tenant();
@@ -274,6 +286,51 @@ export class TenantDetailPage {
     }
   }
 
+  protected addQuickComment(): void {
+    const value = this.newCommentControl.value.trim();
+    const current = this.quickComments();
+
+    if (!value || current.includes(value)) {
+      return;
+    }
+
+    if (current.length >= QUICK_COMMENTS_MAX) {
+      this.notifications.warning(`Máximo ${QUICK_COMMENTS_MAX} comentarios rápidos.`);
+      return;
+    }
+
+    this.quickComments.set([...current, value]);
+    this.newCommentControl.setValue('');
+  }
+
+  protected removeQuickComment(comment: string): void {
+    this.quickComments.set(this.quickComments().filter((item) => item !== comment));
+  }
+
+  protected async saveQuickComments(): Promise<void> {
+    const slug = this.tenant()?.slug;
+
+    if (!slug || !this.commentsDirty() || this.savingComments()) {
+      return;
+    }
+
+    this.savingComments.set(true);
+
+    try {
+      const comments = await firstValueFrom(
+        this.api.updateQuickComments(slug, this.quickComments()),
+      );
+
+      this.quickComments.set(comments);
+      this.savedQuickComments.set(comments);
+      this.notifications.success('Comentarios rápidos guardados.');
+    } catch {
+      // El interceptor de errores ya notifica al usuario.
+    } finally {
+      this.savingComments.set(false);
+    }
+  }
+
   private async load(slug: string): Promise<void> {
     this.loading.set(true);
 
@@ -286,6 +343,14 @@ export class TenantDetailPage {
       }
 
       this.tenant.set(tenant);
+
+      try {
+        const comments = await firstValueFrom(this.api.getQuickComments(slug));
+        this.quickComments.set(comments);
+        this.savedQuickComments.set(comments);
+      } catch {
+        // El interceptor de errores ya informa al usuario; se sigue sin atajos.
+      }
     } catch {
       // El interceptor de errores ya informa al usuario.
     } finally {
