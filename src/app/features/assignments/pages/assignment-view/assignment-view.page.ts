@@ -21,6 +21,7 @@ import type { IconName } from '@shared/components/icon/icon-registry';
 
 import { FieldCameraComponent } from '../../components/field-camera/field-camera.component';
 import { CancelModalComponent } from '../../components/cancel-modal/cancel-modal.component';
+import { CompleteModalComponent } from '../../components/complete-modal/complete-modal.component';
 import { NonComplianceModalComponent } from '../../components/non-compliance-modal/non-compliance-modal.component';
 import { ReopenModalComponent } from '../../components/reopen-modal/reopen-modal.component';
 import {
@@ -69,6 +70,7 @@ type EvidencePhoto = Evidence & { readonly latitude?: number; readonly longitude
     NonComplianceModalComponent,
     ReopenModalComponent,
     CancelModalComponent,
+    CompleteModalComponent,
     AssignmentEditDrawerComponent,
     DropdownComponent,
     DropdownTriggerDirective,
@@ -88,6 +90,7 @@ export class AssignmentViewPage {
     novedad: 'Novedad',
     acceso: 'Acceso',
     comentario: 'Comentario',
+    finalizacion: 'Cierre',
   };
   protected readonly steps = computed(() => {
     const item = this.assignment();
@@ -138,6 +141,9 @@ export class AssignmentViewPage {
   protected readonly editDrawerOpen = signal(false);
   protected readonly newTaskTitle = signal('');
   protected readonly cancelModalOpen = signal(false);
+  protected readonly completeModalOpen = signal(false);
+  protected readonly quickComments = signal<readonly string[]>([]);
+  private quickCommentsLoaded = false;
   protected readonly canEdit = computed(() => {
     const status = this.assignment()?.status;
     return this.canManage && (status === 'pending' || status === 'in_progress');
@@ -433,10 +439,28 @@ export class AssignmentViewPage {
   }
 
   protected onCompleteAssignment(): void {
+    this.completeModalOpen.set(true);
+    // Los comentarios rápidos se piden una sola vez, al primer cierre.
+    if (!this.quickCommentsLoaded) {
+      this.quickCommentsLoaded = true;
+      this.service.quickComments().subscribe({
+        next: (comments) => this.quickComments.set(comments),
+        error: () => this.quickComments.set([]),
+      });
+    }
+  }
+
+  protected onConfirmComplete(comment: string): void {
     const id = this.id;
     this.run(
-      this.located(this.assignment()?.rules?.requireLocationToComplete, (at) => this.service.complete(id, at)),
+      this.located(this.assignment()?.rules?.requireLocationToComplete, (at) =>
+        this.service.complete(id, comment, at),
+      ),
       '¡Asignación completada con éxito!',
+      () => {
+        this.completeModalOpen.set(false);
+        this.load();
+      },
     );
   }
 
@@ -578,11 +602,23 @@ export class AssignmentViewPage {
   }
 
   protected getCategoryLabel(category: FeedbackCategory): string {
-    return { novedad: 'Novedad en sitio', acceso: 'Área bloqueada / Acceso', comentario: 'Observación' }[category];
+    return {
+      novedad: 'Novedad en sitio',
+      acceso: 'Área bloqueada / Acceso',
+      comentario: 'Observación',
+      finalizacion: 'Observación de cierre',
+    }[category];
   }
 
   protected getCategoryIcon(category: FeedbackCategory): IconName {
-    return ({ novedad: 'info-circle', acceso: 'lock', comentario: 'message-circle' } as const)[category];
+    return (
+      {
+        novedad: 'info-circle',
+        acceso: 'lock',
+        comentario: 'message-circle',
+        finalizacion: 'check',
+      } as const
+    )[category];
   }
 
   protected openPreview(photo: EvidencePhoto): void {

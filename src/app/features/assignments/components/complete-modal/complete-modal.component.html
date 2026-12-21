@@ -1,0 +1,62 @@
+<div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="complete-title">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <div class="modal-header__info">
+        <h2 id="complete-title" class="modal-header__title">Finalizar asignación</h2>
+        <p class="modal-header__subtitle">La observación del cierre es obligatoria.</p>
+      </div>
+      <sg-button
+        class="btn-close"
+        variant="ghost"
+        size="sm"
+        (click)="closeModal.emit()"
+        ariaLabel="Cerrar modal"
+        iconStart="x"
+      />
+    </div>
+
+    <form class="modal-form" (submit)="onSubmit($event)">
+      <div class="modal-body">
+        @if (errorMessage(); as error) {
+          <div class="alert alert--danger" role="alert">
+            <sg-icon name="alert-circle" [size]="16" />
+            <span>{{ error }}</span>
+          </div>
+        }
+        @if (quickComments().length > 0) {
+          <div class="form-field">
+            <span class="form-label">Comentarios rápidos</span>
+            <div class="quick-comments">
+              @for (quick of quickComments(); track quick) {
+                <button type="button" class="quick-comments__chip" (click)="pick(quick)">
+                  {{ quick }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+        <div class="form-field">
+          <label class="form-label" for="complete-comment"
+            >Observaciones <span class="required">*</span></label
+          >
+          <textarea
+            id="complete-comment"
+            rows="4"
+            maxlength="2000"
+            class="form-textarea"
+            placeholder="Describe cómo quedó el trabajo."
+            [value]="comment()"
+            (input)="onCommentInput($any($event.target).value)"
+          ></textarea>
+        </div>
+      </div>
+
+      <footer class="modal-footer">
+        <sg-button class="btn btn--secondary" variant="secondary" (click)="closeModal.emit()"
+          >Volver</sg-button
+        >
+        <sg-button class="btn btn--primary" type="submit">Confirmar finalización</sg-button>
+      </footer>
+    </form>
+  </div>
+</div>

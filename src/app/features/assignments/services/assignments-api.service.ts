@@ -62,7 +62,7 @@ export interface Evidence {
   readonly metadata: Readonly<Record<string, string>>;
 }
 
-export type FeedbackCategory = 'novedad' | 'acceso' | 'comentario';
+export type FeedbackCategory = 'novedad' | 'acceso' | 'comentario' | 'finalizacion';
 
 export interface FeedbackReply {
   readonly id: string;
@@ -187,8 +187,13 @@ export class AssignmentsApiService {
     return this.api.post<Assignment>(`${path(id)}/start`, position ?? {}, SILENT);
   }
 
-  complete(id: string, position?: DevicePosition): Observable<Assignment> {
-    return this.api.post<Assignment>(`${path(id)}/complete`, position ?? {}, SILENT);
+  complete(id: string, comment: string, position?: DevicePosition): Observable<Assignment> {
+    return this.api.post<Assignment>(`${path(id)}/complete`, { ...(position ?? {}), comment }, SILENT);
+  }
+
+  /** Comentarios rápidos que la empresa configuró para el cierre. */
+  quickComments(): Observable<readonly string[]> {
+    return this.api.get<readonly string[]>(`${path()}/quick-comments`, SILENT);
   }
 
   toggleTask(id: string, taskId: string, completed: boolean): Observable<Assignment> {

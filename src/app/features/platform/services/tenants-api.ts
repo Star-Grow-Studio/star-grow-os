@@ -23,6 +23,8 @@ export type TenantStatusAction = 'suspend' | 'reactivate' | 'cancel' | 'unarchiv
  * - `POST /platform/tenants`
  * - `PUT  /platform/tenants/:idOrSlug`
  * - `POST /platform/tenants/:idOrSlug/suspend | reactivate | cancel`
+ * - `GET  /platform/tenants/:idOrSlug/quick-comments`
+ * - `PUT  /platform/tenants/:idOrSlug/quick-comments`
  */
 export abstract class TenantsApi {
   abstract list(): Observable<readonly TenantSummary[]>;
@@ -35,4 +37,7 @@ export abstract class TenantsApi {
     reason?: string,
   ): Observable<TenantSummary>;
   abstract checkSubdomainAvailability(subdomain: string): Observable<AvailabilityCheck>;
+  /** Comentarios rápidos de cierre configurados para la empresa. */
+  abstract getQuickComments(slug: string): Observable<readonly string[]>;
+  abstract updateQuickComments(slug: string, comments: readonly string[]): Observable<readonly string[]>;
 }

@@ -84,6 +84,9 @@ export const API_ROUTES = {
     tenantSuspend: (slug: string): string => `/platform/tenants/${encodeURIComponent(slug)}/suspend`,
     tenantReactivate: (slug: string): string => `/platform/tenants/${encodeURIComponent(slug)}/reactivate`,
     tenantCancel: (slug: string): string => `/platform/tenants/${encodeURIComponent(slug)}/cancel`,
+    /** Comentarios rápidos de cierre que el superadmin configura por empresa. */
+    tenantQuickComments: (slug: string): string =>
+      `/platform/tenants/${encodeURIComponent(slug)}/quick-comments`,
     /**
      * Comprobación de disponibilidad de subdominio.
      * Nota para el backend: debe registrarse antes que `/platform/tenants/:slug`.

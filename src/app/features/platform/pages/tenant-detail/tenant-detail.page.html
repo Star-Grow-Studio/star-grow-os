@@ -153,6 +153,52 @@
           </div>
         </dl>
       </sg-card>
+
+      <sg-card
+        title="Comentarios rápidos de cierre"
+        description="Atajos que el colaborador elegirá al finalizar una asignación."
+        padding="lg"
+      >
+        @if (quickComments().length > 0) {
+          <ul class="quick-comments">
+            @for (comment of quickComments(); track comment) {
+              <li class="quick-comments__item">
+                <span class="quick-comments__text">{{ comment }}</span>
+                <sg-button
+                  variant="ghost"
+                  size="sm"
+                  iconStart="trash"
+                  [attr.ariaLabel]="'Quitar ' + comment"
+                  (click)="removeQuickComment(comment)"
+                />
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="quick-comments__empty">Aún no hay comentarios rápidos.</p>
+        }
+
+        <form class="quick-comments__form" (ngSubmit)="addQuickComment()">
+          <sg-text-field
+            label="Nuevo comentario rápido"
+            placeholder="Ej. Trabajo finalizado sin novedades"
+            [maxLength]="quickCommentMaxLength"
+            [formControl]="newCommentControl"
+          />
+          <sg-button type="submit" variant="secondary" iconStart="plus">Agregar</sg-button>
+        </form>
+
+        <div class="quick-comments__actions">
+          <sg-button
+            variant="primary"
+            [disabled]="!commentsDirty() || savingComments()"
+            [loading]="savingComments()"
+            (click)="saveQuickComments()"
+          >
+            Guardar cambios
+          </sg-button>
+        </div>
+      </sg-card>
     </div>
 
     <div class="detail__column">
