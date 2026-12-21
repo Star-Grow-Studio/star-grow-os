@@ -10,7 +10,6 @@ import type { AppConfig } from '@core/config/models/app-config.model';
 import { APP_CONFIG } from '@core/config/services/app-config.service';
 import { GlobalErrorHandlerService } from '@core/error-handler/services/global-error-handler.service';
 import { HttpNotificationFeedApi } from '@core/notifications/services/http-notification-feed-api.service';
-import { MockNotificationFeedApi } from '@core/notifications/mocks/mock-notification-feed-api.service';
 import { NotificationFeedApi } from '@core/notifications/services/notification-feed-api';
 import { BrandedTitleStrategy } from '@core/tenant/services/branded-title.strategy';
 import { HostnameTenantResolver } from '@core/tenant/services/hostname-tenant-resolver';
@@ -46,8 +45,7 @@ export function provideCore(config: AppConfig): (Provider | EnvironmentProviders
     useMockAuth
       ? { provide: AuthApi, useClass: MockAuthApi }
       : { provide: AuthApi, useClass: HttpAuthApi },
-    config.features.useMockBackend
-      ? { provide: NotificationFeedApi, useClass: MockNotificationFeedApi }
-      : { provide: NotificationFeedApi, useClass: HttpNotificationFeedApi },
+    // La bandeja de notificaciones siempre habla con la API real.
+    { provide: NotificationFeedApi, useClass: HttpNotificationFeedApi },
   ];
 }
