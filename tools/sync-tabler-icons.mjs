@@ -89,6 +89,7 @@ const ICON_GROUPS = [
       'photo-plus': 'photo-plus',
       refresh: 'refresh',
       'player-play': 'player-play',
+      'player-pause': 'player-pause',
       repeat: 'repeat',
       history: 'history',
       send: 'send',

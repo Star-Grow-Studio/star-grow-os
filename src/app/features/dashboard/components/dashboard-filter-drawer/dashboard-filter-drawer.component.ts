@@ -21,6 +21,7 @@ const DEFAULT_PROJECT_STATUSES: readonly DashboardFilterOption[] = [
 const DEFAULT_ASSIGNMENT_STATUSES: readonly DashboardFilterOption[] = [
   { id: 'pending', label: 'Pendientes' },
   { id: 'in_progress', label: 'En curso' },
+  { id: 'stand_by', label: 'En espera' },
   { id: 'completed', label: 'Completadas' },
 ];
 

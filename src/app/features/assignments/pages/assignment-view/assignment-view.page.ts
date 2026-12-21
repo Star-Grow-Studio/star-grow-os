@@ -101,6 +101,13 @@ export class AssignmentViewPage {
         { label: 'Cancelada', state: 'rejected' },
       ];
     }
+    if (item.status === 'stand_by') {
+      // Detenida por un incumplimiento: el ciclo se congela donde estaba.
+      return [
+        { label: item.startedAt ? 'En curso' : 'Pendiente', state: 'done' },
+        { label: 'En espera', state: 'rejected' },
+      ];
+    }
     const flow = ['pending', 'in_progress', 'completed'];
     const current = item.status === 'completed' ? flow.length : flow.indexOf(item.status);
     return ['Pendiente', 'En curso', 'Completada'].map((label, index) => ({
@@ -146,8 +153,12 @@ export class AssignmentViewPage {
   private quickCommentsLoaded = false;
   protected readonly canEdit = computed(() => {
     const status = this.assignment()?.status;
-    return this.canManage && (status === 'pending' || status === 'in_progress');
+    // En espera sigue abierta: se edita y reasigna sin salir de la pausa.
+    return this.canManage && (status === 'pending' || status === 'in_progress' || status === 'stand_by');
   });
+  protected readonly canResume = computed(
+    () => this.canManage && this.assignment()?.status === 'stand_by',
+  );
   protected readonly cancellation = computed(() =>
     this.assignment()?.status === 'cancelled'
       ? this.history().changes.find((c) => c.action === 'assignment.cancelled')
@@ -524,6 +535,11 @@ export class AssignmentViewPage {
     );
   }
 
+  /** Sale de la espera: vuelve al ciclo y cierra los incumplimientos abiertos. */
+  protected onResume(): void {
+    this.run(this.service.resume(this.id), 'Asignación reanudada.', () => this.load());
+  }
+
   protected openEditDrawer(): void {
     const item = this.assignment();
     if (!item || !this.canEdit()) return;
@@ -742,6 +758,10 @@ function describeChange({ action, metadata }: AssignmentHistory['changes'][numbe
       return { iconName: 'user', title: `Reasignada de ${metadata.from} a ${metadata.to}`, badgeSeverity: 'warning' } as const;
     case 'assignment.cancelled':
       return { iconName: 'x', title: 'Asignación cancelada', description: metadata.reason, badgeSeverity: 'danger' } as const;
+    case 'assignment.stand_by':
+      return { iconName: 'player-pause', title: 'Asignación en espera', description: 'Marcada como no cumplida', badgeSeverity: 'warning' } as const;
+    case 'assignment.resumed':
+      return { iconName: 'player-play', title: 'Asignación reanudada', badgeSeverity: 'info' } as const;
     case 'assignment.task_added':
       return { iconName: 'plus', title: 'Tarea agregada', description: metadata.title, badgeSeverity: 'info' } as const;
     case 'assignment.task_removed':

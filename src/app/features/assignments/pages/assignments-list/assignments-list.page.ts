@@ -172,6 +172,7 @@ export class AssignmentsListPage {
     { value: 'in_progress', label: 'En curso' },
     { value: 'completed', label: 'Completada' },
     { value: 'pending', label: 'Pendiente' },
+    { value: 'stand_by', label: 'En espera' },
     { value: 'overdue', label: 'Vencida' },
   ];
 
@@ -275,6 +276,7 @@ export class AssignmentsListPage {
       completed: 'Completada',
       pending: 'Pendiente',
       overdue: 'Vencida',
+      stand_by: 'En espera',
       cancelled: 'Cancelada',
     };
     return map[status] || status;

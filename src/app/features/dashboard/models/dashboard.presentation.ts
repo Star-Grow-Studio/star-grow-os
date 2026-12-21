@@ -44,6 +44,7 @@ export const ASSIGNMENT_STATUS_PRESENTATION: Readonly<
   pending: { label: 'Pendiente', tone: 'neutral' },
   in_progress: { label: 'En curso', tone: 'info' },
   completed: { label: 'Completada', tone: 'success' },
+  stand_by: { label: 'En espera', tone: 'warning' },
   cancelled: { label: 'Cancelada', tone: 'danger' },
 };
 

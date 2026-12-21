@@ -715,6 +715,7 @@ export class AssignmentDetailPage {
       completed: 'Completada',
       pending: 'Pendiente',
       overdue: 'Vencida',
+      stand_by: 'En espera',
       cancelled: 'Cancelada',
     };
     return map[status] || status;

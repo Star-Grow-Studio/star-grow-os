@@ -152,6 +152,7 @@ const STATUS_LABELS: Record<AssignmentStatus, string> = {
   in_progress: 'En curso',
   completed: 'Completada',
   overdue: 'Vencida',
+  stand_by: 'En espera',
   cancelled: 'Cancelada',
 };
 
@@ -250,6 +251,11 @@ export class AssignmentsApiService {
     body: { reason: string; dueDate: string; estimatedMinutes?: number },
   ): Observable<Assignment> {
     return this.api.post<Assignment>(`${path(id)}/reopen`, body, SILENT);
+  }
+
+  /** Sale de la espera por incumplimiento y vuelve al ciclo activo. */
+  resume(id: string): Observable<Assignment> {
+    return this.api.post<Assignment>(`${path(id)}/resume`, {}, SILENT);
   }
 
   update(id: string, body: UpdateAssignment): Observable<Assignment> {

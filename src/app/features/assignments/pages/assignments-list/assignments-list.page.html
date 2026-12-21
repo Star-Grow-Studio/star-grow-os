@@ -210,6 +210,7 @@
                     [class.badge-status--in-progress]="item.status === 'in_progress'"
                     [class.badge-status--completed]="item.status === 'completed'"
                     [class.badge-status--pending]="item.status === 'pending'"
+                    [class.badge-status--stand-by]="item.status === 'stand_by'"
                     [class.badge-status--overdue]="item.status === 'overdue'"
                   >
                     {{ formatStatus(item.status) }}
@@ -251,6 +252,7 @@
                   [class.badge-status--in-progress]="item.status === 'in_progress'"
                   [class.badge-status--completed]="item.status === 'completed'"
                   [class.badge-status--pending]="item.status === 'pending'"
+                  [class.badge-status--stand-by]="item.status === 'stand_by'"
                   [class.badge-status--overdue]="item.status === 'overdue'"
                 >
                   {{ formatStatus(item.status) }}

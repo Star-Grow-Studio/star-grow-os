@@ -17,6 +17,7 @@ export type AssignmentStatus =
   | 'completed'
   | 'pending'
   | 'overdue'
+  | 'stand_by'
   | 'cancelled';
 
 export type AssignmentPriority = 'Alta' | 'Media' | 'Baja';
