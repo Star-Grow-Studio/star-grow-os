@@ -63,6 +63,7 @@ const ICON_GROUPS = [
     title: 'Acciones',
     icons: {
       plus: 'plus',
+      minus: 'minus',
       search: 'search',
       filter: 'filter',
       calendar: 'calendar',
@@ -123,6 +124,9 @@ const ICON_GROUPS = [
       'map-pin': 'map-pin',
       'info-circle': 'info-circle',
       tag: 'tag',
+      monitor: 'device-desktop',
+      smartphone: 'device-mobile',
+      tablet: 'device-tablet',
       box: 'box',
       'message-circle': 'message-circle',
     },
