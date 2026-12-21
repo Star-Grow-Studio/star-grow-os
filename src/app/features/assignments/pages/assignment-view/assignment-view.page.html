@@ -51,18 +51,7 @@
             <span class="pill pill--{{ item.priority.toLowerCase() }}">{{ item.priority }}</span>
           </div>
 
-          @if (!draft()) {
-            <h1 class="hero__title">{{ item.title }}</h1>
-          } @else {
-            <input
-              type="text"
-              class="input input--title"
-              maxlength="200"
-              aria-label="Título de la asignación"
-              [value]="draft()!.title"
-              (input)="patchDraft({ title: $any($event.target).value })"
-            />
-          }
+          <h1 class="hero__title">{{ item.title }}</h1>
 
           <ul class="hero__meta">
             <li><sg-icon name="user" [size]="14" />{{ item.assigneeName }}</li>
@@ -74,12 +63,9 @@
         </div>
 
         <div class="hero__actions" [class.hero__actions--field]="isEmployee()">
-          @if (!isEmployee() && draft()) {
-            <sg-button variant="secondary" (click)="draft.set(null)">Cancelar</sg-button>
-            <sg-button [disabled]="busy()" (click)="saveEdits()" iconStart="check">Guardar</sg-button>
-          } @else if (!isEmployee() && canManage) {
+          @if (!isEmployee() && canManage) {
             @if (canEdit()) {
-              <sg-button (click)="enableEditMode()" iconStart="pencil">Editar</sg-button>
+              <sg-button (click)="openEditDrawer()" iconStart="pencil">Editar</sg-button>
             } @else if (canReopen()) {
               <sg-button (click)="reopenModalOpen.set(true)" iconStart="refresh">Reabrir</sg-button>
             }
@@ -187,19 +173,9 @@
 
     <div class="layout">
       <div class="column">
-        @if (item.description || draft() || requestPhotos().length) {
+        @if (item.description || requestPhotos().length) {
           <section class="card">
-            @if (draft(); as form) {
-              <textarea
-                rows="3"
-                class="input"
-                maxlength="2000"
-                aria-label="Descripción de la actividad"
-                placeholder="Descripción"
-                [value]="form.description"
-                (input)="patchDraft({ description: $any($event.target).value })"
-              ></textarea>
-            } @else if (item.description) {
+            @if (item.description) {
               <p class="description">{{ item.description }}</p>
             }
             @if (requestPhotos().length) {
@@ -391,36 +367,16 @@
         <section class="card" aria-label="Detalles">
           <h2 class="card__title">Detalles</h2>
 
-          @if (draft(); as form) {
-            <sg-select label="Responsable" [options]="assigneeOptions()" [value]="form.assigneeId" (valueChange)="patchDraft({ assigneeId: $event })" />
-            @if (form.assigneeId !== item.assigneeId) {
-              <small class="hint">Quedará pendiente para que el nuevo responsable la inicie.</small>
+          <dl class="facts">
+            <div><dt>Área</dt><dd>{{ item.areaName || 'General' }}</dd></div>
+            @if (item.subareaName) {
+              <div><dt>Subárea</dt><dd>{{ item.subareaName }}</dd></div>
             }
-            <sg-select label="Prioridad" [options]="priorityOptions" [value]="form.priority" (valueChange)="patchDraft({ priority: $any($event) })" />
-            <label class="field">
-              <span>Fecha programada</span>
-              <sg-date-field [value]="form.startDate" (valueChange)="patchDraft({ startDate: $event })" />
-            </label>
-            <label class="field">
-              <span>Fecha límite</span>
-              <sg-date-field [value]="form.dueDate" (valueChange)="patchDraft({ dueDate: $event })" />
-            </label>
-            <label class="field">
-              <span>Tiempo estimado (minutos)</span>
-              <sg-number-field [min]="1" [max]="10080" [value]="form.estimatedMinutes" [nullable]="true" (valueChange)="patchDraft({ estimatedMinutes: $event })" />
-            </label>
-          } @else {
-            <dl class="facts">
-              <div><dt>Área</dt><dd>{{ item.areaName || 'General' }}</dd></div>
-              @if (item.subareaName) {
-                <div><dt>Subárea</dt><dd>{{ item.subareaName }}</dd></div>
-              }
-              <div><dt>Proyecto</dt><dd>{{ item.projectCode }}</dd></div>
-              <div><dt>Programada</dt><dd>{{ item.startDate ? formatDay(item.startDate) : '—' }}</dd></div>
-              <div><dt>Fecha límite</dt><dd>{{ formatDay(item.dueDate) }}</dd></div>
-              <div><dt>Estimado</dt><dd>{{ formatEstimatedMinutes(item.estimatedMinutes) }}</dd></div>
-            </dl>
-          }
+            <div><dt>Proyecto</dt><dd>{{ item.projectCode }}</dd></div>
+            <div><dt>Programada</dt><dd>{{ item.startDate ? formatDay(item.startDate) : '—' }}</dd></div>
+            <div><dt>Fecha límite</dt><dd>{{ formatDay(item.dueDate) }}</dd></div>
+            <div><dt>Estimado</dt><dd>{{ formatEstimatedMinutes(item.estimatedMinutes) }}</dd></div>
+          </dl>
         </section>
 
         <section class="card" aria-label="Historial">
@@ -500,6 +456,15 @@
     @if (cancelModalOpen()) {
       <sg-cancel-modal (closeModal)="cancelModalOpen.set(false)" (confirmed)="onCancelAssignment($event)" />
     }
+
+    <sg-assignment-edit-drawer
+      [isOpen]="editDrawerOpen()"
+      [assignment]="item"
+      [isSaving]="busy()"
+      [errorMessage]="editError()"
+      (closeDrawer)="editDrawerOpen.set(false)"
+      (saveChanges)="onSaveEdit($event)"
+    />
 
     <!-- Lightbox de Fotografía en Pantalla Completa -->
     @if (previewEvidence(); as preview) {

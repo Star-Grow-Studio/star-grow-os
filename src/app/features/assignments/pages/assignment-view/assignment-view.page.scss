@@ -464,17 +464,6 @@ textarea.input { resize: vertical; }
   cursor: pointer;
 }
 
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--color-text-muted);
-}
-
-.hint { color: var(--color-text-muted); }
-
 .facts {
   display: flex;
   flex-direction: column;

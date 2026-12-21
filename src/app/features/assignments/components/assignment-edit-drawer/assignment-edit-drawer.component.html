@@ -1,0 +1,135 @@
+@if (isOpen()) {
+  <div class="assignment-edit-backdrop" (click)="onClose()">
+    <aside
+      class="assignment-edit-drawer"
+      (click)="$event.stopPropagation()"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Editar asignación"
+    >
+      <div class="assignment-edit-drawer__header">
+        <div class="assignment-edit-drawer__title-group">
+          <h2 class="assignment-edit-drawer__title">Editar asignación</h2>
+          <p class="assignment-edit-drawer__subtitle">
+            {{ assignment().code }} · datos, fechas y responsable
+          </p>
+        </div>
+        <button
+          type="button"
+          class="assignment-edit-drawer__close-btn"
+          (click)="onClose()"
+          aria-label="Cerrar edición"
+        >
+          <sg-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      <div class="assignment-edit-drawer__body">
+        @if (validationError() ?? errorMessage(); as error) {
+          <p class="edit-form-group__error" role="alert">{{ error }}</p>
+        }
+
+        <div class="edit-form-group">
+          <label class="edit-form-group__label" for="edit-assignment-title">Título *</label>
+          <input
+            id="edit-assignment-title"
+            type="text"
+            class="edit-form-group__input"
+            maxlength="200"
+            [ngModel]="title()"
+            (ngModelChange)="title.set($event)"
+          />
+        </div>
+
+        <div class="edit-form-group">
+          <label class="edit-form-group__label" for="edit-assignment-description"
+            >Descripción</label
+          >
+          <textarea
+            id="edit-assignment-description"
+            class="edit-form-group__textarea"
+            rows="4"
+            maxlength="2000"
+            [ngModel]="description()"
+            (ngModelChange)="description.set($event)"
+          ></textarea>
+        </div>
+
+        <div class="edit-form-group">
+          <label class="edit-form-group__label">Responsable *</label>
+          <sg-select
+            [options]="assigneeOptions()"
+            [value]="assigneeId()"
+            (valueChange)="assigneeId.set($event)"
+            [disabled]="assigneesLoading()"
+            [placeholder]="
+              assigneesLoading() ? 'Cargando colaboradores…' : 'Seleccionar colaborador'
+            "
+          />
+          @if (reassigning()) {
+            <small class="edit-form-group__hint">
+              Se reasignará y volverá a Pendiente para que el nuevo responsable la inicie. Se
+              avisará a quien la tenía y a quien la recibe.
+            </small>
+          }
+        </div>
+
+        <div class="edit-form-row">
+          <div class="edit-form-group">
+            <label class="edit-form-group__label">Prioridad *</label>
+            <sg-select
+              [options]="priorityOptions"
+              [value]="priority()"
+              (valueChange)="onPriorityChanged($event)"
+            />
+          </div>
+          <div class="edit-form-group">
+            <label class="edit-form-group__label">Tiempo estimado (min)</label>
+            <sg-number-field
+              [min]="1"
+              [max]="10080"
+              [value]="estimatedMinutes()"
+              [nullable]="true"
+              (valueChange)="estimatedMinutes.set($event)"
+            />
+          </div>
+        </div>
+
+        <div class="edit-form-row">
+          <div class="edit-form-group">
+            <label class="edit-form-group__label">Fecha programada</label>
+            <sg-date-field [value]="startDate()" (valueChange)="startDate.set($event)" />
+          </div>
+          <div class="edit-form-group">
+            <label class="edit-form-group__label">Fecha límite *</label>
+            <sg-date-field [value]="dueDate()" (valueChange)="dueDate.set($event)" />
+          </div>
+        </div>
+
+        <p class="edit-form-group__note">
+          Proyecto, área y estado no se editan aquí: las fotos se validan contra ellos y el estado
+          lo mueven los flujos (iniciar, finalizar, cancelar).
+        </p>
+      </div>
+
+      <div class="assignment-edit-drawer__footer">
+        <button
+          type="button"
+          class="assignment-edit-drawer__btn assignment-edit-drawer__btn--secondary"
+          [disabled]="isSaving()"
+          (click)="onClose()"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="assignment-edit-drawer__btn assignment-edit-drawer__btn--primary"
+          [disabled]="isSaving()"
+          (click)="onSave()"
+        >
+          {{ isSaving() ? 'Guardando…' : 'Guardar cambios' }}
+        </button>
+      </div>
+    </aside>
+  </div>
+}
