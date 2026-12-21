@@ -36,7 +36,12 @@ export interface DashboardProjectStatusCounts {
 }
 
 /** Estado de una asignación. */
-export type DashboardAssignmentStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled';
+export type DashboardAssignmentStatus =
+  | 'pending'
+  | 'in_progress'
+  | 'completed'
+  | 'stand_by'
+  | 'cancelled';
 
 /** Asignación de trabajo resumida para la tabla del panel. */
 export interface DashboardAssignment {

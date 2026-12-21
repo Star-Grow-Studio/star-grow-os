@@ -48,6 +48,7 @@ describe('AssignmentsListPage', () => {
     expect(page.getStatusBadgeLabel('in_progress')).toBe('En curso');
     expect(page.getStatusBadgeLabel('completed')).toBe('Completada');
     expect(page.getStatusBadgeLabel('pending')).toBe('Pendiente');
+    expect(page.getStatusBadgeLabel('stand_by')).toBe('En espera');
     expect(page.getStatusBadgeLabel('overdue')).toBe('Vencida');
   });
 });

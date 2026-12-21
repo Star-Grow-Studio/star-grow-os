@@ -21,6 +21,15 @@
         </p>
       </div>
     }
+    @if (item.status === 'stand_by') {
+      <div class="notice notice--muted" role="status">
+        <sg-icon name="player-pause" [size]="18" />
+        <p>
+          <strong>En espera</strong> · pausada por un incumplimiento; un supervisor debe reanudarla para retomar el
+          ciclo.
+        </p>
+      </div>
+    }
     @if (activeReopening(); as reopening) {
       <div class="notice notice--info" role="status">
         <sg-icon name="refresh" [size]="18" />
@@ -64,6 +73,9 @@
 
         <div class="hero__actions" [class.hero__actions--field]="isEmployee()">
           @if (!isEmployee() && canManage) {
+            @if (canResume()) {
+              <sg-button (click)="onResume()" iconStart="player-play">Reanudar</sg-button>
+            }
             @if (canEdit()) {
               <sg-button (click)="openEditDrawer()" iconStart="pencil">Editar</sg-button>
             } @else if (canReopen()) {
@@ -81,10 +93,12 @@
                 />
 
                 <div sgDropdownPanel class="menu">
-                  <button type="button" role="menuitem" class="menu__item" (click)="nonComplianceModalOpen.set(true)">
-                    <sg-icon name="alert" [size]="16" />
-                    <span>Marcar como no cumplida</span>
-                  </button>
+                  @if (item.status !== 'stand_by') {
+                    <button type="button" role="menuitem" class="menu__item" (click)="nonComplianceModalOpen.set(true)">
+                      <sg-icon name="alert" [size]="16" />
+                      <span>Marcar como no cumplida</span>
+                    </button>
+                  }
                   @if (canEdit() && canReopen()) {
                     <button type="button" role="menuitem" class="menu__item" (click)="reopenModalOpen.set(true)">
                       <sg-icon name="refresh" [size]="16" />

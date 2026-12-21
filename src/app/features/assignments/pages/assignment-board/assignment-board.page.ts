@@ -128,6 +128,7 @@ export class AssignmentBoardPage {
     { value: 'in_progress', label: 'En curso' },
     { value: 'completed', label: 'Completada' },
     { value: 'pending', label: 'Pendiente' },
+    { value: 'stand_by', label: 'En espera' },
     { value: 'overdue', label: 'Vencida' },
     { value: 'cancelled', label: 'Cancelada' },
   ];

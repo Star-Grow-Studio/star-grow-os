@@ -326,6 +326,7 @@
   &--in-progress { background-color: var(--color-info-soft, rgba(59, 130, 246, 0.12)); color: var(--color-info); }
   &--completed { background-color: var(--color-success-soft, rgba(16, 185, 129, 0.12)); color: var(--color-success); }
   &--pending { background-color: var(--color-warning-soft, rgba(245, 158, 11, 0.12)); color: var(--color-warning); }
+  &--stand-by { background-color: var(--color-surface-muted); color: var(--color-text); }
   &--overdue { background-color: var(--color-danger-soft, rgba(239, 68, 68, 0.12)); color: var(--color-danger); }
 }
 
