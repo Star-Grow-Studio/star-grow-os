@@ -175,14 +175,21 @@
         } @empty {
           <div class="team-drawer__empty">
             <sg-icon name="users" [size]="30" />
-            <p>No encontramos colaboradores con «{{ searchQuery() }}».</p>
-            <button
-              type="button"
-              class="team-drawer__empty-btn"
-              (click)="clearSearch()"
-            >
-              Mostrar todos
-            </button>
+            @if (directoryState() === 'loading') {
+              <p>Cargando colaboradores…</p>
+            } @else if (directoryState() === 'error') {
+              <p>No pudimos cargar el directorio de la empresa.</p>
+              <button type="button" class="team-drawer__empty-btn" (click)="retryDirectory()">
+                Reintentar
+              </button>
+            } @else if (searchQuery()) {
+              <p>No encontramos colaboradores con «{{ searchQuery() }}».</p>
+              <button type="button" class="team-drawer__empty-btn" (click)="clearSearch()">
+                Mostrar todos
+              </button>
+            } @else {
+              <p>Todavía no hay colaboradores en el directorio.</p>
+            }
           </div>
         }
       </div>
