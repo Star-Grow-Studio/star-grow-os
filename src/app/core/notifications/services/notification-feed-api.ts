@@ -9,7 +9,7 @@ import type { NotificationFeedItem } from '@core/notifications/models/notificati
  * que son avisos efímeros tipo toast): aquí se leen hechos ya ocurridos en la
  * plataforma y se marcan como leídos.
  *
- * Contrato previsto en la API NestJS:
+ * Contrato de la API NestJS (módulo `notifications`):
  * - `GET  /notifications`
  * - `POST /notifications/:id/read`
  * - `POST /notifications/read-all`

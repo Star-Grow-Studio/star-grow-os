@@ -9,9 +9,10 @@ export type NotificationFeedStatus = 'idle' | 'loading' | 'loaded' | 'error';
 /**
  * Feed de notificaciones del usuario activo.
  *
- * Mantiene los hechos ya ocurridos y su estado de lectura. Mientras no exista
- * backend, la marca de lectura se aplica de forma local y optimista; cuando la
- * API esté conectada, la implementación del puerto hará efectivo el cambio.
+ * Mantiene los hechos ya ocurridos y su estado de lectura. La marca de lectura
+ * se aplica de forma local y optimista y la implementación HTTP del puerto la
+ * persiste en la API; si la llamada falla, se revierte y queda el estado
+ * anterior.
  *
  * Los errores de red los informa el interceptor global: aquí sólo se refleja el
  * estado para que la interfaz no quede bloqueada.
