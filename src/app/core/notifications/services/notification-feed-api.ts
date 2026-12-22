@@ -1,6 +1,9 @@
 import type { Observable } from 'rxjs';
 
-import type { NotificationFeedItem } from '@core/notifications/models/notification-feed.model';
+import type {
+  NotificationFeedCounter,
+  NotificationFeedItem,
+} from '@core/notifications/models/notification-feed.model';
 
 /**
  * Puerto del feed de notificaciones del usuario.
@@ -11,11 +14,13 @@ import type { NotificationFeedItem } from '@core/notifications/models/notificati
  *
  * Contrato de la API NestJS (módulo `notifications`):
  * - `GET  /notifications`
+ * - `GET  /notifications/counter`
  * - `POST /notifications/:id/read`
  * - `POST /notifications/read-all`
  */
 export abstract class NotificationFeedApi {
   abstract list(): Observable<readonly NotificationFeedItem[]>;
+  abstract counter(): Observable<NotificationFeedCounter>;
   abstract markAsRead(id: string): Observable<void>;
   abstract markAllAsRead(): Observable<void>;
 }

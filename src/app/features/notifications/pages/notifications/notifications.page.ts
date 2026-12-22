@@ -10,7 +10,11 @@ import {
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
-import type { NotificationFeedItem, NotificationFeedTone } from '@core/notifications/models/notification-feed.model';
+import type {
+  NotificationFeedCounter,
+  NotificationFeedItem,
+  NotificationFeedTone,
+} from '@core/notifications/models/notification-feed.model';
 import { NotificationFeedService } from '@core/notifications/services/notification-feed.service';
 import { NotificationService } from '@core/notifications/services/notification.service';
 import {
@@ -96,20 +100,34 @@ export class NotificationsPage implements OnInit {
     return list.filter((item) => !dismissed.has(item.id));
   });
 
+  /**
+   * Totales de la bandeja: los de `GET /notifications/counter` (cubren toda la
+   * bandeja, no solo las filas cargadas) menos lo descartado en la sesión.
+   */
+  private readonly totals = computed(() => {
+    const list = this.feed.notifications ? this.feed.notifications() : [];
+    const base = this.feed.counter ? this.feed.counter() : countItems(list);
+    const dismissed = this.dismissedIds();
+    const gone = countItems(list.filter((item) => dismissed.has(item.id)));
+    const minus = (a: number, b: number) => Math.max(0, a - b);
+    return {
+      total: minus(base.total, gone.total),
+      unread: minus(base.unread, gone.unread),
+      read: minus(base.read, gone.read),
+      info: minus(base.byTone.info, gone.byTone.info),
+      success: minus(base.byTone.success, gone.byTone.success),
+      actionable: minus(
+        base.byTone.warning + base.byTone.danger,
+        gone.byTone.warning + gone.byTone.danger,
+      ),
+    };
+  });
+
   /** Métricas de resumen */
-  readonly totalCount = computed(() => this.activeItems().length);
-  readonly unreadCount = computed(
-    () => this.activeItems().filter((item) => !item.read).length,
-  );
-  readonly readCount = computed(
-    () => this.activeItems().filter((item) => item.read).length,
-  );
-  readonly actionableCount = computed(
-    () =>
-      this.activeItems().filter(
-        (item) => item.tone === 'warning' || item.tone === 'danger',
-      ).length,
-  );
+  readonly totalCount = computed(() => this.totals().total);
+  readonly unreadCount = computed(() => this.totals().unread);
+  readonly readCount = computed(() => this.totals().read);
+  readonly actionableCount = computed(() => this.totals().actionable);
 
   /** Opciones de pestañas para sg-segmented */
   readonly tabOptions = computed<readonly SegmentedOption[]>(() => [
@@ -130,12 +148,12 @@ export class NotificationsPage implements OnInit {
     },
     {
       value: 'success',
-      label: 'Éxitos',
+      label: `Éxitos (${this.totals().success})`,
       icon: 'check-circle',
     },
     {
       value: 'info',
-      label: 'Informativas',
+      label: `Informativas (${this.totals().info})`,
       icon: 'info-circle',
     },
   ]);
@@ -312,6 +330,17 @@ export class NotificationsPage implements OnInit {
     this.activeTab.set('all');
     this.searchQuery.set('');
   }
+}
+
+/** Totales de una lista de notificaciones, con la forma del contador de la API. */
+function countItems(items: readonly NotificationFeedItem[]): NotificationFeedCounter {
+  const byTone = { info: 0, success: 0, warning: 0, danger: 0 };
+  let unread = 0;
+  for (const item of items) {
+    byTone[item.tone] += 1;
+    if (!item.read) unread += 1;
+  }
+  return { total: items.length, unread, read: items.length - unread, byTone };
 }
 
 function isSameDay(d1: Date, d2: Date): boolean {

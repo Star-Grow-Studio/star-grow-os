@@ -4,7 +4,10 @@ import type { Observable } from 'rxjs';
 
 import { AppConfigService } from '@core/config/services/app-config.service';
 import { API_ROUTES } from '@core/http/api-routes';
-import type { NotificationFeedItem } from '@core/notifications/models/notification-feed.model';
+import type {
+  NotificationFeedCounter,
+  NotificationFeedItem,
+} from '@core/notifications/models/notification-feed.model';
 import { NotificationFeedApi } from '@core/notifications/services/notification-feed-api';
 
 /**
@@ -20,6 +23,12 @@ export class HttpNotificationFeedApi extends NotificationFeedApi {
   override list(): Observable<readonly NotificationFeedItem[]> {
     return this.http.get<readonly NotificationFeedItem[]>(
       this.config.apiUrlFor(API_ROUTES.notifications.list),
+    );
+  }
+
+  override counter(): Observable<NotificationFeedCounter> {
+    return this.http.get<NotificationFeedCounter>(
+      this.config.apiUrlFor(API_ROUTES.notifications.counter),
     );
   }
 

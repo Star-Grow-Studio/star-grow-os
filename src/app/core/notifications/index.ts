@@ -5,6 +5,7 @@ export {
   type NotificationFeedStatus,
 } from './services/notification-feed.service';
 export {
+  type NotificationFeedCounter,
   type NotificationFeedItem,
   type NotificationFeedTone,
 } from './models/notification-feed.model';

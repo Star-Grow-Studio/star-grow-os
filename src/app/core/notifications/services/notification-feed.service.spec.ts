@@ -1,7 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { of, throwError, type Observable } from 'rxjs';
 
-import type { NotificationFeedItem } from '@core/notifications/models/notification-feed.model';
+import type {
+  NotificationFeedCounter,
+  NotificationFeedItem,
+} from '@core/notifications/models/notification-feed.model';
 import { NotificationFeedApi } from '@core/notifications/services/notification-feed-api';
 import { NotificationFeedService } from '@core/notifications/services/notification-feed.service';
 
@@ -14,8 +17,14 @@ class FakeNotificationFeedApi extends NotificationFeedApi {
   constructor(
     private readonly items: readonly NotificationFeedItem[],
     private readonly failure: Error | null = null,
+    /** Totales de la API; `null` simula que el contador falla. */
+    private readonly totals: NotificationFeedCounter | null = null,
   ) {
     super();
+  }
+
+  override counter(): Observable<NotificationFeedCounter> {
+    return this.totals ? of(this.totals) : throwError(() => new Error('sin contador'));
   }
 
   override list(): Observable<readonly NotificationFeedItem[]> {
@@ -107,6 +116,30 @@ describe('NotificationFeedService', () => {
     expect(api.allReadCalls).toBe(1);
     expect(service.unreadCount()).toBe(0);
     expect(service.hasUnread()).toBe(false);
+  });
+
+  it('toma los totales del contador de la API aunque el listado venga truncado', () => {
+    const api = new FakeNotificationFeedApi([feedItem('n-1', false)], null, {
+      total: 140,
+      unread: 12,
+      read: 128,
+      byTone: { info: 100, success: 20, warning: 20, danger: 0 },
+    });
+    const service = setup(api);
+
+    service.load();
+
+    expect(service.notifications()).toHaveLength(1);
+    expect(service.unreadCount()).toBe(12);
+    expect(service.counter().byTone.warning).toBe(20);
+
+    service.markAsRead('n-1');
+
+    expect(service.counter()).toMatchObject({ total: 140, unread: 11, read: 129 });
+
+    service.markAllAsRead();
+
+    expect(service.counter()).toMatchObject({ unread: 0, read: 140 });
   });
 
   it('deja el estado en error si la carga falla', () => {
