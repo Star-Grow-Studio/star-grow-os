@@ -21,10 +21,6 @@
       (menuToggled)="toggleSidebar()"
     >
       <div sgHeaderActions class="app-shell__actions platform-layout__actions">
-        <sg-badge class="platform-layout__env" variant="info" icon="shield">
-          {{ version() }}
-        </sg-badge>
-
         @if (hasMultipleContexts()) {
           <a
             class="platform-layout__switch"
