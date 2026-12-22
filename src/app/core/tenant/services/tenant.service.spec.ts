@@ -140,6 +140,28 @@ describe('TenantService', () => {
     expect(theme.applied).toEqual([BRANDING]);
   });
 
+  it('descarta el tenant cargado si la sesión es de otro, para recargar el correcto', async () => {
+    const { service, gateway } = setup();
+    await service.loadTenant();
+
+    service.setBackendTenant({ id: 'tenant-2', name: 'Empresa B', slug: 'empresa-b' });
+
+    expect(service.isLoaded()).toBe(false);
+    await service.loadTenant();
+    expect(gateway.calls).toBe(2);
+  });
+
+  it('con la sesión del mismo tenant solo actualiza el nombre', async () => {
+    const { service, gateway } = setup();
+    await service.loadTenant();
+
+    service.setBackendTenant({ id: 'tenant-1', name: 'Empresa A S.A.S.', slug: 'empresa-a' });
+
+    expect(service.isLoaded()).toBe(true);
+    expect(service.tenant()?.name).toBe('Empresa A S.A.S.');
+    expect(gateway.calls).toBe(1);
+  });
+
   it('expone los módulos habilitados del tenant', async () => {
     const { service } = setup();
 

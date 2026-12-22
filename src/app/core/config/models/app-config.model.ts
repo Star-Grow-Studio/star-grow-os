@@ -60,6 +60,13 @@ export interface TenantResolutionConfig {
   readonly defaultSlug: string;
   /** Subdominios de la plataforma que nunca representan tenants. */
   readonly reservedSubdomains: readonly string[];
+  /**
+   * Dominios propios bajo los que cada tenant tiene su subdominio
+   * (`empresa-a.stargrowos.com`). Si se indican, solo esos hosts identifican un
+   * tenant: cualquier otro (`*.vercel.app`, vistas previas) usa la sesión o el
+   * slug por defecto. Sin indicar, cualquier host de tres etiquetas cuenta.
+   */
+  readonly baseDomains?: readonly string[];
   /** Parámetro de query que permite forzar un tenant (herramienta de desarrollo). */
   readonly queryParam: string;
 }

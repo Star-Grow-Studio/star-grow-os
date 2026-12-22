@@ -27,6 +27,7 @@ export const environment: AppConfig = {
     headerName: 'X-Tenant-Slug',
     defaultSlug: 'demo',
     reservedSubdomains: ['www', 'app', 'api', 'admin', 'staging', 'localhost'],
+    baseDomains: ['localhost'],
     queryParam: 'tenant',
   },
   pwa: {

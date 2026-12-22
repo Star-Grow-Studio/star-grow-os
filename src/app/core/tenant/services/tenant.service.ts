@@ -225,9 +225,17 @@ export class TenantService {
     } | null,
   ): void {
     this.backendTenantOverride = tenant;
-    // Si ya estaba cargado, el nombre y el logotipo cambian sin esperar a otra carga.
-    if (tenant && this.tenant()?.slug === tenant.slug) {
+    const loaded = this.tenant();
+    if (!tenant || !loaded) {
+      return;
+    }
+    if (loaded.slug === tenant.slug) {
+      // El nombre y el logotipo cambian sin esperar a otra carga.
       this.updateTenantIdentity(tenant.name, tenant.logoUrl ?? undefined);
+    } else {
+      // Lo cargado era otro tenant (la marca por defecto del login, por ejemplo):
+      // se descarta para que la siguiente carga traiga el de la sesión.
+      this.state.set(INITIAL_STATE);
     }
   }
 
