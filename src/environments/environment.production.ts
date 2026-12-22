@@ -5,7 +5,7 @@ export const environment: AppConfig = {
   appName: 'Star Grow OS',
   version: '0.1.0',
   environment: 'production',
-  apiUrl: 'https://api.stargrowos.com/api',
+  apiUrl: 'https://api-stos.onrender.com/api',
   apiTimeoutMs: 20000,
   logging: {
     level: 'error',
