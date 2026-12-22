@@ -19,3 +19,16 @@ export interface NotificationFeedItem {
   /** Ruta interna a la que lleva la notificación, si aplica. */
   readonly route?: string;
 }
+
+/**
+ * Totales de la bandeja del usuario (`GET /notifications/counter`).
+ *
+ * Se calculan en la API sobre toda la bandeja, no solo sobre las filas que
+ * devuelve el listado, que llega truncado a las más recientes.
+ */
+export interface NotificationFeedCounter {
+  readonly total: number;
+  readonly unread: number;
+  readonly read: number;
+  readonly byTone: Readonly<Record<NotificationFeedTone, number>>;
+}

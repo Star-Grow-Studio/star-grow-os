@@ -8,14 +8,6 @@
   gap: var(--space-2);
 }
 
-.platform-layout__env {
-  display: none;
-
-  @include bp.up('sm') {
-    display: inline-flex;
-  }
-}
-
 .platform-layout__switch {
   display: inline-flex;
   align-items: center;

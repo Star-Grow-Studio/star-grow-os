@@ -19,11 +19,11 @@ import { SkeletonComponent } from '@shared/components/skeleton/skeleton.componen
 import { APP_URLS } from '@shared/constants/route-paths';
 
 import { ProductivityChartComponent } from '../../components/productivity-chart/productivity-chart.component';
-import { ProjectStatusChartComponent } from '../../components/project-status-chart/project-status-chart.component';
+import { ComplianceChartComponent } from '../../components/compliance-chart/compliance-chart.component';
 import { QuickActionsComponent } from '../../components/quick-actions/quick-actions.component';
 import { RecentAssignmentsComponent } from '../../components/recent-assignments/recent-assignments.component';
 import { RecentNotificationsComponent } from '../../components/recent-notifications/recent-notifications.component';
-import { RecentProjectsComponent } from '../../components/recent-projects/recent-projects.component';
+import { ProjectActivityComponent } from '../../components/project-activity/project-activity.component';
 import { DashboardFilterDrawerComponent } from '../../components/dashboard-filter-drawer/dashboard-filter-drawer.component';
 import { OperaMetricCardComponent } from '../../components/opera-metric-card/opera-metric-card.component';
 import type { DashboardFilterCriteria } from '../../models/dashboard-filter.model';
@@ -56,11 +56,11 @@ function toDay(date: Date): string {
     IconComponent,
     SkeletonComponent,
     ProductivityChartComponent,
-    ProjectStatusChartComponent,
+    ComplianceChartComponent,
     QuickActionsComponent,
     RecentAssignmentsComponent,
     RecentNotificationsComponent,
-    RecentProjectsComponent,
+    ProjectActivityComponent,
     DashboardFilterDrawerComponent,
     OperaMetricCardComponent,
   ],

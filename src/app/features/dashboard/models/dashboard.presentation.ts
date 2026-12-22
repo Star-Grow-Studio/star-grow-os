@@ -2,8 +2,8 @@ import type { BadgeVariant } from '@shared/components/badge/badge.component';
 
 import type {
   DashboardAssignmentStatus,
+  DashboardCompliance,
   DashboardProjectStatus,
-  DashboardProjectStatusCounts,
 } from './dashboard.model';
 
 /** Presentación de un estado de proyecto. */
@@ -55,22 +55,18 @@ export function assignmentStatusPresentation(
   return ASSIGNMENT_STATUS_PRESENTATION[status] ?? ASSIGNMENT_STATUS_PRESENTATION.pending;
 }
 
-/** Serie del gráfico «Estado de proyectos»: orden, color y lectura. */
-export interface ProjectStatusSeries {
-  readonly key: keyof DashboardProjectStatusCounts;
+/** Serie del gráfico «Cumplimiento del periodo»: orden, color y lectura. */
+export interface ComplianceSeries {
+  readonly key: keyof Pick<DashboardCompliance, 'onTime' | 'late' | 'overdue' | 'onTrack'>;
   readonly label: string;
   /** Tono de la serie: siempre un token semántico, nunca un color literal. */
   readonly tone: string;
 }
 
-/**
- * Categorías del gráfico de estados, en el orden en que se leen: de lo hecho a
- * lo descartado. Los colores son los mismos que usa la leyenda.
- */
-export const PROJECT_STATUS_SERIES: readonly ProjectStatusSeries[] = [
-  { key: 'completed', label: 'Completados', tone: 'var(--color-success)' },
-  { key: 'inProgress', label: 'En curso', tone: 'var(--color-info)' },
-  { key: 'notStarted', label: 'Sin iniciar', tone: 'var(--color-chart-neutral)' },
-  { key: 'cancelled', label: 'Cancelados', tone: 'var(--color-warning)' },
+/** De lo resuelto a lo pendiente; los colores son los de la leyenda. */
+export const COMPLIANCE_SERIES: readonly ComplianceSeries[] = [
+  { key: 'onTime', label: 'A tiempo', tone: 'var(--color-success)' },
+  { key: 'late', label: 'Con retraso', tone: 'var(--color-warning)' },
+  { key: 'overdue', label: 'Vencidas', tone: 'var(--color-danger)' },
+  { key: 'onTrack', label: 'En plazo', tone: 'var(--color-info)' },
 ];
-

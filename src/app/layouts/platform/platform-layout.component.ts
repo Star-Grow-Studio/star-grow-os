@@ -9,7 +9,6 @@ import { STORAGE_KEYS } from '@core/storage/storage-keys';
 import { StorageService } from '@core/storage/services/storage.service';
 import { UserMenuComponent } from '@layouts/tenant/components/user-menu/user-menu.component';
 import { AppHeaderComponent } from '@shared/components/app-header/app-header.component';
-import { BadgeComponent } from '@shared/components/badge/badge.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import type { IconName } from '@shared/components/icon/icon-registry';
 import { SidebarComponent } from '@shared/components/sidebar/sidebar.component';
@@ -30,7 +29,6 @@ import { PLATFORM_NAVIGATION } from './navigation/platform.navigation';
     RouterOutlet,
     RouterLink,
     AppHeaderComponent,
-    BadgeComponent,
     IconComponent,
     SidebarComponent,
     UserMenuComponent,
@@ -50,7 +48,6 @@ export class PlatformLayoutComponent {
   protected readonly sidebarCollapsed = signal(false);
   protected readonly items = PLATFORM_NAVIGATION;
   protected readonly brandName = this.config.appName;
-  protected readonly version = computed(() => `v${this.config.value.version}`);
   protected readonly selectContextUrl = APP_URLS.auth.selectContext;
   protected readonly hasMultipleContexts = computed(
     () => this.sessionService.contexts().length > 1,

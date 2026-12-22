@@ -28,10 +28,10 @@ const OVERVIEW: DashboardOverview = {
         { label: 'Mar', value: 8900 },
       ],
     },
-    projectStatus: { completed: 3, inProgress: 1, notStarted: 0, cancelled: 0 },
-    recentProjects: [
-      { id: 'p-1', name: 'Proyecto A', status: 'in_progress' },
-      { id: 'p-2', name: 'Proyecto B', status: 'completed' },
+    compliance: { onTime: 3, late: 1, overdue: 0, onTrack: 2, total: 6, rate: 75 },
+    projectActivity: [
+      { id: 'p-1', name: 'Proyecto A', code: 'P-1', due: 3, done: 2, overdue: 0, evidences: 4, progress: 67 },
+      { id: 'p-2', name: 'Proyecto B', code: 'P-2', due: 1, done: 1, overdue: 0, evidences: 1, progress: 100 },
     ],
     recentAssignments: [
       {
@@ -89,7 +89,8 @@ describe('DashboardService', () => {
 
     expect(service.status()).toBe('loaded');
     expect(service.summary()?.activeProjects).toBe(5);
-    expect(service.analytics()?.recentProjects).toHaveLength(2);
+    expect(service.analytics()?.projectActivity).toHaveLength(2);
+    expect(service.analytics()?.compliance?.rate).toBe(75);
     expect(service.analytics()?.recentNotifications).toHaveLength(1);
     expect(service.failed()).toBe(false);
   });

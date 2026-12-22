@@ -34,6 +34,8 @@ export const API_ROUTES = {
   notifications: {
     /** Feed de notificaciones del usuario activo. */
     list: '/notifications',
+    /** Totales de la bandeja (todas, no leídas, leídas y por tono). */
+    counter: '/notifications/counter',
     read: (id: string): string => `/notifications/${encodeURIComponent(id)}/read`,
     readAll: '/notifications/read-all',
   },

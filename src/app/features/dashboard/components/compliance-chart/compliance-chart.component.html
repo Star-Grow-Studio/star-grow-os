@@ -1,0 +1,31 @@
+<sg-card title="Cumplimiento del periodo">
+  @if (!empty()) {
+    <div class="compliance__headline" [attr.data-tone]="rateTone()">
+      @if (compliance().rate; as rate) {
+        <strong class="compliance__rate">{{ rate }}%</strong>
+      } @else if (compliance().rate === 0) {
+        <strong class="compliance__rate">0%</strong>
+      } @else {
+        <strong class="compliance__rate">—</strong>
+      }
+      <span class="compliance__caption">
+        @if (settled() > 0) {
+          a tiempo de {{ settled() }} {{ settled() === 1 ? 'que debía cerrarse' : 'que debían cerrarse' }}
+        } @else {
+          nada ha vencido todavía · {{ compliance().onTrack }} en plazo
+        }
+      </span>
+    </div>
+  }
+
+  <sg-chart
+    type="doughnut"
+    legend="items"
+    [labels]="labels()"
+    [datasets]="datasets()"
+    [empty]="empty()"
+    emptyMessage="Nada vencía en este periodo. Prueba con un rango más amplio."
+    [ariaLabel]="'Cumplimiento del periodo: ' + summary()"
+    height="12rem"
+  />
+</sg-card>

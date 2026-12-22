@@ -69,7 +69,7 @@
     <!-- Analytics Section (Chart.js charts preserved as requested) -->
     <section class="dashboard__analytics" aria-label="Analítica de la operación">
       @if (analytics(); as blocks) {
-        @if (blocks.productivity || blocks.projectStatus) {
+        @if (blocks.productivity || blocks.compliance || blocks.projectActivity) {
           <div class="dashboard__analytics-row">
             @if (blocks.productivity; as productivity) {
               <sg-productivity-chart
@@ -77,11 +77,11 @@
                 [productivity]="productivity"
               />
             }
-            @if (blocks.projectStatus; as status) {
-              <sg-project-status-chart [status]="status" />
+            @if (blocks.compliance; as compliance) {
+              <sg-compliance-chart [compliance]="compliance" />
             }
-            @if (blocks.recentProjects; as projects) {
-              <sg-recent-projects [projects]="projects" [viewAllRoute]="projectsUrl" />
+            @if (blocks.projectActivity; as projects) {
+              <sg-project-activity [projects]="projects" [viewAllRoute]="projectsUrl" />
             }
           </div>
         }

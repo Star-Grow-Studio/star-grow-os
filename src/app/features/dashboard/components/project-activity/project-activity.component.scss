@@ -1,0 +1,143 @@
+@use 'mixins' as m;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+// Ocupa el alto de su celda: las tarjetas de la fila quedan alineadas.
+sg-card {
+  height: 100%;
+}
+
+.project-activity__link {
+  @include m.card-link;
+}
+
+.project-activity {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project-activity__item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-block: 10px;
+
+  &:not(:last-child) {
+    border-block-end: 1px solid var(--color-border-soft);
+  }
+
+  &:first-child {
+    padding-block-start: 0;
+  }
+
+  &:last-child {
+    padding-block-end: 0;
+  }
+}
+
+.project-activity__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  color: var(--color-text-strong);
+  text-decoration: none;
+
+  &:hover .project-activity__name {
+    color: var(--color-primary);
+  }
+}
+
+.project-activity__name {
+  min-width: 0;
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  @include m.truncate;
+}
+
+.project-activity__code {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.project-activity__progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.project-activity__bar {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-sunken);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--color-primary);
+    transition: width 0.45s var(--easing-emphasized, ease);
+  }
+}
+
+.project-activity__ratio {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.project-activity__muted {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.project-activity__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.project-activity__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+
+  &--danger {
+    background: var(--color-danger-soft);
+    color: var(--color-danger);
+  }
+}
+
+.project-activity__empty {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+// Filas con un escalonado mínimo, dentro de la entrada de la tarjeta.
+:host(.sg-reveal--in) .project-activity__item {
+  animation: sg-list-enter 260ms var(--easing-emphasized) both;
+}
+
+@for $index from 1 through 5 {
+  :host(.sg-reveal--in) .project-activity__item:nth-child(#{$index}) {
+    animation-delay: #{($index - 1) * 45}ms;
+  }
+}

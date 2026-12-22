@@ -8,13 +8,6 @@ export type DashboardProjectStatus =
   | 'completed'
   | 'cancelled';
 
-/** Proyecto tal como lo resume el panel. */
-export interface DashboardProject {
-  readonly id: string;
-  readonly name: string;
-  readonly status: DashboardProjectStatus;
-}
-
 /** Punto de la serie de productividad (un día del periodo). */
 export interface ProductivityPoint {
   /** Etiqueta del eje de categorías («Lun», «Mar»…). */
@@ -27,12 +20,40 @@ export interface DashboardProductivity {
   readonly points: readonly ProductivityPoint[];
 }
 
-/** Reparto del portafolio por estado. */
-export interface DashboardProjectStatusCounts {
-  readonly completed: number;
-  readonly inProgress: number;
-  readonly notStarted: number;
-  readonly cancelled: number;
+/**
+ * Cumplimiento de las asignaciones que vencían en el periodo.
+ *
+ * Se mueve con el trabajo del día a día: cada cierre o vencimiento lo cambia.
+ */
+export interface DashboardCompliance {
+  /** Cerradas en o antes de su fecha límite. */
+  readonly onTime: number;
+  /** Cerradas después de su fecha límite. */
+  readonly late: number;
+  /** Vencidas y todavía abiertas. */
+  readonly overdue: number;
+  /** Abiertas y aún dentro de plazo. */
+  readonly onTrack: number;
+  readonly total: number;
+  /** % a tiempo sobre lo que ya debía estar cerrado; `null` si aún no vence nada. */
+  readonly rate: number | null;
+}
+
+/** Movimiento de un proyecto en el periodo. */
+export interface DashboardProjectActivity {
+  readonly id: string;
+  readonly name: string;
+  readonly code: string;
+  /** Asignaciones que vencían en el periodo. */
+  readonly due: number;
+  /** De esas, las cerradas. */
+  readonly done: number;
+  /** De esas, las vencidas sin cerrar. */
+  readonly overdue: number;
+  /** Fotos de evidencia subidas en el periodo. */
+  readonly evidences: number;
+  /** `done / due` en %; `null` si nada vencía. */
+  readonly progress: number | null;
 }
 
 /** Estado de una asignación. */
@@ -82,8 +103,8 @@ export interface DashboardNotification {
  */
 export interface DashboardAnalytics {
   readonly productivity: DashboardProductivity | null;
-  readonly projectStatus: DashboardProjectStatusCounts | null;
-  readonly recentProjects: readonly DashboardProject[] | null;
+  readonly compliance: DashboardCompliance | null;
+  readonly projectActivity: readonly DashboardProjectActivity[] | null;
   readonly recentAssignments: readonly DashboardAssignment[] | null;
   readonly recentNotifications: readonly DashboardNotification[];
 }

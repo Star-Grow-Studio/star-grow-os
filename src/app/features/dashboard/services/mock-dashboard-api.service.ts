@@ -6,8 +6,8 @@ import type {
   DashboardAssignment,
   DashboardNotification,
   DashboardOverview,
-  DashboardProject,
-  DashboardProjectStatusCounts,
+  DashboardCompliance,
+  DashboardProjectActivity,
   ProductivityPoint,
 } from '../models/dashboard.model';
 import { DashboardApi } from './dashboard-api';
@@ -35,21 +35,22 @@ const MOCK_PRODUCTIVITY: readonly ProductivityPoint[] = [
   { label: 'Dom', value: 200 },
 ];
 
-/** Reparto del portafolio por estado. */
-const MOCK_PROJECT_STATUS: DashboardProjectStatusCounts = {
-  completed: 3,
-  inProgress: 1,
-  notStarted: 0,
-  cancelled: 0,
+/** Cumplimiento de lo que vencía en la semana. */
+const MOCK_COMPLIANCE: DashboardCompliance = {
+  onTime: 14,
+  late: 3,
+  overdue: 2,
+  onTrack: 6,
+  total: 25,
+  rate: 74,
 };
 
-/** Proyectos del portafolio: los últimos en moverse encabezan la lista. */
-const MOCK_PROJECTS: readonly DashboardProject[] = [
-  { id: 'p-1', name: 'Conjunto Residencial Nuvolí 53', status: 'in_progress' },
-  { id: 'p-2', name: 'CC Portal Del Prado', status: 'in_progress' },
-  { id: 'p-3', name: 'Torre Empresarial', status: 'completed' },
-  { id: 'p-4', name: 'Teatro Amira de la Rosa', status: 'in_progress' },
-  { id: 'p-5', name: 'Hospital Barranquilla', status: 'in_progress' },
+/** Proyectos con más movimiento en la semana. */
+const MOCK_PROJECT_ACTIVITY: readonly DashboardProjectActivity[] = [
+  { id: 'p-1', name: 'Conjunto Residencial Nuvolí 53', code: 'P-001', due: 9, done: 7, overdue: 1, evidences: 18, progress: 78 },
+  { id: 'p-2', name: 'CC Portal Del Prado', code: 'P-002', due: 6, done: 4, overdue: 1, evidences: 9, progress: 67 },
+  { id: 'p-4', name: 'Teatro Amira de la Rosa', code: 'P-004', due: 4, done: 4, overdue: 0, evidences: 7, progress: 100 },
+  { id: 'p-5', name: 'Hospital Barranquilla', code: 'P-005', due: 0, done: 0, overdue: 0, evidences: 2, progress: null },
 ];
 
 /** Asignaciones del equipo, sin la fecha (se calcula respecto a `now`). */
@@ -140,7 +141,7 @@ export function createMockOverview(now: Date = new Date()): DashboardOverview {
     scope: 'tenant',
     period: { from: minutesBefore(now, 7 * 24 * 60).toISOString().slice(0, 10), to: now.toISOString().slice(0, 10) },
     options: {
-      projects: MOCK_PROJECTS.map(({ id, name }) => ({ id, label: name })),
+      projects: MOCK_PROJECT_ACTIVITY.map(({ id, name }) => ({ id, label: name })),
       employees: [],
       activities: [],
     },
@@ -158,8 +159,8 @@ export function createMockOverview(now: Date = new Date()): DashboardOverview {
     },
     analytics: {
       productivity: { points: MOCK_PRODUCTIVITY },
-      projectStatus: MOCK_PROJECT_STATUS,
-      recentProjects: MOCK_PROJECTS,
+      compliance: MOCK_COMPLIANCE,
+      projectActivity: MOCK_PROJECT_ACTIVITY,
       recentAssignments: MOCK_ASSIGNMENTS.map((assignment, index) => ({
         ...assignment,
         scheduledAt: hoursBefore(now, ASSIGNMENT_HOURS_AGO[index]).toISOString(),

@@ -80,6 +80,13 @@ a {
   color: var(--color-text-strong);
 }
 
+// Peso máximo 700. Por defecto `strong`/`b` usan `bolder`, que sobre texto
+// de 600-700 el navegador calcula como 900.
+b,
+strong {
+  font-weight: 700;
+}
+
 [hidden] {
   display: none !important;
 }

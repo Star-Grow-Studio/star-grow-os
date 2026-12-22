@@ -154,30 +154,26 @@
               <article
                 class="notification-card"
                 [class.notification-card--unread]="!item.read"
+                [attr.data-tone]="item.tone"
               >
-                <!-- Icono de tono semántico -->
-                <div
-                  class="notification-card__icon"
-                  [class]="'notification-card__icon--' + item.tone"
-                  aria-hidden="true"
-                >
-                  <sg-icon [name]="item.iconName" [size]="20" />
+                <!-- Icono de tono semántico, con punto si está sin leer -->
+                <div class="notification-card__icon" aria-hidden="true">
+                  <sg-icon [name]="item.iconName" [size]="18" />
+                  @if (!item.read) {
+                    <span class="notification-card__dot"></span>
+                  }
                 </div>
 
-                <!-- Cuerpo principal de la notificación -->
                 <div class="notification-card__body">
-                  <div class="notification-card__header-row">
-                    <div class="notification-card__title-group">
+                  <div class="notification-card__top">
+                    <h3 class="notification-card__title">
                       @if (!item.read) {
-                        <sg-badge variant="primary">Nueva</sg-badge>
+                        <span class="sr-only">Sin leer: </span>
                       }
-                      <h3 class="notification-card__title">{{ item.title }}</h3>
-                      <sg-badge [variant]="item.badgeVariant">{{ item.toneLabel }}</sg-badge>
-                    </div>
-
+                      {{ item.title }}
+                    </h3>
                     <time [attr.datetime]="item.occurredAt" class="notification-card__time">
-                      <sg-icon name="clock" [size]="12" />
-                      <span>{{ item.formattedTime }}</span>
+                      {{ item.formattedTime }}
                     </time>
                   </div>
 
@@ -185,38 +181,39 @@
                     <p class="notification-card__desc">{{ item.description }}</p>
                   }
 
-                  <!-- Barra de acciones -->
-                  <div class="notification-card__actions-row">
-                    @if (item.route) {
-                      <sg-button
-                        variant="secondary"
-                        size="sm"
-                        iconEnd="arrow-right"
-                        [routerLink]="item.route"
-                        (click)="toggleRead(item)"
-                      >
-                        Abrir recurso
-                      </sg-button>
-                    }
+                  <div class="notification-card__footer">
+                    <span class="notification-card__tone">{{ item.toneLabel }}</span>
 
-                    <div class="notification-card__micro-actions">
-                      <sg-button
-                        variant="ghost"
-                        size="sm"
-                        [iconStart]="item.read ? 'check-circle' : 'check'"
-                        (click)="toggleRead(item, $event)"
-                      >
-                        {{ item.read ? 'Leída' : 'Marcar leída' }}
-                      </sg-button>
-
-                      <sg-button
-                        variant="ghost"
-                        size="sm"
-                        iconStart="trash"
+                    <div class="notification-card__actions">
+                      @if (item.route) {
+                        <a
+                          class="notification-card__action notification-card__action--primary"
+                          [routerLink]="item.route"
+                          (click)="toggleRead(item)"
+                        >
+                          Abrir
+                          <sg-icon name="arrow-right" [size]="14" />
+                        </a>
+                      }
+                      @if (!item.read) {
+                        <button
+                          type="button"
+                          class="notification-card__action"
+                          (click)="toggleRead(item, $event)"
+                        >
+                          <sg-icon name="check" [size]="14" />
+                          Marcar leída
+                        </button>
+                      }
+                      <button
+                        type="button"
+                        class="notification-card__action notification-card__action--icon"
+                        aria-label="Descartar notificación"
+                        title="Descartar"
                         (click)="dismiss(item, $event)"
                       >
-                        Descartar
-                      </sg-button>
+                        <sg-icon name="x" [size]="14" />
+                      </button>
                     </div>
                   </div>
                 </div>

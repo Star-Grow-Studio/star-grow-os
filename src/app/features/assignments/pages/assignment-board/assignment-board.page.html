@@ -163,12 +163,13 @@
           </thead>
           <tbody>
             @for (item of paginatedAssignments(); track item.id) {
-              <tr class="table-row" [class.table-row--non-compliant]="item.hasNonCompliance">
+              <tr class="table-row table-row--link" [class.table-row--non-compliant]="item.hasNonCompliance">
                 <!-- Tarea y Código -->
                 <td class="col-task">
                   <div class="task-cell">
                     <span class="task-code">{{ item.code }}</span>
-                    <a [routerLink]="['/app/assignments', item.id]" class="task-title-link" [title]="item.title">
+                    <!-- El enlace del título cubre toda la fila: un clic en cualquier parte abre el detalle -->
+                    <a [routerLink]="['/app/assignments', item.id]" class="task-title-link stretched-link" [title]="item.title">
                       {{ item.title }}
                     </a>
                     <span class="task-context" [title]="item.projectName">
@@ -234,7 +235,7 @@
       <!-- Vista Móvil: Tarjetas Fluidas Táctiles (Sin tablas anchas) -->
       <div class="mobile-cards-list mobile-only">
         @for (item of paginatedAssignments(); track item.id) {
-          <article class="mobile-asg-card" [class.mobile-asg-card--non-compliant]="item.hasNonCompliance">
+          <article class="mobile-asg-card mobile-asg-card--link" [class.mobile-asg-card--non-compliant]="item.hasNonCompliance">
             <header class="mobile-asg-card__header">
               <div class="mobile-asg-card__meta">
                 <span class="task-code">{{ item.code }}</span>
@@ -253,7 +254,7 @@
                 </span>
               </div>
 
-              <a [routerLink]="['/app/assignments', item.id]" class="mobile-asg-card__title">
+              <a [routerLink]="['/app/assignments', item.id]" class="mobile-asg-card__title stretched-link">
                 {{ item.title }}
               </a>
 

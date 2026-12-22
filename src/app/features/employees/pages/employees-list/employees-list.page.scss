@@ -437,6 +437,24 @@
   text-decoration: none;
   transition: all 0.15s ease;
 
+  box-sizing: border-box;
+  overflow: hidden;
+
+  // El control interno de sg-button llena la caja y no dibuja borde ni fondo
+  // propios: si no, su alto de 34px se sale de esta caja de 32px y su borde de
+  // foco o hover asoma solo por los lados. La clase repetida supera a la regla
+  // de densidad `sm` del botón, que es más específica.
+  ::ng-deep .sg-button__control.sg-button__control.sg-button__control {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: inherit;
+  }
+
   &:hover {
     border-color: var(--color-primary);
     color: var(--color-primary);
