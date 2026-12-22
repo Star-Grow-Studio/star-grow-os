@@ -1,0 +1,51 @@
+<sg-card title="Actividad por proyecto">
+  @if (viewAllRoute(); as route) {
+    <a sgCardActions class="project-activity__link" [routerLink]="route">Ver todos</a>
+  }
+
+  @if (projects().length > 0) {
+    <ul class="project-activity">
+      @for (project of projects(); track project.id) {
+        <li class="project-activity__item">
+          <a class="project-activity__head" [routerLink]="['/app/projects', project.id]">
+            <span class="project-activity__name" [attr.title]="project.name">{{ project.name }}</span>
+            <span class="project-activity__code">{{ project.code }}</span>
+          </a>
+
+          @if (project.progress !== null) {
+            <div class="project-activity__progress">
+              <div
+                class="project-activity__bar"
+                role="progressbar"
+                [attr.aria-valuenow]="project.progress"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                [attr.aria-label]="'Avance de ' + project.name"
+              >
+                <span [style.width.%]="project.progress"></span>
+              </div>
+              <span class="project-activity__ratio">{{ project.done }}/{{ project.due }}</span>
+            </div>
+          } @else {
+            <span class="project-activity__muted">Sin vencimientos en el periodo</span>
+          }
+
+          <div class="project-activity__chips">
+            <span class="project-activity__chip">
+              <sg-icon name="camera" [size]="12" />
+              {{ project.evidences }} {{ project.evidences === 1 ? 'foto' : 'fotos' }}
+            </span>
+            @if (project.overdue > 0) {
+              <span class="project-activity__chip project-activity__chip--danger">
+                <sg-icon name="alert-circle" [size]="12" />
+                {{ project.overdue }} {{ project.overdue === 1 ? 'vencida' : 'vencidas' }}
+              </span>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="project-activity__empty">Ningún proyecto tuvo movimiento en este periodo.</p>
+  }
+</sg-card>

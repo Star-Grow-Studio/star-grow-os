@@ -1,0 +1,42 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+sg-card {
+  height: 100%;
+}
+
+.compliance__headline {
+  --tone: var(--color-text-strong);
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-block-end: var(--space-3);
+
+  &[data-tone='success'] {
+    --tone: var(--color-success);
+  }
+
+  &[data-tone='warning'] {
+    --tone: var(--color-warning);
+  }
+
+  &[data-tone='danger'] {
+    --tone: var(--color-danger);
+  }
+}
+
+.compliance__rate {
+  color: var(--tone);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.compliance__caption {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
