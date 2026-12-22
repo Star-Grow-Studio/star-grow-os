@@ -15,6 +15,8 @@
 // Se evita sumar tamaños: cualquier texto nuevo debe encajar en esta escala.
 // =============================================================================
 
+// Inter se sirve desde la app (@fontsource/inter, pesos 400-700, cargados en
+// styles.scss): no depende de un CDN y funciona sin conexión.
 $font-family-base:
   'Inter',
   'Inter var',
