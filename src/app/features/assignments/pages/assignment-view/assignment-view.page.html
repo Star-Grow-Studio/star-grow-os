@@ -7,49 +7,41 @@
       <span>Asignaciones</span>
     </a>
 
-    <!-- Avisos: una línea cada uno -->
-    @if (item.hasNonCompliance || item.overdue) {
-      <div class="notice notice--danger" role="alert">
-        <sg-icon name="alert-circle" [size]="18" />
-        <p>
-          <strong>{{ openNonCompliance()?.title ?? 'Fuera de plazo' }}</strong>
-          @if (correction(); as fix) {
-            <span>
-              · {{ fix.overdue ? 'Subsanación vencida' : 'Subsanar antes del' }} {{ formatDay(fix.date) }}
-            </span>
+    <!-- Estado excepcional: un solo panel con su contexto y su acción -->
+    @if (statusPanel(); as panel) {
+      <section
+        class="status"
+        [attr.data-tone]="panel.tone"
+        [attr.role]="panel.tone === 'danger' ? 'alert' : 'status'"
+      >
+        <span class="status__icon" aria-hidden="true">
+          <sg-icon [name]="panel.icon" [size]="20" />
+        </span>
+
+        <div class="status__body">
+          <span class="status__eyebrow">{{ panel.eyebrow }}</span>
+          <p class="status__title">{{ panel.title }}</p>
+          @if (panel.detail || panel.chips.length) {
+            <div class="status__meta">
+              @if (panel.detail) {
+                <span class="status__detail">{{ panel.detail }}</span>
+              }
+              @for (chip of panel.chips; track chip.label) {
+                <span class="status__chip" [class.status__chip--danger]="chip.danger">
+                  <sg-icon [name]="chip.icon" [size]="13" />
+                  {{ chip.label }}
+                </span>
+              }
+            </div>
           }
-        </p>
-      </div>
-    }
-    @if (item.status === 'stand_by') {
-      <div class="notice notice--muted" role="status">
-        <sg-icon name="player-pause" [size]="18" />
-        <p>
-          <strong>En espera</strong> · pausada por un incumplimiento; un supervisor debe reanudarla para retomar el
-          ciclo.
-        </p>
-      </div>
-    }
-    @if (activeReopening(); as reopening) {
-      <div class="notice notice--info" role="status">
-        <sg-icon name="refresh" [size]="18" />
-        <p>
-          <strong>Reabierta</strong> por {{ reopening.reopenedByName }} · nueva fecha límite
-          {{ formatDay(reopening.newDueDate) }} · {{ reopening.reason }}
-        </p>
-      </div>
-    }
-    @if (cancellation(); as cancelled) {
-      <div class="notice notice--muted" role="status">
-        <sg-icon name="x" [size]="18" />
-        <p><strong>Cancelada</strong> por {{ cancelled.actorName }} · {{ cancelled.metadata.reason }}</p>
-      </div>
-    }
-    @if (feedbackMessage(); as msg) {
-      <div [class]="'notice notice--' + (msg.type === 'success' ? 'success' : 'danger')" role="status">
-        <sg-icon [name]="msg.type === 'success' ? 'check' : 'alert-circle'" [size]="18" />
-        <p>{{ msg.text }}</p>
-      </div>
+        </div>
+
+        @if (panel.resume) {
+          <sg-button class="status__action" iconStart="player-play" [disabled]="busy()" (click)="onResume()">
+            Reanudar
+          </sg-button>
+        }
+      </section>
     }
 
     <header class="hero">
@@ -73,9 +65,6 @@
 
         <div class="hero__actions" [class.hero__actions--field]="isEmployee()">
           @if (!isEmployee() && canManage) {
-            @if (canResume()) {
-              <sg-button (click)="onResume()" iconStart="player-play">Reanudar</sg-button>
-            }
             @if (canEdit()) {
               <sg-button (click)="openEditDrawer()" iconStart="pencil">Editar</sg-button>
             } @else if (canReopen()) {

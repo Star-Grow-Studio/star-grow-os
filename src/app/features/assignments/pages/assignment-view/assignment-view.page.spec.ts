@@ -15,6 +15,7 @@ import {
   type Assignment,
   type AssignmentHistory,
 } from '../../services/assignments-api.service';
+import { NotificationService } from '@core/notifications/services/notification.service';
 
 const HISTORY: AssignmentHistory = { nonCompliances: [], reopenings: [], changes: [] };
 
@@ -115,6 +116,8 @@ describe('AssignmentViewPage', () => {
   it('ofrece reanudar una asignación en espera y la muestra detenida', () => {
     setup();
 
+    expect(page['statusPanel']()).toMatchObject({ tone: 'warning', eyebrow: 'En espera', resume: true });
+
     expect(page['assignment']()?.status).toBe('stand_by');
     expect(page['canResume']()).toBe(true);
     expect(page['canEdit']()).toBe(true);
@@ -130,10 +133,10 @@ describe('AssignmentViewPage', () => {
     page['onResume']();
 
     expect(api.resume).toHaveBeenCalledWith('asg-1');
-    expect(page['feedbackMessage']()).toEqual({
-      type: 'success',
-      text: 'Asignación reanudada.',
-    });
+    expect(TestBed.inject(NotificationService).notifications().map((n) => n.message)).toContain(
+      'Asignación reanudada.',
+    );
+    expect(page['statusPanel']()?.eyebrow).not.toBe('En espera');
     expect(page['assignment']()?.status).toBe('in_progress');
     expect(page['canResume']()).toBe(false);
   });

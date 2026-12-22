@@ -13,6 +13,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, distinctUntilChanged, filter, map, switchMap, tap } from 'rxjs';
 
 import { SessionService } from '@core/auth/services/session.service';
+import { NotificationService } from '@core/notifications/services/notification.service';
 import { UserRole } from '@core/permissions/models/role.model';
 import { PermissionService } from '@core/permissions/services/permission.service';
 import { DropdownComponent, DropdownTriggerDirective } from '@shared/components/dropdown/dropdown.component';
@@ -83,6 +84,7 @@ export class AssignmentViewPage {
   private readonly dates = inject(DateFormatService);
   private readonly service = inject(AssignmentsApiService);
   private readonly session = inject(SessionService);
+  private readonly toast = inject(NotificationService);
   private readonly permissions = inject(PermissionService);
 
   protected readonly categories: readonly FeedbackCategory[] = ['novedad', 'acceso', 'comentario'];
@@ -129,7 +131,6 @@ export class AssignmentViewPage {
   protected readonly busy = signal(false);
   protected readonly cameraOpen = signal(false);
   protected readonly cameraUploadError = signal<string | null>(null);
-  protected readonly feedbackMessage = signal<{ type: 'success' | 'error'; text: string } | null>(null);
   protected readonly previewEvidence = signal<EvidencePhoto | null>(null);
   protected readonly isTimelineExpanded = signal(false);
 
@@ -186,6 +187,76 @@ export class AssignmentViewPage {
     }
     return this.history().reopenings[0] ?? null;
   });
+  /**
+   * Estado excepcional de la asignación en un solo panel: en espera,
+   * incumplimiento o fuera de plazo, reabierta o cancelada. `null` si sigue su
+   * ciclo normal.
+   */
+  protected readonly statusPanel = computed<StatusPanel | null>(() => {
+    const item = this.assignment();
+    if (!item) return null;
+
+    const nonCompliance = this.openNonCompliance();
+    const fix = this.correction();
+    const deadline: StatusChip[] = fix
+      ? [
+          fix.overdue
+            ? { icon: 'alert-circle', label: `Subsanación vencida el ${this.formatDay(fix.date)}`, danger: true }
+            : { icon: 'calendar', label: `Subsanar antes del ${this.formatDay(fix.date)}` },
+        ]
+      : [];
+
+    if (item.status === 'stand_by') {
+      return {
+        tone: 'warning',
+        icon: 'player-pause',
+        eyebrow: 'En espera',
+        title: nonCompliance?.title ?? 'Pausada por un incumplimiento',
+        detail: this.canResume()
+          ? 'El ciclo está detenido. Reanúdala cuando el incumplimiento esté corregido.'
+          : 'El ciclo está detenido hasta que un supervisor la reanude.',
+        chips: deadline,
+        resume: this.canResume(),
+      };
+    }
+    if (item.hasNonCompliance || item.overdue) {
+      return {
+        tone: 'danger',
+        icon: 'alert-circle',
+        eyebrow: nonCompliance ? 'Incumplimiento' : 'Fuera de plazo',
+        title: nonCompliance?.title ?? 'La fecha límite ya pasó',
+        detail: nonCompliance ? undefined : `Vencía el ${this.formatDay(item.dueDate)}.`,
+        chips: deadline,
+        resume: false,
+      };
+    }
+    const reopening = this.activeReopening();
+    if (reopening) {
+      return {
+        tone: 'info',
+        icon: 'refresh',
+        eyebrow: 'Reabierta',
+        title: reopening.reason,
+        detail: `Por ${reopening.reopenedByName}`,
+        chips: [{ icon: 'calendar', label: `Nueva fecha límite ${this.formatDay(reopening.newDueDate)}` }],
+        resume: false,
+      };
+    }
+    const cancelled = this.cancellation();
+    if (cancelled) {
+      return {
+        tone: 'muted',
+        icon: 'x',
+        eyebrow: 'Cancelada',
+        title: String(cancelled.metadata.reason ?? 'Sin motivo registrado'),
+        detail: `Por ${cancelled.actorName}`,
+        chips: [],
+        resume: false,
+      };
+    }
+    return null;
+  });
+
   protected readonly canReopen = computed(() => {
     const item = this.assignment();
     return (
@@ -500,7 +571,7 @@ export class AssignmentViewPage {
       next: () => {
         this.busy.set(false);
         this.cameraOpen.set(false);
-        this.feedbackMessage.set({ type: 'success', text: 'Fotografía guardada.' });
+        this.toast.success('Fotografía guardada.');
         this.load();
       },
       error: (error: { userMessage?: string }) => {
@@ -511,15 +582,14 @@ export class AssignmentViewPage {
   }
 
   protected onRegisterNonCompliance({ assignmentId: _, ...body }: CreateNonComplianceDto): void {
-    this.feedbackMessage.set(null);
     this.service.registerNonCompliance(this.id, body).subscribe({
       next: (history) => {
         this.history.set(history);
-        this.feedbackMessage.set({ type: 'success', text: 'Incumplimiento registrado y notificado.' });
+        this.toast.success('Incumplimiento registrado y notificado.');
         this.load();
       },
       error: (error: { userMessage?: string }) =>
-        this.feedbackMessage.set({ type: 'error', text: error.userMessage ?? 'No se pudo registrar.' }),
+        this.toast.error(error.userMessage ?? 'No se pudo registrar.'),
     });
   }
 
@@ -543,7 +613,6 @@ export class AssignmentViewPage {
   protected openEditDrawer(): void {
     const item = this.assignment();
     if (!item || !this.canEdit()) return;
-    this.feedbackMessage.set(null);
     this.editError.set(null);
     this.editDrawerOpen.set(true);
   }
@@ -562,7 +631,7 @@ export class AssignmentViewPage {
           this.busy.set(false);
           this.editDrawerOpen.set(false);
           this.assignment.set(assignment);
-          this.feedbackMessage.set({ type: 'success', text: 'Asignación actualizada correctamente.' });
+          this.toast.success('Asignación actualizada correctamente.');
           this.load();
         },
         // Se conserva el cajón abierto para corregir el dato.
@@ -678,17 +747,16 @@ export class AssignmentViewPage {
 
   private run(action: Observable<Assignment>, success?: string, done?: () => void): void {
     this.busy.set(true);
-    this.feedbackMessage.set(null);
     action.subscribe({
       next: (assignment) => {
         this.busy.set(false);
         this.assignment.set(assignment);
-        if (success) this.feedbackMessage.set({ type: 'success', text: success });
+        if (success) this.toast.success(success);
         done?.();
       },
       error: (error: { userMessage?: string }) => {
         this.busy.set(false);
-        this.feedbackMessage.set({ type: 'error', text: error.userMessage ?? 'No se pudo guardar el cambio.' });
+        this.toast.error(error.userMessage ?? 'No se pudo guardar el cambio.');
         this.load();
       },
     });
@@ -697,7 +765,6 @@ export class AssignmentViewPage {
   private send(action: Observable<FeedbackPost[]>, done: () => void): void {
     if (this.publishing()) return;
     this.publishing.set(true);
-    this.feedbackMessage.set(null);
     action.subscribe({
       next: (posts) => {
         this.publishing.set(false);
@@ -706,7 +773,7 @@ export class AssignmentViewPage {
       },
       error: (error: { userMessage?: string }) => {
         this.publishing.set(false);
-        this.feedbackMessage.set({ type: 'error', text: error.userMessage ?? 'No se pudo publicar.' });
+        this.toast.error(error.userMessage ?? 'No se pudo publicar.');
       },
     });
   }
@@ -750,6 +817,22 @@ export class AssignmentViewPage {
       error: () => undefined,
     });
   }
+}
+
+interface StatusChip {
+  readonly icon: IconName;
+  readonly label: string;
+  readonly danger?: boolean;
+}
+
+interface StatusPanel {
+  readonly tone: 'danger' | 'warning' | 'info' | 'muted';
+  readonly icon: IconName;
+  readonly eyebrow: string;
+  readonly title: string;
+  readonly detail?: string;
+  readonly chips: readonly StatusChip[];
+  readonly resume: boolean;
 }
 
 function describeChange({ action, metadata }: AssignmentHistory['changes'][number]) {
