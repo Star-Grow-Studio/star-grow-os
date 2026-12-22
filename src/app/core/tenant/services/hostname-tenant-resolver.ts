@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 
 import { SessionService } from '@core/auth/services/session.service';
+import type { TenantResolutionConfig } from '@core/config/models/app-config.model';
 import { AppConfigService } from '@core/config/services/app-config.service';
 import { LoggerService } from '@core/error-handler/services/logger.service';
 import type { TenantIdentifier } from '@core/tenant/models/tenant-identifier.model';
@@ -45,9 +46,7 @@ export class HostnameTenantResolver extends TenantResolver {
       return { slug: override, host, source: 'query' };
     }
 
-    const subdomain = host
-      ? this.extractSubdomain(host, tenant.reservedSubdomains)
-      : null;
+    const subdomain = host ? tenantSubdomain(host, tenant) : null;
 
     if (subdomain) {
       return { slug: subdomain, host, source: 'hostname' };
@@ -79,24 +78,44 @@ export class HostnameTenantResolver extends TenantResolver {
     return value ? value.toLowerCase() : null;
   }
 
-  private extractSubdomain(host: string, reserved: readonly string[]): string | null {
-    if (IPV4_PATTERN.test(host)) {
-      return null;
-    }
+}
 
-    const labels = host.split('.');
+/**
+ * Slug de tenant que identifica un host, o `null` si el host no es de ningún tenant.
+ *
+ * Con `baseDomains`, solo cuenta `<slug>.<dominio base>` (una sola etiqueta
+ * delante): `star-grow-os.vercel.app` no es un tenant. Sin `baseDomains`, se
+ * toma la primera etiqueta de cualquier host de tres o más.
+ */
+export function tenantSubdomain(
+  rawHost: string,
+  config: Pick<TenantResolutionConfig, 'reservedSubdomains' | 'baseDomains'>,
+): string | null {
+  const host = rawHost.toLowerCase();
 
-    // Dominios de dos etiquetas (stargrowos.com) y hosts locales no identifican tenant.
-    if (labels.length < MIN_HOST_LABELS) {
-      return null;
-    }
-
-    const candidate = labels[0] ?? '';
-
-    if (!candidate || reserved.includes(candidate)) {
-      return null;
-    }
-
-    return candidate;
+  if (IPV4_PATTERN.test(host)) {
+    return null;
   }
+
+  let candidate: string | undefined;
+
+  if (config.baseDomains?.length) {
+    const base = config.baseDomains.find((domain) => host.endsWith(`.${domain.toLowerCase()}`));
+    if (!base) {
+      return null;
+    }
+    const prefix = host.slice(0, -(base.length + 1));
+    // `a.b.stargrowos.com` no es un subdominio de tenant válido.
+    candidate = prefix.includes('.') ? undefined : prefix;
+  } else {
+    const labels = host.split('.');
+    // Dominios de dos etiquetas (stargrowos.com) y hosts locales no identifican tenant.
+    candidate = labels.length >= MIN_HOST_LABELS ? labels[0] : undefined;
+  }
+
+  if (!candidate || config.reservedSubdomains.includes(candidate)) {
+    return null;
+  }
+
+  return candidate;
 }
