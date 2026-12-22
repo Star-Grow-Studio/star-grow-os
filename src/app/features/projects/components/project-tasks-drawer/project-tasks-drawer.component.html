@@ -63,7 +63,7 @@
                   <div class="task-queue-item__main">
                     <span class="task-queue-item__name">{{ item.dto.name }}</span>
                     <div class="task-queue-item__meta">
-                      <span>{{ item.dto.assignee }}</span>
+                      <span>{{ item.dto.assignee || 'Sin asignar' }}</span>
                       <span>·</span>
                       <span>{{ item.dueDateLabel }}</span>
                       @if (item.dto.areaName) {
@@ -140,6 +140,8 @@
                 label="Responsable"
                 [options]="assigneeOptions()"
                 [value]="assignee()"
+                [disabled]="directoryState() === 'loading'"
+                [hint]="assigneeHint()"
                 (valueChange)="assignee.set($event)"
               />
             </div>

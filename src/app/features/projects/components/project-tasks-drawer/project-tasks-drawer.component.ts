@@ -17,6 +17,10 @@ import { FormsModule } from '@angular/forms';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { SelectComponent, type SelectOption } from '@shared/components/select/select.component';
 import { AreasService } from '../../services/areas.service';
+import {
+  ProjectTeamDirectoryService,
+  type TeamDirectoryPerson,
+} from '../../services/project-team-directory.service';
 import type {
   CreateProjectTaskDto,
   ProjectItem,
@@ -36,12 +40,10 @@ interface QuickDatePreset {
   readonly iso: string;
 }
 
-const DEFAULT_COLLABORATORS: readonly string[] = [
-  'Carlos Pérez',
-  'Laura Gómez',
-  'Andrés Ruiz',
-  'Sofía Martínez',
-];
+type DirectoryState = 'idle' | 'loading' | 'ready' | 'error';
+
+/** Valor del select cuando la tarea queda sin responsable. */
+const UNASSIGNED = '';
 
 const TASK_SUGGESTIONS: readonly string[] = [
   'Inspección inicial de obra',
@@ -75,6 +77,11 @@ const SHORT_MONTHS = [
 })
 export class ProjectTasksDrawerComponent {
   private readonly areasService = inject(AreasService);
+  private readonly directoryService = inject(ProjectTeamDirectoryService);
+
+  /** Personas activas del tenant (`GET /users`): única fuente de responsables. */
+  protected readonly directory = signal<readonly TeamDirectoryPerson[]>([]);
+  protected readonly directoryState = signal<DirectoryState>('idle');
 
   readonly isOpen = input<boolean>(false);
   readonly project = input.required<ProjectItem>();
@@ -143,17 +150,28 @@ export class ProjectTasksDrawerComponent {
   protected readonly hasProjectAreas = computed<boolean>(() => this.areaOptions().length > 1);
 
   protected readonly assigneeOptions = computed<readonly SelectOption[]>(() => {
-    const p = this.project();
-    const names = new Set<string>();
-    if (p.owner?.trim()) names.add(p.owner.trim());
-    for (const member of p.team ?? []) {
-      if (member.name.trim()) names.add(member.name.trim());
+    const options: SelectOption[] = [{ value: UNASSIGNED, label: 'Sin asignar' }];
+    const seen = new Set<string>();
+    for (const person of this.directory()) {
+      const key = person.name.toLowerCase();
+      if (!person.name || seen.has(key)) continue;
+      seen.add(key);
+      options.push({ value: person.name, label: person.name });
     }
-    for (const fallback of DEFAULT_COLLABORATORS) {
-      names.add(fallback);
-    }
+    return options;
+  });
 
-    return Array.from(names).map((name) => ({ value: name, label: name }));
+  protected readonly assigneeHint = computed<string | undefined>(() => {
+    switch (this.directoryState()) {
+      case 'loading':
+        return 'Cargando colaboradores…';
+      case 'error':
+        return 'No se pudo cargar el directorio; la tarea quedará sin asignar.';
+      case 'ready':
+        return this.directory().length === 0 ? 'No hay colaboradores activos en la empresa.' : undefined;
+      default:
+        return undefined;
+    }
   });
 
   protected readonly totalToCreateCount = computed<number>(() => {
@@ -174,6 +192,7 @@ export class ProjectTasksDrawerComponent {
     effect(() => {
       if (this.isOpen()) {
         this.resetForm();
+        this.loadDirectory();
         setTimeout(() => {
           this.nameInputRef()?.nativeElement?.focus();
         }, 120);
@@ -287,7 +306,7 @@ export class ProjectTasksDrawerComponent {
 
     return {
       name: trimmedName,
-      assignee: this.assignee() || this.project().owner || 'Carlos Pérez',
+      assignee: this.assignee(),
       dueDateIso: this.dueDateIso() || this.offsetDateIso(7),
       status: this.status(),
       priority: this.priority(),
@@ -299,9 +318,9 @@ export class ProjectTasksDrawerComponent {
   }
 
   private resetForm(): void {
-    const p = this.project();
     this.taskName.set('');
-    this.assignee.set(p.owner || 'Carlos Pérez');
+    // Se preselecciona el dueño del proyecto solo si existe en el directorio.
+    this.assignee.set(UNASSIGNED);
     this.areaValue.set('__general__');
     this.dueDateIso.set(this.offsetDateIso(7));
     this.status.set('pending');
@@ -310,6 +329,26 @@ export class ProjectTasksDrawerComponent {
     this.showNotes.set(false);
     this.draftTasks.set([]);
     this.errorMessage.set(null);
+  }
+
+  /** Refresca el directorio en cada apertura para reflejar altas y bajas recientes. */
+  private loadDirectory(): void {
+    this.directoryState.set('loading');
+    this.directoryService.list().subscribe({
+      next: (people) => {
+        this.directory.set(people);
+        this.directoryState.set('ready');
+        const owner = this.project().owner?.trim().toLowerCase();
+        const match = owner ? people.find((p) => p.name.toLowerCase() === owner) : undefined;
+        if (match && this.assignee() === UNASSIGNED) {
+          this.assignee.set(match.name);
+        }
+      },
+      error: () => {
+        this.directory.set([]);
+        this.directoryState.set('error');
+      },
+    });
   }
 
   private offsetDateIso(days: number): string {
