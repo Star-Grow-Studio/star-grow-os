@@ -1,214 +1,340 @@
 <form class="wizard" novalidate (submit)="$event.preventDefault(); next()">
-  <ol class="steps" aria-label="Pasos de la nueva asignación">
+  <header class="wizard__head">
+    <div>
+      <p class="eyebrow">Nueva asignación</p>
+      <h1>{{ stepMeta[step()].title }}</h1>
+      <p class="lead">{{ stepMeta[step()].description }}</p>
+    </div>
+    <span class="counter" aria-live="polite">Paso {{ step() + 1 }} de {{ steps.length }}</span>
+  </header>
+
+  <ol class="stepper" aria-label="Pasos de la nueva asignación" [style.--progress]="progress()">
     @for (item of steps; track item; let i = $index) {
-      <li>
+      <li class="stepper__item">
         <button
           type="button"
-          class="step"
-          [class.step--current]="i === step()"
-          [class.step--done]="i < step()"
+          class="stepper__btn"
+          [class.is-current]="i === step()"
+          [class.is-done]="i < step()"
           [attr.aria-current]="i === step() ? 'step' : null"
           [disabled]="i > step()"
           (click)="goTo(i)"
         >
-          <span class="step__marker">
+          <span class="stepper__dot">
             @if (i < step()) {
-              <sg-icon name="check" [size]="14" />
+              <sg-icon name="check" [size]="16" />
             } @else {
-              {{ i + 1 }}
+              <sg-icon [name]="stepMeta[i].icon" [size]="16" />
             }
           </span>
-          <span class="step__label">{{ item }}</span>
+          <span class="stepper__text">
+            <span class="stepper__label">{{ item }}</span>
+            <span class="stepper__hint">{{ stepHints()[i] }}</span>
+          </span>
         </button>
       </li>
     }
   </ol>
 
-  <section class="panel">
-    @switch (step()) {
-      @case (0) {
-        <h2>¿Qué hay que hacer y dónde?</h2>
-        <div class="grid grid--3">
-          <sg-select
-            label="Proyecto"
-            placeholder="Selecciona el proyecto"
-            [options]="projectOptions()"
-            [value]="projectId()"
-            (valueChange)="onProjectChange($event)"
-            [required]="true"
-          />
-          <sg-select
-            label="Área"
-            [options]="areaOptions()"
-            [value]="areaId()"
-            (valueChange)="onAreaChange($event)"
-            [disabled]="areaOptions().length < 2"
-          />
-          <sg-select
-            label="Subárea"
-            [options]="subareaOptions()"
-            [value]="subareaId()"
-            (valueChange)="subareaId.set($event)"
-            [disabled]="subareaOptions().length < 2"
-          />
-        </div>
+  <div class="layout">
+    <section class="panel" [attr.aria-label]="steps[step()]">
+      @switch (step()) {
+        @case (0) {
+          <div class="pane" [class.pane--back]="direction() < 0">
+            <div class="grid grid--3">
+              <sg-select
+                label="Proyecto"
+                placeholder="Selecciona el proyecto"
+                [options]="projectOptions()"
+                [value]="projectId()"
+                (valueChange)="onProjectChange($event)"
+                [required]="true"
+              />
+              <sg-select
+                label="Área"
+                [options]="areaOptions()"
+                [value]="areaId()"
+                (valueChange)="onAreaChange($event)"
+                [disabled]="areaOptions().length < 2"
+              />
+              <sg-select
+                label="Subárea"
+                [options]="subareaOptions()"
+                [value]="subareaId()"
+                (valueChange)="subareaId.set($event)"
+                [disabled]="subareaOptions().length < 2"
+              />
+            </div>
 
-        @if (missingLocation()) {
-          <div class="notice" role="status">
-            <sg-icon name="map-pin" [size]="18" />
-            <span>Falta la ubicación del proyecto. Sirve para validar dónde se toman las fotos.</span>
-            <sg-button class="btn" variant="secondary" (click)="locationOpen.set(true)">Definir ubicación</sg-button>
-          </div>
-        }
-
-        <label class="field">
-          <span>Título <em>*</em></span>
-          <input
-            type="text"
-            maxlength="200"
-            placeholder="Ej. Revisar instalaciones hidrosanitarias"
-            [value]="title()"
-            (input)="title.set($any($event.target).value)"
-          />
-        </label>
-
-        <label class="field">
-          <span>Instrucciones <small>opcional</small></span>
-          <textarea
-            rows="3"
-            maxlength="2000"
-            placeholder="Precauciones o detalles para el colaborador"
-            [value]="description()"
-            (input)="description.set($any($event.target).value)"
-          ></textarea>
-        </label>
-      }
-
-      @case (1) {
-        <h2>¿Quién la va a hacer?</h2>
-        @if (assignees().length > 8) {
-          <label class="field">
-            <span>Buscar colaborador</span>
-            <input type="search" [value]="search()" (input)="search.set($any($event.target).value)" />
-          </label>
-        }
-        <div class="people" role="group" aria-label="Colaborador">
-          @for (person of visibleAssignees(); track person.userId) {
-            <button
-              type="button"
-              class="person"
-              [class.person--selected]="assigneeId() === person.userId"
-              [attr.aria-pressed]="assigneeId() === person.userId"
-              (click)="assigneeId.set(person.userId)"
-            >
-              <span class="person__avatar" aria-hidden="true">{{ person.name.charAt(0) }}</span>
-              <span class="person__text">
-                <strong>{{ person.name }}</strong>
-                <small>{{ person.email }}</small>
-              </span>
-              @if (assigneeId() === person.userId) {
-                <sg-icon name="check" [size]="18" />
-              }
-            </button>
-          } @empty {
-            <p class="muted">No hay colaboradores para mostrar.</p>
-          }
-        </div>
-      }
-
-      @case (2) {
-        <h2>¿Para cuándo?</h2>
-        <div class="grid grid--2">
-          <label class="field">
-            <span>Inicio</span>
-            <sg-date-field [value]="startDate()" (valueChange)="startDate.set($event)" />
-          </label>
-          <label class="field">
-            <span>Fecha límite <em>*</em></span>
-            <sg-date-field [min]="startDate()" [value]="dueDate()" (valueChange)="dueDate.set($event)" />
-          </label>
-        </div>
-
-        <div class="field">
-          <span>Prioridad</span>
-          <div class="chips">
-            @for (option of priorities; track option) {
-              <button
-                type="button"
-                class="chip"
-                [class.chip--active]="priority() === option"
-                [attr.aria-pressed]="priority() === option"
-                (click)="priority.set(option)"
-              >
-                {{ option }}
-              </button>
+            @if (missingLocation()) {
+              <div class="notice" role="status">
+                <span class="notice__icon"><sg-icon name="map-pin" [size]="18" /></span>
+                <span class="notice__text">
+                  <strong>Falta la ubicación del proyecto</strong>
+                  <small>Sirve para validar dónde se toman las fotos de evidencia.</small>
+                </span>
+                <sg-button class="btn" variant="secondary" (click)="locationOpen.set(true)">Definir ubicación</sg-button>
+              </div>
             }
-          </div>
-        </div>
 
-        <div class="field">
-          <span>Tiempo estimado</span>
-          <div class="chips">
-            @for (preset of durations; track preset.minutes) {
-              <button
-                type="button"
-                class="chip"
-                [class.chip--active]="estimatedMinutes() === preset.minutes"
-                [attr.aria-pressed]="estimatedMinutes() === preset.minutes"
-                (click)="estimatedMinutes.set(preset.minutes)"
-              >
-                {{ preset.label }}
-              </button>
-            }
-          </div>
-        </div>
-      }
-
-      @case (3) {
-        <h2>Tareas y confirmación</h2>
-        <div class="grid grid--2 grid--top">
-          <div class="field">
-            <span>Lista de tareas <small>opcional</small></span>
-            <div class="add">
+            <label class="field">
+              <span class="field__label">Título <em>*</em></span>
               <input
-                #taskInput
                 type="text"
                 maxlength="200"
-                aria-label="Nueva tarea"
-                placeholder="Escribe una tarea y pulsa Enter"
-                (keydown.enter)="$event.preventDefault(); addTask(taskInput)"
+                placeholder="Ej. Revisar instalaciones hidrosanitarias"
+                [value]="title()"
+                (input)="title.set($any($event.target).value)"
               />
-              <sg-button class="btn" variant="secondary" (click)="addTask(taskInput)">Agregar</sg-button>
+              <span class="field__meta">{{ title().length }}/200</span>
+            </label>
+
+            <label class="field">
+              <span class="field__label">Instrucciones <small>opcional</small></span>
+              <textarea
+                rows="4"
+                maxlength="2000"
+                placeholder="Precauciones, materiales o detalles para el colaborador"
+                [value]="description()"
+                (input)="description.set($any($event.target).value)"
+              ></textarea>
+              <span class="field__meta">{{ description().length }}/2000</span>
+            </label>
+          </div>
+        }
+
+        @case (1) {
+          <div class="pane" [class.pane--back]="direction() < 0">
+            <div class="toolbar">
+              <label class="search">
+                <sg-icon name="search" [size]="18" />
+                <input
+                  type="search"
+                  placeholder="Buscar por nombre o correo"
+                  aria-label="Buscar colaborador"
+                  [value]="search()"
+                  (input)="search.set($any($event.target).value)"
+                />
+              </label>
+              <span class="toolbar__count">
+                {{ visibleAssignees().length }} de {{ assignees().length }} colaboradores
+              </span>
             </div>
-            <ul class="tasks">
-              @for (task of tasks(); track $index) {
-                <li>
-                  <span>{{ task }}</span>
-                  <button type="button" aria-label="Quitar tarea" (click)="removeTask($index)">
-                    <sg-icon name="x" [size]="16" />
+
+            @if (selectedAssignee(); as chosen) {
+              <div class="chosen">
+                <span class="avatar avatar--lg" [attr.data-tone]="toneOf(chosen.userId)">{{ initials(chosen.name) }}</span>
+                <span class="chosen__text">
+                  <small>Responsable seleccionado</small>
+                  <strong>{{ chosen.name }}</strong>
+                  <span>{{ chosen.email }}</span>
+                </span>
+                <sg-icon class="chosen__check" name="check-circle" [size]="24" />
+              </div>
+            }
+
+            <div class="people" role="radiogroup" aria-label="Colaborador">
+              @for (person of visibleAssignees(); track person.userId) {
+                <button
+                  type="button"
+                  role="radio"
+                  class="person"
+                  [class.is-selected]="assigneeId() === person.userId"
+                  [attr.aria-checked]="assigneeId() === person.userId"
+                  (click)="selectAssignee(person.userId)"
+                >
+                  <span class="avatar" [attr.data-tone]="toneOf(person.userId)">{{ initials(person.name) }}</span>
+                  <span class="person__text">
+                    <strong>{{ person.name }}</strong>
+                    <small>{{ person.email }}</small>
+                  </span>
+                  <span class="person__radio" aria-hidden="true">
+                    <sg-icon name="check" [size]="14" />
+                  </span>
+                </button>
+              } @empty {
+                <div class="empty">
+                  <span class="empty__icon"><sg-icon name="users" [size]="28" /></span>
+                  @if (assignees().length === 0) {
+                    <strong>Aún no hay colaboradores activos</strong>
+                    <small>Invita personas a la empresa para poder asignarles trabajo.</small>
+                  } @else {
+                    <strong>Sin resultados para “{{ search() }}”</strong>
+                    <small>Prueba con otro nombre o correo.</small>
+                  }
+                </div>
+              }
+            </div>
+
+            <a class="invite" routerLink="/app/employees">
+              <span class="invite__icon"><sg-icon name="plus" [size]="18" /></span>
+              <span class="invite__text">
+                <strong>¿Falta alguien en la lista?</strong>
+                <small>Invita colaboradores desde el módulo de Colaboradores.</small>
+              </span>
+              <sg-icon name="arrow-right" [size]="18" />
+            </a>
+          </div>
+        }
+
+        @case (2) {
+          <div class="pane" [class.pane--back]="direction() < 0">
+            <div class="grid grid--2">
+              <label class="field">
+                <span class="field__label">Inicio</span>
+                <sg-date-field [value]="startDate()" (valueChange)="startDate.set($event)" />
+              </label>
+              <div class="field">
+                <span class="field__label">Fecha límite <em>*</em></span>
+                <sg-date-field [min]="startDate()" [value]="dueDate()" (valueChange)="dueDate.set($event)" />
+                <div class="presets" role="group" aria-label="Fechas rápidas">
+                  @for (preset of duePresets; track preset.label) {
+                    <button
+                      type="button"
+                      class="preset"
+                      [class.is-active]="dueDate() === preset.iso"
+                      (click)="dueDate.set(preset.iso)"
+                    >
+                      {{ preset.label }}
+                    </button>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="field__label">Prioridad</span>
+              <div class="priority" role="radiogroup" aria-label="Prioridad">
+                @for (option of priorities; track option.value) {
+                  <button
+                    type="button"
+                    role="radio"
+                    class="priority__opt"
+                    [attr.data-level]="option.level"
+                    [class.is-active]="priority() === option.value"
+                    [attr.aria-checked]="priority() === option.value"
+                    (click)="priority.set(option.value)"
+                  >
+                    <span class="priority__dot" aria-hidden="true"></span>
+                    <span class="priority__text">
+                      <strong>{{ option.value }}</strong>
+                      <small>{{ option.hint }}</small>
+                    </span>
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="field__label">
+                Tiempo estimado <small>{{ durationLabel() }}</small>
+              </span>
+              <div class="presets presets--lg" role="group" aria-label="Tiempo estimado">
+                @for (preset of durations; track preset.minutes) {
+                  <button
+                    type="button"
+                    class="preset"
+                    [class.is-active]="estimatedMinutes() === preset.minutes"
+                    [attr.aria-pressed]="estimatedMinutes() === preset.minutes"
+                    (click)="estimatedMinutes.set(preset.minutes)"
+                  >
+                    <sg-icon name="clock" [size]="14" />
+                    {{ preset.label }}
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+        }
+
+        @case (3) {
+          <div class="pane" [class.pane--back]="direction() < 0">
+            <div class="field">
+              <span class="field__label">Lista de tareas <small>opcional · {{ tasks().length }}/30</small></span>
+              <div class="add">
+                <sg-icon name="plus" [size]="18" />
+                <input
+                  #taskInput
+                  type="text"
+                  maxlength="200"
+                  aria-label="Nueva tarea"
+                  placeholder="Escribe una tarea y pulsa Enter"
+                  (keydown.enter)="$event.preventDefault(); addTask(taskInput)"
+                />
+                <sg-button class="btn" variant="secondary" (click)="addTask(taskInput)">Agregar</sg-button>
+              </div>
+            </div>
+
+            <ol class="tasks">
+              @for (task of tasks(); track $index; let i = $index) {
+                <li class="task">
+                  <span class="task__num">{{ i + 1 }}</span>
+                  <span class="task__text">{{ task }}</span>
+                  <button type="button" class="task__remove" aria-label="Quitar tarea" (click)="removeTask(i)">
+                    <sg-icon name="trash" [size]="16" />
                   </button>
                 </li>
               } @empty {
-                <li class="muted">Sin tareas, se usará el título como única tarea.</li>
+                <li class="empty empty--inline">
+                  <span class="empty__icon"><sg-icon name="list-check" [size]="24" /></span>
+                  <strong>Sin tareas por ahora</strong>
+                  <small>Se usará el título “{{ title() }}” como única tarea.</small>
+                </li>
               }
-            </ul>
+            </ol>
           </div>
-
-          <dl class="summary">
-            <div><dt>Título</dt><dd>{{ title() }}</dd></div>
-            <div><dt>Proyecto</dt><dd>{{ summary().project }}</dd></div>
-            <div><dt>Colaborador</dt><dd>{{ summary().assignee }}</dd></div>
-            <div><dt>Fecha límite</dt><dd>{{ dueDate() }}</dd></div>
-            <div><dt>Prioridad</dt><dd>{{ priority() }}</dd></div>
-          </dl>
-        </div>
+        }
       }
-    }
-  </section>
+    </section>
+
+    <aside class="recap" aria-label="Resumen de la asignación">
+      <p class="recap__eyebrow">Resumen</p>
+      <h3 class="recap__title" [class.is-placeholder]="!title().trim()">
+        {{ title().trim() || 'Asignación sin título' }}
+      </h3>
+
+      <ul class="recap__list">
+        <li>
+          <sg-icon name="folder" [size]="16" />
+          <span><small>Proyecto</small>{{ summary().project || '—' }}</span>
+        </li>
+        <li>
+          <sg-icon name="layers" [size]="16" />
+          <span><small>Ubicación</small>{{ summary().location }}</span>
+        </li>
+        <li>
+          @if (selectedAssignee(); as chosen) {
+            <span class="avatar avatar--sm" [attr.data-tone]="toneOf(chosen.userId)">{{ initials(chosen.name) }}</span>
+          } @else {
+            <sg-icon name="user" [size]="16" />
+          }
+          <span><small>Responsable</small>{{ summary().assignee || 'Por elegir' }}</span>
+        </li>
+        <li>
+          <sg-icon name="calendar" [size]="16" />
+          <span><small>Fechas</small>{{ formatDate(startDate()) }} → {{ dueDate() ? formatDate(dueDate()) : 'Por definir' }}</span>
+        </li>
+        <li>
+          <span class="priority__dot" [attr.data-level]="priorityLevel()" aria-hidden="true"></span>
+          <span><small>Prioridad · Tiempo</small>{{ priority() }} · {{ durationLabel() }}</span>
+        </li>
+        <li>
+          <sg-icon name="list-check" [size]="16" />
+          <span><small>Tareas</small>{{ tasks().length ? tasks().length + (tasks().length === 1 ? ' tarea' : ' tareas') : 'Solo el título' }}</span>
+        </li>
+      </ul>
+
+      <div class="recap__progress">
+        <span>Completado</span>
+        <span>{{ completion() }}%</span>
+        <div class="bar"><span [style.width.%]="completion()"></span></div>
+      </div>
+    </aside>
+  </div>
 
   <footer class="actions">
     @if (errorMessage(); as error) {
-      <p class="error" role="alert">{{ error }}</p>
+      <p class="error" role="alert"><sg-icon name="alert-circle" [size]="16" /> {{ error }}</p>
     }
     <sg-button class="btn btn--ghost" variant="ghost" link="/app/assignments">Cancelar</sg-button>
     @if (step() > 0) {
@@ -216,7 +342,7 @@
     }
     <sg-button class="btn btn--primary" type="submit" [disabled]="saving()">
       @if (step() < steps.length - 1) {
-        Siguiente
+        Siguiente: {{ steps[step() + 1] }}
       } @else {
         {{ saving() ? 'Guardando…' : 'Crear asignación' }}
       }
