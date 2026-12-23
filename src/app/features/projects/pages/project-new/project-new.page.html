@@ -377,4 +377,29 @@
       </div>
     </aside>
   </div>
+
+  <!-- Móvil: acciones fijas abajo, al alcance del pulgar -->
+  <footer class="project-new-page__footer" aria-label="Acciones del formulario">
+    <a
+      routerLink="/app/projects"
+      class="project-new-page__footer-btn project-new-page__footer-btn--secondary"
+    >
+      Cancelar
+    </a>
+    <button
+      type="button"
+      class="project-new-page__footer-btn project-new-page__footer-btn--primary"
+      (click)="submit()"
+      [disabled]="isSubmitting()"
+      [attr.aria-busy]="isSubmitting()"
+    >
+      @if (isSubmitting()) {
+        <span class="project-new-page__footer-spinner" aria-hidden="true"></span>
+        <span>Guardando…</span>
+      } @else {
+        <sg-icon name="check" [size]="18" />
+        <span>Guardar proyecto</span>
+      }
+    </button>
+  </footer>
 </div>

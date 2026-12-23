@@ -18,19 +18,25 @@
         <p class="page-description">
           Configura actividades periódicas, gestiona su vigencia operativa y administra tus plantillas reutilizables.
         </p>
+        <!-- Móvil: la cobertura del día en una línea (reemplaza la tarjeta) -->
+        <p class="page-summary">
+          {{ summary().generatedToday }} de {{ summary().active }} ejecutadas hoy
+        </p>
       </div>
 
       <div class="page-header__actions">
         <sg-button
-          class="btn btn--secondary"
+          class="btn btn--secondary btn--templates"
           variant="secondary"
           (click)="openTemplatesDrawer()"
           iconStart="layers"
+          ariaLabel="Plantillas"
+          title="Plantillas"
         >
-          Plantillas
+          <span class="btn__label">Plantillas</span>
         </sg-button>
 
-        <sg-button class="btn btn--primary" (click)="openCreateModal()" iconStart="plus">
+        <sg-button class="btn btn--primary btn--create" (click)="openCreateModal()" iconStart="plus">
           Nueva tarea recurrente
         </sg-button>
       </div>
@@ -94,12 +100,13 @@
 
     <!-- Barra de búsqueda y filtros -->
     <section class="toolbar-card" aria-label="Filtros de tareas recurrentes">
+      <div class="filters-toolbar">
       <div class="search-box">
         <sg-icon name="search" [size]="16" class="search-box__icon" />
         <input
-          type="text"
+          type="search"
           class="search-box__input"
-          placeholder="Buscar por tarea, proyecto, área o responsable…"
+          placeholder="Buscar tarea, proyecto o responsable"
           [value]="searchTerm()"
           (input)="onSearchInput($event)"
           aria-label="Buscar tareas recurrentes"
@@ -109,8 +116,88 @@
         }
       </div>
 
-      <div class="filters-row">
-        <div class="filter-item">
+        <!-- Móvil: abre la hoja con el resto de filtros -->
+        <button
+          type="button"
+          class="filters-toggle"
+          [class.filters-toggle--active]="activeFilterCount() > 0"
+          (click)="openFilters()"
+          aria-controls="recurrent-filters-panel"
+          [attr.aria-expanded]="filtersOpen()"
+          [attr.aria-label]="activeFilterCount() > 0 ? 'Filtros, ' + activeFilterCount() + ' activos' : 'Filtros'"
+        >
+          <sg-icon name="filter" [size]="16" />
+          <span class="filters-toggle__label">Filtros</span>
+          @if (activeFilterCount() > 0) {
+            <span class="filters-toggle__count" aria-hidden="true">{{ activeFilterCount() }}</span>
+          }
+        </button>
+      </div>
+
+      <!-- Móvil: estado en chips con conteo (reemplazan las tarjetas de resumen) -->
+      <div class="status-chips" role="radiogroup" aria-label="Estado de la tarea">
+        @for (chip of statusChips(); track chip.value) {
+          <button
+            type="button"
+            role="radio"
+            class="status-chip"
+            [class.status-chip--active]="statusFilter() === chip.value"
+            [attr.aria-checked]="statusFilter() === chip.value"
+            (click)="selectStatusChip(chip.value)"
+          >
+            <span>{{ chip.label }}</span>
+            <span class="status-chip__count">{{ chip.count }}</span>
+          </button>
+        }
+      </div>
+
+      @if (activeChips().length > 0) {
+        <div class="active-chips" aria-label="Filtros aplicados">
+          @for (chip of activeChips(); track chip.key) {
+            <button
+              type="button"
+              class="active-chip"
+              (click)="removeChip(chip.key)"
+              [attr.aria-label]="'Quitar filtro ' + chip.label"
+            >
+              <span class="active-chip__label">{{ chip.label }}</span>
+              <sg-icon name="x" [size]="12" />
+            </button>
+          }
+          @if (activeChips().length > 1) {
+            <button type="button" class="active-chips__clear" (click)="clearSheetFilters()">Limpiar</button>
+          }
+        </div>
+      }
+
+      <div
+        #filtersBackdrop
+        class="filters-backdrop"
+        [class.filters-backdrop--open]="filtersOpen()"
+        (click)="closeFilters()"
+        aria-hidden="true"
+      ></div>
+
+      <!-- Escritorio: filtros en línea · Móvil: hoja inferior que se desliza -->
+      <div
+        id="recurrent-filters-panel"
+        class="filters-row"
+        [class.filters-row--open]="filtersOpen()"
+        sgSheetDrag
+        [sheetBackdrop]="filtersBackdrop"
+        (sheetDismiss)="closeFilters()"
+        role="group"
+        aria-label="Más filtros"
+      >
+        <div class="sheet-header" data-sheet-handle>
+          <span class="sheet-handle" aria-hidden="true"></span>
+          <h2 class="sheet-title">Filtros</h2>
+          <button type="button" class="sheet-close" (click)="closeFilters()" aria-label="Cerrar filtros">
+            <sg-icon name="x" [size]="18" />
+          </button>
+        </div>
+
+        <div class="filter-item filter-item--status">
           <sg-select
             [options]="statusFilterOptions"
             [value]="statusFilter()"
@@ -120,6 +207,7 @@
         </div>
 
         <div class="filter-item">
+          <span class="filter-label">Frecuencia</span>
           <sg-select
             [options]="frequencyFilterOptions"
             [value]="frequencyFilter()"
@@ -129,6 +217,7 @@
         </div>
 
         <div class="filter-item filter-item--wide">
+          <span class="filter-label">Proyecto</span>
           <sg-select
             [options]="projectFilterOptions()"
             [value]="projectFilter()"
@@ -140,6 +229,15 @@
         @if (hasActiveFilters()) {
           <sg-button class="btn-reset" variant="ghost" size="sm" (click)="resetFilters()" iconStart="x">Limpiar</sg-button>
         }
+
+        <div class="sheet-footer">
+          <sg-button variant="secondary" [fullWidth]="true" [disabled]="activeFilterCount() === 0" (click)="clearSheetFilters()">
+            Limpiar
+          </sg-button>
+          <sg-button variant="primary" [fullWidth]="true" (click)="closeFilters()">
+            Ver {{ filteredTasks().length }} {{ filteredTasks().length === 1 ? 'tarea' : 'tareas' }}
+          </sg-button>
+        </div>
       </div>
     </section>
 
@@ -390,10 +488,11 @@
               }
             </div>
 
-            <div class="mobile-task-card__meta">
-              <div class="mobile-meta-item">
-                <span class="mobile-meta-item__label">Proyecto y área</span>
-                <span class="mobile-meta-item__val">
+            <ul class="mobile-task-card__facts">
+              <li>
+                <sg-icon name="folder" [size]="14" />
+                <span class="sg-sr-only">Proyecto y área:</span>
+                <span class="mobile-task-card__fact">
                   {{ task.projectName }}
                   @if (task.areaName) {
                     · {{ task.areaName }}
@@ -401,20 +500,18 @@
                     · <em class="missing-inline">Área pendiente</em>
                   }
                 </span>
-              </div>
-
-              <div class="mobile-meta-item">
-                <span class="mobile-meta-item__label">Responsable</span>
-                <span class="mobile-meta-item__val">
-                  {{ task.defaultEmployeeName || 'Sin asignar' }}
-                </span>
-              </div>
-
-              <div class="mobile-meta-item">
-                <span class="mobile-meta-item__label">Periodicidad</span>
-                <span class="mobile-meta-item__val">{{ task.periodicity.label }}</span>
-              </div>
-            </div>
+              </li>
+              <li>
+                <sg-icon name="user" [size]="14" />
+                <span class="sg-sr-only">Responsable:</span>
+                <span class="mobile-task-card__fact">{{ task.defaultEmployeeName || 'Sin asignar' }}</span>
+              </li>
+              <li>
+                <sg-icon name="repeat" [size]="14" />
+                <span class="sg-sr-only">Periodicidad:</span>
+                <span class="mobile-task-card__fact">{{ task.periodicity.label }}</span>
+              </li>
+            </ul>
 
             <footer class="mobile-task-card__footer">
               @if (state === 'pending_config') {
@@ -476,13 +573,23 @@
               Restablecer filtros
             </sg-button>
           } @else {
-            <sg-button class="btn btn--primary" (click)="openCreateModal()" iconStart="plus">
+            <sg-button class="btn btn--primary empty-card__create" (click)="openCreateModal()" iconStart="plus">
               Crear tarea recurrente
             </sg-button>
           }
         </div>
       </div>
     }
+  }
+
+  <!-- Móvil: acción principal fija al pie -->
+  @if (canManage()) {
+    <footer class="recurrent-action-bar" aria-label="Acciones de tareas recurrentes">
+      <button type="button" class="recurrent-action-bar__btn" (click)="openCreateModal()">
+        <sg-icon name="plus" [size]="20" />
+        <span>Nueva tarea recurrente</span>
+      </button>
+    </footer>
   }
 
   <!-- Drawer lateral de Administración de Plantillas -->

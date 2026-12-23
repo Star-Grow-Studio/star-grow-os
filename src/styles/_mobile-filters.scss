@@ -1,0 +1,316 @@
+// Filtros de listados en móvil: búsqueda + botón «Filtros» con contador, chips
+// de estado con conteo, chips de filtros aplicados y hoja inferior con el resto.
+//
+// Marcado esperado (ver evidencias, asignaciones o tareas recurrentes):
+//   .filters-toolbar > (buscador) + button.filters-toggle
+//   .status-chips > button.status-chip > span + span.status-chip__count
+//   .active-chips > button.active-chip + button.active-chips__clear
+//   .filters-backdrop + <hoja> > .sheet-header[data-sheet-handle] + .filter-item > .filter-label
+//   … + .sheet-footer
+//
+// Uso:
+//   @include mobile-filters.desktop;                // fuera de media query
+//   @media (max-width: 767px) { @include mobile-filters.mobile('.filters-row'); }
+
+// Piezas que solo existen en móvil.
+@mixin desktop {
+  .filters-toggle,
+  .status-chips,
+  .active-chips,
+  .filters-backdrop,
+  .sheet-header,
+  .sheet-footer,
+  .filter-label {
+    display: none;
+  }
+}
+
+// $sheet: selector del contenedor de filtros que en móvil pasa a ser la hoja.
+// $gutter: relleno horizontal de la tarjeta, para que los chips lleguen al borde.
+@mixin mobile($sheet, $gutter: 12px) {
+  .filters-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: var(--color-surface);
+    color: var(--color-text-strong);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &--active {
+      border-color: var(--color-primary);
+      background: var(--color-primary-soft);
+      color: var(--color-primary);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-primary);
+      outline-offset: 2px;
+    }
+  }
+
+  .filters-toggle__count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 0.3rem;
+    border-radius: 999px;
+    background: var(--color-primary);
+    color: var(--color-on-primary, #fff);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  // Estado: una fila que se desliza en horizontal, sin barra visible.
+  .status-chips {
+    display: flex;
+    gap: 6px;
+    margin-inline: -$gutter;
+    padding-inline: $gutter;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .status-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-surface);
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+    scroll-snap-align: start;
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease,
+      border-color 0.15s ease;
+
+    &--active {
+      border-color: var(--color-primary);
+      background: var(--color-primary);
+      color: var(--color-on-primary, #fff);
+
+      .status-chip__count {
+        background: rgb(255 255 255 / 22%);
+        color: inherit;
+      }
+    }
+
+    &--danger:not(.status-chip--active) .status-chip__count {
+      background: var(--color-danger-soft);
+      color: var(--color-danger);
+    }
+
+    &--danger.status-chip--active {
+      border-color: var(--color-danger);
+      background: var(--color-danger);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-primary);
+      outline-offset: 2px;
+    }
+  }
+
+  .status-chip__count {
+    min-width: 1.25rem;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--color-surface-sunken);
+    color: var(--color-text-strong);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  // Filtros aplicados: se quitan con un toque.
+  .active-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .active-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    min-height: 30px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .active-chip__label {
+    overflow: hidden;
+    max-width: 14rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .active-chips__clear {
+    padding: 0 6px;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .filters-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-overlay);
+    display: block;
+    background: var(--color-overlay);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+
+    &--open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+
+  // Hoja inferior. Sin overflow: los desplegables de sg-select no se recortan.
+  #{$sheet} {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: var(--z-modal);
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 14px;
+    max-width: none;
+    margin: 0;
+    padding: 8px 16px calc(16px + env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0;
+    background: var(--color-surface);
+    box-shadow: var(--shadow-xl);
+    transform: translateY(105%);
+    visibility: hidden;
+    transition:
+      transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+      visibility 0s linear 0.28s;
+  }
+
+  #{$sheet}--open {
+    transform: translateY(0);
+    visibility: visible;
+    transition:
+      transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+      visibility 0s;
+  }
+
+  // Cabecera = zona de arrastre (sgSheetDrag): alta para el pulgar y sin scroll.
+  .sheet-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: -8px;
+    padding-block: 22px 6px;
+    touch-action: none;
+    cursor: grab;
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+
+  .sheet-handle {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--color-border);
+    transform: translateX(-50%);
+  }
+
+  .sheet-title {
+    margin: 0;
+    color: var(--color-text-strong);
+    font-size: 1.0625rem;
+    font-weight: 700;
+  }
+
+  .sheet-close {
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--color-surface-sunken);
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+
+  #{$sheet} .filter-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .filter-label {
+    display: block;
+    color: var(--color-text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .sheet-footer {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 10px;
+    padding-top: 4px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #{$sheet},
+    .filters-backdrop {
+      transition: none;
+    }
+  }
+}

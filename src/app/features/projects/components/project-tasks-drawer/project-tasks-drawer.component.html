@@ -1,19 +1,19 @@
 @if (isOpen()) {
   <div class="task-drawer-backdrop" (click)="onClose()">
     <aside
-      class="task-drawer"
+      class="task-drawer" sgSheetDrag (sheetDismiss)="onClose()"
       (click)="$event.stopPropagation()"
       role="dialog"
       aria-modal="true"
       aria-labelledby="task-drawer-title"
     >
       <!-- Mobile Bottom Sheet Drag Handle -->
-      <div class="task-drawer__handle-bar" aria-hidden="true">
+      <div class="task-drawer__handle-bar" data-sheet-handle aria-hidden="true">
         <span class="task-drawer__handle"></span>
       </div>
 
       <!-- Header -->
-      <header class="task-drawer__header">
+      <header class="task-drawer__header" data-sheet-handle>
         <div class="task-drawer__header-main">
           <div class="task-drawer__icon-badge" aria-hidden="true">
             <sg-icon name="clipboard" [size]="20" />

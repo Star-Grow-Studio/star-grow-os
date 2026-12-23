@@ -32,7 +32,12 @@
           </span>
         </div>
         <p class="project-areas__subtitle">
-          Estructura física y organizativa del proyecto para <strong>{{ p.name }}</strong> ({{ p.client }}).
+          <strong>{{ p.name }}</strong> · {{ p.client }}
+        </p>
+        <!-- Móvil: el resumen en una línea reemplaza las tarjetas de indicadores -->
+        <p class="project-areas__summary">
+          {{ kpis().totalAreas }} {{ kpis().totalAreas === 1 ? 'área' : 'áreas' }} ·
+          {{ kpis().totalSubareas }} {{ kpis().totalSubareas === 1 ? 'subárea' : 'subáreas' }}
         </p>
       </div>
 
@@ -96,9 +101,10 @@
       <div class="project-areas__search-wrap">
         <sg-icon name="search" [size]="16" class="project-areas__search-icon" />
         <input
-          type="text"
+          type="search"
           class="project-areas__search-input"
-          placeholder="Buscar área o subárea por nombre o descripción..."
+          placeholder="Buscar área o subárea"
+          aria-label="Buscar área o subárea por nombre o descripción"
           [ngModel]="searchQuery()"
           (ngModelChange)="searchQuery.set($event)"
         />
@@ -114,16 +120,20 @@
         }
       </div>
 
-      <div class="project-areas__toolbar-actions">
-        <button
-          type="button"
-          class="project-areas__tool-btn"
-          (click)="isAllExpanded() ? collapseAll() : expandAll()"
-        >
-          <sg-icon [name]="isAllExpanded() ? 'chevron-up' : 'chevron-down'" [size]="15" />
-          <span>{{ isAllExpanded() ? 'Contraer todas' : 'Expandir todas' }}</span>
-        </button>
-      </div>
+      <!-- Con una sola área expandir/contraer todas no aporta nada -->
+      @if (filteredHierarchy().length > 1) {
+        <div class="project-areas__toolbar-actions">
+          <button
+            type="button"
+            class="project-areas__tool-btn"
+            (click)="isAllExpanded() ? collapseAll() : expandAll()"
+            [attr.aria-label]="isAllExpanded() ? 'Contraer todas' : 'Expandir todas'"
+          >
+            <sg-icon [name]="isAllExpanded() ? 'chevron-up' : 'chevron-down'" [size]="15" />
+            <span class="project-areas__tool-btn-label">{{ isAllExpanded() ? 'Contraer todas' : 'Expandir todas' }}</span>
+          </button>
+        </div>
+      }
     </div>
 
     <!-- Visualización Jerárquica -->
@@ -208,13 +218,12 @@
                   <div class="area-card__title-row">
                     <h3 class="area-card__name">{{ area.name }}</h3>
 
-                    <!-- Badge de conteo de subáreas -->
-                    <span
-                      class="area-card__count-badge"
-                      [class.area-card__count-badge--empty]="area.subareas.length === 0"
-                    >
-                      {{ area.subareas.length }} {{ area.subareas.length === 1 ? 'subárea' : 'subáreas' }}
-                    </span>
+                    <!-- Badge de conteo de subáreas (sin subáreas lo dice el bloque vacío) -->
+                    @if (area.subareas.length > 0) {
+                      <span class="area-card__count-badge">
+                        {{ area.subareas.length }} {{ area.subareas.length === 1 ? 'subárea' : 'subáreas' }}
+                      </span>
+                    }
 
                     @if (area.assignmentsCount > 0) {
                       <span class="area-card__meta-pill" title="Asignaciones vinculadas">
@@ -233,7 +242,7 @@
               <!-- Acciones Contextuales del Área Principal -->
               <div class="area-card__actions" (click)="$event.stopPropagation()">
                 @if (canManage()) {
-                  <sg-button class="action-btn action-btn--subarea" variant="ghost" size="sm" (click)="openCreateSubarea(area)" title="Agregar subárea dentro de este espacio" iconStart="plus">Agregar subárea</sg-button>
+                  <sg-button class="action-btn action-btn--subarea" [class.action-btn--subarea-empty]="area.subareas.length === 0" variant="ghost" size="sm" (click)="openCreateSubarea(area)" title="Agregar subárea dentro de este espacio" iconStart="plus"><span class="action-btn__label">Agregar subárea</span><span class="action-btn__label-short">Subárea</span></sg-button>
                 }
 
                 @if (canManage()) {
@@ -257,7 +266,7 @@
               <div class="subareas-wrapper">
                 @if (area.subareas.length === 0) {
                   <div class="subareas-empty">
-                    <span class="subareas-empty__text">Esta área aún no tiene subáreas registradas.</span>
+                    <span class="subareas-empty__text">Sin subáreas</span>
                     @if (canManage()) {
                       <button
                         type="button"
@@ -265,7 +274,7 @@
                         (click)="openCreateSubarea(area)"
                       >
                         <sg-icon name="plus" [size]="13" />
-                        <span>Agregar primera subárea</span>
+                        <span>Agregar</span>
                       </button>
                     }
                   </div>
@@ -339,6 +348,16 @@
         Ir a proyectos
       </a>
     </div>
+  }
+
+  <!-- Móvil: acción principal fija al pie, como en el resto de proyectos -->
+  @if (project() && canManage()) {
+    <footer class="project-areas__footer" aria-label="Acciones de áreas">
+      <button type="button" class="project-areas__footer-btn" (click)="openCreateArea()">
+        <sg-icon name="plus" [size]="20" />
+        <span>Nueva área principal</span>
+      </button>
+    </footer>
   }
 
   <!-- Drawer para Creación / Edición de Áreas y Subáreas -->

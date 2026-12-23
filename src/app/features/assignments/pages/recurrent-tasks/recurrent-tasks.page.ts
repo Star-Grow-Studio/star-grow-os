@@ -5,8 +5,10 @@ import {
   computed,
   inject,
   signal,
+  DestroyRef,
+  effect,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, DOCUMENT } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import type { Observable } from 'rxjs';
 
@@ -24,6 +26,7 @@ import type {
 import { RecurrentTasksApiService, type RecurrentTaskRow } from '../../services/recurrent-tasks-api.service';
 import { RecurrentTaskModalComponent } from '../../components/recurrent-task-modal/recurrent-task-modal.component';
 import { ButtonComponent } from '@shared/components/button/button.component';
+import { SheetDragDirective } from '@shared/directives/sheet-drag.directive';
 import {
   DropdownComponent,
   DropdownTriggerDirective,
@@ -55,10 +58,18 @@ export type RecurrentFrequencyFilter = 'all' | RecurrentFrequency;
  * Centraliza la creación, edición, activación/pausa, administración de plantillas
  * y generación de ejecuciones diarias sin mezclarse con Asignaciones de Cartera.
  */
+/** Chips de estado de la vista móvil (reemplazan las tarjetas de resumen). */
+const STATUS_CHIPS: readonly { readonly value: RecurrentStatusFilter; readonly label: string }[] = [
+  { value: 'all', label: 'Todas' },
+  { value: 'active', label: 'Activas' },
+  { value: 'inactive', label: 'Inactivas' },
+  { value: 'pending_config', label: 'Por configurar' },
+];
+
 @Component({
   selector: 'sg-recurrent-tasks-page',
   standalone: true,
-  imports: [DropdownComponent, DropdownTriggerDirective, ButtonComponent, CommonModule, RouterLink, IconComponent, SelectComponent, RecurrentTaskModalComponent],
+  imports: [SheetDragDirective, DropdownComponent, DropdownTriggerDirective, ButtonComponent, CommonModule, RouterLink, IconComponent, SelectComponent, RecurrentTaskModalComponent],
   templateUrl: './recurrent-tasks.page.html',
   styleUrl: './recurrent-tasks.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -163,9 +174,48 @@ export class RecurrentTasksPage {
       this.projectFilter() !== 'all',
   );
 
-  readonly filteredTasks = computed<readonly RecurrentTaskRow[]>(() => {
+  readonly filteredTasks = computed<readonly RecurrentTaskRow[]>(() =>
+    this.applyFilters(this.statusFilter()),
+  );
+
+  // --- Móvil: chips de estado y hoja de filtros ------------------------------
+  readonly filtersOpen = signal(false);
+
+  /** Conteo por estado con los demás filtros aplicados: anticipa el resultado. */
+  readonly statusChips = computed(() => {
+    const base = this.applyFilters('all');
+    const count = (status: RecurrentStatusFilter) =>
+      status === 'all' ? base.length : base.filter((t) => this.getTaskState(t) === status).length;
+    return STATUS_CHIPS.map((chip) => ({ ...chip, count: count(chip.value) }));
+  });
+
+  /** Filtros de la hoja que están aplicados, como chips removibles. */
+  readonly activeChips = computed<readonly { key: 'frequency' | 'project'; label: string }[]>(() => {
+    const label = (options: readonly SelectOption[], value: string) =>
+      (options.find((o) => o.value === value)?.label ?? value).replace(/^[^:]+:\s*/, '');
+    const chips: { key: 'frequency' | 'project'; label: string }[] = [];
+    if (this.frequencyFilter() !== 'all') {
+      chips.push({ key: 'frequency', label: label(this.frequencyFilterOptions, this.frequencyFilter()) });
+    }
+    if (this.projectFilter() !== 'all') {
+      chips.push({ key: 'project', label: label(this.projectFilterOptions(), this.projectFilter()) });
+    }
+    return chips;
+  });
+
+  readonly activeFilterCount = computed(() => this.activeChips().length);
+
+  // Con la hoja de filtros abierta la página de fondo no se desplaza.
+  private readonly lockBodyScroll = (() => {
+    const body = inject(DOCUMENT).body;
+    effect(() => {
+      body.style.overflow = this.filtersOpen() ? 'hidden' : '';
+    });
+    inject(DestroyRef).onDestroy(() => (body.style.overflow = ''));
+  })();
+
+  private applyFilters(status: RecurrentStatusFilter): readonly RecurrentTaskRow[] {
     const query = this.normalize(this.searchTerm());
-    const status = this.statusFilter();
     const frequency = this.frequencyFilter();
     const project = this.projectFilter();
 
@@ -193,7 +243,7 @@ export class RecurrentTasksPage {
 
       return true;
     });
-  });
+  }
 
   readonly filteredTemplates = computed<readonly RecurrentTaskRow[]>(() => {
     const query = this.normalize(this.templatesSearchTerm());
@@ -229,6 +279,11 @@ export class RecurrentTasksPage {
   protected onEscape(): void {
     if (this.taskPendingDelete()) {
       this.cancelDelete();
+      return;
+    }
+
+    if (this.filtersOpen()) {
+      this.closeFilters();
       return;
     }
 
@@ -276,6 +331,29 @@ export class RecurrentTasksPage {
 
   toggleSummaryStatusFilter(target: RecurrentTaskStatus): void {
     this.statusFilter.update((curr) => (curr === target ? 'all' : target));
+  }
+
+  selectStatusChip(status: RecurrentStatusFilter): void {
+    this.statusFilter.set(status);
+  }
+
+  removeChip(key: 'frequency' | 'project'): void {
+    if (key === 'frequency') this.frequencyFilter.set('all');
+    else this.projectFilter.set('all');
+  }
+
+  openFilters(): void {
+    this.filtersOpen.set(true);
+  }
+
+  closeFilters(): void {
+    this.filtersOpen.set(false);
+  }
+
+  /** Limpia los filtros de la hoja; conserva la búsqueda y el estado. */
+  clearSheetFilters(): void {
+    this.frequencyFilter.set('all');
+    this.projectFilter.set('all');
   }
 
   resetFilters(): void {

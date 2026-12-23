@@ -12,24 +12,32 @@
     </div>
 
     <div class="page-header__actions">
-      <sg-button
-        class="btn btn--secondary"
-        variant="secondary"
-        (click)="openPortalDrawer()"
-        ariaLabel="Configurar portal público"
-        iconStart="settings"
-      >
-        Configurar portal
-      </sg-button>
-
-      <sg-button
-        [link]="currentProjectPortalRoute()"
-        target="_blank"
-        iconStart="external-link"
-        title="Abrir portal público en una pestaña nueva"
-      >
-        Ver portal público
-      </sg-button>
+      <!-- Acciones del portal público agrupadas en un menú -->
+      <sg-dropdown panelLabel="Acciones del portal público">
+        <sg-button
+          sgDropdownTrigger
+          variant="secondary"
+          iconStart="dots"
+          ariaLabel="Más acciones del portal público"
+          title="Portal público"
+        />
+        <div sgDropdownPanel class="header-menu">
+          <button type="button" role="menuitem" class="header-menu__item" (click)="openPortalDrawer()">
+            <sg-icon name="settings" [size]="16" />
+            <span>Configurar portal</span>
+          </button>
+          <a
+            role="menuitem"
+            class="header-menu__item"
+            [routerLink]="currentProjectPortalRoute()"
+            target="_blank"
+            rel="noopener"
+          >
+            <sg-icon name="external-link" [size]="16" />
+            <span>Ver portal público</span>
+          </a>
+        </div>
+      </sg-dropdown>
     </div>
   </header>
 
@@ -74,12 +82,13 @@
 
   <!-- Barra de búsqueda y filtros -->
   <section class="toolbar-card" aria-label="Filtros de solicitudes">
+    <div class="filters-toolbar">
     <div class="search-box">
       <sg-icon name="search" [size]="16" class="search-box__icon" />
       <input
-        type="text"
+        type="search"
         class="search-box__input"
-        placeholder="Buscar por radicado, solicitante, local o descripción…"
+        placeholder="Buscar radicado, solicitante o local"
         [value]="searchTerm()"
         (input)="onSearchInput($event)"
         aria-label="Buscar solicitudes"
@@ -89,8 +98,89 @@
       }
     </div>
 
-    <div class="filters-row">
+      <!-- Móvil: abre la hoja con el resto de filtros -->
+      <button
+        type="button"
+        class="filters-toggle"
+        [class.filters-toggle--active]="activeFilterCount() > 0"
+        (click)="openFilters()"
+        aria-controls="requests-filters-panel"
+        [attr.aria-expanded]="filtersOpen()"
+        [attr.aria-label]="activeFilterCount() > 0 ? 'Filtros, ' + activeFilterCount() + ' activos' : 'Filtros'"
+      >
+        <sg-icon name="filter" [size]="16" />
+        <span class="filters-toggle__label">Filtros</span>
+        @if (activeFilterCount() > 0) {
+          <span class="filters-toggle__count" aria-hidden="true">{{ activeFilterCount() }}</span>
+        }
+      </button>
+    </div>
+
+    <!-- Móvil: estado en chips con conteo (reemplazan los indicadores) -->
+    <div class="status-chips" role="radiogroup" aria-label="Estado de la novedad">
+      @for (chip of statusChips(); track chip.value) {
+        <button
+          type="button"
+          role="radio"
+          class="status-chip"
+          [class.status-chip--active]="statusFilter() === chip.value"
+          [attr.aria-checked]="statusFilter() === chip.value"
+          (click)="setStatusFilter(chip.value)"
+        >
+          <span>{{ chip.label }}</span>
+          <span class="status-chip__count">{{ chip.count }}</span>
+        </button>
+      }
+    </div>
+
+    @if (activeChips().length > 0) {
+      <div class="active-chips" aria-label="Filtros aplicados">
+        @for (chip of activeChips(); track chip.key) {
+          <button
+            type="button"
+            class="active-chip"
+            (click)="removeChip(chip.key)"
+            [attr.aria-label]="'Quitar filtro ' + chip.label"
+          >
+            <span class="active-chip__label">{{ chip.label }}</span>
+            <sg-icon name="x" [size]="12" />
+          </button>
+        }
+        @if (activeChips().length > 1) {
+          <button type="button" class="active-chips__clear" (click)="clearSheetFilters()">Limpiar</button>
+        }
+      </div>
+    }
+
+    <div
+      #filtersBackdrop
+      class="filters-backdrop"
+      [class.filters-backdrop--open]="filtersOpen()"
+      (click)="closeFilters()"
+      aria-hidden="true"
+    ></div>
+
+    <!-- Escritorio: filtros en línea · Móvil: hoja inferior que se desliza -->
+    <div
+      id="requests-filters-panel"
+      class="filters-row"
+      [class.filters-row--open]="filtersOpen()"
+      sgSheetDrag
+      [sheetBackdrop]="filtersBackdrop"
+      (sheetDismiss)="closeFilters()"
+      role="group"
+      aria-label="Más filtros"
+    >
+      <div class="sheet-header" data-sheet-handle>
+        <span class="sheet-handle" aria-hidden="true"></span>
+        <h2 class="sheet-title">Filtros</h2>
+        <button type="button" class="sheet-close" (click)="closeFilters()" aria-label="Cerrar filtros">
+          <sg-icon name="x" [size]="18" />
+        </button>
+      </div>
+
       <div class="filter-item">
+        <span class="filter-label">Proyecto</span>
         <sg-select
           [options]="projectOptions()"
           [value]="projectFilter()"
@@ -99,7 +189,7 @@
         />
       </div>
 
-      <div class="filter-item">
+      <div class="filter-item filter-item--status">
         <sg-select
           [options]="statusOptions"
           [value]="statusFilter()"
@@ -109,6 +199,7 @@
       </div>
 
       <div class="filter-item">
+        <span class="filter-label">Categoría</span>
         <sg-select
           [options]="categoryOptions"
           [value]="categoryFilter()"
@@ -118,6 +209,7 @@
       </div>
 
       <div class="filter-item">
+        <span class="filter-label">Responsable</span>
         <sg-select
           [options]="assigneeOptions()"
           [value]="assigneeFilter()"
@@ -129,6 +221,15 @@
       @if (hasActiveFilters()) {
         <sg-button class="btn-reset" variant="ghost" size="sm" (click)="resetFilters()" iconStart="x">Limpiar</sg-button>
       }
+
+      <div class="sheet-footer">
+        <sg-button variant="secondary" [fullWidth]="true" [disabled]="activeFilterCount() === 0" (click)="clearSheetFilters()">
+          Limpiar
+        </sg-button>
+        <sg-button variant="primary" [fullWidth]="true" (click)="closeFilters()">
+          Ver {{ filteredRequests().length }} {{ filteredRequests().length === 1 ? 'novedad' : 'novedades' }}
+        </sg-button>
+      </div>
     </div>
   </section>
 

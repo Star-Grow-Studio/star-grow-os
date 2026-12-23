@@ -1,19 +1,19 @@
 @if (isOpen()) {
   <div class="team-drawer-backdrop" (click)="onClose()">
     <aside
-      class="team-drawer"
+      class="team-drawer" sgSheetDrag (sheetDismiss)="onClose()"
       (click)="$event.stopPropagation()"
       role="dialog"
       aria-modal="true"
       aria-labelledby="team-drawer-title"
     >
       <!-- Mobile Bottom Sheet Drag Handle -->
-      <div class="team-drawer__handle-bar" aria-hidden="true">
+      <div class="team-drawer__handle-bar" data-sheet-handle aria-hidden="true">
         <span class="team-drawer__handle"></span>
       </div>
 
       <!-- Header -->
-      <header class="team-drawer__header">
+      <header class="team-drawer__header" data-sheet-handle>
         <div class="team-drawer__header-main">
           <div class="team-drawer__icon-badge" aria-hidden="true">
             <sg-icon name="users" [size]="20" />

@@ -40,6 +40,9 @@ import type { IconName } from '@shared/components/icon/icon-registry';
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
+      // Ocupa toda la celda: las tarjetas de una fila miden lo mismo aunque una
+      // etiqueta o una pista ocupen dos líneas.
+      height: 100%;
       padding: 20px;
       border-radius: 20px;
       border: 1px solid var(--color-border);
@@ -126,7 +129,6 @@ import type { IconName } from '@shared/components/icon/icon-registry';
     // Cinco tarjetas en fila: se compacta para que el título no se monte sobre el icono.
     @container (max-width: 210px) {
       .opera-metric {
-        height: 100%;
         gap: 8px;
         padding: 14px;
       }

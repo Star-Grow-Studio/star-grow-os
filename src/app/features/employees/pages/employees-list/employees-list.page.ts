@@ -1,11 +1,13 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, DOCUMENT } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { IconComponent } from '@shared/components/icon/icon.component';
@@ -25,11 +27,23 @@ import { EMPLOYEE_STATUS_MAP } from '../../models/employee.model';
 import { EmployeeFormModalComponent } from '../../components/employee-form-modal/employee-form-modal.component';
 import { EmployeeDetailModalComponent } from '../../components/employee-detail-modal/employee-detail-modal.component';
 import { ButtonComponent } from '@shared/components/button/button.component';
+import { SheetDragDirective } from '@shared/directives/sheet-drag.directive';
+
+/** Chips de estado de la vista móvil (reemplazan las tarjetas de indicadores). */
+const STATUS_CHIPS: readonly { readonly value: 'all' | EmployeeStatus; readonly label: string }[] = [
+  { value: 'all', label: 'Todos' },
+  { value: 'in_field', label: 'En campo' },
+  { value: 'active', label: 'Disponibles' },
+  { value: 'inactive', label: 'Inactivos' },
+];
+
+/** Filtros de la hoja móvil (el estado va en chips y la búsqueda arriba). */
+type SheetFilterKey = 'projectId' | 'specialty';
 
 @Component({
   selector: 'sg-employees-list-page',
   standalone: true,
-  imports: [ButtonComponent, 
+  imports: [SheetDragDirective, ButtonComponent, 
     CommonModule,
     FormsModule,
     IconComponent,
@@ -41,6 +55,7 @@ import { ButtonComponent } from '@shared/components/button/button.component';
   templateUrl: './employees-list.page.html',
   styleUrl: './employees-list.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown.escape)': 'closeFilters()' },
 })
 export class EmployeesListPage {
   readonly employeesService = inject(EmployeesService);
@@ -53,8 +68,53 @@ export class EmployeesListPage {
   readonly employeeToView = signal<Employee | null>(null);
   readonly employeePendingDelete = signal<Employee | null>(null);
 
+  // --- Móvil: chips de estado y hoja de filtros ------------------------------
+  readonly filtersOpen = signal(false);
+
+  readonly statusChips = computed(() => {
+    const counts = this.employeesService.statusCounts();
+    return STATUS_CHIPS.map((chip) => ({ ...chip, count: counts[chip.value] }));
+  });
+
+  readonly activeChips = computed<readonly { key: SheetFilterKey; label: string }[]>(() => {
+    const f = this.employeesService.filters();
+    const label = (options: readonly { value: string; label: string }[], value: string) =>
+      options.find((o) => o.value === value)?.label ?? value;
+    const chips: { key: SheetFilterKey; label: string }[] = [];
+    if (f.projectId !== 'all') {
+      chips.push({ key: 'projectId', label: label(this.employeesService.projectOptions(), f.projectId) });
+    }
+    if (f.specialty !== 'all') {
+      chips.push({ key: 'specialty', label: f.specialty });
+    }
+    return chips;
+  });
+
+  readonly activeFilterCount = computed(() => this.activeChips().length);
+
   constructor() {
+    // Con la hoja de filtros abierta la página de fondo no se desplaza.
+    const body = inject(DOCUMENT).body;
+    effect(() => {
+      body.style.overflow = this.filtersOpen() ? 'hidden' : '';
+    });
+    inject(DestroyRef).onDestroy(() => (body.style.overflow = ''));
+
     this.employeesService.load();
+  }
+
+  openFilters(): void {
+    this.filtersOpen.set(true);
+  }
+
+  closeFilters(): void {
+    this.filtersOpen.set(false);
+  }
+
+  /** Limpia los filtros de la hoja; conserva la búsqueda y el estado. */
+  clearSheetFilters(): void {
+    this.employeesService.setFilter('projectId', 'all');
+    this.employeesService.setFilter('specialty', 'all');
   }
 
   /** Nadie puede desactivarse a sí mismo. */

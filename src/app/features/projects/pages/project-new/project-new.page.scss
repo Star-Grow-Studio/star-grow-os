@@ -1,3 +1,5 @@
+@use 'mobile-action-bar' as action-bar;
+
 .project-new-page {
   display: flex;
   flex-direction: column;
@@ -120,6 +122,50 @@
     display: flex;
     flex-direction: column;
     gap: 18px;
+  }
+
+  /* Footer de acciones: solo móvil */
+  &__footer {
+    display: none;
+  }
+
+  @media (max-width: 768px) {
+    @include action-bar.page-padding;
+
+    &__actions {
+      display: none;
+    }
+
+    &__footer {
+      @include action-bar.bar(1fr 1.6fr);
+    }
+
+    &__footer-btn {
+      @include action-bar.button;
+
+      &--secondary {
+        @include action-bar.button-secondary;
+      }
+
+      &--primary {
+        @include action-bar.button-primary;
+      }
+    }
+
+    &__footer-spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid color-mix(in srgb, var(--color-on-primary) 35%, transparent);
+      border-top-color: var(--color-on-primary);
+      border-radius: 50%;
+      animation: project-new-spin 0.7s linear infinite;
+    }
+  }
+}
+
+@keyframes project-new-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 

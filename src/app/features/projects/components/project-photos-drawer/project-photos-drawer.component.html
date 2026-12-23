@@ -1,19 +1,19 @@
 @if (isOpen()) {
   <div class="photos-drawer-backdrop" (click)="onClose()">
     <aside
-      class="photos-drawer"
+      class="photos-drawer" sgSheetDrag (sheetDismiss)="onClose()"
       (click)="$event.stopPropagation()"
       role="dialog"
       aria-modal="true"
       aria-labelledby="photos-drawer-title"
     >
       <!-- Mobile Bottom Sheet Drag Handle -->
-      <div class="photos-drawer__handle-bar" aria-hidden="true">
+      <div class="photos-drawer__handle-bar" data-sheet-handle aria-hidden="true">
         <span class="photos-drawer__handle"></span>
       </div>
 
       <!-- Header -->
-      <header class="photos-drawer__header">
+      <header class="photos-drawer__header" data-sheet-handle>
         <div class="photos-drawer__header-main">
           <div class="photos-drawer__icon-badge" aria-hidden="true">
             <sg-icon name="photo-plus" [size]="20" />

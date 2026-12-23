@@ -120,9 +120,20 @@ export class ReportsService {
   ];
 
   // Listado filtrado
-  readonly filteredReports = computed<readonly ReportItem[]>(() => {
-    const list = this.reports();
-    const { search, projectId, type, status } = this.filters();
+  readonly filteredReports = computed<readonly ReportItem[]>(() =>
+    this.applyFilters(this.reports(), this.filters()),
+  );
+
+  /** Conteo por estado con los demás filtros aplicados (chips de la vista móvil). */
+  readonly statusCounts = computed<Record<string, number>>(() => {
+    const base = this.applyFilters(this.reports(), { ...this.filters(), status: 'all' });
+    const counts: Record<string, number> = { all: base.length };
+    for (const r of base) counts[r.status] = (counts[r.status] ?? 0) + 1;
+    return counts;
+  });
+
+  private applyFilters(list: readonly ReportItem[], filters: ReportFilters): readonly ReportItem[] {
+    const { search, projectId, type, status } = filters;
     const q = search.trim().toLowerCase();
 
     return list.filter((r) => {
@@ -155,7 +166,7 @@ export class ReportsService {
 
       return true;
     });
-  });
+  }
 
   readonly selectedReport = computed<ReportItem | null>(() => {
     const id = this.selectedReportId();

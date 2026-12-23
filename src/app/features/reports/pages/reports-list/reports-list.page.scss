@@ -1,5 +1,7 @@
+@use 'mobile-action-bar' as action-bar;
+@use 'mobile-filters';
+
 .reports-page {
-  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
@@ -451,7 +453,6 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  box-shadow: var(--shadow-sm, 0 2px 6px rgba(0, 0, 0, 0.02));
   cursor: pointer;
 
   &__head {
@@ -668,4 +669,101 @@
 
 .format-badge {
   white-space: nowrap;
+}
+
+// Contenedor de consulta para la tabla / tarjetas.
+.reports-results {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+}
+
+// =============================================================================
+// Móvil: misma pauta que Evidencias, Asignaciones, Novedades y Colaboradores.
+// =============================================================================
+.filters-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 240px;
+  min-width: 0;
+
+  .search-box {
+    flex: 1 1 auto;
+  }
+}
+
+.page-summary,
+.reports-action-bar {
+  display: none;
+}
+
+@include mobile-filters.desktop;
+
+@media (max-width: 767px) {
+  @include mobile-filters.mobile('.filters-row');
+
+  .reports-page {
+    gap: 14px;
+    @include action-bar.page-padding;
+  }
+
+  .page-title {
+    font-size: 1.375rem;
+  }
+
+  .page-description,
+  .btn--create {
+    display: none;
+  }
+
+  .page-summary {
+    display: block;
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  // Los chips de estado (con conteo) reemplazan las tarjetas de indicadores.
+  .kpi-grid {
+    display: none;
+  }
+
+  .reports-action-bar {
+    @include action-bar.bar;
+  }
+
+  .reports-action-bar__btn {
+    @include action-bar.button;
+    @include action-bar.button-primary;
+  }
+
+  .toolbar-card {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .filters-toolbar {
+    flex: none;
+  }
+
+  .search-box {
+    min-width: 0;
+    height: 44px;
+    max-height: none;
+  }
+
+  .search-box__input {
+    font-size: 16px; // evita el zoom automático de iOS
+  }
+
+  // El estado va en los chips y la limpieza en el pie de la hoja.
+  .filter-item--status,
+  .btn-reset {
+    display: none;
+  }
 }

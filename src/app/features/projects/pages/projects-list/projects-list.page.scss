@@ -1,3 +1,5 @@
+@use 'mobile-action-bar' as action-bar;
+
 .projects-page {
   display: flex;
   flex-direction: column;
@@ -63,6 +65,28 @@
       &:hover {
         opacity: 0.92;
       }
+    }
+  }
+
+  /* Móvil: «Nuevo proyecto» pasa a una barra fija al pie */
+  &__footer {
+    display: none;
+  }
+
+  @media (max-width: 768px) {
+    @include action-bar.page-padding;
+
+    &__btn--create {
+      display: none;
+    }
+
+    &__footer {
+      @include action-bar.bar;
+    }
+
+    &__footer-btn {
+      @include action-bar.button;
+      @include action-bar.button-primary;
     }
   }
 
@@ -316,24 +340,19 @@
 .projects-actions-wrapper { position: relative; display: inline-block; }
 
 .projects-action-menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
+  // Fixed y anclado por coordenadas desde el componente: en móvil la tabla tiene
+  // scroll horizontal y un menú absoluto quedaba recortado dentro de ella.
+  position: fixed;
   width: 175px;
   background: var(--color-surface-elevated);
   border: 1px solid var(--color-border);
   border-radius: 10px;
   box-shadow: var(--shadow-lg);
   padding: 5px;
-  z-index: 50;
+  z-index: var(--z-dropdown);
   display: flex;
   flex-direction: column;
   gap: 1px;
-
-  &--upward {
-    top: auto;
-    bottom: calc(100% + 4px);
-  }
 
   &__item {
     display: flex;

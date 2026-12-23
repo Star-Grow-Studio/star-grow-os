@@ -45,9 +45,22 @@ interface FilterChip {
   readonly value: string;
 }
 
+/** Posición en pantalla del menú de acciones (fixed: ningún contenedor con scroll lo recorta). */
+interface ActionMenuPosition {
+  readonly top: number | null;
+  readonly bottom: number | null;
+  readonly right: number;
+}
+
+const ACTION_MENU_HEIGHT = 230;
+
 @Component({
   selector: 'sg-projects-list-page',
   standalone: true,
+  host: {
+    '(window:resize)': 'closeActionMenu()',
+    '(document:keydown.escape)': 'closeActionMenu()',
+  },
   imports: [
     CommonModule,
     RouterLink,
@@ -128,6 +141,10 @@ export class ProjectsListPage {
 
   // Action menu
   protected readonly activeMenuProjectId = signal<string | null>(null);
+  protected readonly actionMenuPosition = signal<ActionMenuPosition | null>(null);
+  private readonly closeMenuOnScroll = (): void => {
+    if (this.activeMenuProjectId()) this.closeActionMenu();
+  };
 
   // Archivado
   protected readonly archiveTarget = signal<ProjectItem | null>(null);
@@ -191,6 +208,11 @@ export class ProjectsListPage {
   protected readonly canGoNext = computed(() => this.rangeTo() < this.total());
 
   constructor() {
+    // Captura: también cierra el menú cuando se desplaza la tabla o el contenedor del layout.
+    document.addEventListener('scroll', this.closeMenuOnScroll, { capture: true, passive: true });
+    this.destroyRef.onDestroy(() =>
+      document.removeEventListener('scroll', this.closeMenuOnScroll, { capture: true }),
+    );
     this.search$
       .pipe(
         debounceTime(SEARCH_DEBOUNCE_MS),
@@ -300,11 +322,25 @@ export class ProjectsListPage {
 
   protected toggleActionMenu(projectId: string, event: Event): void {
     event.stopPropagation();
-    this.activeMenuProjectId.update((curr) => (curr === projectId ? null : projectId));
+    if (this.activeMenuProjectId() === projectId) {
+      this.closeActionMenu();
+      return;
+    }
+    // Se ancla al botón con coordenadas de pantalla; abre hacia arriba si abajo no cabe.
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const right = Math.max(8, window.innerWidth - rect.right);
+    const fitsBelow = rect.bottom + 4 + ACTION_MENU_HEIGHT <= window.innerHeight;
+    this.actionMenuPosition.set(
+      fitsBelow
+        ? { top: rect.bottom + 4, bottom: null, right }
+        : { top: null, bottom: window.innerHeight - rect.top + 4, right },
+    );
+    this.activeMenuProjectId.set(projectId);
   }
 
   protected closeActionMenu(): void {
     this.activeMenuProjectId.set(null);
+    this.actionMenuPosition.set(null);
   }
 
   protected navigateToDetail(projectId: string): void {

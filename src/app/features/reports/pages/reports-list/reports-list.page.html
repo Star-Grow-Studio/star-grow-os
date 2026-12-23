@@ -6,11 +6,18 @@
       <p class="page-description">
         Consolidación de avances de proyectos, auditorías de calidad, control de evidencias y exportables gerenciales.
       </p>
+      <!-- Móvil: resumen en una línea (reemplaza las tarjetas) -->
+      <p class="page-summary">
+        {{ kpis.total }} {{ kpis.total === 1 ? 'informe' : 'informes' }} · {{ kpis.thisMonth }} este mes
+        @if (kpis.avgCompliance !== null) {
+          · {{ kpis.avgCompliance }}% de cumplimiento
+        }
+      </p>
     </div>
 
     <div class="page-header__actions">
       @if (reportsService.canManage()) {
-        <sg-button class="btn btn--primary" (click)="openGenerateModal()" iconStart="plus">
+        <sg-button class="btn btn--primary btn--create" (click)="openGenerateModal()" iconStart="plus">
         Generar nuevo informe
       </sg-button>
       }
@@ -66,12 +73,13 @@
 
   <!-- 3. Barra de Búsqueda y Filtros -->
   <section class="toolbar-card" aria-label="Filtros del repositorio de informes">
+    <div class="filters-toolbar">
     <div class="search-box">
       <sg-icon name="search" [size]="16" class="search-box__icon" />
       <input
-        type="text"
+        type="search"
         class="search-box__input"
-        placeholder="Buscar por título de informe, proyecto, autor o periodo…"
+        placeholder="Buscar informe, proyecto o autor"
         [value]="filters.search"
         (input)="onSearchInput($event)"
         aria-label="Buscar informes"
@@ -81,8 +89,90 @@
       }
     </div>
 
-    <div class="filters-row">
+      <!-- Móvil: abre la hoja con el resto de filtros -->
+      <button
+        type="button"
+        class="filters-toggle"
+        [class.filters-toggle--active]="activeFilterCount() > 0"
+        (click)="openFilters()"
+        aria-controls="reports-filters-panel"
+        [attr.aria-expanded]="filtersOpen()"
+        [attr.aria-label]="activeFilterCount() > 0 ? 'Filtros, ' + activeFilterCount() + ' activos' : 'Filtros'"
+      >
+        <sg-icon name="filter" [size]="16" />
+        <span class="filters-toggle__label">Filtros</span>
+        @if (activeFilterCount() > 0) {
+          <span class="filters-toggle__count" aria-hidden="true">{{ activeFilterCount() }}</span>
+        }
+      </button>
+    </div>
+
+    <!-- Móvil: estado en chips con conteo (reemplazan los indicadores) -->
+    <div class="status-chips" role="radiogroup" aria-label="Estado del informe">
+      @for (chip of statusChips(); track chip.value) {
+        <button
+          type="button"
+          role="radio"
+          class="status-chip"
+          [class.status-chip--active]="filters.status === chip.value"
+          [class.status-chip--danger]="chip.value === 'error'"
+          [attr.aria-checked]="filters.status === chip.value"
+          (click)="onFilterChange('status', chip.value)"
+        >
+          <span>{{ chip.label }}</span>
+          <span class="status-chip__count">{{ chip.count }}</span>
+        </button>
+      }
+    </div>
+
+    @if (activeChips().length > 0) {
+      <div class="active-chips" aria-label="Filtros aplicados">
+        @for (chip of activeChips(); track chip.key) {
+          <button
+            type="button"
+            class="active-chip"
+            (click)="onFilterChange(chip.key, 'all')"
+            [attr.aria-label]="'Quitar filtro ' + chip.label"
+          >
+            <span class="active-chip__label">{{ chip.label }}</span>
+            <sg-icon name="x" [size]="12" />
+          </button>
+        }
+        @if (activeChips().length > 1) {
+          <button type="button" class="active-chips__clear" (click)="clearSheetFilters()">Limpiar</button>
+        }
+      </div>
+    }
+
+    <div
+      #filtersBackdrop
+      class="filters-backdrop"
+      [class.filters-backdrop--open]="filtersOpen()"
+      (click)="closeFilters()"
+      aria-hidden="true"
+    ></div>
+
+    <!-- Escritorio: filtros en línea · Móvil: hoja inferior que se desliza -->
+    <div
+      id="reports-filters-panel"
+      class="filters-row"
+      [class.filters-row--open]="filtersOpen()"
+      sgSheetDrag
+      [sheetBackdrop]="filtersBackdrop"
+      (sheetDismiss)="closeFilters()"
+      role="group"
+      aria-label="Más filtros"
+    >
+      <div class="sheet-header" data-sheet-handle>
+        <span class="sheet-handle" aria-hidden="true"></span>
+        <h2 class="sheet-title">Filtros</h2>
+        <button type="button" class="sheet-close" (click)="closeFilters()" aria-label="Cerrar filtros">
+          <sg-icon name="x" [size]="18" />
+        </button>
+      </div>
+
       <div class="filter-item filter-item--wide">
+        <span class="filter-label">Proyecto</span>
         <sg-select
           [options]="projectOptions"
           [value]="filters.projectId"
@@ -92,6 +182,7 @@
       </div>
 
       <div class="filter-item">
+        <span class="filter-label">Tipo de informe</span>
         <sg-select
           [options]="typeOptions"
           [value]="filters.type"
@@ -100,7 +191,7 @@
         />
       </div>
 
-      <div class="filter-item">
+      <div class="filter-item filter-item--status">
         <sg-select
           [options]="statusOptions"
           [value]="filters.status"
@@ -112,8 +203,20 @@
       @if (hasActiveFilters) {
         <sg-button class="btn-reset" variant="ghost" size="sm" (click)="resetFilters()" title="Limpiar todos los filtros" iconStart="x">Limpiar</sg-button>
       }
+
+      <div class="sheet-footer">
+        <sg-button variant="secondary" [fullWidth]="true" [disabled]="activeFilterCount() === 0" (click)="clearSheetFilters()">
+          Limpiar
+        </sg-button>
+        <sg-button variant="primary" [fullWidth]="true" (click)="closeFilters()">
+          Ver {{ filteredReports.length }} {{ filteredReports.length === 1 ? 'informe' : 'informes' }}
+        </sg-button>
+      </div>
     </div>
   </section>
+
+  <!-- Contenedor de consulta: la tabla aparece según el ancho disponible -->
+  <div class="reports-results">
 
   <!-- 4. Contenido: Tabla en Escritorio y Tarjetas en Móvil -->
   @if (filteredReports.length > 0) {
@@ -279,11 +382,22 @@
           </sg-button>
         } @else {
           @if (reportsService.canManage()) {
-            <sg-button class="btn btn--primary" (click)="openGenerateModal()" iconStart="plus">Generar informe</sg-button>
+            <sg-button class="btn btn--primary btn--create" (click)="openGenerateModal()" iconStart="plus">Generar informe</sg-button>
           }
         }
       </div>
     </div>
+  }
+  </div>
+
+  <!-- Móvil: acción principal fija al pie -->
+  @if (reportsService.canManage()) {
+    <footer class="reports-action-bar" aria-label="Acciones de informes">
+      <button type="button" class="reports-action-bar__btn" (click)="openGenerateModal()">
+        <sg-icon name="plus" [size]="20" />
+        <span>Generar informe</span>
+      </button>
+    </footer>
   }
 
   <!-- Modales -->

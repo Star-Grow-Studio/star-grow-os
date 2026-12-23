@@ -6,14 +6,14 @@
     aria-modal="true"
     aria-labelledby="recurrent-modal-title"
   >
-    <div class="recurrent-modal-dialog" (click)="$event.stopPropagation()">
+    <div class="recurrent-modal-dialog" sgSheetDrag (sheetDismiss)="closeModal.emit()" (click)="$event.stopPropagation()">
       <!-- Drag handle for mobile -->
-      <div class="recurrent-modal__handle-bar" aria-hidden="true">
+      <div class="recurrent-modal__handle-bar" data-sheet-handle aria-hidden="true">
         <span class="recurrent-modal__handle"></span>
       </div>
 
       <!-- Header -->
-      <header class="recurrent-modal__header">
+      <header class="recurrent-modal__header" data-sheet-handle>
         <div class="recurrent-modal__header-main">
           <div class="recurrent-modal__icon-box" aria-hidden="true">
             <sg-icon name="repeat" [size]="20" />

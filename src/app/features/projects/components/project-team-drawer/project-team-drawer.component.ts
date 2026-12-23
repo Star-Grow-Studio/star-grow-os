@@ -20,6 +20,7 @@ import {
   type TeamDirectoryPerson,
 } from '../../services/project-team-directory.service';
 import { TEAM_AVATAR_PALETTE } from '../../utils/project-mutations.util';
+import { SheetDragDirective } from '@shared/directives/sheet-drag.directive';
 
 interface DirectoryPerson {
   readonly id: string;
@@ -53,7 +54,7 @@ const PROJECT_ROLES: readonly string[] = [
 @Component({
   selector: 'sg-project-team-drawer',
   standalone: true,
-  imports: [CommonModule, FormsModule, IconComponent, SelectComponent],
+  imports: [SheetDragDirective, CommonModule, FormsModule, IconComponent, SelectComponent],
   templateUrl: './project-team-drawer.component.html',
   styleUrl: './project-team-drawer.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
