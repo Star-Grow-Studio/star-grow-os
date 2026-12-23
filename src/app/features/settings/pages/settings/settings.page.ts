@@ -6,6 +6,8 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { NotificationService } from '@core/notifications/services/notification.service';
 import { PushNotificationsService } from '@features/assignments/services/push-notifications.service';
 import { AccountSecurityComponent } from '../../components/account-security/account-security.component';
@@ -65,6 +67,8 @@ import {
 })
 export class SettingsPage {
   readonly settingsService = inject(SettingsService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   /** Cada quien ve solo las pestañas que su rol le permite usar. */
   readonly tabs = computed<readonly SettingsTabItem[]>(() =>
@@ -154,6 +158,11 @@ export class SettingsPage {
   readonly selectedMember = signal<OrganizationMember | null>(null);
 
   constructor() {
+    // La pestaña viaja en la URL (`?tab=profile`): se puede enlazar y sobrevive a recargas.
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const tab = tabFromParam(params.get('tab'));
+      if (tab) this.settingsService.setActiveTab(tab);
+    });
     // Los formularios siguen a lo que responde el servidor.
     effect(() => this.resetProfileForm());
     effect(() => this.resetOrgForm());
@@ -206,6 +215,12 @@ export class SettingsPage {
   // --- Acciones de navegación ---
   onSelectTab(tabId: string): void {
     this.settingsService.setActiveTab(tabId as SettingsTab);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab: tabToParam(tabId as SettingsTab) },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   // --- Acciones de Perfil ---
@@ -360,4 +375,18 @@ export class SettingsPage {
     if (roleCode === 'tenant_admin') return 'primary';
     return roleCode === 'team_lead' ? 'info' : 'neutral';
   }
+}
+
+/** Nombre de la pestaña en la URL: `profile` para el perfil, el id para el resto. */
+const PROFILE_PARAM = 'profile';
+
+function tabToParam(tab: SettingsTab): string {
+  return tab === 'perfil' ? PROFILE_PARAM : tab;
+}
+
+/** Pestaña pedida por `?tab=`; `null` si no corresponde a ninguna. */
+function tabFromParam(param: string | null): SettingsTab | null {
+  if (!param) return null;
+  const id = param === PROFILE_PARAM ? 'perfil' : param;
+  return SETTINGS_TABS.some((tab) => tab.id === id) ? (id as SettingsTab) : null;
 }

@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { describe, expect, it } from 'vitest';
 
 import { ALL_PERMISSIONS, provideSettingsFakes } from '../../testing/settings-fakes';
@@ -18,6 +19,35 @@ describe('SettingsPage', () => {
     expect(page.profileForm.firstName).toBe('Ana');
     expect(page.orgForm.name).toBe('Empresa Demo');
     expect(page.tabs().length).toBe(7);
+  });
+
+  it('abre la pestaña que pide ?tab= y la refleja en la URL al cambiar', async () => {
+    const { page, fixture } = await create();
+    const router = TestBed.inject(Router);
+
+    await router.navigateByUrl('/?tab=seguridad');
+    await fixture.whenStable();
+    expect(page.settingsService.activeTab()).toBe('seguridad');
+
+    await router.navigateByUrl('/?tab=profile');
+    await fixture.whenStable();
+    expect(page.settingsService.activeTab()).toBe('perfil');
+
+    page.onSelectTab('preferencias');
+    await fixture.whenStable();
+    expect(router.url).toBe('/?tab=preferencias');
+
+    page.onSelectTab('perfil');
+    await fixture.whenStable();
+    expect(router.url).toBe('/?tab=profile');
+  });
+
+  it('ignora una pestaña desconocida en la URL', async () => {
+    const { page, fixture } = await create();
+    page.onSelectTab('seguridad');
+    await TestBed.inject(Router).navigateByUrl('/?tab=no-existe');
+    await fixture.whenStable();
+    expect(page.settingsService.activeTab()).toBe('seguridad');
   });
 
   it('sin permisos solo deja la cuenta propia', async () => {

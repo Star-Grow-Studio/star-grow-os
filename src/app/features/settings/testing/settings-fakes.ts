@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
@@ -137,6 +138,7 @@ export function provideSettingsFakes(permissions: readonly string[]) {
   const tenant = { updateTenantIdentity: vi.fn(), tenant: () => ({ name: 'Empresa Demo' }) };
   TestBed.configureTestingModule({
     providers: [
+      provideRouter([]),
       { provide: ApiService, useValue: api },
       { provide: PushNotificationsService, useValue: { state: () => 'off', enable: vi.fn() } },
       { provide: AuthService, useValue: auth },
