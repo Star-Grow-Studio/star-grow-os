@@ -6,10 +6,14 @@
       <p class="page-description">
         Gestión de personal operativo, roles en campo, especialidades técnicas y asignación de proyectos.
       </p>
+      <!-- Móvil: total y cumplimiento en una línea (reemplaza las tarjetas) -->
+      <p class="page-summary">
+        {{ kpis.total }} {{ kpis.total === 1 ? 'colaborador' : 'colaboradores' }} · {{ kpis.avgPerformance }}% de cumplimiento
+      </p>
     </div>
 
     <div class="page-header__actions">
-      <sg-button class="btn btn--primary" (click)="openCreateModal()" iconStart="plus">Nuevo colaborador</sg-button>
+      <sg-button class="btn btn--primary btn--create" (click)="openCreateModal()" iconStart="plus">Nuevo colaborador</sg-button>
     </div>
   </header>
 
@@ -62,12 +66,13 @@
 
   <!-- 3. Barra de Búsqueda y Filtros -->
   <section class="toolbar-card" aria-label="Filtros del listado de colaboradores">
+    <div class="filters-toolbar">
     <div class="search-box">
       <sg-icon name="search" [size]="16" class="search-box__icon" />
       <input
-        type="text"
+        type="search"
         class="search-box__input"
-        placeholder="Buscar por nombre, correo, cargo, teléfono o especialidad…"
+        placeholder="Buscar nombre, cargo o especialidad"
         [value]="filters.search"
         (input)="onSearchInput($event)"
         aria-label="Buscar colaboradores"
@@ -77,8 +82,89 @@
       }
     </div>
 
-    <div class="filters-row">
+      <!-- Móvil: abre la hoja con el resto de filtros -->
+      <button
+        type="button"
+        class="filters-toggle"
+        [class.filters-toggle--active]="activeFilterCount() > 0"
+        (click)="openFilters()"
+        aria-controls="employees-filters-panel"
+        [attr.aria-expanded]="filtersOpen()"
+        [attr.aria-label]="activeFilterCount() > 0 ? 'Filtros, ' + activeFilterCount() + ' activos' : 'Filtros'"
+      >
+        <sg-icon name="filter" [size]="16" />
+        <span class="filters-toggle__label">Filtros</span>
+        @if (activeFilterCount() > 0) {
+          <span class="filters-toggle__count" aria-hidden="true">{{ activeFilterCount() }}</span>
+        }
+      </button>
+    </div>
+
+    <!-- Móvil: estado en chips con conteo (reemplazan los indicadores) -->
+    <div class="status-chips" role="radiogroup" aria-label="Estado del colaborador">
+      @for (chip of statusChips(); track chip.value) {
+        <button
+          type="button"
+          role="radio"
+          class="status-chip"
+          [class.status-chip--active]="filters.status === chip.value"
+          [attr.aria-checked]="filters.status === chip.value"
+          (click)="onFilterChange('status', chip.value)"
+        >
+          <span>{{ chip.label }}</span>
+          <span class="status-chip__count">{{ chip.count }}</span>
+        </button>
+      }
+    </div>
+
+    @if (activeChips().length > 0) {
+      <div class="active-chips" aria-label="Filtros aplicados">
+        @for (chip of activeChips(); track chip.key) {
+          <button
+            type="button"
+            class="active-chip"
+            (click)="onFilterChange(chip.key, 'all')"
+            [attr.aria-label]="'Quitar filtro ' + chip.label"
+          >
+            <span class="active-chip__label">{{ chip.label }}</span>
+            <sg-icon name="x" [size]="12" />
+          </button>
+        }
+        @if (activeChips().length > 1) {
+          <button type="button" class="active-chips__clear" (click)="clearSheetFilters()">Limpiar</button>
+        }
+      </div>
+    }
+
+    <div
+      #filtersBackdrop
+      class="filters-backdrop"
+      [class.filters-backdrop--open]="filtersOpen()"
+      (click)="closeFilters()"
+      aria-hidden="true"
+    ></div>
+
+    <!-- Escritorio: filtros en línea · Móvil: hoja inferior que se desliza -->
+    <div
+      id="employees-filters-panel"
+      class="filters-row"
+      [class.filters-row--open]="filtersOpen()"
+      sgSheetDrag
+      [sheetBackdrop]="filtersBackdrop"
+      (sheetDismiss)="closeFilters()"
+      role="group"
+      aria-label="Más filtros"
+    >
+      <div class="sheet-header" data-sheet-handle>
+        <span class="sheet-handle" aria-hidden="true"></span>
+        <h2 class="sheet-title">Filtros</h2>
+        <button type="button" class="sheet-close" (click)="closeFilters()" aria-label="Cerrar filtros">
+          <sg-icon name="x" [size]="18" />
+        </button>
+      </div>
+
       <div class="filter-item filter-item--wide">
+        <span class="filter-label">Proyecto</span>
         <sg-select
           [options]="projectOptions"
           [value]="filters.projectId"
@@ -87,7 +173,7 @@
         />
       </div>
 
-      <div class="filter-item">
+      <div class="filter-item filter-item--status">
         <sg-select
           [options]="statusOptions"
           [value]="filters.status"
@@ -97,6 +183,7 @@
       </div>
 
       <div class="filter-item">
+        <span class="filter-label">Especialidad</span>
         <sg-select
           [options]="specialtyOptions"
           [value]="filters.specialty"
@@ -108,6 +195,15 @@
       @if (hasActiveFilters) {
         <sg-button class="btn-reset" variant="ghost" size="sm" (click)="resetFilters()" title="Limpiar todos los filtros" iconStart="x">Limpiar</sg-button>
       }
+
+      <div class="sheet-footer">
+        <sg-button variant="secondary" [fullWidth]="true" [disabled]="activeFilterCount() === 0" (click)="clearSheetFilters()">
+          Limpiar
+        </sg-button>
+        <sg-button variant="primary" [fullWidth]="true" (click)="closeFilters()">
+          Ver {{ filteredEmployees.length }} {{ filteredEmployees.length === 1 ? 'colaborador' : 'colaboradores' }}
+        </sg-button>
+      </div>
     </div>
 
     <!-- Conmutador de vista -->
@@ -424,6 +520,14 @@
     (edit)="closeDetailModal(); openEditModal($event)"
     (toggleStatus)="handleToggleStatus($event)"
   />
+
+  <!-- Móvil: acción principal fija al pie -->
+  <footer class="employees-action-bar" aria-label="Acciones de colaboradores">
+    <button type="button" class="employees-action-bar__btn" (click)="openCreateModal()">
+      <sg-icon name="plus" [size]="20" />
+      <span>Nuevo colaborador</span>
+    </button>
+  </footer>
 
   <!-- Modal confirmación de eliminación -->
   @if (employeePendingDelete(); as target) {

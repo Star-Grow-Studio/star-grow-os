@@ -27,6 +27,7 @@ import {
 } from '../../services/recurrent-tasks-api.service';
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { NumberFieldComponent } from '@shared/components/number-field/number-field.component';
+import { SheetDragDirective } from '@shared/directives/sheet-drag.directive';
 
 interface WeekdayOption {
   readonly index: number;
@@ -47,7 +48,7 @@ const WEEKDAYS: readonly WeekdayOption[] = [
 @Component({
   selector: 'sg-recurrent-task-modal',
   standalone: true,
-  imports: [NumberFieldComponent, ButtonComponent, CommonModule, FormsModule, IconComponent, SelectComponent],
+  imports: [SheetDragDirective, NumberFieldComponent, ButtonComponent, CommonModule, FormsModule, IconComponent, SelectComponent],
   templateUrl: './recurrent-task-modal.component.html',
   styleUrl: './recurrent-task-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -88,9 +88,24 @@ export class EvidenceService {
     return this.evidences().find((e) => e.id === id) ?? null;
   });
 
-  readonly filteredEvidences = computed<readonly EvidenceItem[]>(() => {
-    const list = this.evidences();
-    const filters = this.activeFilters();
+  readonly filteredEvidences = computed<readonly EvidenceItem[]>(() =>
+    this.applyFilters(this.evidences(), this.activeFilters()),
+  );
+
+  /**
+   * Cuántas evidencias hay de cada estado con el resto de filtros aplicados: lo
+   * que mostraría cada chip de estado si se eligiera.
+   */
+  readonly statusCounts = computed<Record<'all' | EvidenceStatus, number>>(() => {
+    const list = this.applyFilters(this.evidences(), { ...this.activeFilters(), status: 'all' });
+    const counts: Record<'all' | EvidenceStatus, number> = { all: list.length, pending: 0, approved: 0, rejected: 0 };
+    for (const item of list) {
+      counts[item.status] = (counts[item.status] ?? 0) + 1;
+    }
+    return counts;
+  });
+
+  private applyFilters(list: readonly EvidenceItem[], filters: EvidenceFilters): readonly EvidenceItem[] {
     const search = filters.search.trim().toLowerCase();
 
     return list.filter((item) => {
@@ -154,7 +169,7 @@ export class EvidenceService {
 
       return true;
     });
-  });
+  }
 
   readonly kpis = computed<EvidenceKPIs>(() => {
     const list = this.evidences();

@@ -170,3 +170,9 @@
 .sg-no-scroll {
   overflow: hidden;
 }
+
+// Asa de hojas inferiores (sgSheetDrag): el gesto es del panel, no del scroll.
+[data-sheet-handle] {
+  touch-action: none;
+  user-select: none;
+}

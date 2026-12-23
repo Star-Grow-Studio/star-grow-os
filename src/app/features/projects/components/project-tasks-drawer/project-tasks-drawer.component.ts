@@ -28,6 +28,7 @@ import type {
   ProjectTaskStatus,
 } from '../../models/project.model';
 import { DateFieldComponent } from '@shared/components/date-field/date-field.component';
+import { SheetDragDirective } from '@shared/directives/sheet-drag.directive';
 
 interface DraftTaskItem {
   readonly id: string;
@@ -70,7 +71,7 @@ const SHORT_MONTHS = [
 @Component({
   selector: 'sg-project-tasks-drawer',
   standalone: true,
-  imports: [DateFieldComponent, CommonModule, FormsModule, IconComponent, SelectComponent],
+  imports: [SheetDragDirective, DateFieldComponent, CommonModule, FormsModule, IconComponent, SelectComponent],
   templateUrl: './project-tasks-drawer.component.html',
   styleUrl: './project-tasks-drawer.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

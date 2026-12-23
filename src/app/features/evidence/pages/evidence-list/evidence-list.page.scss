@@ -1,3 +1,5 @@
+@use 'mobile-filters';
+
 .evidence-page {
   display: flex;
   flex-direction: column;
@@ -141,6 +143,76 @@
 .filter-dropdown-item {
   min-width: 160px;
   flex: 1 1 160px;
+}
+
+// Búsqueda + botón «Filtros» (este último solo en móvil).
+.filters-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1 1 220px;
+  min-width: 0;
+
+  .search-field {
+    min-width: 0;
+  }
+}
+
+// Piezas exclusivas de la versión móvil: en escritorio los filtros van en línea.
+@include mobile-filters.desktop;
+
+// --- Móvil: barra compacta, chips de estado y hoja inferior con el resto ------
+@media (max-width: 768px) {
+  @include mobile-filters.mobile('.filters-dropdowns', 0.75rem);
+
+  .filters-card {
+    flex-direction: column;
+    flex-wrap: nowrap; // con wrap, cada línea mide lo que su contenido y se desborda
+    align-items: stretch;
+    gap: 0.625rem;
+    padding: 0.75rem;
+    border-radius: 14px;
+  }
+
+  .filters-toolbar {
+    flex: none;
+
+    .search-field {
+      flex: 1 1 auto;
+      min-width: 0;
+      padding-block: 0.55rem;
+    }
+
+    .search-input {
+      font-size: 1rem; // 16px: evita el zoom automático de iOS al enfocar
+    }
+  }
+
+  .filters-dropdowns .filter-dropdown-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    flex: none;
+    min-width: 0;
+    width: 100%;
+  }
+
+  // En móvil el estado ya está en los chips y la limpieza en la hoja.
+  .filter-dropdown-item--status,
+  .btn-reset-filters {
+    display: none;
+  }
+}
+
+// Teléfonos angostos: el botón queda en icono + contador y la búsqueda gana espacio.
+@media (max-width: 420px) {
+  .filters-toggle {
+    padding: 0 0.7rem;
+  }
+
+  .filters-toggle__label {
+    display: none;
+  }
 }
 
 // 3. Barra de Resumen y Conmutador de Visualización (Figma 63:63181)

@@ -23,7 +23,7 @@
       @if (permissions.canCreate()) {
         <a
           routerLink="/app/projects/new"
-          class="projects-page__btn projects-page__btn--primary"
+          class="projects-page__btn projects-page__btn--primary projects-page__btn--create"
         >
           <sg-icon name="plus" [size]="18" />
           <span>Nuevo proyecto</span>
@@ -206,7 +206,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (project of projects(); track project.id; let idx = $index) {
+            @for (project of projects(); track project.id) {
               <tr class="projects-table__row" (click)="navigateToDetail(project.id)">
                 <td class="projects-table__cell--project">
                   <span class="projects-table__name">{{ project.name }}</span>
@@ -256,7 +256,9 @@
                     @if (activeMenuProjectId() === project.id) {
                       <div
                         class="projects-action-menu"
-                        [class.projects-action-menu--upward]="idx >= projects().length - 2 && projects().length > 2"
+                        [style.top.px]="actionMenuPosition()?.top"
+                        [style.bottom.px]="actionMenuPosition()?.bottom"
+                        [style.right.px]="actionMenuPosition()?.right"
                       >
                         <button
                           type="button"
@@ -453,6 +455,15 @@
     (closed)="closeFilterDrawer()"
     (filterApplied)="handleFilterApplied($event)"
   />
+
+  @if (permissions.canCreate()) {
+    <footer class="projects-page__footer" aria-label="Acciones de proyectos">
+      <a routerLink="/app/projects/new" class="projects-page__footer-btn">
+        <sg-icon name="plus" [size]="20" />
+        <span>Nuevo proyecto</span>
+      </a>
+    </footer>
+  }
 
   <sg-project-archive-modal
     [isOpen]="archiveTarget() !== null"

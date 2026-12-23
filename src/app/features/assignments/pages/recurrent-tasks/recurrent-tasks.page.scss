@@ -1,4 +1,6 @@
 @use 'breakpoints' as bp;
+@use 'mobile-action-bar' as action-bar;
+@use 'mobile-filters';
 
 .recurrent-page {
   display: flex;
@@ -650,16 +652,6 @@
     line-height: 1.4;
   }
 
-  &__meta {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px 12px;
-    padding: 10px 12px;
-    border-radius: var(--radius-base);
-    background: var(--color-surface-sunken);
-    border: 1px solid var(--color-border-soft);
-  }
-
   &__footer {
     display: flex;
     align-items: center;
@@ -673,26 +665,6 @@
     align-items: center;
     gap: 4px;
     margin-left: auto;
-  }
-}
-
-.mobile-meta-item {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-
-  &__label {
-    font-size: 0.675rem;
-    font-weight: 600;
-    color: var(--color-text-subtle);
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-  }
-
-  &__val {
-    font-size: 0.775rem;
-    font-weight: 500;
-    color: var(--color-text-strong);
   }
 }
 
@@ -1020,3 +992,146 @@
 
 .recurrent-table th:first-child { border-top-left-radius: calc(var(--radius-lg) - 1px); }
 .recurrent-table th:last-child { border-top-right-radius: calc(var(--radius-lg) - 1px); }
+
+// =============================================================================
+// Móvil: misma pauta que Evidencias y Asignaciones. Búsqueda + «Filtros», chips
+// de estado con conteo, hoja inferior deslizable y la acción principal al pie.
+// =============================================================================
+.filters-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 230px;
+  min-width: 0;
+
+  .search-box {
+    flex: 1 1 auto;
+  }
+}
+
+.page-summary,
+.recurrent-action-bar {
+  display: none;
+}
+
+@include mobile-filters.desktop;
+
+.mobile-task-card__facts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+  }
+}
+
+.mobile-task-card__fact {
+  overflow: hidden;
+  color: var(--color-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  @include mobile-filters.mobile('.filters-row');
+
+  .recurrent-page {
+    gap: 14px;
+    @include action-bar.page-padding;
+  }
+
+  // Encabezado: título + botón de plantillas en icono; la descripción sobra.
+  .page-header {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 12px;
+
+    &__info {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    &__actions {
+      flex-shrink: 0;
+    }
+  }
+
+  .page-title {
+    margin: 0;
+    font-size: 1.5rem;
+  }
+
+  .page-description,
+  .btn--create,
+  .btn--templates .btn__label {
+    display: none;
+  }
+
+  .page-summary {
+    display: block;
+    margin: 2px 0 0;
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  // Los chips de estado (con conteo) reemplazan las tarjetas de resumen.
+  .summary-grid {
+    display: none;
+  }
+
+  .recurrent-action-bar {
+    @include action-bar.bar;
+  }
+
+  .recurrent-action-bar__btn {
+    @include action-bar.button;
+    @include action-bar.button-primary;
+  }
+
+  .toolbar-card {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px;
+
+    .search-box {
+      min-width: 0;
+      height: 44px;
+      max-height: none;
+    }
+  }
+
+  .filters-toolbar {
+    flex: none;
+  }
+
+  .search-box__input {
+    font-size: 16px; // evita el zoom automático de iOS
+  }
+
+  // El estado va en los chips y la limpieza en el pie de la hoja.
+  .filter-item--status,
+  .btn-reset {
+    display: none;
+  }
+
+  // En el estado vacío la acción de crear ya está en la barra inferior.
+  .empty-card__create {
+    display: none;
+  }
+
+  .empty-card {
+    padding: 32px 20px;
+  }
+}

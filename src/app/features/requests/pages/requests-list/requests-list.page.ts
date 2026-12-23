@@ -1,14 +1,16 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
+  effect,
   inject,
   signal,
   type Signal,
 } from '@angular/core';
 import { DateFormatService } from '@core/preferences/date-format.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule } from '@angular/common';
+import { CommonModule, DOCUMENT } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 
 import { IconComponent } from '@shared/components/icon/icon.component';
@@ -31,11 +33,19 @@ import {
 } from '../../models/request.model';
 import { PortalConfigDrawerComponent } from '../../components/portal-config-drawer/portal-config-drawer.component';
 import { ButtonComponent } from '@shared/components/button/button.component';
+import {
+  DropdownComponent,
+  DropdownTriggerDirective,
+} from '@shared/components/dropdown/dropdown.component';
+import { SheetDragDirective } from '@shared/directives/sheet-drag.directive';
+
+/** Filtros de la hoja móvil (el estado va en chips y la búsqueda arriba). */
+type SheetFilterKey = 'project' | 'category' | 'assignee';
 
 @Component({
   selector: 'sg-requests-list-page',
   standalone: true,
-  imports: [ButtonComponent, 
+  imports: [SheetDragDirective, DropdownComponent, DropdownTriggerDirective, ButtonComponent, 
     CommonModule,
     RouterLink,
     IconComponent,
@@ -46,6 +56,7 @@ import { ButtonComponent } from '@shared/components/button/button.component';
   templateUrl: './requests-list.page.html',
   styleUrl: './requests-list.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown.escape)': 'closeFilters()' },
 })
 export class RequestsListPage {
   private readonly dates = inject(DateFormatService);
@@ -120,18 +131,64 @@ export class RequestsListPage {
       this.assigneeFilter() !== 'all'
   );
 
-  readonly filteredRequests = computed(() => {
-    const filters: RequestFilters = {
+  readonly filteredRequests = computed(() => this.requestsService.getRequests(this.filters(this.statusFilter())));
+
+  // --- Móvil: chips de estado y hoja de filtros ------------------------------
+  readonly filtersOpen = signal(false);
+
+  /**
+   * Un chip por estado con su conteo (con los demás filtros aplicados). Solo se
+   * muestran los estados que tienen novedades, «Todas» y el elegido, para no
+   * llenar la fila de chips en cero.
+   */
+  readonly statusChips = computed(() => {
+    const base = this.requestsService.getRequests(this.filters('all'));
+    const selected = this.statusFilter();
+    return this.statusOptions
+      .map((option) => ({
+        value: option.value as RequestStatus | 'all',
+        label: option.value === 'all' ? 'Todas' : option.label,
+        count: option.value === 'all' ? base.length : base.filter((r) => r.status === option.value).length,
+      }))
+      .filter((chip) => chip.value === 'all' || chip.value === selected || chip.count > 0);
+  });
+
+  readonly activeChips = computed<readonly { key: SheetFilterKey; label: string }[]>(() => {
+    const label = (options: readonly SelectOption[], value: string) =>
+      (options.find((o) => o.value === value)?.label ?? value).replace(/^[^:]+:\s*/, '');
+    const chips: { key: SheetFilterKey; label: string }[] = [];
+    if (this.projectFilter() !== 'all') {
+      chips.push({ key: 'project', label: label(this.projectOptions(), this.projectFilter()) });
+    }
+    if (this.categoryFilter() !== 'all') {
+      chips.push({ key: 'category', label: label(this.categoryOptions, this.categoryFilter()) });
+    }
+    if (this.assigneeFilter() !== 'all') {
+      chips.push({ key: 'assignee', label: label(this.assigneeOptions(), this.assigneeFilter()) });
+    }
+    return chips;
+  });
+
+  readonly activeFilterCount = computed(() => this.activeChips().length);
+
+  private filters(status: RequestStatus | 'all'): RequestFilters {
+    return {
       search: this.searchTerm(),
       projectId: this.projectFilter(),
-      status: this.statusFilter(),
+      status,
       category: this.categoryFilter(),
       assignedEmployeeId: this.assigneeFilter(),
     };
-    return this.requestsService.getRequests(filters);
-  });
+  }
 
   constructor() {
+    // Con la hoja de filtros abierta la página de fondo no se desplaza.
+    const body = inject(DOCUMENT).body;
+    effect(() => {
+      body.style.overflow = this.filtersOpen() ? 'hidden' : '';
+    });
+    inject(DestroyRef).onDestroy(() => (body.style.overflow = ''));
+
     this.kpis = this.requestsService.kpis;
     this.allRequests = this.requestsService.requests;
     this.collaborators = this.requestsService.collaborators;
@@ -156,6 +213,27 @@ export class RequestsListPage {
 
   setCategoryFilter(value: string): void {
     this.categoryFilter.set(value as RequestCategory | 'all');
+  }
+
+  removeChip(key: SheetFilterKey): void {
+    if (key === 'project') this.projectFilter.set('all');
+    else if (key === 'category') this.categoryFilter.set('all');
+    else this.assigneeFilter.set('all');
+  }
+
+  openFilters(): void {
+    this.filtersOpen.set(true);
+  }
+
+  closeFilters(): void {
+    this.filtersOpen.set(false);
+  }
+
+  /** Limpia los filtros de la hoja; conserva la búsqueda y el estado. */
+  clearSheetFilters(): void {
+    this.projectFilter.set('all');
+    this.categoryFilter.set('all');
+    this.assigneeFilter.set('all');
   }
 
   resetFilters(): void {

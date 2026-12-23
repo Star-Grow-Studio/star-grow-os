@@ -1,3 +1,5 @@
+@use 'mobile-action-bar' as action-bar;
+
 .project-areas {
   display: flex;
   flex-direction: column;
@@ -71,6 +73,10 @@
     color: var(--color-text-muted);
   }
 
+  &__summary {
+    display: none;
+  }
+
   &__subtitle {
     margin: 0;
     font-size: 13.5px;
@@ -127,7 +133,6 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px;
     width: 100%;
-    @media (max-width: 768px) { grid-template-columns: 1fr; }
   }
 
   &__toolbar {
@@ -148,7 +153,7 @@
     align-items: center;
     gap: 8px;
     flex: 1;
-    min-width: 240px;
+    min-width: min(240px, 100%);
     position: relative;
   }
 
@@ -162,6 +167,7 @@
     color: var(--color-text-strong);
     outline: none;
     &::placeholder { color: var(--color-text-subtle); }
+    &::-webkit-search-cancel-button { display: none; } // ya hay botón propio para limpiar
   }
 
   &__search-clear {
@@ -302,11 +308,10 @@
   border: 1px solid var(--color-border);
   border-radius: 16px;
   overflow: hidden;
-  transition: all 0.2s ease;
-  box-shadow: var(--shadow-xs);
+  transition: border-color 0.2s ease;
 
   &:hover { border-color: var(--color-border-strong); }
-  &--expanded { border-color: var(--color-border-strong); box-shadow: var(--shadow-sm); }
+  &--expanded { border-color: var(--color-border-strong); }
 
   &__header {
     display: flex;
@@ -390,6 +395,9 @@
   }
 
   &__actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+  // Texto corto del botón de subárea: solo en móvil.
+  .action-btn__label-short { display: none; }
 }
 
 .subareas-wrapper {
@@ -437,7 +445,7 @@
   border-radius: 10px;
   position: relative;
   transition: all 0.15s ease;
-  &:hover { border-color: var(--color-border); box-shadow: var(--shadow-xs); }
+  &:hover { border-color: var(--color-border); }
 }
 
 .subarea-tree-connector {
@@ -506,6 +514,160 @@
 }
 
 .subarea-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+/* --- Footer de acciones: solo móvil ------------------------------------------ */
+.project-areas__footer {
+  display: none;
+}
+
+/* --- Móvil -------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  .project-areas {
+    @include action-bar.page-padding;
+
+    // «Volver» ya está en la ruta de navegación y la acción principal va al pie.
+    &__actions {
+      display: none;
+    }
+
+    &__footer {
+      @include action-bar.bar;
+    }
+
+    &__footer-btn {
+      @include action-bar.button;
+      @include action-bar.button-primary;
+    }
+
+    &__toast {
+      top: 16px;
+      right: 16px;
+      left: 16px;
+    }
+
+    &__title {
+      font-size: 22px;
+    }
+
+    // El código ya está en la ruta de navegación.
+    &__badge-project {
+      display: none;
+    }
+
+    &__summary {
+      display: block;
+      margin: 2px 0 0;
+      color: var(--color-text-muted);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    &__tool-btn-label {
+      display: none;
+    }
+
+    // El resumen de una línea bajo el título los reemplaza.
+    &__kpis {
+      display: none;
+    }
+
+    &__toolbar {
+      flex-wrap: nowrap;
+      gap: 8px;
+      padding: 6px 6px 6px 12px;
+    }
+
+    &__search-wrap {
+      min-width: 0;
+    }
+
+    &__search-input {
+      min-width: 0;
+      font-size: 16px; // evita el zoom automático de iOS
+    }
+
+    &__tool-btn {
+      flex-shrink: 0;
+      height: 36px;
+      padding: 0 10px;
+    }
+  }
+
+  // Tarjeta de área: identidad arriba y acciones en su propia fila, sin desbordar.
+  .area-card {
+    &__header {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 10px 8px;
+      padding: 12px;
+    }
+
+    &__identity {
+      gap: 10px;
+    }
+
+    &__name {
+      overflow-wrap: anywhere;
+    }
+
+    &__actions {
+      grid-column: 1 / -1;
+      justify-content: flex-end;
+      gap: 2px;
+      padding-top: 8px;
+      border-top: 1px solid var(--color-border-soft);
+
+      .action-btn--subarea {
+        margin-right: auto;
+      }
+
+      // «+ Subárea»; sin subáreas el bloque vacío ya ofrece agregar.
+      .action-btn__label {
+        display: none;
+      }
+
+      .action-btn__label-short {
+        display: inline;
+      }
+
+      .action-btn--subarea-empty {
+        display: none;
+      }
+    }
+  }
+
+  .subareas-wrapper {
+    padding: 10px 12px 12px;
+  }
+
+  .subareas-empty {
+    padding: 8px 8px 8px 14px;
+
+    &__btn {
+      min-height: 36px;
+      padding: 0 8px;
+    }
+  }
+
+  // En móvil no hay sangría para el árbol: se ocultan las líneas de rama.
+  .subarea-tree-connector {
+    display: none;
+  }
+
+  .subarea-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .subarea-actions {
+    justify-content: flex-end;
+    gap: 2px;
+    padding-top: 6px;
+    border-top: 1px solid var(--color-border-soft);
+  }
+}
 
 @keyframes toastIn {
   from { opacity: 0; transform: translateY(-10px); }

@@ -1,0 +1,74 @@
+// Barra de acciones fija al pie en móvil, estilo iOS: fondo translúcido con
+// desenfoque, botones de 50px al alcance del pulgar y área segura del iPhone.
+// Uso: el contenedor incluye `page-padding()` y la barra `bar()`; cada botón `button()`.
+
+// Alto que ocupa la barra, para reservarlo al final del contenido.
+$reserved: calc(96px + env(safe-area-inset-bottom));
+
+@mixin page-padding {
+  padding-bottom: $reserved;
+}
+
+@mixin bar($columns: 1fr) {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: var(--z-sticky);
+  display: grid;
+  grid-template-columns: $columns;
+  gap: 10px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top: 0.5px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+
+@mixin button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.12s ease,
+    opacity 0.12s ease;
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+    opacity: 0.85;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus-ring, var(--color-primary));
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+@mixin button-primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+@mixin button-secondary {
+  background: var(--color-surface-muted);
+  color: var(--color-text-strong);
+}

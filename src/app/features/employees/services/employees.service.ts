@@ -9,6 +9,7 @@ import type {
   CreateEmployeeDto,
   Employee,
   EmployeeFilters,
+  EmployeeStatus,
   UpdateEmployeeDto,
 } from '../models/employee.model';
 
@@ -143,9 +144,19 @@ export class EmployeesService {
   ];
 
   // Filtros aplicados
-  readonly filteredEmployees = computed<readonly Employee[]>(() => {
-    const list = this.employees();
-    const { search, projectId, status, specialty } = this.filters();
+  readonly filteredEmployees = computed<readonly Employee[]>(() =>
+    this.applyFilters(this.employees(), this.filters()),
+  );
+
+  /** Conteo por estado con los demás filtros aplicados (chips de la vista móvil). */
+  readonly statusCounts = computed<Record<'all' | EmployeeStatus, number>>(() => {
+    const base = this.applyFilters(this.employees(), { ...this.filters(), status: 'all' });
+    const count = (status: EmployeeStatus) => base.filter((e) => e.status === status).length;
+    return { all: base.length, in_field: count('in_field'), active: count('active'), inactive: count('inactive') };
+  });
+
+  private applyFilters(list: readonly Employee[], filters: EmployeeFilters): readonly Employee[] {
+    const { search, projectId, status, specialty } = filters;
     const q = search.trim().toLowerCase();
 
     return list.filter((emp) => {
@@ -189,7 +200,7 @@ export class EmployeesService {
 
       return true;
     });
-  });
+  }
 
   readonly selectedEmployee = computed<Employee | null>(() => {
     const id = this.selectedEmployeeId();

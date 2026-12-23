@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 
@@ -15,6 +24,7 @@ import {
 } from '../../services/assignments-api.service';
 import { PushNotificationsService } from '../../services/push-notifications.service';
 import { ButtonComponent } from '@shared/components/button/button.component';
+import { SheetDragDirective } from '@shared/directives/sheet-drag.directive';
 
 const NO_FILTERS: AssignmentFilters = {
   search: '',
@@ -29,14 +39,33 @@ const NO_FILTERS: AssignmentFilters = {
 
 const PAGE_SIZE = 6;
 
+/** Chips de estado de la vista móvil; «incumplimiento» filtra por la marca, no por estado. */
+type StatusChipValue = 'all' | 'in_progress' | 'pending' | 'completed' | 'overdue' | 'non_compliant';
+const STATUS_CHIPS: readonly { readonly value: StatusChipValue; readonly label: string }[] = [
+  { value: 'all', label: 'Todas' },
+  { value: 'in_progress', label: 'En curso' },
+  { value: 'pending', label: 'Pendientes' },
+  { value: 'overdue', label: 'Vencidas' },
+  { value: 'completed', label: 'Completadas' },
+  { value: 'non_compliant', label: 'Con incumplimiento' },
+];
+
+/** Filtros que van en la hoja inferior (móvil) y se muestran como chips removibles. */
+type SheetFilterKey = 'projectId' | 'areaId' | 'subareaId' | 'collaboratorId' | 'period';
+interface ActiveChip {
+  readonly key: SheetFilterKey;
+  readonly label: string;
+}
+
 /** Listado en vivo con métricas y filtros: la empresa ve todas y crea; el colaborador, las suyas. */
 @Component({
   selector: 'sg-assignment-board',
   standalone: true,
-  imports: [ButtonComponent, RouterLink, IconComponent, SelectComponent],
+  imports: [SheetDragDirective, ButtonComponent, RouterLink, IconComponent, SelectComponent],
   templateUrl: './assignment-board.page.html',
   styleUrl: '../assignments-list/assignments-list.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown.escape)': 'closeFilters()' },
 })
 export class AssignmentBoardPage {
   private readonly service = inject(AssignmentsApiService);
@@ -72,13 +101,59 @@ export class AssignmentBoardPage {
     };
   });
 
-  protected readonly filteredAssignments = computed(() => {
+  protected readonly filteredAssignments = computed(() =>
+    this.applyFilters(this.all(), this.activeFilters()),
+  );
+
+  /** Hoja de filtros (móvil). */
+  protected readonly filtersOpen = signal(false);
+
+  /** Conteos por chip con los demás filtros aplicados, para que el número anticipe el resultado. */
+  protected readonly statusChips = computed(() => {
+    const base = this.applyFilters(this.all(), {
+      ...this.activeFilters(),
+      status: 'all',
+      onlyNonCompliant: false,
+    });
+    const count = (value: StatusChipValue): number => {
+      if (value === 'all') return base.length;
+      if (value === 'non_compliant') return base.filter((a) => a.hasNonCompliance).length;
+      if (value === 'overdue') return base.filter((a) => a.overdue).length;
+      return base.filter((a) => !a.overdue && a.status === value).length;
+    };
+    return STATUS_CHIPS.map((chip) => ({ ...chip, count: count(chip.value) }));
+  });
+
+  protected readonly activeStatusChip = computed<StatusChipValue>(() => {
     const f = this.activeFilters();
+    if (f.onlyNonCompliant) return 'non_compliant';
+    return STATUS_CHIPS.some((c) => c.value === f.status) ? (f.status as StatusChipValue) : 'all';
+  });
+
+  protected readonly activeChips = computed<readonly ActiveChip[]>(() => {
+    const f = this.activeFilters();
+    const label = (options: readonly SelectOption[], value: string) =>
+      (options.find((o) => o.value === value)?.label ?? value).replace(/^[^:]+:\s*/, '');
+    const sources: readonly [SheetFilterKey, readonly SelectOption[]][] = [
+      ['projectId', this.projectFilterOptions()],
+      ['areaId', this.areaFilterOptions()],
+      ['subareaId', this.subareaFilterOptions()],
+      ['collaboratorId', this.collaboratorFilterOptions()],
+      ['period', this.dateFilterOptions],
+    ];
+    return sources
+      .filter(([key]) => f[key] !== 'all')
+      .map(([key, options]) => ({ key, label: label(options, f[key]) }));
+  });
+
+  protected readonly activeFilterCount = computed(() => this.activeChips().length);
+
+  private applyFilters(list: readonly Assignment[], f: AssignmentFilters): readonly Assignment[] {
     const term = f.search.trim().toLowerCase();
     const [from, to] = periodRange(f.period);
     const matches = (filter: string, value: string | null) => filter === 'all' || filter === value;
 
-    return this.all().filter(
+    return list.filter(
       (a) =>
         (!f.onlyNonCompliant || a.hasNonCompliance) &&
         (!term || `${a.title} ${a.code} ${a.projectName} ${a.assigneeName}`.toLowerCase().includes(term)) &&
@@ -90,7 +165,7 @@ export class AssignmentBoardPage {
         a.dueDate >= from &&
         a.dueDate <= to,
     );
-  });
+  }
 
   protected readonly totalPages = computed(() =>
     Math.max(1, Math.ceil(this.filteredAssignments().length / PAGE_SIZE)),
@@ -146,6 +221,13 @@ export class AssignmentBoardPage {
   });
 
   constructor() {
+    // Con la hoja abierta la página de fondo no se desplaza.
+    const body = inject(DOCUMENT).body;
+    effect(() => {
+      body.style.overflow = this.filtersOpen() ? 'hidden' : '';
+    });
+    inject(DestroyRef).onDestroy(() => (body.style.overflow = ''));
+
     this.load();
     void this.push.refresh();
     this.service
@@ -176,6 +258,36 @@ export class AssignmentBoardPage {
 
   protected onToggleNonComplianceFilter(): void {
     this.activeFilters.update((f) => ({ ...f, onlyNonCompliant: !f.onlyNonCompliant }));
+    this.page.set(1);
+  }
+
+  protected selectStatusChip(value: StatusChipValue): void {
+    this.activeFilters.update((f) => ({
+      ...f,
+      status: value === 'non_compliant' ? 'all' : value,
+      onlyNonCompliant: value === 'non_compliant',
+    }));
+    this.page.set(1);
+  }
+
+  protected openFilters(): void {
+    this.filtersOpen.set(true);
+  }
+
+  protected closeFilters(): void {
+    this.filtersOpen.set(false);
+  }
+
+  /** Limpia los filtros de la hoja; conserva la búsqueda y el chip de estado. */
+  protected clearSheetFilters(): void {
+    this.activeFilters.update((f) => ({
+      ...f,
+      projectId: 'all',
+      areaId: 'all',
+      subareaId: 'all',
+      collaboratorId: 'all',
+      period: 'all',
+    }));
     this.page.set(1);
   }
 

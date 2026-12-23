@@ -20,6 +20,7 @@ import { IconComponent } from '@shared/components/icon/icon.component';
 import { SelectComponent, type SelectOption } from '@shared/components/select/select.component';
 import { AreasService } from '../../services/areas.service';
 import type { CreateProjectPhotoDto, ProjectItem, ProjectPhoto } from '../../models/project.model';
+import { SheetDragDirective } from '@shared/directives/sheet-drag.directive';
 
 interface StagedPhotoItem {
   readonly id: string;
@@ -42,7 +43,7 @@ const JPEG_QUALITY = 0.82;
 @Component({
   selector: 'sg-project-photos-drawer',
   standalone: true,
-  imports: [CommonModule, FormsModule, IconComponent, SelectComponent],
+  imports: [SheetDragDirective, CommonModule, FormsModule, IconComponent, SelectComponent],
   templateUrl: './project-photos-drawer.component.html',
   styleUrl: './project-photos-drawer.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
