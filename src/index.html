@@ -2,7 +2,7 @@
 <html lang="es">
   <head>
     <meta charset="utf-8" />
-    <title>Star Grow OS</title>
+    <title>Cargando…</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta
@@ -11,19 +11,33 @@
     />
     <!-- Color de la interfaz del navegador/PWA. ThemeService lo actualiza con el color del tenant. -->
     <meta name="theme-color" content="#4f46e5" />
-    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <!-- Icono genérico; con sesión se cambia por el logo de la empresa (abajo y en ThemeService). -->
+    <link rel="icon" href="icons/icon.svg" data-default="icons/icon.svg" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icons/icon-192x192.png" />
-    <!-- Color de la última empresa (lo guarda ThemeService), para no arrancar con otro. -->
+    <!-- Color y tema de la última empresa (los guarda ThemeService), para no arrancar con otros. -->
     <script>
-      try {
-        var color = JSON.parse(localStorage.getItem('sgo.theme.brand')).colors.primary;
-        if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color)) {
-          document.documentElement.style.setProperty('--color-primary', color);
+      (function () {
+        function read(key) {
+          try {
+            return JSON.parse(localStorage.getItem(key));
+          } catch (e) {
+            return null;
+          }
         }
-      } catch (e) {
-        // Sin marca guardada: se usa el color de la plataforma.
-      }
+        var root = document.documentElement;
+        var brand = read('sgo.theme.brand') || {};
+        var color = brand.colors && brand.colors.primary;
+        if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color)) {
+          root.style.setProperty('--color-primary', color);
+        }
+        // La elección de la persona manda sobre la de la empresa.
+        var mode = read('sgo.theme.mode') || brand.themeMode;
+        if (mode !== 'light' && mode !== 'dark') {
+          mode = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        root.setAttribute('data-theme', mode);
+      })();
     </script>
     <style>
       .sg-boot-splash {
@@ -35,15 +49,13 @@
         padding: 24px;
         background-color: #f6f8fc;
         color: #141a24;
-        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
         transition: opacity 0.24s ease, visibility 0.24s ease;
       }
 
-      @media (prefers-color-scheme: dark) {
-        .sg-boot-splash {
-          background-color: #0a0e15;
-          color: #eef1f7;
-        }
+      [data-theme='dark'] .sg-boot-splash {
+        background-color: #0a0e15;
+        color: #ffffff;
       }
 
       .sg-boot-splash--hidden {
@@ -52,21 +64,68 @@
         pointer-events: none;
       }
 
-      /* Indicador de carga genérico, sin marca. */
-      .sg-boot-splash__spinner {
-        width: 36px;
-        height: 36px;
-        border: 3px solid rgba(108, 118, 137, 0.22);
-        border-top-color: var(--color-primary, #4f46e5);
-        border-radius: 50%;
-        animation: sg-boot-spin 0.8s linear infinite;
+      .sg-boot-splash__content {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 36px;
+        max-width: min(100%, 560px);
       }
 
-      @media (prefers-color-scheme: dark) {
-        .sg-boot-splash__spinner {
-          border-color: rgba(238, 241, 247, 0.14);
-          border-top-color: var(--color-primary, #7f74ee);
-        }
+      /* Empresa de la sesión, si la hay: logo y nombre juntos, como una marca. */
+      .sg-boot-splash__brand {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        max-width: 100%;
+      }
+
+      .sg-boot-splash__logo {
+        display: block;
+        flex: 0 0 auto;
+        width: auto;
+        height: auto;
+        max-width: 128px;
+        max-height: 60px;
+        object-fit: contain;
+      }
+
+      .sg-boot-splash__name {
+        min-width: 0;
+        font-size: clamp(24px, 6vw, 34px);
+        font-weight: 700;
+        line-height: 1.15;
+        letter-spacing: -0.025em;
+        overflow-wrap: anywhere;
+        text-wrap: balance;
+      }
+
+      .sg-boot-splash__name:first-child,
+      .sg-boot-splash__logo[hidden] + .sg-boot-splash__name {
+        text-align: center;
+      }
+
+      .sg-boot-splash__brand[hidden],
+      .sg-boot-splash__logo[hidden] {
+        display: none;
+      }
+
+      .sg-boot-splash__bar {
+        width: 144px;
+        height: 3px;
+        overflow: hidden;
+        border-radius: 3px;
+        background-color: rgba(108, 118, 137, 0.2);
+      }
+
+      .sg-boot-splash__bar::before {
+        display: block;
+        width: 40%;
+        height: 100%;
+        border-radius: inherit;
+        background-color: var(--color-primary, #4f46e5);
+        animation: sg-boot-slide 1.2s ease-in-out infinite;
+        content: '';
       }
 
       .sg-boot-splash__sr {
@@ -78,9 +137,13 @@
         white-space: nowrap;
       }
 
-      @keyframes sg-boot-spin {
+      @keyframes sg-boot-slide {
+        from {
+          transform: translateX(-100%);
+        }
+
         to {
-          transform: rotate(360deg);
+          transform: translateX(250%);
         }
       }
 
@@ -89,17 +152,56 @@
           transition: none;
         }
 
-        .sg-boot-splash__spinner {
-          animation-duration: 2.4s;
+        .sg-boot-splash__bar::before {
+          animation-duration: 3s;
         }
       }
     </style>
   </head>
   <body>
     <div id="sg-boot-splash" class="sg-boot-splash" role="status" aria-live="polite">
-      <div class="sg-boot-splash__spinner" aria-hidden="true"></div>
-      <span class="sg-boot-splash__sr">Cargando…</span>
+      <div class="sg-boot-splash__content">
+        <div id="sg-boot-brand" class="sg-boot-splash__brand" hidden>
+          <img id="sg-boot-logo" class="sg-boot-splash__logo" alt="" hidden />
+          <span id="sg-boot-name" class="sg-boot-splash__name"></span>
+        </div>
+        <div class="sg-boot-splash__bar" aria-hidden="true"></div>
+        <span class="sg-boot-splash__sr">Cargando…</span>
+      </div>
     </div>
+    <!-- Logo y nombre de la empresa con sesión (los guarda SessionService). Solo en el área privada:
+         el portal público y las invitaciones pueden ser de otra empresa. -->
+    <script>
+      try {
+        if (/^\/(app(\/|$)|$)/.test(location.pathname)) {
+          var key = 'sgo.auth.session';
+          var company = JSON.parse(localStorage.getItem(key) || sessionStorage.getItem(key)).tenant;
+          if (company.name) {
+            document.getElementById('sg-boot-name').textContent = company.name;
+            document.getElementById('sg-boot-brand').hidden = false;
+          }
+          if (company.logoUrl) {
+            var logo = document.getElementById('sg-boot-logo');
+            logo.onload = function () {
+              logo.hidden = false;
+            };
+            logo.src = company.logoUrl;
+            // Centrado en un cuadrado, igual que `faviconFrom`: la pestaña deforma los apaisados.
+            if (/^data:image\/[\w.+-]+;base64,[\w+/=]+$/.test(company.logoUrl)) {
+              document.querySelector('link[rel="icon"]').href =
+                'data:image/svg+xml,' +
+                encodeURIComponent(
+                  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><image width="64" height="64" href="' +
+                    company.logoUrl +
+                    '"/></svg>',
+                );
+            }
+          }
+        }
+      } catch (e) {
+        // Sin sesión de empresa: solo el indicador de carga.
+      }
+    </script>
     <app-root></app-root>
     <noscript>Star Grow OS necesita JavaScript habilitado para funcionar.</noscript>
   </body>

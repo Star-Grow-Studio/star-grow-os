@@ -85,6 +85,8 @@ class FakeThemeService {
   readonly applied: TenantBranding[] = [];
   resetCalls = 0;
 
+  applyFavicon(): void {}
+
   applyBranding(branding: TenantBranding): void {
     this.applied.push(branding);
   }

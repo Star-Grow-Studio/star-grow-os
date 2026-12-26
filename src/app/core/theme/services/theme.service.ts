@@ -19,6 +19,15 @@ import { parseHexColor, readableForeground } from '@shared/utils/color.util';
 /** Parte de la marca que se recuerda en el navegador (sin imágenes, que pueden pesar mucho). */
 type StoredBrand = Pick<TenantBranding, 'colors' | 'borderRadius' | 'themeMode'>;
 
+/** Logo centrado en un cuadrado: la pestaña deforma los apaisados. También lo hace `index.html`. */
+function faviconFrom(logoUrl: string | undefined): string | undefined {
+  // Un SVG usado como icono solo puede contener imágenes incrustadas.
+  if (!logoUrl || !/^data:image\/[\w.+-]+;base64,[\w+/=]+$/.test(logoUrl)) return logoUrl;
+  return `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><image width="64" height="64" href="${logoUrl}"/></svg>`,
+  )}`;
+}
+
 /** Modo de tema con el que arranca la aplicación sin preferencia previa. */
 const DEFAULT_THEME_MODE: ThemeMode = 'system';
 
@@ -45,7 +54,9 @@ export class ThemeService {
   private readonly mode = signal<ThemeMode>(this.preference() ?? DEFAULT_THEME_MODE);
   private readonly resolvedModeState = signal<ResolvedThemeMode>('light');
 
-  private readonly defaultFaviconHref = this.readAttribute(FAVICON_SELECTOR, 'href');
+  // `index.html` puede haber puesto ya el logo de la empresa en `href`.
+  private readonly defaultFaviconHref =
+    this.readAttribute(FAVICON_SELECTOR, 'data-default') ?? this.readAttribute(FAVICON_SELECTOR, 'href');
   private readonly defaultThemeColor = this.readAttribute(THEME_COLOR_META_SELECTOR, 'content');
 
   /** Branding actualmente aplicado (`null` cuando se usan los valores por defecto). */
@@ -71,7 +82,7 @@ export class ThemeService {
     const stored = this.readStoredBrand();
 
     if (stored) {
-      this.applyBranding(stored);
+      this.applyColors(stored);
     } else {
       this.applyMode(this.mode());
     }
@@ -83,8 +94,6 @@ export class ThemeService {
    * arranque, salvo en páginas públicas que pueden ser de otra empresa.
    */
   applyBranding(branding: TenantBranding, { remember = true } = {}): void {
-    this.appliedBranding.set(branding);
-
     if (remember) {
       this.storage.write<StoredBrand>(STORAGE_KEYS.themeBrand, {
         colors: branding.colors,
@@ -92,6 +101,23 @@ export class ThemeService {
         themeMode: branding.themeMode,
       });
     }
+
+    this.applyFavicon(branding);
+    this.applyColors(branding);
+  }
+
+  /** Icono de la pestaña: el propio de la empresa, su logo o, si no tiene, el genérico. */
+  applyFavicon(branding: Pick<TenantBranding, 'faviconUrl' | 'logoUrl'> | null): void {
+    const link = this.document.querySelector<HTMLLinkElement>(FAVICON_SELECTOR);
+    const href = branding?.faviconUrl || faviconFrom(branding?.logoUrl) || this.defaultFaviconHref;
+
+    if (link && href) {
+      link.href = href;
+    }
+  }
+
+  private applyColors(branding: StoredBrand): void {
+    this.appliedBranding.set(branding);
 
     this.setVariable(THEME_CSS_VARIABLES.primary, branding.colors.primary);
     this.setVariable(THEME_CSS_VARIABLES.secondary, branding.colors.secondary);
@@ -108,7 +134,6 @@ export class ThemeService {
       this.setVariable(THEME_CSS_VARIABLES.radiusBase, branding.borderRadius);
     }
 
-    this.applyFavicon(branding.faviconUrl);
     this.applyThemeColor(branding.colors.primary);
 
     // El branding sugiere el modo de la empresa; si el usuario ya eligió el
@@ -148,7 +173,7 @@ export class ThemeService {
       this.document.documentElement.style.removeProperty(variable);
     }
 
-    this.applyFavicon(undefined);
+    this.applyFavicon(null);
     this.applyThemeColor(this.defaultThemeColor);
     this.applyMode(this.mode());
   }
@@ -201,20 +226,6 @@ export class ThemeService {
 
     if (foreground) {
       this.setVariable(variable, foreground);
-    }
-  }
-
-  private applyFavicon(url: string | undefined): void {
-    const link = this.document.querySelector<HTMLLinkElement>(FAVICON_SELECTOR);
-
-    if (!link) {
-      return;
-    }
-
-    const href = url ?? this.defaultFaviconHref;
-
-    if (href) {
-      link.href = href;
     }
   }
 

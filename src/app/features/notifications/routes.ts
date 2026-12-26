@@ -8,6 +8,6 @@ export const NOTIFICATIONS_ROUTES: Routes = [
     path: '',
     loadComponent: () =>
       import('./pages/notifications/notifications.page').then((m) => m.NotificationsPage),
-    title: 'Notificaciones · Star Grow OS',
+    title: 'Notificaciones',
   },
 ];

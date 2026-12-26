@@ -1,6 +1,9 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject, signal } from '@angular/core';
 
+import type { BackendTenantSummary } from '@core/auth/models/session.model';
+import { SessionService } from '@core/auth/services/session.service';
+
 const BOOT_SPLASH_ID = 'sg-boot-splash';
 const BOOT_FADE_MS = 300;
 const DEFAULT_MIN_DISPLAY_MS = 450;
@@ -16,10 +19,12 @@ const DEFAULT_MIN_DISPLAY_MS = 450;
 @Injectable({ providedIn: 'root' })
 export class SplashService {
   private readonly document = inject(DOCUMENT);
+  private readonly session = inject(SessionService);
 
   private readonly visibleState = signal(false);
   private readonly messageState = signal('Cargando tu espacio de trabajo…');
   private readonly subtitleState = signal<string | null>(null);
+  private readonly companyState = signal<BackendTenantSummary | null>(null);
 
   private hideTimer: ReturnType<typeof setTimeout> | null = null;
   private bootCompleted = false;
@@ -27,12 +32,15 @@ export class SplashService {
   readonly visible = this.visibleState.asReadonly();
   readonly message = this.messageState.asReadonly();
   readonly subtitle = this.subtitleState.asReadonly();
+  readonly company = this.companyState.asReadonly();
 
   /** Muestra el splash screen con un mensaje contextual. */
   show(message = 'Procesando…', subtitle: string | null = null): void {
     this.clearHideTimer();
     this.messageState.set(message);
     this.subtitleState.set(subtitle);
+    // Se copia: al cerrar sesión, la empresa desaparece antes que el splash.
+    this.companyState.set(this.session.backendTenant());
     this.visibleState.set(true);
   }
 

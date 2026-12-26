@@ -66,7 +66,7 @@ export class PlatformLayoutComponent {
   protected readonly pageTitle = computed(() => {
     const rawTitle = this.routeContext.title();
     if (rawTitle) {
-      return rawTitle.replace(/\s*·\s*(OPERA|Star Grow OS)/gi, '').trim();
+      return rawTitle;
     }
 
     return 'Plataforma';

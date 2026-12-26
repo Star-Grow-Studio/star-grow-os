@@ -180,6 +180,19 @@ export class SessionService {
     this.persist(session);
   }
 
+  /** Nombre y logo recién guardados de la empresa: el próximo arranque ya los muestra. */
+  patchTenant(changes: Pick<BackendTenantSummary, 'name' | 'logoUrl'>): void {
+    const current = this.sessionState();
+
+    if (!current?.tenant) {
+      return;
+    }
+
+    const session: Session = { ...current, tenant: { ...current.tenant, ...changes } };
+    this.sessionState.set(session);
+    this.persist(session);
+  }
+
   /** Actualiza la instantánea de contexto, rol, tenant y permisos efectivos desde `/me` y `/me/access`. */
   applyContextSnapshot(
     snapshot: AuthSessionContextSnapshot,

@@ -5,6 +5,16 @@
   aria-live="polite"
   [attr.aria-hidden]="!visible()"
 >
-  <div class="splash-screen__spinner" aria-hidden="true"></div>
-  <span class="sg-sr-only">{{ message() }}</span>
+  <div class="splash-screen__content">
+    @if (company(); as company) {
+      <div class="splash-screen__brand">
+        @if (company.logoUrl; as logo) {
+          <img #image class="splash-screen__logo" [src]="logo" alt="" (error)="image.hidden = true" />
+        }
+        <span class="splash-screen__name">{{ company.name }}</span>
+      </div>
+    }
+    <div class="splash-screen__bar" aria-hidden="true"></div>
+    <span class="sg-sr-only">{{ message() }}</span>
+  </div>
 </div>

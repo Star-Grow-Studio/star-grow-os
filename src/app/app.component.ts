@@ -29,6 +29,7 @@ import { SplashScreenComponent } from '@shared/components/splash-screen/splash-s
       [visible]="splashVisible()"
       [message]="splashMessage()"
       [subtitle]="splashSubtitle()"
+      [company]="splashCompany()"
     />
     <sg-notification-host />
     <router-outlet />
@@ -42,6 +43,7 @@ export class AppComponent {
   protected readonly splashVisible = this.splashService.visible;
   protected readonly splashMessage = this.splashService.message;
   protected readonly splashSubtitle = this.splashService.subtitle;
+  protected readonly splashCompany = this.splashService.company;
 
   constructor() {
     if (this.router.navigated) {

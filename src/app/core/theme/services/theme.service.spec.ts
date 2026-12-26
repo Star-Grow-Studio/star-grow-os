@@ -134,6 +134,35 @@ describe('ThemeService', () => {
     expect(themeColor?.getAttribute('content')).toBe('#123456');
   });
 
+  it('sin favicon propio usa el logo de la empresa y, si no tiene, el genérico', () => {
+    const theme = TestBed.inject(ThemeService);
+    const href = () => head.querySelector('link[rel="icon"]')?.getAttribute('href') ?? '';
+    const logoUrl = 'data:image/png;base64,iVBORw0K';
+
+    theme.applyBranding({ ...BRANDING, faviconUrl: undefined, logoUrl });
+    expect(href()).toMatch(/^data:image\/svg\+xml,/);
+    expect(decodeURIComponent(href())).toContain(`href="${logoUrl}"`);
+
+    theme.applyFavicon({ logoUrl: 'https://x.test/logo.png' });
+    expect(href()).toBe('https://x.test/logo.png');
+
+    theme.applyFavicon({ logoUrl: '' });
+    expect(href()).toBe('favicon.ico');
+  });
+
+  it('al arrancar conserva el icono que puso index.html y recuerda cuál es el genérico', () => {
+    const link = head.querySelector<HTMLLinkElement>('link[rel="icon"]')!;
+    link.setAttribute('data-default', 'icons/icon.svg');
+    link.setAttribute('href', 'data:image/svg+xml,logo');
+    window.localStorage.setItem('sgo.theme.brand', JSON.stringify(BRANDING));
+
+    const theme = TestBed.inject(ThemeService);
+    expect(link.getAttribute('href')).toBe('data:image/svg+xml,logo');
+
+    theme.reset();
+    expect(link.getAttribute('href')).toBe('icons/icon.svg');
+  });
+
   it('restablece los valores por defecto al hacer reset', () => {
     const theme = TestBed.inject(ThemeService);
 

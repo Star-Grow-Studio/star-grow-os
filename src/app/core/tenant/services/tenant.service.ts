@@ -187,6 +187,7 @@ export class TenantService {
         },
       };
     });
+    this.theme.applyFavicon(this.state().branding);
   }
 
   /** Actualiza reactivamente el nombre / razón social del tenant */

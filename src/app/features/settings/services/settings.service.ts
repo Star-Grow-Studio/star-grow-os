@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, forkJoin, map, of, tap } from 'rxjs';
 
 import { AuthService } from '@core/auth/services/auth.service';
+import { SessionService } from '@core/auth/services/session.service';
 import { ApiService } from '@core/http/api.service';
 import { NotificationService } from '@core/notifications/services/notification.service';
 import { PermissionService } from '@core/permissions/services/permission.service';
@@ -91,6 +92,7 @@ export class SettingsService {
   private readonly permissions = inject(PermissionService);
   private readonly dates = inject(DateFormatService);
   private readonly tenant = inject(TenantService);
+  private readonly session = inject(SessionService);
 
   readonly activeTab = signal<SettingsTab>('perfil');
 
@@ -369,6 +371,7 @@ export class SettingsService {
           tap((saved) => {
             this.applyOrganization(saved);
             this.tenant.updateTenantIdentity(saved.name, saved.logoUrl ?? '');
+            this.session.patchTenant({ name: saved.name, logoUrl: saved.logoUrl });
           }),
         ),
       'No se pudo guardar la organización',

@@ -17,20 +17,78 @@
     pointer-events: all;
   }
 
-  // Indicador de carga genérico, sin marca.
-  &__spinner {
-    width: 36px;
-    height: 36px;
-    border: 3px solid color-mix(in srgb, var(--color-text-muted) 22%, transparent);
-    border-top-color: var(--color-primary);
-    border-radius: 50%;
-    animation: splash-spin 0.8s linear infinite;
+  // Mismo diseño que el splash de `index.html`.
+  &__content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 36px;
+    max-width: min(100%, 560px);
+  }
+
+  &__brand {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    max-width: 100%;
+  }
+
+  &__logo {
+    display: block;
+    flex: 0 0 auto;
+    width: auto;
+    height: auto;
+    max-width: 128px;
+    max-height: 60px;
+    object-fit: contain;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  &__name {
+    min-width: 0;
+    color: var(--color-text-strong);
+    font-size: clamp(24px, 6vw, 34px);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+
+    &:first-child,
+    .splash-screen__logo[hidden] + & {
+      text-align: center;
+    }
+  }
+
+  &__bar {
+    width: 144px;
+    height: 3px;
+    overflow: hidden;
+    border-radius: 3px;
+    background-color: color-mix(in srgb, var(--color-text-muted) 22%, transparent);
+
+    &::before {
+      display: block;
+      width: 40%;
+      height: 100%;
+      border-radius: inherit;
+      background-color: var(--color-primary);
+      animation: splash-slide 1.2s ease-in-out infinite;
+      content: '';
+    }
   }
 }
 
-@keyframes splash-spin {
+@keyframes splash-slide {
+  from {
+    transform: translateX(-100%);
+  }
+
   to {
-    transform: rotate(360deg);
+    transform: translateX(250%);
   }
 }
 
@@ -39,7 +97,7 @@
     transition: none;
   }
 
-  .splash-screen__spinner {
-    animation-duration: 2.4s;
+  .splash-screen__bar::before {
+    animation-duration: 3s;
   }
 }

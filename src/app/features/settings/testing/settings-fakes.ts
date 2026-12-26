@@ -152,7 +152,7 @@ export function provideSettingsFakes(permissions: readonly string[]) {
       { provide: NotificationService, useValue: notifications },
       { provide: TenantService, useValue: tenant },
       { provide: ThemeService, useValue: fakeThemeService() },
-      { provide: SessionService, useValue: { user: () => null } },
+      { provide: SessionService, useValue: { user: () => null, patchTenant: vi.fn() } },
       { provide: StorageService, useValue: { read: () => null, write: () => undefined } },
       { provide: PermissionService, useValue: { hasBackendPermission: (p: string) => permissions.includes(p) } },
     ],

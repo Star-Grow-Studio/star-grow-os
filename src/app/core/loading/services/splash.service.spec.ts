@@ -1,17 +1,23 @@
 import '@angular/compiler';
 import { DOCUMENT } from '@angular/common';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { BackendTenantSummary } from '@core/auth/models/session.model';
+import { SessionService } from '@core/auth/services/session.service';
 import { SplashService } from '@core/loading/services/splash.service';
 
 describe('SplashService', () => {
   let service: SplashService;
   let doc: Document;
+  const tenant = signal<BackendTenantSummary | null>(null);
 
   beforeEach(() => {
     vi.useFakeTimers();
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({
+      providers: [{ provide: SessionService, useValue: { backendTenant: tenant } }],
+    });
     service = TestBed.inject(SplashService);
     doc = TestBed.inject(DOCUMENT);
   });
@@ -34,6 +40,17 @@ describe('SplashService', () => {
 
     vi.advanceTimersByTime(400);
     expect(service.visible()).toBe(false);
+  });
+
+  it('conserva la empresa aunque la sesión se cierre mientras se muestra', () => {
+    const company = { id: '1', name: 'Nuvoli', slug: 'nuvoli', logoUrl: 'data:image/png;base64,A' };
+    tenant.set(company);
+    service.show('Cerrando sesión…');
+    tenant.set(null);
+    expect(service.company()).toEqual(company);
+
+    service.show();
+    expect(service.company()).toBeNull();
   });
 
   it('retira #sg-boot-splash suavemente al completar el arranque', () => {

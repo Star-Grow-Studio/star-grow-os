@@ -1,5 +1,4 @@
 import { ErrorHandler, provideAppInitializer, inject } from '@angular/core';
-import { TitleStrategy } from '@angular/router';
 import type { EnvironmentProviders, Provider } from '@angular/core';
 
 import { AuthApi } from '@core/auth/services/auth-api';
@@ -11,7 +10,6 @@ import { APP_CONFIG } from '@core/config/services/app-config.service';
 import { GlobalErrorHandlerService } from '@core/error-handler/services/global-error-handler.service';
 import { HttpNotificationFeedApi } from '@core/notifications/services/http-notification-feed-api.service';
 import { NotificationFeedApi } from '@core/notifications/services/notification-feed-api';
-import { BrandedTitleStrategy } from '@core/tenant/services/branded-title.strategy';
 import { HostnameTenantResolver } from '@core/tenant/services/hostname-tenant-resolver';
 import { HttpTenantGateway } from '@core/tenant/services/http-tenant-gateway';
 import { MockTenantGateway } from '@core/tenant/mocks/mock-tenant-gateway';
@@ -31,7 +29,6 @@ export function provideCore(config: AppConfig): (Provider | EnvironmentProviders
   return [
     { provide: APP_CONFIG, useValue: config },
     { provide: ErrorHandler, useClass: GlobalErrorHandlerService },
-    { provide: TitleStrategy, useClass: BrandedTitleStrategy },
 
     // Restaura y revalida la sesión persistida antes de que arranque el router.
     provideAppInitializer(() => inject(AuthService).initializeSession()),
