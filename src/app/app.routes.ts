@@ -126,15 +126,6 @@ export const routes: Routes = [
           import('@features/notifications/routes').then((module) => module.NOTIFICATIONS_ROUTES),
       },
       {
-        path: ROUTE_PATHS.profile,
-        loadChildren: () =>
-          import('@features/profile/routes').then((module) => module.PROFILE_ROUTES),
-      },
-      {
-        path: 'perfil',
-        redirectTo: ROUTE_PATHS.profile,
-      },
-      {
         path: ROUTE_PATHS.settings,
         loadChildren: () =>
           import('@features/settings/routes').then((module) => module.SETTINGS_ROUTES),

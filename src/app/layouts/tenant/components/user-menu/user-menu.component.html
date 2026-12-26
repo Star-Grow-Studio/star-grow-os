@@ -66,7 +66,9 @@
           <span class="user-menu__item-label">Módulos</span>
         </a>
       } @else {
-        <a role="menuitem" class="user-menu__item user-menu__item--profile" [routerLink]="profileUrl">
+        <a role="menuitem" class="user-menu__item user-menu__item--profile" [routerLink]="settingsUrl"
+          [queryParams]="{ tab: 'profile' }"
+        >
           <sg-icon name="user" [size]="16" />
           <span class="user-menu__item-label">Mi perfil</span>
           <sg-icon name="chevron-right" [size]="14" class="user-menu__item-arrow" />

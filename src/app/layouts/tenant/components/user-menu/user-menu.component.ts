@@ -66,7 +66,6 @@ export class UserMenuComponent {
   private readonly tenantService = inject(TenantService);
   private readonly feedService = inject(NotificationFeedService);
 
-  protected readonly profileUrl = APP_URLS.app.profile;
   protected readonly notificationsUrl = APP_URLS.app.notifications;
   protected readonly settingsUrl = APP_URLS.app.settings;
   protected readonly platformUrl = APP_URLS.platform.tenants;
