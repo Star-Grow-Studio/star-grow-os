@@ -45,6 +45,8 @@ export interface GlobalFeatureFlags {
    * contra `api-stos` de forma independiente.
    */
   readonly useMockPlatformTenants?: boolean;
+  /** Permite leer la configuración pública del tenant (marca, módulos) de `api-stos` de forma independiente. */
+  readonly useMockTenant?: boolean;
   /** Permite conectar el CRUD de proyectos (`/projects`) contra `api-stos` de forma independiente. */
   readonly useMockProjects?: boolean;
   /** Permite conectar el panel (`/dashboard`) contra `api-stos` de forma independiente. */

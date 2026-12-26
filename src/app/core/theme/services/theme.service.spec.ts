@@ -52,6 +52,7 @@ describe('ThemeService', () => {
     head = document.head;
     // La preferencia de tema persiste entre pruebas: se parte de cero.
     window.localStorage.removeItem('sgo.theme.mode');
+    window.localStorage.removeItem('sgo.theme.brand');
 
     TestBed.configureTestingModule({
       providers: [{ provide: APP_CONFIG, useValue: TEST_CONFIG }],
@@ -99,6 +100,16 @@ describe('ThemeService', () => {
     expect(rootStyle().getPropertyValue('--color-on-primary')).toBe('#FFFFFF');
   });
 
+  it('calcula por separado el texto sobre el color primario y los de estado', () => {
+    const theme = TestBed.inject(ThemeService);
+
+    theme.applyBranding({ ...BRANDING, colors: { ...BRANDING.colors, primary: '#FACC15' } });
+
+    expect(rootStyle().getPropertyValue('--color-on-primary')).toBe('#000000');
+    expect(rootStyle().getPropertyValue('--color-on-success')).toBe('#FFFFFF');
+    expect(rootStyle().getPropertyValue('--color-on-danger')).toBe('#FFFFFF');
+  });
+
   it('aplica el modo de tema solicitado por el branding', () => {
     const theme = TestBed.inject(ThemeService);
 
@@ -137,6 +148,42 @@ describe('ThemeService', () => {
     expect(theme.branding()).toBeNull();
     expect(favicon?.getAttribute('href')).toBe('favicon.ico');
     expect(themeColor?.getAttribute('content')).toBe('#4f46e5');
+  });
+
+  it('aplica al arrancar la última marca guardada', () => {
+    window.localStorage.setItem('sgo.theme.brand', JSON.stringify(BRANDING));
+
+    TestBed.inject(ThemeService);
+
+    expect(rootStyle().getPropertyValue('--color-primary')).toBe('#123456');
+  });
+
+  it('actualiza la marca guardada cuando cambia el color', () => {
+    const theme = TestBed.inject(ThemeService);
+
+    theme.applyBranding(BRANDING);
+    theme.applyBranding({ ...BRANDING, colors: { ...BRANDING.colors, primary: '#0284C7' } });
+
+    const stored = JSON.parse(window.localStorage.getItem('sgo.theme.brand') ?? '{}');
+    expect(stored.colors.primary).toBe('#0284C7');
+  });
+
+  it('ignora una marca guardada con colores inválidos', () => {
+    window.localStorage.setItem('sgo.theme.brand', '{"colors":{"primary":"rojo"}}');
+
+    const theme = TestBed.inject(ThemeService);
+
+    expect(theme.branding()).toBeNull();
+    expect(rootStyle().getPropertyValue('--color-primary')).toBe('');
+  });
+
+  it('reset olvida la marca guardada', () => {
+    const theme = TestBed.inject(ThemeService);
+
+    theme.applyBranding(BRANDING);
+    theme.reset();
+
+    expect(window.localStorage.getItem('sgo.theme.brand')).toBeNull();
   });
 
   it('persiste el modo de tema elegido por el usuario', () => {

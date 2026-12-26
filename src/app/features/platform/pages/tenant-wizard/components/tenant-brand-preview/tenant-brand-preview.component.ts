@@ -11,6 +11,7 @@ import {
 import type { ThemeMode } from '@core/theme/models/theme.model';
 import type { BrandColors } from '@core/tenant/models/tenant-branding.model';
 import { IconComponent } from '@shared/components/icon/icon.component';
+import { readableForeground } from '@shared/utils/color.util';
 
 const INITIALS_LIMIT = 2;
 
@@ -59,6 +60,7 @@ export class TenantBrandPreviewComponent {
     const style = element.style;
 
     style.setProperty('--color-primary', colors.primary);
+    style.setProperty('--color-on-primary', readableForeground(colors.primary) ?? LIGHT_SURFACE);
     style.setProperty('--color-secondary', colors.secondary);
     style.setProperty('--color-accent', colors.accent);
     style.setProperty('--color-success', colors.success);

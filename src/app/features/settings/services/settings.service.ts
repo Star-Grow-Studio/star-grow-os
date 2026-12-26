@@ -10,6 +10,7 @@ import { TenantService } from '@core/tenant/services/tenant.service';
 import { isAppError } from '@shared/models/app-error.model';
 
 import type {
+  Appearance,
   NotificationChannelPreference,
   OperationRules,
   OrganizationMember,
@@ -99,6 +100,7 @@ export class SettingsService {
   readonly organization = signal<OrganizationProfile>(INITIAL_ORGANIZATION_PROFILE);
   readonly rules = signal<OperationRules | null>(null);
   readonly reportOptions = signal<ReportOptions | null>(null);
+  readonly appearance = signal<Appearance | null>(null);
   readonly permissionsMatrix = signal<PermissionMatrixData | null>(null);
   private readonly assignableRoles = signal<readonly RoleResponse[]>([]);
   private readonly invitationIds = signal<readonly string[]>([]);
@@ -175,6 +177,28 @@ export class SettingsService {
         }),
       ),
       'No se pudieron cargar los miembros',
+    );
+  }
+
+  loadAppearance(): Observable<boolean> {
+    if (!this.canReadSettings()) return of(false);
+    return this.attempt(
+      this.api.get<Appearance>('/settings/appearance', SILENT).pipe(tap((a) => this.appearance.set(a))),
+      'No se pudo cargar la apariencia',
+    );
+  }
+
+  /** Guarda la apariencia y la aplica al instante en esta sesión. */
+  updateAppearance(appearance: Appearance, platformPrimary: string): Observable<boolean> {
+    return this.attempt(
+      this.api.put<Appearance>('/settings/appearance', appearance, SILENT).pipe(
+        tap((saved) => {
+          this.appearance.set(saved);
+          this.tenant.updateAppearance(saved.primaryColor ?? platformPrimary, saved.themeMode);
+        }),
+      ),
+      'No se pudo guardar la apariencia',
+      { title: 'Apariencia guardada', message: 'Todo el equipo la verá la próxima vez que abra la app.' },
     );
   }
 

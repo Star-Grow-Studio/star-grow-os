@@ -27,12 +27,17 @@ import {
 } from '@shared/components';
 import { OperationRulesComponent } from '../../components/operation-rules/operation-rules.component';
 import { ReportOptionsComponent } from '../../components/report-options/report-options.component';
+import {
+  AppearanceSettingsComponent,
+  PLATFORM_PRIMARY,
+} from '../../components/appearance-settings/appearance-settings.component';
 import { PermissionsMatrixComponent } from '../../components/permissions-matrix/permissions-matrix.component';
 import { toSmallDataUrl } from '@shared/utils/image.util';
 
 import { SettingsService } from '../../services/settings.service';
 import {
   SETTINGS_TABS,
+  type Appearance,
   type OperationRules,
   type OrganizationMember,
   type ReportOptions,
@@ -57,6 +62,7 @@ import {
     AvatarComponent,
     OperationRulesComponent,
     ReportOptionsComponent,
+    AppearanceSettingsComponent,
     PermissionsMatrixComponent,
   ],
   templateUrl: './settings.page.html',
@@ -69,7 +75,7 @@ export class SettingsPage {
   /** Cada quien ve solo las pestañas que su rol le permite usar. */
   readonly tabs = computed<readonly SettingsTabItem[]>(() =>
     SETTINGS_TABS.filter((tab) =>
-      tab.id === 'organizacion' || tab.id === 'operacion' || tab.id === 'informes'
+      tab.id === 'organizacion' || tab.id === 'apariencia' || tab.id === 'operacion' || tab.id === 'informes'
         ? this.settingsService.canReadSettings()
         : tab.id !== 'roles' || this.settingsService.canReadUsers(),
     ),
@@ -165,6 +171,7 @@ export class SettingsPage {
     this.settingsService.loadMembers().subscribe();
     this.settingsService.loadRules().subscribe();
     this.settingsService.loadReportOptions().subscribe();
+    this.settingsService.loadAppearance().subscribe();
   }
 
   // --- Helpers de formularios ---
@@ -295,6 +302,10 @@ export class SettingsPage {
   // --- Reglas de operación ---
   saveRules(rules: OperationRules): void {
     this.settingsService.updateRules(rules).subscribe();
+  }
+
+  saveAppearance(appearance: Appearance): void {
+    this.settingsService.updateAppearance(appearance, PLATFORM_PRIMARY).subscribe();
   }
 
   saveReportOptions(options: ReportOptions): void {

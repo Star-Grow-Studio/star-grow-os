@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
@@ -10,6 +11,7 @@ import { PermissionService } from '@core/permissions/services/permission.service
 import { SessionService } from '@core/auth/services/session.service';
 import { StorageService } from '@core/storage/services/storage.service';
 import { TenantService } from '@core/tenant/services/tenant.service';
+import { ThemeService } from '@core/theme/services/theme.service';
 
 export const ME = {
   id: 'u1',
@@ -94,6 +96,7 @@ const RESPONSES: Record<string, unknown> = {
   '/auth/sessions': [],
   '/auth/2fa': { enabled: false, recoveryCodesLeft: 0 },
   '/users': MEMBERS,
+  '/settings/appearance': { primaryColor: null, themeMode: 'system' },
   '/settings/reports': {
     header: 'Control operativo',
     footer: '',
@@ -134,7 +137,11 @@ export function provideSettingsFakes(permissions: readonly string[]) {
   };
   const auth = { changePassword: vi.fn(() => of({})), loadSessionContext: vi.fn(() => of({})) };
   const notifications = { push: vi.fn() };
-  const tenant = { updateTenantIdentity: vi.fn(), tenant: () => ({ name: 'Empresa Demo' }) };
+  const tenant = {
+    updateTenantIdentity: vi.fn(),
+    updateAppearance: vi.fn(),
+    tenant: () => ({ name: 'Empresa Demo' }),
+  };
   TestBed.configureTestingModule({
     providers: [
       { provide: ApiService, useValue: api },
@@ -142,12 +149,23 @@ export function provideSettingsFakes(permissions: readonly string[]) {
       { provide: AuthService, useValue: auth },
       { provide: NotificationService, useValue: notifications },
       { provide: TenantService, useValue: tenant },
+      { provide: ThemeService, useValue: fakeThemeService() },
       { provide: SessionService, useValue: { user: () => null } },
       { provide: StorageService, useValue: { read: () => null, write: () => undefined } },
       { provide: PermissionService, useValue: { hasBackendPermission: (p: string) => permissions.includes(p) } },
     ],
   });
   return { api, auth, notifications, tenant };
+}
+
+/** Tema de mentira: la persona no eligió el suyo y su equipo está en claro. */
+export function fakeThemeService() {
+  return {
+    isDark: signal(false),
+    themeMode: signal('light'),
+    hasPreference: signal(false),
+    clearPreference: vi.fn(),
+  };
 }
 
 export const ALL_PERMISSIONS = [

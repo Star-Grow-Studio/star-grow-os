@@ -1,0 +1,382 @@
+// --- Color principal ---------------------------------------------------------
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--swatch);
+  color: #fff;
+  cursor: pointer;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+
+  &:hover:not(:disabled) {
+    transform: scale(1.06);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+
+  // Anillo del color elegido, separado por el fondo de la tarjeta.
+  &--on {
+    box-shadow: 0 0 0 3px var(--color-surface), 0 0 0 5px var(--swatch);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+.custom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border-soft);
+
+  &__picker {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 2px dashed var(--color-border-strong);
+    border-radius: 50%;
+    color: var(--color-text-muted);
+    cursor: pointer;
+
+    // El selector nativo cubre el círculo y abre la paleta del sistema.
+    input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    &--on {
+      border: 0;
+      background: var(--swatch);
+      color: var(--on-swatch, #fff);
+      box-shadow: 0 0 0 3px var(--color-surface), 0 0 0 5px var(--swatch);
+    }
+
+    &:focus-within {
+      outline: 2px solid var(--color-focus);
+      outline-offset: 3px;
+    }
+  }
+
+  &__hex input {
+    width: 7.5rem;
+    min-height: 2.5rem;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-base);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-family: var(--font-family-mono, ui-monospace, monospace);
+    font-size: var(--font-size-sm);
+    text-transform: uppercase;
+
+    &:focus {
+      border-color: var(--color-primary);
+      outline: none;
+    }
+  }
+
+  &__hint {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+}
+
+.note {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: 1.45;
+
+  sg-icon {
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  &--warning {
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-base);
+    background: color-mix(in srgb, var(--color-warning) 12%, transparent);
+    color: var(--color-text);
+
+    sg-icon {
+      color: var(--color-warning);
+    }
+  }
+
+  &__link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-primary);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+}
+
+// --- Tema --------------------------------------------------------------------
+.themes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+@container (max-width: 30rem) {
+  .themes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.theme {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  &--on {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 1px var(--color-primary);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  &__label {
+    display: inline-flex;
+    gap: var(--space-2);
+    align-items: center;
+    color: var(--color-text-strong);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+  }
+
+  &__hint {
+    color: var(--color-text-muted);
+    font-size: 0.75rem;
+  }
+
+  // Miniatura de la app en cada tema.
+  &__art {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    height: 4.5rem;
+    padding: 22px 10px 10px;
+    overflow: hidden;
+    border-radius: var(--radius-base);
+
+    &--light {
+      background: #f6f8fc;
+      --art-line: #d7dce6;
+      --art-bar: #ffffff;
+    }
+
+    &--dark {
+      background: #0a0e15;
+      --art-line: #2a3140;
+      --art-bar: #141a24;
+    }
+
+    // Automático: mitad clara, mitad oscura.
+    &--system {
+      background: linear-gradient(115deg, #f6f8fc 50%, #0a0e15 50%);
+      --art-line: #8a93a6;
+      --art-bar: color-mix(in srgb, #ffffff 50%, #141a24);
+    }
+  }
+
+  &__bar {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 14px;
+    background: var(--art-bar);
+  }
+
+  &__line {
+    width: 80%;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--art-line);
+
+    &--short {
+      width: 50%;
+    }
+  }
+
+  &__button {
+    width: 36%;
+    height: 10px;
+    margin-top: auto;
+    border-radius: 4px;
+  }
+}
+
+// --- Vista previa ------------------------------------------------------------
+.preview {
+  --preview-bg: #f6f8fc;
+  --preview-surface: #ffffff;
+  --preview-border: #e3e7ef;
+  --preview-text: #141a24;
+  --preview-muted: #8a93a6;
+
+  margin-block: var(--space-3) var(--space-4);
+  overflow: hidden;
+  border: 1px solid var(--preview-border);
+  border-radius: var(--radius-lg);
+  background: var(--preview-bg);
+  color: var(--preview-text);
+  font-size: 0.75rem;
+
+  &--dark {
+    --preview-bg: #0a0e15;
+    --preview-surface: #141a24;
+    --preview-border: #262d3b;
+    --preview-text: #eef1f7;
+    --preview-muted: #8a93a6;
+  }
+
+  &__top {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--preview-border);
+    background: var(--preview-surface);
+  }
+
+  &__logo {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    background: var(--preview-primary);
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: var(--space-3);
+  }
+
+  &__nav {
+    padding: 4px 8px;
+    border-radius: 6px;
+    color: var(--preview-muted);
+
+    &--on {
+      background: color-mix(in srgb, var(--preview-primary) 16%, transparent);
+      color: var(--preview-primary);
+      font-weight: 600;
+    }
+  }
+
+  &__card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 4px;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--preview-border);
+    border-radius: 8px;
+    background: var(--preview-surface);
+  }
+
+  &__chip {
+    align-self: flex-start;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--preview-primary) 16%, transparent);
+    color: var(--preview-primary);
+    font-weight: 600;
+  }
+
+  &__text {
+    width: 70%;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--preview-border);
+  }
+
+  &__progress {
+    height: 5px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: var(--preview-border);
+
+    span {
+      display: block;
+      width: 62%;
+      height: 100%;
+      background: var(--preview-primary);
+    }
+  }
+
+  &__link {
+    color: var(--preview-primary);
+    font-weight: 600;
+  }
+
+  &__cta {
+    margin-top: 4px;
+    padding: 7px;
+    border-radius: 8px;
+    background: var(--preview-primary);
+    color: var(--preview-on-primary);
+    font-weight: 600;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swatch {
+    transition: none;
+
+    &:hover:not(:disabled) {
+      transform: none;
+    }
+  }
+}

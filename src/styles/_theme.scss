@@ -34,9 +34,11 @@
   --color-danger-soft: color-mix(in srgb, var(--color-danger) 12%, transparent);
   --color-info-soft: color-mix(in srgb, var(--color-info) 12%, transparent);
 
-  // Texto legible sobre el color primario (ThemeService lo recalcula según el
-  // contraste real del branding del tenant).
+  // Texto legible sobre cada color sólido (ThemeService lo recalcula según el
+  // contraste percibido con el branding del tenant).
   --color-on-primary: #{t.$neutral-0};
+  --color-on-success: #{t.$neutral-0};
+  --color-on-danger: #{t.$neutral-0};
 
   // --- Superficies, bordes y texto -----------------------------------------
   --color-background: #{t.$neutral-50};

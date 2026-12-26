@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
  * Pantalla de transición global (splash screen) en runtime.
  *
  * Se muestra durante procesos de ciclo de sesión como el cierre de sesión,
- * manteniendo la identidad visual de Star Grow OS (o del tenant activo).
+ * con un indicador de carga genérico (sin marca).
  */
 @Component({
   selector: 'sg-splash-screen',
@@ -14,7 +14,6 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 })
 export class SplashScreenComponent {
   readonly visible = input(false);
-  readonly brandName = input('Star Grow OS');
   readonly message = input('Cargando tu espacio de trabajo…');
   readonly subtitle = input<string | null>(null);
 }

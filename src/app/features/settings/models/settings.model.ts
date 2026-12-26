@@ -1,6 +1,20 @@
 import type { IconName } from '@shared/components/icon/icon-registry';
 
-export type SettingsTab = 'perfil' | 'seguridad' | 'preferencias' | 'organizacion' | 'operacion' | 'informes' | 'roles';
+export type SettingsTab =
+  | 'perfil'
+  | 'seguridad'
+  | 'preferencias'
+  | 'organizacion'
+  | 'apariencia'
+  | 'operacion'
+  | 'informes'
+  | 'roles';
+
+/** Apariencia de la empresa: color principal (`null` = el de la plataforma) y tema por defecto. */
+export interface Appearance {
+  readonly primaryColor: string | null;
+  readonly themeMode: 'light' | 'dark' | 'system';
+}
 
 export interface SettingsTabItem {
   readonly id: SettingsTab;
@@ -55,6 +69,12 @@ export const SETTINGS_TABS: readonly SettingsTabItem[] = [
     label: 'Organización',
     icon: 'building',
     description: 'Identidad corporativa, datos fiscales y licencias de equipo',
+  },
+  {
+    id: 'apariencia',
+    label: 'Apariencia',
+    icon: 'palette',
+    description: 'Color principal y tema de la aplicación para toda la empresa',
   },
   {
     id: 'operacion',

@@ -1,0 +1,159 @@
+<div class="rules">
+  <div class="rules__main">
+    <!-- Color principal -->
+    <section class="panel" aria-labelledby="appearance-color">
+      <header class="panel__head">
+        <span class="panel__icon"><sg-icon name="palette" [size]="20" /></span>
+        <div>
+          <h2 class="panel__title" id="appearance-color">Color principal</h2>
+          <p class="panel__subtitle">Botones, enlaces, selección y gráficas usan este color.</p>
+        </div>
+      </header>
+
+      <div class="swatches" role="radiogroup" aria-labelledby="appearance-color">
+        @for (preset of presets; track preset.value) {
+          <button
+            type="button"
+            role="radio"
+            class="swatch"
+            [class.swatch--on]="color() === preset.value"
+            [attr.aria-checked]="color() === preset.value"
+            [attr.aria-label]="preset.label"
+            [title]="preset.label"
+            [disabled]="!canEdit()"
+            [style.--swatch]="preset.value"
+            (click)="setColor(preset.value)"
+          >
+            @if (color() === preset.value) {
+              <sg-icon name="check" [size]="18" />
+            }
+          </button>
+        }
+      </div>
+
+      <div class="custom">
+        <label class="custom__picker" [class.custom__picker--on]="!isPreset()" [style.--swatch]="color()" [style.--on-swatch]="onPrimary()">
+          <input
+            type="color"
+            aria-label="Elegir otro color"
+            [disabled]="!canEdit()"
+            [value]="color()"
+            (input)="setColor($any($event.target).value)"
+          />
+          <sg-icon name="palette" [size]="16" />
+        </label>
+        <label class="custom__hex">
+          <span class="sg-sr-only">Código del color</span>
+          <input
+            type="text"
+            inputmode="text"
+            maxlength="7"
+            spellcheck="false"
+            autocomplete="off"
+            [disabled]="!canEdit()"
+            [value]="hexText()"
+            (input)="onHexInput($any($event.target).value)"
+          />
+        </label>
+        <span class="custom__hint">Otro color: elígelo o escribe su código.</span>
+      </div>
+
+      @if (lowContrast()) {
+        <p class="note note--warning" role="status">
+          <sg-icon name="alert-circle" [size]="16" />
+          <span>Este color es muy claro: los enlaces e iconos se verán poco sobre fondo blanco.</span>
+        </p>
+      }
+    </section>
+
+    <!-- Tema -->
+    <section class="panel" aria-labelledby="appearance-theme">
+      <header class="panel__head">
+        <span class="panel__icon"><sg-icon name="moon" [size]="20" /></span>
+        <div>
+          <h2 class="panel__title" id="appearance-theme">Tema de la aplicación</h2>
+          <p class="panel__subtitle">Es el tema con el que todo el equipo abre la app.</p>
+        </div>
+      </header>
+
+      <div class="themes" role="radiogroup" aria-labelledby="appearance-theme">
+        @for (theme of themes; track theme.value) {
+          <button
+            type="button"
+            role="radio"
+            class="theme"
+            [class.theme--on]="draft().themeMode === theme.value"
+            [attr.aria-checked]="draft().themeMode === theme.value"
+            [disabled]="!canEdit()"
+            (click)="setTheme(theme.value)"
+          >
+            <span class="theme__art theme__art--{{ theme.value }}" aria-hidden="true">
+              <span class="theme__bar"></span>
+              <span class="theme__line"></span>
+              <span class="theme__line theme__line--short"></span>
+              <span class="theme__button" [style.background]="color()"></span>
+            </span>
+            <span class="theme__label">
+              <sg-icon [name]="theme.icon" [size]="16" />
+              {{ theme.label }}
+            </span>
+            <span class="theme__hint">{{ theme.hint }}</span>
+          </button>
+        }
+      </div>
+
+      <p class="note">
+        <sg-icon name="info-circle" [size]="16" />
+        <span>
+          Cada persona puede cambiar su tema desde su menú de usuario; esa elección manda en su equipo.
+          @if (personalTheme(); as mine) {
+            Ahora tú usas «{{ mine }}».
+            <button type="button" class="note__link" (click)="useCompanyTheme()">Usar el de la empresa</button>
+          }
+        </span>
+      </p>
+    </section>
+  </div>
+
+  <aside class="rules__aside">
+    <div class="panel">
+      <h2 class="panel__title">Así se verá</h2>
+
+      <div
+        class="preview"
+        [class.preview--dark]="previewDark()"
+        [style.--preview-primary]="color()"
+        [style.--preview-on-primary]="onPrimary()"
+        aria-hidden="true"
+      >
+        <div class="preview__top">
+          <span class="preview__logo"></span>
+          <strong>{{ companyName() || 'Tu empresa' }}</strong>
+        </div>
+        <div class="preview__body">
+          <span class="preview__nav preview__nav--on">Proyectos</span>
+          <span class="preview__nav">Asignaciones</span>
+          <div class="preview__card">
+            <span class="preview__chip">En curso</span>
+            <span class="preview__text"></span>
+            <span class="preview__progress"><span></span></span>
+            <span class="preview__link">Ver detalle</span>
+          </div>
+          <span class="preview__cta">Nuevo proyecto</span>
+        </div>
+      </div>
+
+      <div class="save">
+        <p class="save__state" [class.save__state--dirty]="dirty()" role="status">
+          {{ dirty() ? 'Tienes cambios sin guardar' : 'Todo está guardado' }}
+        </p>
+        <sg-button iconStart="check" [fullWidth]="true" [disabled]="!canEdit() || !dirty()" (click)="submit()">
+          Guardar apariencia
+        </sg-button>
+        @if (dirty()) {
+          <sg-button variant="ghost" [fullWidth]="true" (click)="reset()">Descartar cambios</sg-button>
+        }
+      </div>
+    </div>
+  </aside>
+</div>

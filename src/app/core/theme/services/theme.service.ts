@@ -14,7 +14,10 @@ import {
   type ThemeMode,
 } from '@core/theme/models/theme.model';
 import type { TenantBranding } from '@core/tenant/models/tenant-branding.model';
-import { readableForeground } from '@shared/utils/color.util';
+import { parseHexColor, readableForeground } from '@shared/utils/color.util';
+
+/** Parte de la marca que se recuerda en el navegador (sin imágenes, que pueden pesar mucho). */
+type StoredBrand = Pick<TenantBranding, 'colors' | 'borderRadius' | 'themeMode'>;
 
 /** Modo de tema con el que arranca la aplicación sin preferencia previa. */
 const DEFAULT_THEME_MODE: ThemeMode = 'system';
@@ -54,20 +57,37 @@ export class ThemeService {
   /** Modo de tema efectivo tras resolver la preferencia del sistema. */
   readonly resolvedMode = this.resolvedModeState.asReadonly();
 
+  /** `true` cuando la persona eligió su propio modo (y no sigue el de la empresa). */
+  readonly hasPreference = computed(() => this.preference() !== null);
+
   /** `true` cuando el tema oscuro está activo. */
   readonly isDark = computed(() => this.resolvedModeState() === 'dark');
 
   constructor() {
     this.watchSystemPreference();
-    this.applyMode(this.mode());
+
+    // La última marca se aplica ya, sin esperar a la API; al cargar la empresa
+    // se reemplaza por la vigente.
+    const stored = this.readStoredBrand();
+
+    if (stored) {
+      this.applyBranding(stored);
+    } else {
+      this.applyMode(this.mode());
+    }
   }
 
   /**
    * Aplica el branding de un tenant: colores de marca, radio base, favicon,
-   * color de interfaz (PWA) y modo de tema.
+   * color de interfaz (PWA) y modo de tema. La recuerda para el próximo arranque.
    */
   applyBranding(branding: TenantBranding): void {
     this.appliedBranding.set(branding);
+    this.storage.write<StoredBrand>(STORAGE_KEYS.themeBrand, {
+      colors: branding.colors,
+      borderRadius: branding.borderRadius,
+      themeMode: branding.themeMode,
+    });
     this.setVariable(THEME_CSS_VARIABLES.primary, branding.colors.primary);
     this.setVariable(THEME_CSS_VARIABLES.secondary, branding.colors.secondary);
     this.setVariable(THEME_CSS_VARIABLES.accent, branding.colors.accent);
@@ -75,11 +95,9 @@ export class ThemeService {
     this.setVariable(THEME_CSS_VARIABLES.warning, branding.colors.warning);
     this.setVariable(THEME_CSS_VARIABLES.danger, branding.colors.danger);
 
-    const onPrimary = readableForeground(branding.colors.primary);
-
-    if (onPrimary) {
-      this.setVariable(THEME_CSS_VARIABLES.onPrimary, onPrimary);
-    }
+    this.setForeground(THEME_CSS_VARIABLES.onPrimary, branding.colors.primary);
+    this.setForeground(THEME_CSS_VARIABLES.onSuccess, branding.colors.success);
+    this.setForeground(THEME_CSS_VARIABLES.onDanger, branding.colors.danger);
 
     if (branding.borderRadius) {
       this.setVariable(THEME_CSS_VARIABLES.radiusBase, branding.borderRadius);
@@ -105,12 +123,21 @@ export class ThemeService {
     this.applyMode(mode);
   }
 
+  /** Olvida la elección personal: vuelve a seguir el modo propuesto por la empresa. */
+  clearPreference(): void {
+    this.preference.set(null);
+    this.storage.remove(STORAGE_KEYS.themeMode);
+    this.mode.set(this.appliedBranding()?.themeMode ?? DEFAULT_THEME_MODE);
+    this.applyMode(this.mode());
+  }
+
   /**
-   * Restablece los valores por defecto definidos en SCSS.
-   * Se usa al cerrar sesión o cuando no hay tenant activo.
+   * Restablece los valores por defecto definidos en SCSS y olvida la marca guardada.
+   * Se usa en el área de plataforma, que no pertenece a ninguna empresa.
    */
   reset(): void {
     this.appliedBranding.set(null);
+    this.storage.remove(STORAGE_KEYS.themeBrand);
 
     for (const variable of Object.values(THEME_CSS_VARIABLES)) {
       this.document.documentElement.style.removeProperty(variable);
@@ -163,6 +190,15 @@ export class ThemeService {
     this.document.documentElement.style.setProperty(variable, value);
   }
 
+  /** Publica el color de texto que mejor se lee sobre `background`. */
+  private setForeground(variable: ThemeCssVariable, background: string): void {
+    const foreground = readableForeground(background);
+
+    if (foreground) {
+      this.setVariable(variable, foreground);
+    }
+  }
+
   private applyFavicon(url: string | undefined): void {
     const link = this.document.querySelector<HTMLLinkElement>(FAVICON_SELECTOR);
 
@@ -197,6 +233,29 @@ export class ThemeService {
     const element = this.document.querySelector(selector);
 
     return element?.getAttribute(attribute) ?? null;
+  }
+
+  /** Marca guardada, o `null` si no hay o algún color no es válido. */
+  private readStoredBrand(): StoredBrand | null {
+    const stored = this.storage.read<StoredBrand>(STORAGE_KEYS.themeBrand);
+    const colors = stored?.colors;
+
+    if (!colors) {
+      return null;
+    }
+
+    const values = [
+      colors.primary,
+      colors.secondary,
+      colors.accent,
+      colors.success,
+      colors.warning,
+      colors.danger,
+    ];
+
+    return values.every((value) => typeof value === 'string' && parseHexColor(value) !== null)
+      ? stored
+      : null;
   }
 
   private readStoredMode(): ThemeMode | null {

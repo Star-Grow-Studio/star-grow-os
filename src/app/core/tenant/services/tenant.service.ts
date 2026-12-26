@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { userMessageFor } from '@core/http/handlers/error-normalizer';
 import { ThemeService } from '@core/theme/services/theme.service';
 import type { TenantBranding } from '@core/tenant/models/tenant-branding.model';
+import type { ThemeMode } from '@core/theme/models/theme.model';
 import type { TenantConfig } from '@core/tenant/models/tenant-config.model';
 import type { TenantFeatureKey, TenantFeatures } from '@core/tenant/models/tenant-features.model';
 import type { TenantSettings } from '@core/tenant/models/tenant-settings.model';
@@ -153,6 +154,15 @@ export class TenantService {
     this.theme.applyBranding(branding);
   }
 
+  /** Aplica en vivo el color principal y el tema por defecto que guardó la empresa. */
+  updateAppearance(primary: string, themeMode: ThemeMode): void {
+    const current = this.state().branding;
+    if (!current) return;
+    const branding: TenantBranding = { ...current, colors: { ...current.colors, primary }, themeMode };
+    this.state.update((state) => ({ ...state, branding }));
+    this.theme.applyBranding(branding);
+  }
+
   /** Actualiza reactivamente el logotipo del branding */
   updateBrandingLogo(logoUrl: string): void {
     this.state.update((state) => {
@@ -239,11 +249,13 @@ export class TenantService {
     }
   }
 
-  /** Vacía el contexto del tenant y restablece el tema por defecto. */
+  /**
+   * Vacía el contexto del tenant. La marca visible se conserva hasta que cargue
+   * otra: así `/auth/select-context` o el login no pierden el color por el camino.
+   */
   clearTenant(): void {
     this.backendTenantOverride = null;
     this.state.set(INITIAL_STATE);
-    this.theme.reset();
   }
 
   private async performLoad(): Promise<Tenant> {

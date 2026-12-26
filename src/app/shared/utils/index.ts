@@ -3,6 +3,7 @@ export {
   hslToHex,
   HEX_COLOR_PATTERN,
   parseHexColor,
+  perceivedContrast,
   readableForeground,
   relativeLuminance,
   toHexColor,

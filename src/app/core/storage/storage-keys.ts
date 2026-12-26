@@ -7,6 +7,8 @@ export const STORAGE_KEYS = {
   session: 'auth.session',
   /** Preferencia de tema elegida por el usuario (light | dark | system). */
   themeMode: 'theme.mode',
+  /** Última marca aplicada (colores, radio y tema). También la lee `index.html` al arrancar. */
+  themeBrand: 'theme.brand',
   /** Sidebar reducido a iconos (preferencia de interfaz del usuario). */
   sidebarCollapsed: 'layout.sidebarCollapsed',
   /** Portafolio de proyectos (creados/editados en modo simulado). */

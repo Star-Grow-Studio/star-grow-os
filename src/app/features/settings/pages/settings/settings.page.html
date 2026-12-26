@@ -637,6 +637,17 @@
     <!-- ===================================================================== -->
     <!-- Reglas de operación -->
     <!-- ===================================================================== -->
+    @if (settingsService.activeTab() === 'apariencia') {
+      @if (settingsService.appearance(); as appearance) {
+        <sg-appearance-settings
+          [appearance]="appearance"
+          [companyName]="settingsService.organization().name"
+          [canEdit]="settingsService.canEditSettings()"
+          (save)="saveAppearance($event)"
+        />
+      }
+    }
+
     @if (settingsService.activeTab() === 'operacion') {
       @if (settingsService.rules(); as rules) {
         <sg-operation-rules [rules]="rules" [canEdit]="settingsService.canEditSettings()" (save)="saveRules($event)" />

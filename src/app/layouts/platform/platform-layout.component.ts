@@ -7,6 +7,7 @@ import { AppConfigService } from '@core/config/services/app-config.service';
 import { RouteContextService } from '@core/navigation/services/route-context.service';
 import { STORAGE_KEYS } from '@core/storage/storage-keys';
 import { StorageService } from '@core/storage/services/storage.service';
+import { ThemeService } from '@core/theme/services/theme.service';
 import { UserMenuComponent } from '@layouts/tenant/components/user-menu/user-menu.component';
 import { AppHeaderComponent } from '@shared/components/app-header/app-header.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
@@ -99,6 +100,8 @@ export class PlatformLayoutComponent {
   });
 
   constructor() {
+    // La consola no es de ninguna empresa: usa la marca de la plataforma.
+    inject(ThemeService).reset();
     this.sidebarCollapsed.set(
       this.storage.read<boolean>(STORAGE_KEYS.sidebarCollapsed) ?? false,
     );

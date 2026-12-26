@@ -207,7 +207,7 @@ describe('TenantService', () => {
     expect(service.config()).toBeNull();
   });
 
-  it('clearTenant vacía el estado y restablece el tema', async () => {
+  it('clearTenant vacía el estado y conserva la marca visible', async () => {
     const { service, theme } = setup();
 
     await service.loadTenant();
@@ -215,7 +215,7 @@ describe('TenantService', () => {
 
     expect(service.tenant()).toBeNull();
     expect(service.isLoaded()).toBe(false);
-    expect(theme.resetCalls).toBe(1);
+    expect(theme.resetCalls).toBe(0);
   });
 
   it('permite forzar una recarga con `force`', async () => {

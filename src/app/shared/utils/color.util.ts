@@ -16,6 +16,8 @@ const HEX_PATTERN = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
 const RGB_CHANNEL_MAX = 255;
 const WHITE = '#FFFFFF';
 const BLACK = '#000000';
+const WHITE_RGB: RgbColor = { r: 255, g: 255, b: 255 };
+const BLACK_RGB: RgbColor = { r: 0, g: 0, b: 0 };
 
 /** Patrón de color hexadecimal aceptado por formularios y validaciones. */
 export const HEX_COLOR_PATTERN = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
@@ -106,9 +108,40 @@ export function contrastRatio(first: RgbColor, second: RgbColor): number {
 }
 
 /**
- * Devuelve el color de texto (`#FFFFFF` o `#000000`) con mayor contraste sobre
- * el fondo indicado. Devuelve `null` si el color de fondo no se puede parsear,
- * de modo que el llamador conserve el valor por defecto.
+ * Luminancia que percibe el ojo en una pantalla, según APCA. Los tonos casi
+ * negros se aclaran un poco para imitar el destello de la pantalla.
+ */
+function perceivedLuminance(color: RgbColor): number {
+  const channel = (value: number): number => Math.pow(value / RGB_CHANNEL_MAX, 2.4);
+  const luminance =
+    0.2126729 * channel(color.r) + 0.7151522 * channel(color.g) + 0.072175 * channel(color.b);
+
+  return luminance < 0.022 ? luminance + Math.pow(0.022 - luminance, 1.414) : luminance;
+}
+
+/**
+ * Contraste percibido de un texto sobre un fondo (APCA 0.1.9), de 0 a ~108.
+ *
+ * A diferencia de la relación WCAG 2.1, distingue texto claro sobre fondo oscuro
+ * de texto oscuro sobre fondo claro. WCAG sobrevalora el negro sobre colores
+ * saturados de tono medio (celeste, verde, naranja), donde el blanco se lee mejor.
+ */
+export function perceivedContrast(text: RgbColor, background: RgbColor): number {
+  const textY = perceivedLuminance(text);
+  const backgroundY = perceivedLuminance(background);
+  const contrast =
+    backgroundY > textY
+      ? Math.pow(backgroundY, 0.56) - Math.pow(textY, 0.57)
+      : Math.pow(textY, 0.62) - Math.pow(backgroundY, 0.65);
+  const scaled = contrast * 1.14;
+
+  return scaled < 0.1 ? 0 : (scaled - 0.027) * 100;
+}
+
+/**
+ * Devuelve el color de texto (`#FFFFFF` o `#000000`) que mejor se lee sobre el
+ * fondo indicado, según el contraste percibido. Devuelve `null` si el color de
+ * fondo no se puede parsear, de modo que el llamador conserve el valor por defecto.
  */
 export function readableForeground(background: string): string | null {
   const parsed = parseHexColor(background);
@@ -117,12 +150,7 @@ export function readableForeground(background: string): string | null {
     return null;
   }
 
-  const white = parseHexColor(WHITE);
-  const black = parseHexColor(BLACK);
-
-  if (!white || !black) {
-    return null;
-  }
-
-  return contrastRatio(parsed, white) >= contrastRatio(parsed, black) ? WHITE : BLACK;
+  return perceivedContrast(WHITE_RGB, parsed) >= perceivedContrast(BLACK_RGB, parsed)
+    ? WHITE
+    : BLACK;
 }

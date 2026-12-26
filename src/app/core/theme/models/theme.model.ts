@@ -19,6 +19,8 @@ export const THEME_CSS_VARIABLES = {
   warning: '--color-warning',
   danger: '--color-danger',
   onPrimary: '--color-on-primary',
+  onSuccess: '--color-on-success',
+  onDanger: '--color-on-danger',
   radiusBase: '--radius-base',
 } as const;
 

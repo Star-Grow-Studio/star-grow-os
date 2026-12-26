@@ -26,6 +26,7 @@ import { TenantResolver } from '@core/tenant/services/tenant-resolver';
  */
 export function provideCore(config: AppConfig): (Provider | EnvironmentProviders)[] {
   const useMockAuth = config.features.useMockAuth ?? config.features.useMockBackend;
+  const useMockTenant = config.features.useMockTenant ?? config.features.useMockBackend;
 
   return [
     { provide: APP_CONFIG, useValue: config },
@@ -39,7 +40,7 @@ export function provideCore(config: AppConfig): (Provider | EnvironmentProviders
     { provide: TenantResolver, useClass: HostnameTenantResolver },
 
     // Puertos externos: reales o simulados según el entorno.
-    config.features.useMockBackend
+    useMockTenant
       ? { provide: TenantGateway, useClass: MockTenantGateway }
       : { provide: TenantGateway, useClass: HttpTenantGateway },
     useMockAuth
