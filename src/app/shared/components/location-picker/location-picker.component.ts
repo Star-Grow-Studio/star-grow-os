@@ -14,15 +14,13 @@ import {
   viewChild,
 } from '@angular/core';
 
-import { ApiService } from '@core/http/api.service';
-import { ButtonComponent } from '@shared/components/button/button.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { currentPosition } from '@shared/utils/position.util';
 
 import { TILE_SIZE, metersPerPixel, toPixel, toPoint, type GeoPoint } from './map-math';
+import { describePoint, searchPlaces, type Place } from './place-search';
 
 const TILES = 'https://tile.openstreetmap.org';
-const SEARCH = 'https://nominatim.openstreetmap.org/search';
 /** Vista inicial cuando aún no hay punto: Colombia. */
 const DEFAULT_CENTER: GeoPoint = { latitude: 4.65, longitude: -74.1 };
 const DEFAULT_ZOOM = 6;
@@ -31,23 +29,23 @@ const MIN_ZOOM = 3;
 const MAX_ZOOM = 19;
 /** Movimiento a partir del cual es un arrastre y no un clic. */
 const DRAG_THRESHOLD = 4;
+/** Espera tras la última tecla antes de buscar, y largo mínimo del texto. */
+const SEARCH_DELAY = 300;
+const MIN_QUERY = 3;
+/** Espera antes de pedir la dirección del punto marcado (al arrastrar o hacer clics seguidos). */
+const DESCRIBE_DELAY = 600;
 
-interface SearchResult {
-  readonly lat: string;
-  readonly lon: string;
-  readonly display_name: string;
-}
+type LocateState = 'idle' | 'locating' | 'located';
 
 /** Mapa para elegir un punto: clic para marcar, arrastre para moverse y búsqueda por dirección. */
 @Component({
   selector: 'sg-location-picker',
-  imports: [ButtonComponent, IconComponent],
+  imports: [IconComponent],
   templateUrl: './location-picker.component.html',
   styleUrl: './location-picker.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LocationPickerComponent {
-  private readonly api = inject(ApiService);
   private readonly mapRef = viewChild.required<ElementRef<HTMLElement>>('map');
 
   readonly value = model<GeoPoint | null>(null);
@@ -59,9 +57,28 @@ export class LocationPickerComponent {
   private readonly size = signal({ width: 600, height: 288 });
 
   protected readonly query = signal('');
-  protected readonly results = signal<readonly SearchResult[]>([]);
+  protected readonly results = signal<readonly Place[]>([]);
+  /** Lista de sugerencias abierta y opción resaltada con el teclado. */
+  protected readonly open = signal(false);
+  protected readonly activeIndex = signal(-1);
+  protected readonly searching = signal(false);
   protected readonly message = signal<string | null>(null);
-  protected readonly busy = signal(false);
+  protected readonly listboxId = `picker-results-${Math.random().toString(36).slice(2, 8)}`;
+
+  /** Dirección legible del punto marcado. */
+  protected readonly address = signal<string | null>(null);
+  protected readonly locate = signal<LocateState>('idle');
+  /** Precisión del GPS en metros, cuando el punto viene de «Mi ubicación». */
+  protected readonly accuracy = signal<number | null>(null);
+
+  private searchTimer?: ReturnType<typeof setTimeout>;
+  private searchAbort?: AbortController;
+  private describeTimer?: ReturnType<typeof setTimeout>;
+  private describeAbort?: AbortController;
+  /** Punto que vino del GPS: mientras siga marcado, el botón aparece activo. */
+  private located: GeoPoint | null = null;
+  /** Acercamiento pedido por el lugar elegido (una ciudad no se ve a nivel de calle). */
+  private placeZoom: number | null = null;
 
   private drag: { x: number; y: number; moved: boolean } | null = null;
   /** Punto marcado desde el propio mapa: no hace falta recentrar. */
@@ -112,7 +129,23 @@ export class LocationPickerComponent {
       const point = this.value();
       if (!point || point === this.picked) return;
       this.center.set(point);
-      untracked(() => this.zoom.update((zoom) => Math.max(zoom, PLACE_ZOOM)));
+      untracked(() => {
+        const zoom = this.placeZoom;
+        this.placeZoom = null;
+        this.zoom.update((current) => zoom ?? Math.max(current, PLACE_ZOOM));
+      });
+    });
+
+    // Dirección del punto marcado y estado del botón «Mi ubicación».
+    effect(() => {
+      const point = this.value();
+      untracked(() => {
+        if (point !== this.located && this.locate() === 'located') {
+          this.locate.set('idle');
+          this.accuracy.set(null);
+        }
+        this.describe(point);
+      });
     });
 
     const destroyRef = inject(DestroyRef);
@@ -124,6 +157,12 @@ export class LocationPickerComponent {
       });
       observer.observe(element);
       destroyRef.onDestroy(() => observer.disconnect());
+    });
+    destroyRef.onDestroy(() => {
+      clearTimeout(this.searchTimer);
+      clearTimeout(this.describeTimer);
+      this.searchAbort?.abort();
+      this.describeAbort?.abort();
     });
   }
 
@@ -191,39 +230,136 @@ export class LocationPickerComponent {
     event.preventDefault();
   }
 
-  protected search(event: Event): void {
-    // El selector puede estar dentro de un formulario: Enter busca, no lo envía.
-    event.preventDefault();
-    const q = this.query().trim();
-    if (!q || this.busy()) return;
-    this.busy.set(true);
+  // --- Búsqueda mientras se escribe ------------------------------------------
+
+  protected onQueryInput(text: string): void {
+    this.query.set(text);
     this.message.set(null);
-    this.results.set([]);
-    this.api
-      .get<SearchResult[]>(SEARCH, { params: { q, format: 'jsonv2', limit: 5 }, silentError: true })
-      .subscribe({
-        next: (results) => {
-          this.busy.set(false);
-          this.results.set(results);
-          if (!results.length) this.message.set('No encontramos ese lugar. Prueba con la ciudad o marca el mapa.');
-        },
-        error: () => {
-          this.busy.set(false);
-          this.message.set('No se pudo buscar. Marca el punto directamente en el mapa.');
-        },
-      });
+    clearTimeout(this.searchTimer);
+    if (text.trim().length < MIN_QUERY) {
+      this.searchAbort?.abort();
+      this.results.set([]);
+      this.open.set(false);
+      this.searching.set(false);
+      return;
+    }
+    this.searching.set(true);
+    this.searchTimer = setTimeout(() => void this.runSearch(text.trim()), SEARCH_DELAY);
   }
 
-  protected choose(result: SearchResult): void {
-    this.results.set([]);
-    this.value.set({ latitude: Number(result.lat), longitude: Number(result.lon) });
+  private async runSearch(text: string): Promise<void> {
+    this.searchAbort?.abort();
+    const abort = (this.searchAbort = new AbortController());
+    this.searching.set(true);
+    try {
+      const places = await searchPlaces(text, this.center(), this.zoom(), abort.signal);
+      if (abort.signal.aborted) return;
+      this.results.set(places);
+      this.activeIndex.set(places.length ? 0 : -1);
+      this.open.set(true);
+    } catch {
+      if (abort.signal.aborted) return;
+      this.results.set([]);
+      this.open.set(false);
+      this.message.set('No se pudo buscar en este momento. Marca el punto directamente en el mapa.');
+    } finally {
+      if (!abort.signal.aborted) this.searching.set(false);
+    }
   }
+
+  protected onQueryKeydown(event: KeyboardEvent): void {
+    const count = this.results().length;
+    switch (event.key) {
+      case 'ArrowDown':
+        if (!count) return;
+        this.open.set(true);
+        this.activeIndex.update((index) => (index + 1) % count);
+        break;
+      case 'ArrowUp':
+        if (!count) return;
+        this.open.set(true);
+        this.activeIndex.update((index) => (index <= 0 ? count - 1 : index - 1));
+        break;
+      case 'Enter': {
+        // El selector puede estar dentro de un formulario: Enter elige, no lo envía.
+        event.preventDefault();
+        const place = this.results()[this.activeIndex()] ?? this.results()[0];
+        if (place && this.open()) this.choose(place);
+        else if (this.query().trim().length >= MIN_QUERY) void this.runSearch(this.query().trim());
+        return;
+      }
+      case 'Escape':
+        if (!this.open()) return;
+        this.open.set(false);
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+  }
+
+  protected onQueryFocus(): void {
+    if (this.results().length) this.open.set(true);
+  }
+
+  /** Cierra la lista al salir del buscador (después de que un clic en una opción se procese). */
+  protected onQueryBlur(): void {
+    setTimeout(() => this.open.set(false), 150);
+  }
+
+  protected clearQuery(input: HTMLInputElement): void {
+    clearTimeout(this.searchTimer);
+    this.searchAbort?.abort();
+    this.query.set('');
+    this.results.set([]);
+    this.open.set(false);
+    this.searching.set(false);
+    this.message.set(null);
+    input.focus();
+  }
+
+  protected choose(place: Place): void {
+    this.open.set(false);
+    this.query.set(place.title);
+    this.placeZoom = place.zoom;
+    this.value.set(place.point);
+  }
+
+  /** Dirección del punto, pedida con calma para no consultar en cada clic. */
+  private describe(point: GeoPoint | null): void {
+    clearTimeout(this.describeTimer);
+    this.describeAbort?.abort();
+    this.address.set(null);
+    if (!point) return;
+    this.describeTimer = setTimeout(async () => {
+      const abort = (this.describeAbort = new AbortController());
+      try {
+        const address = await describePoint(point, abort.signal);
+        if (!abort.signal.aborted) this.address.set(address);
+      } catch {
+        // Sin dirección se muestran las coordenadas, que es suficiente.
+      }
+    }, DESCRIBE_DELAY);
+  }
+
+  // --- Mi ubicación -----------------------------------------------------------
 
   protected useMyLocation(): void {
+    if (this.locate() === 'locating') return;
     this.message.set(null);
+    this.locate.set('locating');
     currentPosition().subscribe({
-      next: ({ latitude, longitude }) => this.value.set({ latitude, longitude }),
-      error: () => this.message.set('No se pudo obtener tu ubicación. Marca el punto en el mapa.'),
+      next: ({ latitude, longitude, accuracy }) => {
+        this.located = { latitude, longitude };
+        this.placeZoom = accuracy > 500 ? 14 : 17;
+        this.value.set(this.located);
+        this.accuracy.set(Math.round(accuracy));
+        this.locate.set('located');
+      },
+      error: (error: { userMessage?: string }) => {
+        this.locate.set('idle');
+        this.message.set(error.userMessage ?? 'No se pudo obtener tu ubicación. Marca el punto en el mapa.');
+      },
     });
   }
 }

@@ -1,30 +1,69 @@
-<div class="picker__toolbar">
-  <div class="picker__search">
-    <sg-icon name="search" [size]="16" />
+<!-- Buscador con sugerencias mientras se escribe (combobox) -->
+<div class="picker__search-wrap">
+  <div class="picker__search" [class.picker__search--open]="open() && results().length">
+    <sg-icon name="search" [size]="18" />
     <input
+      #searchInput
       type="search"
+      role="combobox"
+      autocomplete="off"
+      enterkeyhint="search"
       aria-label="Buscar dirección o lugar"
-      placeholder="Buscar dirección, barrio o ciudad y pulsa Enter"
+      aria-autocomplete="list"
+      [attr.aria-expanded]="open() && results().length > 0"
+      [attr.aria-controls]="listboxId"
+      [attr.aria-activedescendant]="open() && activeIndex() >= 0 ? listboxId + '-' + activeIndex() : null"
+      placeholder="Busca una dirección, lugar o ciudad"
       [value]="query()"
-      (input)="query.set($any($event.target).value)"
-      (keydown.enter)="search($event)"
+      (input)="onQueryInput($any($event.target).value)"
+      (keydown)="onQueryKeydown($event)"
+      (focus)="onQueryFocus()"
+      (blur)="onQueryBlur()"
     />
+    @if (searching()) {
+      <span class="picker__spinner" role="status" aria-label="Buscando"></span>
+    } @else if (query()) {
+      <button type="button" class="picker__clear" aria-label="Borrar búsqueda" (click)="clearQuery(searchInput)">
+        <sg-icon name="x" [size]="16" />
+      </button>
+    }
   </div>
-  <sg-button variant="secondary" iconStart="map-pin" (click)="useMyLocation()">Mi ubicación</sg-button>
+
+  @if (open()) {
+    <ul class="picker__results" role="listbox" [id]="listboxId" aria-label="Lugares encontrados">
+      @for (place of results(); track place.id; let i = $index) {
+        <li
+          role="option"
+          class="picker__result"
+          [id]="listboxId + '-' + i"
+          [class.picker__result--active]="i === activeIndex()"
+          [attr.aria-selected]="i === activeIndex()"
+          (mousedown)="$event.preventDefault()"
+          (mouseenter)="activeIndex.set(i)"
+          (click)="choose(place)"
+        >
+          <span class="picker__result-icon" aria-hidden="true"><sg-icon name="map-pin" [size]="16" /></span>
+          <span class="picker__result-text">
+            <span class="picker__result-title">{{ place.title }}</span>
+            @if (place.subtitle) {
+              <span class="picker__result-subtitle">{{ place.subtitle }}</span>
+            }
+          </span>
+        </li>
+      } @empty {
+        <li class="picker__empty" role="presentation">
+          No encontramos «{{ query() }}». Prueba con otra dirección o marca el punto en el mapa.
+        </li>
+      }
+    </ul>
+  }
 </div>
 
-@if (results().length) {
-  <ul class="picker__results">
-    @for (result of results(); track $index) {
-      <li>
-        <button type="button" (click)="choose(result)">{{ result.display_name }}</button>
-      </li>
-    }
-  </ul>
-}
-
 @if (message()) {
-  <p class="picker__message" role="status">{{ message() }}</p>
+  <p class="picker__message" role="alert">
+    <sg-icon name="alert-circle" [size]="16" />
+    <span>{{ message() }}</span>
+  </p>
 }
 
 <div class="picker__frame">
@@ -64,15 +103,44 @@
     <button type="button" aria-label="Acercar" (click)="changeZoom(1)"><sg-icon name="plus" [size]="16" /></button>
     <button type="button" aria-label="Alejar" (click)="changeZoom(-1)"><sg-icon name="minus" [size]="16" /></button>
   </div>
+
+  <!-- Mi ubicación: control del mapa, con estado de carga y activo -->
+  <button
+    type="button"
+    class="picker__locate"
+    [class.picker__locate--locating]="locate() === 'locating'"
+    [class.picker__locate--active]="locate() === 'located'"
+    [attr.aria-busy]="locate() === 'locating'"
+    [attr.aria-pressed]="locate() === 'located'"
+    (click)="useMyLocation()"
+  >
+    @if (locate() === 'locating') {
+      <span class="picker__spinner picker__spinner--sm" aria-hidden="true"></span>
+      <span>Buscando…</span>
+    } @else {
+      <sg-icon name="current-location" [size]="18" />
+      <span>Mi ubicación</span>
+    }
+  </button>
+
   <a class="picker__credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">
     © OpenStreetMap
   </a>
 </div>
 
-<p class="picker__status">
+<p class="picker__status" aria-live="polite">
   @if (value(); as point) {
-    Punto marcado: {{ point.latitude.toFixed(6) }}, {{ point.longitude.toFixed(6) }}
+    <sg-icon name="map-pin" [size]="16" />
+    <span class="picker__status-text">
+      <span class="picker__status-address">{{ address() ?? 'Punto marcado' }}</span>
+      <span class="picker__status-coords">
+        {{ point.latitude.toFixed(6) }}, {{ point.longitude.toFixed(6) }}
+        @if (locate() === 'located' && accuracy() !== null) {
+          · Tu ubicación, precisión ±{{ accuracy() }} m
+        }
+      </span>
+    </span>
   } @else {
-    Haz clic en el mapa para marcar el lugar.
+    <span>Busca el lugar o haz clic en el mapa para marcarlo.</span>
   }
 </p>
