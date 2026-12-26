@@ -31,8 +31,9 @@
 
   &__counter {
     position: absolute;
-    top: 2px;
-    right: 0;
+    // En la esquina del botón, para no tapar la campana.
+    top: -5px;
+    right: -6px;
     min-width: 18px;
     height: 18px;
     padding: 0 4px;
@@ -81,7 +82,7 @@
     top: calc(100% + 8px);
     right: 0;
     z-index: 1000;
-    width: 390px;
+    width: 480px;
     max-width: calc(100vw - 24px);
     background: var(--color-surface-elevated);
     border: 1px solid var(--color-border);
@@ -131,6 +132,8 @@
     font-weight: 700;
     color: var(--color-text-strong);
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   &__unread-badge {
@@ -141,6 +144,7 @@
     background: var(--color-primary-soft);
     color: var(--color-primary);
     white-space: nowrap;
+    flex-shrink: 0;
   }
 
   &__mobile-close {

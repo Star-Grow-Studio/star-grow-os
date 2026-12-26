@@ -25,6 +25,11 @@
   }
 }
 
+// Con las notificaciones abiertas, el panel tapa la barra de acciones inferior.
+.app-header:has(.notifications-menu--open) {
+  z-index: var(--z-overlay);
+}
+
 .app-header__menu {
   display: inline-flex;
   flex: 0 0 auto;
