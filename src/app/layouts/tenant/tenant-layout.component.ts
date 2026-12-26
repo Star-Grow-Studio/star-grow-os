@@ -19,6 +19,7 @@ import { PermissionService } from '@core/permissions/services/permission.service
 import { STORAGE_KEYS } from '@core/storage/storage-keys';
 import { StorageService } from '@core/storage/services/storage.service';
 import { TenantService } from '@core/tenant/services/tenant.service';
+import { ConnectionBannerComponent } from '@layouts/tenant/components/connection-banner/connection-banner.component';
 import { UserMenuComponent } from '@layouts/tenant/components/user-menu/user-menu.component';
 import { TenantNavigationService, roleLabel } from '@layouts/tenant/navigation';
 import { AppHeaderComponent } from '@shared/components/app-header/app-header.component';
@@ -36,6 +37,7 @@ import { SidebarComponent } from '@shared/components/sidebar/sidebar.component';
 import { APP_URLS } from '@shared/constants/route-paths';
 import { formatRelativeTime } from '@shared/utils/date.util';
 import { flattenNavItems, isNavItemActive, normalizeUrl } from '@shared/utils/navigation.util';
+import { OfflineAssignmentsService } from '@features/assignments/services/offline-assignments.service';
 import { ProjectPickerModalComponent } from '@features/projects/components/project-picker-modal/project-picker-modal.component';
 import { ProjectNavigationCoordinator } from '@features/projects/services/project-navigation-coordinator.service';
 
@@ -51,6 +53,7 @@ import { ProjectNavigationCoordinator } from '@features/projects/services/projec
   imports: [
     RouterOutlet,
     AppHeaderComponent,
+    ConnectionBannerComponent,
     IconComponent,
     NotificationsMenuComponent,
     SearchFieldComponent,
@@ -191,6 +194,7 @@ export class TenantLayoutComponent {
   );
 
   constructor() {
+    inject(OfflineAssignmentsService);
     this.sidebarCollapsed.set(this.storage.read<boolean>(STORAGE_KEYS.sidebarCollapsed) ?? false);
   }
 

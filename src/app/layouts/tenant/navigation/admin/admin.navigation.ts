@@ -21,14 +21,14 @@ const ADMIN_BASE_NAVIGATION: readonly TenantNavEntry[] = BASE_TENANT_NAVIGATION.
     children: [
       {
         id: 'assignments-portfolio',
-        label: 'Asignaciones de Cartera',
+        label: 'Asignaciones',
         route: APP_URLS.app.assignments,
         icon: 'clipboard',
         exact: true,
       },
       {
         id: 'assignments-recurrent',
-        label: 'Tareas Recurrentes',
+        label: 'Tareas programadas',
         route: APP_URLS.app.recurrentTasks,
         icon: 'repeat',
         exact: true,

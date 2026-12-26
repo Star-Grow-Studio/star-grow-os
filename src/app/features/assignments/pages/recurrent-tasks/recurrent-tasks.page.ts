@@ -53,11 +53,11 @@ export type RecurrentStatusFilter = 'all' | RecurrentTaskStatus;
 export type RecurrentFrequencyFilter = 'all' | RecurrentFrequency;
 
 /**
- * Vista independiente para la gestión de Tareas Recurrentes y Plantillas.
+ * Vista independiente para la gestión de Tareas programadas y Plantillas.
  *
  * Exclusiva del rol Asignador (`TENANT_ADMIN` + `assignment:manage`).
  * Centraliza la creación, edición, activación/pausa, administración de plantillas
- * y generación de ejecuciones diarias sin mezclarse con Asignaciones de Cartera.
+ * y generación de ejecuciones diarias sin mezclarse con Asignaciones.
  */
 /** Chips de estado de la vista móvil (reemplazan las tarjetas de resumen). */
 const STATUS_CHIPS: readonly { readonly value: RecurrentStatusFilter; readonly label: string }[] = [
@@ -422,7 +422,7 @@ export class RecurrentTasksPage {
   }
 
   onSaved(): void {
-    this.notifications.success('Tarea recurrente guardada.');
+    this.notifications.success('Tarea programada guardada.');
     this.load();
   }
 
@@ -439,7 +439,7 @@ export class RecurrentTasksPage {
     const target = this.taskPendingDelete();
     if (!target || !this.canManage()) return;
     this.taskPendingDelete.set(null);
-    this.run(this.service.remove(target.id), 'Tarea recurrente eliminada.');
+    this.run(this.service.remove(target.id), 'Tarea programada eliminada.');
   }
 
   private load(): void {

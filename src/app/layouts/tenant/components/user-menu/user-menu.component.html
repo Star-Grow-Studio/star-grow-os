@@ -122,10 +122,23 @@
       type="button"
       role="menuitem"
       class="user-menu__item user-menu__item--danger"
-      (click)="signOut()"
+      (click)="requestSignOut()"
     >
       <sg-icon name="log-out" [size]="16" />
       <span class="user-menu__item-label">Cerrar sesión</span>
     </button>
   </div>
 </sg-dropdown>
+
+@if (confirmingSignOut()) {
+  <sg-confirm-dialog
+    [isOpen]="true"
+    title="Tienes trabajo sin enviar"
+    [subject]="unsent().length === 1 ? '1 cambio' : unsent().length + ' cambios'"
+    message="Se conservan en este dispositivo y se enviarán cuando vuelvas a entrar aquí con tu cuenta."
+    confirmLabel="Cerrar sesión"
+    tone="warning"
+    (cancelled)="confirmingSignOut.set(false)"
+    (confirmed)="signOut()"
+  />
+}

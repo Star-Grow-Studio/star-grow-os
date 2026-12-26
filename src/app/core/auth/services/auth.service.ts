@@ -40,6 +40,9 @@ import { SplashService } from '@core/loading/services/splash.service';
 import { TenantService } from '@core/tenant/services/tenant.service';
 import { createAppError, isAppError } from '@shared/models/app-error.model';
 
+/** Cuánto espera el arranque a que se renueve la sesión. */
+const BOOT_PATIENCE_MS = 8_000;
+
 /**
  * Orquestador de autenticación.
  *
@@ -71,6 +74,13 @@ export class AuthService {
    * y recarga `/me` + `/me/access` antes de activar las rutas.
    */
   async initializeSession(): Promise<void> {
+    // Con señal débil no se retiene el arranque: se abre con la sesión guardada y la
+    // renovación sigue su curso (cancelarla perdería el refresh token de un solo uso).
+    const patience = new Promise<void>((resolve) => setTimeout(resolve, BOOT_PATIENCE_MS));
+    await Promise.race([this.renewSession(), patience]);
+  }
+
+  private async renewSession(): Promise<void> {
     this.session.restore();
 
     if (this.config.useMockAuth || !this.session.isAuthenticated()) {

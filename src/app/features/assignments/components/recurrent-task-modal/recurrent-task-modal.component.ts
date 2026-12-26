@@ -221,7 +221,7 @@ export class RecurrentTaskModalComponent {
     const title = this.title().trim();
     const problem =
       title.length < 2
-        ? 'El título de la tarea recurrente es obligatorio.'
+        ? 'El título de la tarea programada es obligatorio.'
         : !this.projectId()
           ? 'Selecciona el proyecto.'
           : !this.defaultEmployee()

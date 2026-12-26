@@ -10,7 +10,9 @@ import {
 import { DOCUMENT } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { catchError, lastValueFrom, of, tap } from 'rxjs';
 
+import { Outbox } from '@core/offline/outbox.service';
 import { NotificationService } from '@core/notifications/services/notification.service';
 import { PermissionService } from '@core/permissions/services/permission.service';
 import { IconComponent } from '@shared/components/icon/icon.component';
@@ -23,6 +25,7 @@ import {
   statusLabel,
   type Assignment,
 } from '../../services/assignments-api.service';
+import { withPendingWork } from '../../utils/pending-work.util';
 import { PushNotificationsService } from '../../services/push-notifications.service';
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { SheetDragDirective } from '@shared/directives/sheet-drag.directive';
@@ -71,11 +74,16 @@ interface ActiveChip {
 export class AssignmentBoardPage {
   private readonly service = inject(AssignmentsApiService);
   private readonly notifications = inject(NotificationService);
+  private readonly outbox = inject(Outbox);
   protected readonly push = inject(PushNotificationsService);
 
   protected readonly canCreate = inject(PermissionService).hasBackendPermission('assignments:create');
   protected readonly statusLabel = statusLabel;
-  protected readonly assignments = signal<readonly Assignment[] | null>(null);
+  private readonly loaded = signal<readonly Assignment[] | null>(null);
+  /** Con lo que se hizo aquí y aún no se ha enviado. */
+  protected readonly assignments = computed(
+    () => this.loaded()?.map((a) => withPendingWork(a, this.outbox.items())) ?? null,
+  );
   protected readonly activeFilters = signal<AssignmentFilters>(NO_FILTERS);
   private readonly page = signal(1);
 
@@ -229,7 +237,8 @@ export class AssignmentBoardPage {
     });
     inject(DestroyRef).onDestroy(() => (body.style.overflow = ''));
 
-    this.load();
+    void this.load();
+    this.outbox.whenDelivered(() => this.load());
     void this.push.refresh();
     this.service
       .changes()
@@ -238,7 +247,7 @@ export class AssignmentBoardPage {
         if (change.type === 'created' && !this.canCreate) {
           this.notifications.info('Tienes una nueva asignación');
         }
-        this.load();
+        if (!this.outbox.sending()) void this.load();
       });
   }
 
@@ -310,8 +319,14 @@ export class AssignmentBoardPage {
     this.push.enable().catch(() => this.notifications.error('No se pudieron activar las notificaciones'));
   }
 
-  private load(): void {
-    this.service.list().subscribe((list) => this.assignments.set(list));
+  private load(): Promise<unknown> {
+    return lastValueFrom(
+      this.service.list().pipe(
+        tap((list) => this.loaded.set(list)),
+        catchError(() => of(null)),
+      ),
+      { defaultValue: null },
+    );
   }
 }
 

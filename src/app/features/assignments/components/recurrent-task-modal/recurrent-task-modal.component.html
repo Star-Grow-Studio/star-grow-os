@@ -24,10 +24,10 @@
                 isCompletingConfig()
                   ? 'Completar configuración'
                   : isEditMode()
-                    ? 'Editar tarea recurrente'
+                    ? 'Editar tarea programada'
                     : prefillTemplate()
                       ? 'Crear desde plantilla'
-                      : 'Nueva tarea recurrente'
+                      : 'Nueva tarea programada'
               }}
             </h2>
             <p class="recurrent-modal__subtitle">
@@ -63,7 +63,7 @@
 
         <div class="form-field">
           <label class="form-label" for="rec-title">
-            Nombre de la tarea recurrente <span class="required">*</span>
+            Nombre de la tarea programada <span class="required">*</span>
           </label>
           <input
             id="rec-title"

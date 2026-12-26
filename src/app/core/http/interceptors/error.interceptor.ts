@@ -6,6 +6,7 @@ import { catchError, throwError } from 'rxjs';
 import { SessionService } from '@core/auth/services/session.service';
 import { AppErrorHandlerService } from '@core/error-handler/services/app-error-handler.service';
 import { SILENT_ERROR, SKIP_AUTH } from '@core/http/http-context.tokens';
+import { ConnectionService } from '@core/offline/connection.service';
 import { APP_URLS, ROUTE_PATHS } from '@shared/constants/route-paths';
 
 /**
@@ -20,11 +21,13 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
   const errorHandler = inject(AppErrorHandlerService);
   const session = inject(SessionService);
   const router = inject(Router);
+  const connection = inject(ConnectionService);
 
   return next(request).pipe(
     catchError((error: unknown) => {
       const appError = errorHandler.handle(error, {
-        silent: request.context.get(SILENT_ERROR),
+        // Sin conexión ya lo dice el aviso fijo: una alerta por cada consulta solo estorba.
+        silent: request.context.get(SILENT_ERROR) || (request.method === 'GET' && connection.offline()),
       });
 
       if (appError.kind === 'unauthorized' && !request.context.get(SKIP_AUTH)) {

@@ -195,7 +195,7 @@ export interface AddFeedbackReplyDto {
 }
 
 /**
- * Definición de tarea recurrente (tabla `tasks`).
+ * Definición de tarea programada (tabla `tasks`).
  */
 export type RecurrentFrequency = 'daily' | 'weekly' | 'monthly';
 

@@ -19,7 +19,7 @@ import { ASSIGNMENTS_ROUTES } from './routes';
 const ROUTE = {} as ActivatedRouteSnapshot;
 const STATE = { url: APP_URLS.app.recurrentTasks } as RouterStateSnapshot;
 
-describe('ASSIGNMENTS_ROUTES — segregación de Tareas Recurrentes', () => {
+describe('ASSIGNMENTS_ROUTES — segregación de Tareas programadas', () => {
   const roles = signal<readonly UserRole[]>([]);
   const permissions = signal<readonly Permission[]>([]);
   let injector: Injector;

@@ -94,7 +94,7 @@ describe('TenantNavigationService', () => {
     expect(service.items().every((item) => item.icon.length > 0)).toBe(true);
   });
 
-  it('el propietario (Dueño) y el colaborador no ven la pestaña de Tareas Recurrentes', () => {
+  it('el propietario (Dueño) y el colaborador no ven la pestaña de Tareas programadas', () => {
     const owner = setup(
       UserRole.OWNER,
       [Permission.PROJECT_VIEW, Permission.ASSIGNMENT_VIEW, Permission.REPORT_VIEW],

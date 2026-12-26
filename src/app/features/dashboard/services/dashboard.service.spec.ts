@@ -36,11 +36,15 @@ const OVERVIEW: DashboardOverview = {
     recentAssignments: [
       {
         id: 'w-1',
+        code: 'A-001',
+        priority: 'Media',
+        progress: 50,
+        overdue: false,
         projectName: 'Proyecto A',
         activity: 'Limpieza área común',
         employee: 'Carlos Pérez',
         status: 'in_progress',
-        scheduledAt: '2026-09-26T08:20:00.000Z',
+        dueDate: '2026-09-28',
       },
     ],
     recentNotifications: [

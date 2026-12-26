@@ -47,6 +47,8 @@ export class SessionService {
   private readonly persistence = signal<StorageTarget>('local');
 
   readonly session = this.sessionState.asReadonly();
+  /** El usuario pidió recordar la sesión en este dispositivo. */
+  readonly persistent = computed(() => this.persistence() === 'local');
   readonly user = computed<User | null>(() => this.sessionState()?.user ?? null);
   readonly accessToken = computed<string | null>(
     () => this.sessionState()?.tokens.accessToken ?? null,

@@ -1,194 +1,56 @@
-<div class="assignments-card">
-  <div class="assignments-card__header">
-    <div class="assignments-card__header-title">
-      <h3 class="assignments-card__title">Últimas asignaciones</h3>
-      @if (rows().length > 0) {
-        <span class="assignments-card__mobile-counter">
-          {{ currentCardIndex() + 1 }} de {{ rows().length }}
-        </span>
-      }
-    </div>
-    @if (viewAllRoute(); as route) {
-      <a class="assignments-card__link" [routerLink]="route">Ver todos</a>
-    }
-  </div>
+<sg-card title="Últimas asignaciones">
+  @if (viewAllRoute(); as route) {
+    <a sgCardActions class="recent__link" [routerLink]="route">Ver todas</a>
+  }
 
   @if (rows().length > 0) {
-    <!-- Desktop Table View (No overflow, fully organized columns and 100% height) -->
-    <div class="assignments-card__desktop">
-      <sg-data-table
-        [columns]="tableColumns"
-        [data]="rows()"
-        [trackBy]="trackByRow"
-        [flush]="true"
-        [scrollable]="false"
-        [fillHeight]="true"
-      >
-        <ng-template let-row>
-          <!-- Columna Asignación (Actividad principal + Proyecto/Código) -->
-          <td class="assignments-card__cell assignments-card__cell--project">
-            <div class="assignments-card__project">
-              <span class="assignments-card__project-name" [title]="row.assignment.activity">
-                {{ row.assignment.activity }}
+    <ul class="recent">
+      @for (row of rows(); track row.assignment.id) {
+        <li>
+          <a class="recent__row" [routerLink]="['/app/assignments', row.assignment.id]">
+            <span class="recent__main">
+              <span class="recent__title" [title]="row.assignment.activity">{{ row.assignment.activity }}</span>
+              <span class="recent__meta">
+                <span class="recent__code">{{ row.assignment.code }}</span>
+                {{ row.assignment.projectName }} · {{ row.assignment.employee }}
               </span>
-              <span class="assignments-card__project-meta" [title]="row.assignment.projectName">
-                {{ row.assignment.projectName }}@if (row.assignment.projectCode) { · {{ row.assignment.projectCode }} }
-              </span>
-            </div>
-          </td>
-
-          <!-- Columna Responsable & Fecha Programada -->
-          <td class="assignments-card__cell assignments-card__cell--employee">
-            <div class="assignments-card__employee-group">
-              <span class="assignments-card__employee-name" [title]="row.assignment.employee">
-                {{ row.assignment.employee }}
-              </span>
-              <span class="assignments-card__employee-date">
-                {{ row.scheduledLabel }}
-              </span>
-            </div>
-          </td>
-
-          <!-- Columna Avance (Barra de progreso + %) -->
-          <td class="assignments-card__cell assignments-card__cell--progress">
-            <div class="assignments-card__progress">
-              <span class="assignments-card__progress-text">{{ row.progress }}%</span>
-              <div class="assignments-card__progress-bar">
-                <div
-                  class="assignments-card__progress-fill"
-                  [style.width.%]="row.progress"
-                ></div>
-              </div>
-            </div>
-          </td>
-
-          <!-- Columna Estado -->
-          <td class="assignments-card__cell assignments-card__cell--status">
-            <span
-              class="assignments-card__status-pill"
-              [class.assignments-card__status-pill--in-progress]="row.assignment.status === 'in_progress'"
-              [class.assignments-card__status-pill--completed]="row.assignment.status === 'completed'"
-              [class.assignments-card__status-pill--pending]="row.assignment.status === 'pending'"
-            >
-              {{ row.presentation.label }}
-            </span>
-          </td>
-        </ng-template>
-      </sg-data-table>
-    </div>
-
-    <!-- Mobile Stacked Card Deck ("Efecto de barajas") -->
-    <div class="assignments-card__mobile">
-      <div class="card-deck" (click)="nextCard()">
-        @for (row of rows(); track row.assignment.id; let i = $index) {
-          @let offset = getCardOffset(i);
-          <div
-            class="card-deck__item"
-            [class.card-deck__item--active]="offset === 0"
-            [class.card-deck__item--second]="offset === 1"
-            [class.card-deck__item--third]="offset === 2"
-            [class.card-deck__item--hidden]="offset > 2"
-            [attr.aria-hidden]="offset !== 0"
-          >
-            <!-- Badges -->
-            <div class="card-deck__badges">
-              <span
-                class="assignments-card__status-pill"
-                [class.assignments-card__status-pill--in-progress]="row.assignment.status === 'in_progress'"
-                [class.assignments-card__status-pill--completed]="row.assignment.status === 'completed'"
-                [class.assignments-card__status-pill--pending]="row.assignment.status === 'pending'"
-              >
-                {{ row.presentation.label }}
-              </span>
-              <span class="card-deck__priority-pill">
-                Prioridad alta
-              </span>
-            </div>
-
-            <!-- Code -->
-            <span class="card-deck__code">
-              A-{{ row.assignment.id }}
             </span>
 
-            <!-- Activity Name (Title) -->
-            <h4 class="card-deck__title">
-              {{ row.assignment.activity }}
-            </h4>
+            <sg-badge class="recent__status" [variant]="row.status.tone">{{ row.status.label }}</sg-badge>
 
-            <!-- Project Context -->
-            <div class="card-deck__project-info">
-              <p class="card-deck__project-name">
-                {{ row.assignment.projectName }}@if (row.assignment.projectCode) { · {{ row.assignment.projectCode }} }
-              </p>
-              <p class="card-deck__project-sub">
-                Torre A → Nivel 2
-              </p>
-            </div>
+            <span class="recent__foot">
+              <span class="recent__facts">
+                <span class="recent__due" [class.recent__due--late]="row.assignment.overdue">
+                  <sg-icon [name]="row.assignment.overdue ? 'alert-circle' : 'calendar'" [size]="13" />
+                  {{ row.due }}
+                </span>
+                @if (row.urgent) {
+                  <span class="recent__priority">Prioridad alta</span>
+                }
+              </span>
 
-            <!-- Meta Data: Responsable & Fecha -->
-            <div class="card-deck__meta-row">
-              <div class="card-deck__meta-group">
-                <span class="card-deck__meta-label">Responsable</span>
-                <span class="card-deck__meta-val">{{ row.assignment.employee }}</span>
-              </div>
-              <div class="card-deck__meta-group">
-                <span class="card-deck__meta-label">Vencimiento</span>
-                <span class="card-deck__meta-val">{{ row.scheduledLabel }}</span>
-              </div>
-            </div>
-
-            <!-- Avance -->
-            <div class="card-deck__progress-section">
-              <div class="card-deck__progress-header">
-                <span class="card-deck__progress-label">Avance</span>
-                <span class="card-deck__progress-val">{{ row.progress }}%</span>
-              </div>
-              <div class="card-deck__progress-track">
-                <div
-                  class="card-deck__progress-fill"
-                  [style.width.%]="row.progress"
-                ></div>
-              </div>
-            </div>
-
-            <!-- Action Button -->
-            <button
-              type="button"
-              class="card-deck__open-btn"
-              (click)="$event.stopPropagation()"
-            >
-              Abrir asignación
-            </button>
-          </div>
-        }
-      </div>
-
-      <!-- Mobile Hint & Navigation -->
-      <div class="card-deck__footer">
-        <span class="card-deck__tap-hint">
-          Toca la tarjeta para ver la siguiente
-        </span>
-        <div class="card-deck__nav-buttons">
-          <button
-            type="button"
-            class="card-deck__nav-btn"
-            (click)="prevCard()"
-            aria-label="Tarjeta anterior"
-          >
-            <sg-icon name="chevron-left" [size]="16" />
-          </button>
-          <button
-            type="button"
-            class="card-deck__nav-btn"
-            (click)="nextCard()"
-            aria-label="Siguiente tarjeta"
-          >
-            <sg-icon name="chevron-right" [size]="16" />
-          </button>
-        </div>
-      </div>
-    </div>
+              <span class="recent__progress">
+                <span
+                  class="recent__bar"
+                  role="progressbar"
+                  [attr.aria-valuenow]="row.assignment.progress"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-label="Avance"
+                >
+                  <span
+                    [class.recent__fill--done]="row.assignment.progress === 100"
+                    [style.width.%]="row.assignment.progress"
+                  ></span>
+                </span>
+                <span class="recent__percent">{{ row.assignment.progress }}%</span>
+              </span>
+            </span>
+          </a>
+        </li>
+      }
+    </ul>
   } @else {
-    <p class="assignments-card__empty">Sin asignaciones recientes que mostrar.</p>
+    <p class="recent__empty">Aún no hay asignaciones en este periodo.</p>
   }
-</div>
+</sg-card>

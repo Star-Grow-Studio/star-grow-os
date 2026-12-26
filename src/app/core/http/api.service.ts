@@ -16,6 +16,7 @@ export interface ApiRequestOptions extends HttpContextOptions {
 }
 
 const ABSOLUTE_URL = /^https?:\/\//i;
+const LOCAL_FILE = /^\/?blob:/;
 
 /**
  * Cliente HTTP genérico para cualquier integración.
@@ -58,7 +59,8 @@ export class ApiService {
     return new Observable<T | { type: 'connected' }>((subscriber) => {
       let read = 0;
       let connected = false;
-      const http = this.toHttpOptions(path, { silentError: true, ...options });
+      // El service worker no suelta la conexión al cerrar la pantalla: el canal en vivo no pasa por él.
+      const http = this.toHttpOptions(path, { silentError: true, headers: { 'ngsw-bypass': 'true' }, ...options });
       return this.http
         .get(this.resolve(path), { ...http, observe: 'events', responseType: 'text', reportProgress: true })
         .pipe(
@@ -94,6 +96,8 @@ export class ApiService {
 
   /** URL absoluta de un recurso, para `<img>`, enlaces, etc. */
   resolve(path: string): string {
+    // Sin conexión, las fotos llegan como `blob:` desde la copia local.
+    if (LOCAL_FILE.test(path)) return path.replace(/^\//, '');
     return ABSOLUTE_URL.test(path) ? path : this.config.apiUrlFor(path);
   }
 

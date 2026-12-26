@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -7,6 +7,7 @@ import { userDisplayName } from '@core/auth/models/user.model';
 import { AuthService } from '@core/auth/services/auth.service';
 import { SessionService } from '@core/auth/services/session.service';
 import { NotificationFeedService } from '@core/notifications/services/notification-feed.service';
+import { Outbox } from '@core/offline/outbox.service';
 import { PermissionService } from '@core/permissions/services/permission.service';
 import { TenantService } from '@core/tenant/services/tenant.service';
 import type { ThemeMode } from '@core/theme/models/theme.model';
@@ -14,6 +15,7 @@ import { ThemeService } from '@core/theme/services/theme.service';
 import { roleLabel } from '@layouts/tenant/navigation';
 import { AvatarComponent } from '@shared/components/avatar/avatar.component';
 import { BadgeComponent } from '@shared/components/badge/badge.component';
+import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confirm-dialog.component';
 import {
   DropdownComponent,
   DropdownTriggerDirective,
@@ -44,6 +46,7 @@ const THEME_OPTIONS: readonly SegmentedOption[] = [
   imports: [
     AvatarComponent,
     BadgeComponent,
+    ConfirmDialogComponent,
     DropdownComponent,
     DropdownTriggerDirective,
     IconComponent,
@@ -103,8 +106,18 @@ export class UserMenuComponent {
       .subscribe((mode) => this.theme.setThemeMode(mode));
   }
 
+  protected readonly unsent = inject(Outbox).items;
+  protected readonly confirmingSignOut = signal(false);
+
+  /** Con trabajo sin enviar se avisa primero: no saldrá hasta que vuelva a entrar. */
+  protected requestSignOut(): void {
+    if (this.unsent().length) this.confirmingSignOut.set(true);
+    else this.signOut();
+  }
+
   /** Cierra la sesión local y vuelve al login. */
   protected signOut(): void {
+    this.confirmingSignOut.set(false);
     this.auth.logout().subscribe(() => {
       void this.router.navigateByUrl(APP_URLS.auth.login);
     });

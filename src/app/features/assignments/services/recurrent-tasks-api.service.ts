@@ -39,7 +39,7 @@ interface RecurrentTaskResponse extends Omit<SaveRecurrentTask, 'areaId' | 'desc
 const SILENT = { silentError: true } as const;
 const path = (id = '') => `/recurrent-tasks${id ? `/${encodeURIComponent(id)}` : ''}`;
 
-/** Tareas recurrentes contra `api-stos`. */
+/** Tareas programadas contra `api-stos`. */
 @Injectable({ providedIn: 'root' })
 export class RecurrentTasksApiService {
   private readonly api = inject(ApiService);

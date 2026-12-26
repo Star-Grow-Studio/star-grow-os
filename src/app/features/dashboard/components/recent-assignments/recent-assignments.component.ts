@@ -1,37 +1,17 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  input,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CommonModule } from '@angular/common';
 
-import { DataTableComponent, type DataColumn } from '@shared/components';
+import { BadgeComponent } from '@shared/components/badge/badge.component';
+import { CardComponent } from '@shared/components/card/card.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
-import { formatShortDate, formatTime } from '@shared/utils/date.util';
 
 import type { DashboardAssignment } from '../../models/dashboard.model';
 import { assignmentStatusPresentation } from '../../models/dashboard.presentation';
 
-export interface AssignmentTableRow {
-  readonly assignment: DashboardAssignment;
-  readonly presentation: { label: string; tone: string };
-  readonly scheduledLabel: string;
-  readonly progress: number;
-}
-
-/**
- * Recent assignments component built with responsive duality:
- * - Desktop: Clean, balanced, 100% height `DataTableComponent` displaying organized columns without scrollbars.
- * - Mobile: Stacked card deck effect ("efecto de barajas") where users can tap to cycle
- *   through assignments with rich cards matching node 79:120222 from Figma.
- */
+/** Lo último que se movió: cada fila lleva a su asignación. */
 @Component({
   selector: 'sg-recent-assignments',
-  standalone: true,
-  imports: [CommonModule, DataTableComponent, IconComponent, RouterLink],
+  imports: [BadgeComponent, CardComponent, IconComponent, RouterLink],
   templateUrl: './recent-assignments.component.html',
   styleUrl: './recent-assignments.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,51 +20,23 @@ export class RecentAssignmentsComponent {
   readonly assignments = input.required<readonly DashboardAssignment[]>();
   readonly viewAllRoute = input<string | undefined>();
   readonly locale = input('es');
-  readonly timezone = input<string | undefined>();
 
-  protected readonly currentCardIndex = signal(0);
-
-  protected readonly tableColumns: readonly DataColumn<AssignmentTableRow>[] = [
-    { key: 'activity', header: 'Asignación', width: '34%' },
-    { key: 'employee', header: 'Responsable', width: '29%' },
-    { key: 'progress', header: 'Avance', width: '15%' },
-    { key: 'status', header: 'Estado', width: '22%' },
-  ];
-
-  protected readonly rows = computed<readonly AssignmentTableRow[]>(() => {
-    const context = { locale: this.locale(), timezone: this.timezone() };
-
-    return this.assignments().map((assignment, index) => {
-      const defaultProgress = assignment.status === 'completed' ? 100 : index === 0 ? 68 : 42;
-
+  protected readonly rows = computed(() => {
+    // Es un día del calendario, sin hora: en UTC no se corre al anterior.
+    const day = new Intl.DateTimeFormat(this.locale(), { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    const thisYear = String(new Date().getFullYear());
+    return this.assignments().map((assignment) => {
+      const closed = assignment.status === 'completed' || assignment.status === 'cancelled';
+      const active = assignment.status === 'pending' || assignment.status === 'in_progress';
+      const year = assignment.dueDate.slice(0, 4);
+      const date = day.format(new Date(`${assignment.dueDate}T00:00:00Z`)) + (year === thisYear ? '' : ` ${year}`);
       return {
         assignment,
-        presentation: assignmentStatusPresentation(assignment.status),
-        scheduledLabel: `${formatShortDate(assignment.scheduledAt, context)} · ${formatTime(assignment.scheduledAt, context)}`,
-        progress: assignment.progress ?? defaultProgress,
+        status: assignmentStatusPresentation(assignment.status),
+        due: `${!active ? 'Límite' : assignment.overdue ? 'Venció' : 'Vence'} ${date}`,
+        // Una vez cerrada, la prioridad ya no pide nada.
+        urgent: assignment.priority === 'Alta' && !closed,
       };
     });
   });
-
-  protected nextCard(): void {
-    const total = this.rows().length;
-    if (total <= 1) return;
-    this.currentCardIndex.update((curr) => (curr + 1) % total);
-  }
-
-  protected prevCard(): void {
-    const total = this.rows().length;
-    if (total <= 1) return;
-    this.currentCardIndex.update((curr) => (curr - 1 + total) % total);
-  }
-
-  protected getCardOffset(index: number): number {
-    const total = this.rows().length;
-    const current = this.currentCardIndex();
-    return (index - current + total) % total;
-  }
-
-  protected trackByRow(row: AssignmentTableRow): string {
-    return row.assignment.id;
-  }
 }

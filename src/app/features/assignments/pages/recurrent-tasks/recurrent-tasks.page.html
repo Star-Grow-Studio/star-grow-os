@@ -4,17 +4,17 @@
       <sg-icon name="shield" [size]="28" class="unauthorized-card__icon" />
       <h1 class="unauthorized-card__title">Acceso exclusivo del rol Asignador</h1>
       <p class="unauthorized-card__desc">
-        No tienes permisos para consultar o administrar tareas recurrentes y plantillas.
+        No tienes permisos para consultar o administrar tareas programadas y plantillas.
       </p>
       <sg-button class="btn btn--secondary" variant="secondary" [link]="['/app/assignments']">
-        Volver a Asignaciones de Cartera
+        Volver a Asignaciones
       </sg-button>
     </section>
   } @else {
     <!-- Encabezado de la nueva sección -->
     <header class="page-header">
       <div class="page-header__info">
-        <h1 class="page-title">Tareas recurrentes</h1>
+        <h1 class="page-title">Tareas programadas</h1>
         <p class="page-description">
           Configura actividades periódicas, gestiona su vigencia operativa y administra tus plantillas reutilizables.
         </p>
@@ -41,13 +41,13 @@
         </sg-button>
 
         <sg-button class="btn btn--primary btn--create" (click)="openCreateModal()" iconStart="plus">
-          Nueva tarea recurrente
+          Nueva tarea programada
         </sg-button>
       </div>
     </header>
 
     <!-- Resumen funcional interactivo -->
-    <section class="summary-grid" aria-label="Resumen de tareas recurrentes">
+    <section class="summary-grid" aria-label="Resumen de tareas programadas">
       <button
         type="button"
         class="summary-card"
@@ -107,7 +107,7 @@
     </section>
 
     <!-- Barra de búsqueda y filtros -->
-    <section class="toolbar-card" aria-label="Filtros de tareas recurrentes">
+    <section class="toolbar-card" aria-label="Filtros de tareas programadas">
       <div class="filters-toolbar">
       <div class="search-box">
         <sg-icon name="search" [size]="16" class="search-box__icon" />
@@ -117,7 +117,7 @@
           placeholder="Buscar tarea, proyecto o responsable"
           [value]="searchTerm()"
           (input)="onSearchInput($event)"
-          aria-label="Buscar tareas recurrentes"
+          aria-label="Buscar tareas programadas"
         />
         @if (searchTerm()) {
           <sg-button class="search-box__clear" variant="ghost" size="sm" ariaLabel="Limpiar búsqueda" (click)="searchTerm.set('')" iconStart="x" />
@@ -251,11 +251,11 @@
 
     <!-- Listado principal -->
     @if (loading()) {
-      <div class="table-card desktop-only" role="status" aria-label="Cargando tareas recurrentes">
+      <div class="table-card desktop-only" role="status" aria-label="Cargando tareas programadas">
         <table class="recurrent-table" aria-hidden="true">
           <thead>
             <tr>
-              <th>Tarea recurrente</th>
+              <th>Tarea programada</th>
               <th>Proyecto y área</th>
               <th>Periodicidad</th>
               <th>Responsable</th>
@@ -277,7 +277,7 @@
           </tbody>
         </table>
       </div>
-      <div class="mobile-cards mobile-only" role="status" aria-label="Cargando tareas recurrentes">
+      <div class="mobile-cards mobile-only" role="status" aria-label="Cargando tareas programadas">
         @for (row of [1, 2, 3, 4]; track row) {
           <article class="mobile-task-card sg-skeleton-stack">
             <div class="sg-skeleton-row sg-skeleton-row--split"><sg-skeleton width="5rem" height="1.5rem" radius="var(--radius-full)" /><sg-skeleton width="4rem" height="1rem" /></div>
@@ -293,7 +293,7 @@
         <table class="recurrent-table">
           <thead>
             <tr>
-              <th>Tarea recurrente</th>
+              <th>Tarea programada</th>
               <th>Proyecto y área</th>
               <th>Periodicidad</th>
               <th>Responsable</th>
@@ -404,7 +404,7 @@
                         class="status-switch"
                         [class.status-switch--on]="state === 'active'"
                         [attr.aria-checked]="state === 'active'"
-                        [title]="state === 'active' ? 'Pausar tarea recurrente' : 'Activar tarea recurrente'"
+                        [title]="state === 'active' ? 'Pausar tarea programada' : 'Activar tarea programada'"
                         (click)="onToggleTaskStatus(task)"
                       >
                         <span class="status-switch__thumb"></span>
@@ -456,7 +456,7 @@
                         sgDropdownTrigger
                         variant="ghost"
                         iconStart="dots"
-                        ariaLabel="Más acciones de la tarea recurrente"
+                        ariaLabel="Más acciones de la tarea programada"
                         title="Más acciones"
                       />
                       <div sgDropdownPanel class="row-menu">
@@ -603,13 +603,13 @@
           <sg-icon name="repeat" [size]="22" />
         </div>
         <h2 class="empty-card__title">
-          {{ hasActiveFilters() ? 'Sin coincidencias con los filtros actuales' : 'No hay tareas recurrentes configuradas' }}
+          {{ hasActiveFilters() ? 'Sin coincidencias con los filtros actuales' : 'No hay tareas programadas configuradas' }}
         </h2>
         <p class="empty-card__desc">
           {{
             hasActiveFilters()
               ? 'Ajusta los criterios de búsqueda o limpia los filtros activos para ver todas tus programaciones.'
-              : 'Crea tu primera tarea recurrente o parte desde una plantilla para automatizar actividades periódicas.'
+              : 'Crea tu primera tarea programada o parte desde una plantilla para automatizar actividades periódicas.'
           }}
         </p>
         <div class="empty-card__actions">
@@ -619,7 +619,7 @@
             </sg-button>
           } @else {
             <sg-button class="btn btn--primary empty-card__create" (click)="openCreateModal()" iconStart="plus">
-              Crear tarea recurrente
+              Crear tarea programada
             </sg-button>
           }
         </div>
@@ -629,10 +629,10 @@
 
   <!-- Móvil: acción principal fija al pie -->
   @if (canManage()) {
-    <footer class="recurrent-action-bar" aria-label="Acciones de tareas recurrentes">
+    <footer class="recurrent-action-bar" aria-label="Acciones de tareas programadas">
       <button type="button" class="recurrent-action-bar__btn" (click)="openCreateModal()">
         <sg-icon name="plus" [size]="20" />
-        <span>Nueva tarea recurrente</span>
+        <span>Nueva tarea programada</span>
       </button>
     </footer>
   }
@@ -801,7 +801,7 @@
     </div>
   }
 
-  <!-- Modal reutilizable de creación / edición de tarea recurrente -->
+  <!-- Modal reutilizable de creación / edición de tarea programada -->
   <sg-recurrent-task-modal
     [isOpen]="isTaskModalOpen()"
     [task]="editingTask()"

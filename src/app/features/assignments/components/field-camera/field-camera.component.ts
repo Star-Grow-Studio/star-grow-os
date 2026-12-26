@@ -102,6 +102,8 @@ export class FieldCameraComponent implements OnDestroy {
       }
       this.stream = stream;
       const video = this.video().nativeElement;
+      // El atributo no basta en un elemento creado por script: sin esto el navegador puede negarse a reproducir.
+      video.muted = true;
       video.srcObject = stream;
       await video.play();
       this.ready.set(true);

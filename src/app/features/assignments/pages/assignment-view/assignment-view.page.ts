@@ -11,9 +11,10 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Observable, distinctUntilChanged, filter, map, switchMap, tap } from 'rxjs';
+import { Observable, catchError, distinctUntilChanged, filter, forkJoin, lastValueFrom, map, of, switchMap, tap } from 'rxjs';
 
 import { SessionService } from '@core/auth/services/session.service';
+import { Outbox, type OutboxItem } from '@core/offline/outbox.service';
 import { NotificationService } from '@core/notifications/services/notification.service';
 import { UserRole } from '@core/permissions/models/role.model';
 import { PermissionService } from '@core/permissions/services/permission.service';
@@ -45,7 +46,9 @@ import {
   type FeedbackPost,
   type PhotoCapture,
 } from '../../services/assignments-api.service';
+import { withPendingEvidences, withPendingFeedback, withPendingWork } from '../../utils/pending-work.util';
 import { ButtonComponent } from '@shared/components/button/button.component';
+import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confirm-dialog.component';
 import { PhotoStripComponent, type StripPhoto } from '@shared/components/photo-strip/photo-strip.component';
 
 interface TimelineEvent {
@@ -60,11 +63,13 @@ interface TimelineEvent {
 
 type EvidencePhoto = Evidence & { readonly latitude?: number; readonly longitude?: number };
 
+const QUEUED = 'Guardado en este dispositivo. Se enviará al volver la señal.';
+
 /** Detalle en vivo. Las acciones de ejecución solo las tiene el colaborador asignado. */
 @Component({
   selector: 'sg-assignment-view',
   standalone: true,
-  imports: [SkeletonComponent, PhotoStripComponent, ButtonComponent,
+  imports: [SkeletonComponent, PhotoStripComponent, ButtonComponent, ConfirmDialogComponent,
     CommonModule,
     RouterLink,
     IconComponent,
@@ -87,6 +92,7 @@ export class AssignmentViewPage {
   private readonly session = inject(SessionService);
   private readonly toast = inject(NotificationService);
   private readonly permissions = inject(PermissionService);
+  private readonly outbox = inject(Outbox);
 
   protected readonly categories: readonly FeedbackCategory[] = ['novedad', 'acceso', 'comentario'];
   protected readonly categoryShort: Readonly<Record<FeedbackCategory, string>> = {
@@ -126,17 +132,40 @@ export class AssignmentViewPage {
     () => this.assignment()?.rules?.minEvidences ?? MIN_EVIDENCES_PER_ASSIGNMENT,
   );
   protected readonly evidenceSlots = computed(() => Array.from({ length: this.maxEvidences() }, (_, i) => i + 1));
-  protected readonly assignment = signal<Assignment | null>(null);
-  protected readonly evidences = signal<readonly EvidencePhoto[]>([]);
+  // Lo último consultado; encima va lo que se hizo aquí y aún no se ha enviado.
+  private readonly loaded = signal<Assignment | null>(null);
+  private readonly loadedEvidences = signal<readonly EvidencePhoto[]>([]);
+  private readonly loadedFeedbacks = signal<readonly FeedbackPost[]>([]);
+  protected readonly assignment = computed(() => {
+    const loaded = this.loaded();
+    return loaded && withPendingWork(loaded, this.outbox.items());
+  });
+  protected readonly evidences = computed<readonly EvidencePhoto[]>(() =>
+    withPendingEvidences(this.loadedEvidences(), this.loaded(), this.outbox.items(), (item) =>
+      this.outbox.photoUrl(item),
+    ),
+  );
+  /** Lo que el servidor rechazó: detiene lo que se hizo después, hasta que se decida. */
+  protected readonly rejected = computed(() =>
+    this.outbox.failed().find((item) => item.scope === this.loaded()?.id),
+  );
+  protected readonly heldBack = computed(
+    () => this.outbox.waiting().filter((item) => item.scope === this.rejected()?.scope).length,
+  );
+  protected readonly discarding = signal<OutboxItem | null>(null);
   protected readonly requestPhotos = signal<readonly StripPhoto[]>([]);
   protected readonly notFound = signal(false);
+  /** No se pudo consultar y tampoco está en este dispositivo. */
+  protected readonly unreachable = signal(false);
   protected readonly busy = signal(false);
   protected readonly cameraOpen = signal(false);
   protected readonly cameraUploadError = signal<string | null>(null);
   protected readonly previewEvidence = signal<EvidencePhoto | null>(null);
   protected readonly isTimelineExpanded = signal(false);
 
-  protected readonly feedbacks = signal<readonly FeedbackPost[]>([]);
+  protected readonly feedbacks = computed(() =>
+    withPendingFeedback(this.loadedFeedbacks(), this.loaded()?.id ?? '', this.outbox.items(), this.userName()),
+  );
   protected readonly publishing = signal(false);
   protected readonly newCommentText = signal('');
   protected readonly newCommentCategory = signal<FeedbackCategory>('novedad');
@@ -391,7 +420,7 @@ export class AssignmentViewPage {
           title: `Evidencia fotográfica ${index + 1}`,
           description: `A ${photo.metadata['distanceMeters']} m del proyecto`,
           author: item.assigneeName,
-          timestamp: photo.createdAt,
+          timestamp: takenAt(photo),
           badgeSeverity: 'info',
         }),
       ),
@@ -499,22 +528,33 @@ export class AssignmentViewPage {
         distinctUntilChanged(),
         tap((id) => {
           this.id = id;
-          this.assignment.set(null);
-          this.evidences.set([]);
-          this.feedbacks.set([]);
+          this.loaded.set(null);
+          this.loadedEvidences.set([]);
+          this.loadedFeedbacks.set([]);
           this.history.set({ nonCompliances: [], reopenings: [], changes: [] });
           this.newTaskTitle.set('');
           this.newCommentText.set('');
           this.activeReplyPostId.set(null);
           this.notFound.set(false);
-          this.load();
+          void this.load();
         }),
         switchMap((id) =>
           this.service.changes().pipe(filter((c) => c.type === 'connected' || c.assignmentId === id)),
         ),
         takeUntilDestroyed(),
       )
-      .subscribe(() => this.load());
+      // Mientras se envía la cola cada cambio avisaría por separado: se consulta una vez, al terminar.
+      .subscribe(() => !this.outbox.sending() && void this.load());
+    this.outbox.whenDelivered(async (scopes) => scopes.has(this.id) && this.load());
+  }
+
+  protected onRetry(item: OutboxItem): void {
+    void this.outbox.retry(item);
+  }
+
+  protected onDiscard(item: OutboxItem): void {
+    this.discarding.set(null);
+    void this.outbox.discard(item);
   }
 
   protected onStartExecution(): void {
@@ -546,7 +586,7 @@ export class AssignmentViewPage {
       '¡Asignación completada con éxito!',
       () => {
         this.completeModalOpen.set(false);
-        this.load();
+        void this.load();
       },
     );
   }
@@ -554,8 +594,8 @@ export class AssignmentViewPage {
   /** Pide el GPS antes de la acción solo si la empresa lo exige. */
   private located(
     required: boolean | undefined,
-    action: (position?: DevicePosition) => Observable<Assignment>,
-  ): Observable<Assignment> {
+    action: (position?: DevicePosition) => Observable<Assignment | null>,
+  ): Observable<Assignment | null> {
     return required ? currentPosition().pipe(switchMap(action)) : action();
   }
 
@@ -573,11 +613,12 @@ export class AssignmentViewPage {
     this.busy.set(true);
     this.cameraUploadError.set(null);
     this.service.addEvidence(this.id, photo).subscribe({
-      next: () => {
+      next: (saved) => {
         this.busy.set(false);
         this.cameraOpen.set(false);
+        if (saved === null) return void this.toast.info(QUEUED);
         this.toast.success('Fotografía guardada.');
-        this.load();
+        void this.load();
       },
       error: (error: { userMessage?: string }) => {
         this.busy.set(false);
@@ -591,7 +632,7 @@ export class AssignmentViewPage {
       next: (history) => {
         this.history.set(history);
         this.toast.success('Incumplimiento registrado y notificado.');
-        this.load();
+        void this.load();
       },
       error: (error: { userMessage?: string }) =>
         this.toast.error(error.userMessage ?? 'No se pudo registrar.'),
@@ -606,13 +647,13 @@ export class AssignmentViewPage {
         estimatedMinutes: dto.newEstimatedMinutes,
       }),
       'Asignación reabierta. Se notificó al colaborador.',
-      () => this.load(),
+      () => void this.load(),
     );
   }
 
   /** Sale de la espera: vuelve al ciclo y cierra los incumplimientos abiertos. */
   protected onResume(): void {
-    this.run(this.service.resume(this.id), 'Asignación reanudada.', () => this.load());
+    this.run(this.service.resume(this.id), 'Asignación reanudada.', () => void this.load());
   }
 
   protected openEditDrawer(): void {
@@ -635,9 +676,9 @@ export class AssignmentViewPage {
         next: (assignment) => {
           this.busy.set(false);
           this.editDrawerOpen.set(false);
-          this.assignment.set(assignment);
+          this.loaded.set(assignment);
           this.toast.success('Asignación actualizada correctamente.');
-          this.load();
+          void this.load();
         },
         // Se conserva el cajón abierto para corregir el dato.
         error: (error: { userMessage?: string }) => {
@@ -648,7 +689,7 @@ export class AssignmentViewPage {
   }
 
   protected onCancelAssignment(reason: string): void {
-    this.run(this.service.cancel(this.id, reason), 'Asignación cancelada.', () => this.load());
+    this.run(this.service.cancel(this.id, reason), 'Asignación cancelada.', () => void this.load());
   }
 
   protected onAddTask(): void {
@@ -656,12 +697,12 @@ export class AssignmentViewPage {
     if (!title || this.busy()) return;
     this.run(this.service.addTask(this.id, title), undefined, () => {
       this.newTaskTitle.set('');
-      this.load();
+      void this.load();
     });
   }
 
   protected onRemoveTask(taskId: string): void {
-    this.run(this.service.removeTask(this.id, taskId), undefined, () => this.load());
+    this.run(this.service.removeTask(this.id, taskId), undefined, () => void this.load());
   }
 
   protected onSubmitComment(): void {
@@ -739,8 +780,14 @@ export class AssignmentViewPage {
     return `${Math.round(bytes / 1024)} KB`;
   }
 
+  protected readonly takenAt = takenAt;
+
   protected formatDay(day: string): string {
     return this.dates.date(day);
+  }
+
+  protected toIso(at: number): string {
+    return new Date(at).toISOString();
   }
 
   protected formatTimestamp(iso: string): string {
@@ -752,30 +799,30 @@ export class AssignmentViewPage {
     }
   }
 
-  private run(action: Observable<Assignment>, success?: string, done?: () => void): void {
+  private run(action: Observable<Assignment | null>, success?: string, done?: () => void): void {
     this.busy.set(true);
     action.subscribe({
       next: (assignment) => {
         this.busy.set(false);
-        this.assignment.set(assignment);
-        if (success) this.toast.success(success);
+        if (assignment) this.loaded.set(assignment);
+        if (success) assignment ? this.toast.success(success) : this.toast.info(QUEUED);
         done?.();
       },
       error: (error: { userMessage?: string }) => {
         this.busy.set(false);
         this.toast.error(error.userMessage ?? 'No se pudo guardar el cambio.');
-        this.load();
+        void this.load();
       },
     });
   }
 
-  private send(action: Observable<FeedbackPost[]>, done: () => void): void {
+  private send(action: Observable<FeedbackPost[] | null>, done: () => void): void {
     if (this.publishing()) return;
     this.publishing.set(true);
     action.subscribe({
       next: (posts) => {
         this.publishing.set(false);
-        this.feedbacks.set(posts);
+        if (posts) this.loadedFeedbacks.set(posts);
         done();
       },
       error: (error: { userMessage?: string }) => {
@@ -785,46 +832,53 @@ export class AssignmentViewPage {
     });
   }
 
-  private load(): void {
+  /** Termina cuando todo respondió; lo que falle conserva lo que ya se veía. */
+  private load(): Promise<unknown> {
     const id = this.id;
-    this.service.requestPhotos(id).subscribe({
-      next: (photos) => id === this.id && this.requestPhotos.set(photos),
-      error: () => undefined,
-    });
-    this.service.history(id).subscribe({
-      next: (history) => id === this.id && this.history.set(history),
-      error: () => undefined,
-    });
-    this.service.feedback(id).subscribe({
-      next: (posts) => id === this.id && this.feedbacks.set(posts),
-      error: () => undefined,
-    });
-    this.service.get(id).subscribe({
-      next: (assignment) => {
-        if (id !== this.id) return;
-        this.assignment.set(assignment);
-        if (this.editRequested) {
-          this.editRequested = false;
-          this.openEditDrawer();
-        }
-      },
-      error: () => this.notFound.set(true),
-    });
-    this.service.evidences(id).subscribe({
-      next: (list) => {
-        if (id !== this.id) return;
-        this.evidences.set(
-          list.map((photo) => ({
-            ...photo,
-            latitude: Number(photo.metadata['latitude']),
-            longitude: Number(photo.metadata['longitude']),
-          })),
-        );
-      },
-      error: () => undefined,
-    });
+    const read = <T>(source: Observable<T>, show: (value: T) => void, fail?: (error: { kind?: string }) => void) =>
+      source.pipe(
+        tap((value) => id === this.id && show(value)),
+        catchError((error: { kind?: string }) => {
+          if (id === this.id) fail?.(error);
+          return of(null);
+        }),
+      );
+    return lastValueFrom(
+      forkJoin([
+        read(this.service.requestPhotos(id), (photos) => this.requestPhotos.set(photos)),
+        read(this.service.history(id), (history) => this.history.set(history)),
+        read(this.service.feedback(id), (posts) => this.loadedFeedbacks.set(posts)),
+        read(
+          this.service.get(id),
+          (assignment) => {
+            this.loaded.set(assignment);
+            if (this.editRequested) {
+              this.editRequested = false;
+              this.openEditDrawer();
+            }
+          },
+          (error) => {
+            this.unreachable.set(error.kind === 'network');
+            this.notFound.set(true);
+          },
+        ),
+        read(this.service.evidences(id), (list) =>
+          this.loadedEvidences.set(
+            list.map((photo) => ({
+              ...photo,
+              latitude: Number(photo.metadata['latitude']),
+              longitude: Number(photo.metadata['longitude']),
+            })),
+          ),
+        ),
+      ]),
+      { defaultValue: null },
+    );
   }
 }
+
+/** Cuándo se tomó: sin red, la foto llega al servidor mucho después. */
+const takenAt = (photo: Evidence): string => photo.metadata['capturedAt'] ?? photo.createdAt;
 
 interface StatusChip {
   readonly icon: IconName;

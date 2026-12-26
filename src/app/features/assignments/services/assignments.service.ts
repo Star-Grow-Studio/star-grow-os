@@ -34,7 +34,7 @@ import {
 
 const DEFAULT_TENANT_ID = 'tenant-nuvoli-01';
 
-/** Tareas recurrentes configuradas (tabla `tasks`) */
+/** Tareas programadas configuradas (tabla `tasks`) */
 const INITIAL_RECURRENT_TASKS: readonly RecurrentTask[] = [
   {
     id: 'rec-1',
@@ -741,7 +741,7 @@ export class AssignmentsService extends AssignmentBridgeService {
   /** Listado completo de asignaciones */
   readonly assignments = this.assignmentsSignal.asReadonly();
 
-  /** Tareas recurrentes configuradas (plantillas) */
+  /** Tareas programadas configuradas (plantillas) */
   readonly recurrentTasks = this.recurrentTasksSignal.asReadonly();
 
   /** Filtros aplicados */
@@ -880,7 +880,7 @@ export class AssignmentsService extends AssignmentBridgeService {
 
   /**
    * Valida si el usuario actual posee privilegios de Asignador (`TENANT_ADMIN` + `assignment:manage`)
-   * para administrar tareas recurrentes y plantillas.
+   * para administrar tareas programadas y plantillas.
    */
   canManageRecurrentTasks(): boolean {
     if (!this.permissionService) {
@@ -894,7 +894,7 @@ export class AssignmentsService extends AssignmentBridgeService {
   }
 
   /**
-   * Calcula el estado operativo real de una tarea recurrente según su configuración e interruptor.
+   * Calcula el estado operativo real de una tarea programada según su configuración e interruptor.
    */
   getRecurrentTaskState(task: RecurrentTask): RecurrentTaskStatus {
     const hasRequiredConfig =
@@ -912,7 +912,7 @@ export class AssignmentsService extends AssignmentBridgeService {
   }
 
   /**
-   * Devuelve la asignación generada hoy para una tarea recurrente (si existe).
+   * Devuelve la asignación generada hoy para una tarea programada (si existe).
    */
   getTodayAssignmentForTask(taskId: string): AssignmentItem | undefined {
     const todayIso = new Date().toISOString().split('T')[0];
@@ -1273,12 +1273,12 @@ export class AssignmentsService extends AssignmentBridgeService {
     this.notificationService?.push({
       severity: 'error',
       title: 'Acceso restringido',
-      message: 'Solo el rol Asignador está autorizado para administrar tareas recurrentes y plantillas.',
+      message: 'Solo el rol Asignador está autorizado para administrar tareas programadas y plantillas.',
     });
   }
 
   /**
-   * Genera o vincula una ejecución diaria a partir de una tarea recurrente configurada.
+   * Genera o vincula una ejecución diaria a partir de una tarea programada configurada.
    * Evita duplicados si ya fue generada para el día actual.
    */
   generateAssignmentsFromRecurrentTask(taskId: string): AssignmentItem | null {
@@ -1298,7 +1298,7 @@ export class AssignmentsService extends AssignmentBridgeService {
         message:
           currentState === 'pending_config'
             ? 'Completa el área operativa y el responsable antes de generar asignaciones.'
-            : 'Activa la tarea recurrente para poder generar su ejecución diaria.',
+            : 'Activa la tarea programada para poder generar su ejecución diaria.',
       });
       return null;
     }
@@ -1345,7 +1345,7 @@ export class AssignmentsService extends AssignmentBridgeService {
   }
 
   /**
-   * Crea una nueva plantilla de tarea recurrente (uso exclusivo del asignador).
+   * Crea una nueva plantilla de tarea programada (uso exclusivo del asignador).
    */
   createRecurrentTask(dto: CreateRecurrentTaskDto): RecurrentTask | null {
     if (!this.canManageRecurrentTasks()) {
@@ -1384,7 +1384,7 @@ export class AssignmentsService extends AssignmentBridgeService {
 
     this.notificationService?.push({
       severity: 'success',
-      title: 'Tarea recurrente creada',
+      title: 'Tarea programada creada',
       message: `"${created.title}" se agregó a las plantillas recurrentes.`,
     });
 
@@ -1392,7 +1392,7 @@ export class AssignmentsService extends AssignmentBridgeService {
   }
 
   /**
-   * Actualiza una plantilla de tarea recurrente existente.
+   * Actualiza una plantilla de tarea programada existente.
    */
   updateRecurrentTask(id: string, dto: UpdateRecurrentTaskDto): RecurrentTask | null {
     if (!this.canManageRecurrentTasks()) {
@@ -1453,7 +1453,7 @@ export class AssignmentsService extends AssignmentBridgeService {
   }
 
   /**
-   * Activa o pausa una tarea recurrente existente según su estado operativo.
+   * Activa o pausa una tarea programada existente según su estado operativo.
    */
   toggleRecurrentTaskActive(id: string): RecurrentTask | null {
     if (!this.canManageRecurrentTasks()) {
@@ -1489,7 +1489,7 @@ export class AssignmentsService extends AssignmentBridgeService {
     if (updatedTarget) {
       this.notificationService?.push({
         severity: nextActive ? 'success' : 'info',
-        title: nextActive ? 'Tarea recurrente activada' : 'Tarea recurrente pausada',
+        title: nextActive ? 'Tarea programada activada' : 'Tarea programada pausada',
         message: `"${(updatedTarget as RecurrentTask).title}" quedó ${nextActive ? 'activa' : 'inactiva'}.`,
       });
     }
@@ -1525,7 +1525,7 @@ export class AssignmentsService extends AssignmentBridgeService {
   }
 
   /**
-   * Elimina una plantilla de tarea recurrente.
+   * Elimina una plantilla de tarea programada.
    */
   deleteRecurrentTask(id: string): boolean {
     if (!this.canManageRecurrentTasks()) {
@@ -1541,7 +1541,7 @@ export class AssignmentsService extends AssignmentBridgeService {
     this.notificationService?.push({
       severity: 'info',
       title: 'Plantilla eliminada',
-      message: `Se eliminó la tarea recurrente "${target.title}".`,
+      message: `Se eliminó la tarea programada "${target.title}".`,
     });
 
     return true;

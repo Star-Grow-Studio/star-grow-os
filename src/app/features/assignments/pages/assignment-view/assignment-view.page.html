@@ -7,6 +7,25 @@
       <span>Asignaciones</span>
     </a>
 
+    <!-- Algo hecho sin red que el servidor no aceptó -->
+    @if (rejected(); as item) {
+      <section class="status" data-tone="danger" role="alert">
+        <span class="status__icon" aria-hidden="true"><sg-icon name="alert-circle" [size]="20" /></span>
+        <div class="status__body">
+          <span class="status__eyebrow">No se pudo enviar</span>
+          <p class="status__title">{{ item.label }} · {{ formatTimestamp(toIso(item.at)) }}</p>
+          <div class="status__meta">
+            <span class="status__detail">{{ item.error }}</span>
+            @if (heldBack(); as count) {
+              <span class="status__chip">{{ count === 1 ? '1 cambio espera' : count + ' cambios esperan' }} detrás</span>
+            }
+          </div>
+        </div>
+        <sg-button class="status__action" variant="secondary" (click)="discarding.set(item)">Descartar</sg-button>
+        <sg-button class="status__action" iconStart="refresh" (click)="onRetry(item)">Reintentar</sg-button>
+      </section>
+    }
+
     <!-- Estado excepcional: un solo panel con su contexto y su acción -->
     @if (statusPanel(); as panel) {
       <section
@@ -257,7 +276,7 @@
                     @if (evid.latitude) {
                       <sg-icon name="map-pin" [size]="12" />
                     }
-                    {{ formatTimestamp(evid.createdAt) }}
+                    {{ evid.pending ? 'Por enviar' : formatTimestamp(takenAt(evid)) }}
                   </span>
                 </button>
               }
@@ -326,7 +345,7 @@
                     } @else {
                       <sg-icon [name]="getCategoryIcon(fb.category)" [size]="12" [title]="getCategoryLabel(fb.category)" />
                     }
-                    <time [dateTime]="fb.createdAt">{{ formatTimestamp(fb.createdAt) }}</time>
+                    <time [dateTime]="fb.createdAt">{{ fb.pending ? 'Por enviar' : formatTimestamp(fb.createdAt) }}</time>
                   </header>
                   @if (fb.authorContact) {
                     <span class="bubble__contact">{{ fb.authorContact }}</span>
@@ -343,7 +362,7 @@
                   <div class="bubble bubble--reply">
                     <header class="bubble__header">
                       <strong>{{ reply.authorName }}</strong>
-                      <time [dateTime]="reply.createdAt">{{ formatTimestamp(reply.createdAt) }}</time>
+                      <time [dateTime]="reply.createdAt">{{ reply.pending ? 'Por enviar' : formatTimestamp(reply.createdAt) }}</time>
                     </header>
                     <p>{{ reply.comment }}</p>
                   </div>
@@ -468,6 +487,18 @@
       (reopened)="onConfirmReopen($event)"
     />
 
+    @if (discarding(); as item) {
+      <sg-confirm-dialog
+        [isOpen]="true"
+        title="¿Descartar este cambio?"
+        [subject]="item.label"
+        message="Solo existe en este dispositivo y no se podrá recuperar."
+        confirmLabel="Descartar"
+        (cancelled)="discarding.set(null)"
+        (confirmed)="onDiscard(item)"
+      />
+    }
+
     @if (cancelModalOpen()) {
       <sg-cancel-modal (closeModal)="cancelModalOpen.set(false)" (confirmed)="onCancelAssignment($event)" />
     }
@@ -497,7 +528,7 @@
           <img [src]="preview.url" [alt]="preview.fileName" class="lightbox-img" />
           <div class="lightbox-footer">
             <strong>{{ preview.fileName }}</strong>
-            <span>{{ formatTimestamp(preview.createdAt) }} · {{ formatBytes(preview.sizeBytes) }}</span>
+            <span>{{ formatTimestamp(takenAt(preview)) }} · {{ formatBytes(preview.sizeBytes) }}</span>
             @if (preview.latitude) {
               <span class="lightbox-gps">
                 <sg-icon name="map-pin" [size]="12" />
@@ -513,8 +544,13 @@
   @if (notFound()) {
   <div class="assignment-not-found">
     <sg-icon name="alert-circle" [size]="48" class="not-found-icon" />
-    <h2>Asignación no encontrada</h2>
-    <p>El identificador no corresponde a ninguna asignación activa de la cartera.</p>
+    @if (unreachable()) {
+      <h2>Sin conexión</h2>
+      <p>Esta asignación no está guardada en este dispositivo. Ábrela de nuevo cuando tengas señal.</p>
+    } @else {
+      <h2>Asignación no encontrada</h2>
+      <p>El identificador no corresponde a ninguna asignación activa de la cartera.</p>
+    }
     <sg-button link="/app/assignments">Volver a asignaciones</sg-button>
   </div>
   } @else {

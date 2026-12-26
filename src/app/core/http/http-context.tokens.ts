@@ -19,12 +19,16 @@ export const SKIP_TENANT = new HttpContextToken<boolean>(() => false);
 /** No muestra notificación al usuario si la petición falla. */
 export const SILENT_ERROR = new HttpContextToken<boolean>(() => false);
 
+/** Exige la respuesta del servidor: sin red falla en vez de usar la copia guardada. */
+export const NO_COPY = new HttpContextToken<boolean>(() => false);
+
 /** Opciones admitidas por `createHttpContext`. */
 export interface HttpContextOptions {
   readonly skipAuth?: boolean;
   readonly skipAuthRefresh?: boolean;
   readonly skipTenant?: boolean;
   readonly silentError?: boolean;
+  readonly noCopy?: boolean;
 }
 
 /**
@@ -48,6 +52,10 @@ export function createHttpContext(options: HttpContextOptions): HttpContext {
 
   if (options.silentError) {
     context.set(SILENT_ERROR, true);
+  }
+
+  if (options.noCopy) {
+    context.set(NO_COPY, true);
   }
 
   return context;

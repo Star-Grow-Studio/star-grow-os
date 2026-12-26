@@ -90,6 +90,8 @@ export function userMessageFor(kind: AppErrorKind): string {
 function resolveKind(status: number): AppErrorKind {
   switch (status) {
     case 0:
+    // El service worker responde 504 cuando no hay red.
+    case HttpStatusCode.GatewayTimeout:
       return 'network';
     case HttpStatusCode.Unauthorized:
       return 'unauthorized';

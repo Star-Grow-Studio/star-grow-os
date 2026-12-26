@@ -64,18 +64,20 @@ export type DashboardAssignmentStatus =
   | 'stand_by'
   | 'cancelled';
 
-/** Asignación de trabajo resumida para la tabla del panel. */
+/** Asignación de trabajo resumida para el panel. */
 export interface DashboardAssignment {
   readonly id: string;
+  readonly code: string;
   readonly projectName: string;
   readonly projectCode?: string;
-  readonly taskCount?: number;
   readonly activity: string;
   readonly employee: string;
   readonly status: DashboardAssignmentStatus;
-  readonly progress?: number;
-  /** ISO 8601 del momento de ejecución (o de inicio previsto). */
-  readonly scheduledAt: string;
+  readonly priority: string;
+  readonly progress: number;
+  /** `YYYY-MM-DD`. */
+  readonly dueDate: string;
+  readonly overdue: boolean;
 }
 
 /** Tono semántico de un aviso del panel. */

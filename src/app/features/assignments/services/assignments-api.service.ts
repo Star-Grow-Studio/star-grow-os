@@ -5,6 +5,7 @@ import { Observable, filter, map, repeat, retry } from 'rxjs';
 
 import { ApiService } from '@core/http/api.service';
 import { createHttpContext } from '@core/http/http-context.tokens';
+import { Outbox, type OutboxRequest } from '@core/offline/outbox.service';
 
 import type {
   AssignmentPriority,
@@ -59,7 +60,10 @@ export interface Evidence {
   readonly fileName: string;
   readonly sizeBytes: number;
   readonly createdAt: string;
+  /** `capturedAt`: cuándo se tomó; `createdAt` es cuándo llegó al servidor. */
   readonly metadata: Readonly<Record<string, string>>;
+  /** Aún no ha salido de este dispositivo. */
+  readonly pending?: boolean;
 }
 
 /** `cliente`: la escribió el solicitante desde el portal; lo que se le responde también lo ve. */
@@ -71,6 +75,8 @@ export interface FeedbackReply {
   readonly createdAt: string;
   readonly authorName: string;
   readonly authorRole: string | null;
+  /** Aún no ha salido de este dispositivo. */
+  readonly pending?: boolean;
 }
 
 export interface FeedbackPost extends FeedbackReply {
@@ -170,6 +176,7 @@ const path = (id = '') => `/assignments${id ? `/${encodeURIComponent(id)}` : ''}
 export class AssignmentsApiService {
   private readonly api = inject(ApiService);
   private readonly http = inject(HttpClient);
+  private readonly outbox = inject(Outbox);
 
   list(): Observable<Assignment[]> {
     return this.api.get<Assignment[]>(path());
@@ -187,12 +194,19 @@ export class AssignmentsApiService {
     return this.api.post<Assignment>(path(), body, SILENT);
   }
 
-  start(id: string, position?: DevicePosition): Observable<Assignment> {
-    return this.api.post<Assignment>(`${path(id)}/start`, position ?? {}, SILENT);
+  // El trabajo de campo se puede hacer sin red: `null` significa que quedó en la cola de envío.
+
+  start(id: string, position?: DevicePosition): Observable<Assignment | null> {
+    return this.field(id, { kind: 'start', label: 'Iniciar la labor', path: '/start', body: { ...position } });
   }
 
-  complete(id: string, comment: string, position?: DevicePosition): Observable<Assignment> {
-    return this.api.post<Assignment>(`${path(id)}/complete`, { ...(position ?? {}), comment }, SILENT);
+  complete(id: string, comment: string, position?: DevicePosition): Observable<Assignment | null> {
+    return this.field(id, {
+      kind: 'complete',
+      label: 'Finalizar la labor',
+      path: '/complete',
+      body: { ...position, comment },
+    });
   }
 
   /** Comentarios rápidos que la empresa configuró para el cierre. */
@@ -200,8 +214,15 @@ export class AssignmentsApiService {
     return this.api.get<readonly string[]>(`${path()}/quick-comments`, SILENT);
   }
 
-  toggleTask(id: string, taskId: string, completed: boolean): Observable<Assignment> {
-    return this.api.patch<Assignment>(`${path(id)}/tasks/${taskId}`, { completed }, SILENT);
+  toggleTask(id: string, taskId: string, completed: boolean): Observable<Assignment | null> {
+    return this.field(id, {
+      kind: 'task',
+      label: completed ? 'Marcar una tarea' : 'Desmarcar una tarea',
+      method: 'PATCH',
+      path: `/tasks/${taskId}`,
+      body: { completed },
+      target: taskId,
+    });
   }
 
   evidences(id: string): Observable<Evidence[]> {
@@ -217,29 +238,51 @@ export class AssignmentsApiService {
       .pipe(map((list) => list.map((f) => ({ id: f.id, name: f.fileName, url: this.api.resolve(`/${f.url}`) }))));
   }
 
-  addEvidence(id: string, photo: PhotoCapture): Observable<unknown> {
-    const body = new FormData();
-    body.append('latitude', String(photo.latitude));
-    body.append('longitude', String(photo.longitude));
-    body.append('accuracy', String(photo.accuracy));
-    body.append('file', photo.blob, `evidencia-${Date.now()}.jpg`);
-    return this.api.post(`${path(id)}/evidences`, body, SILENT);
+  addEvidence(id: string, { blob, latitude, longitude, accuracy }: PhotoCapture): Observable<unknown> {
+    return this.field(id, {
+      kind: 'evidence',
+      label: 'Subir una foto',
+      path: '/evidences',
+      body: { latitude, longitude, accuracy },
+      photo: blob,
+    });
   }
 
   feedback(id: string): Observable<FeedbackPost[]> {
     return this.api.get<FeedbackPost[]>(`${path(id)}/feedback`, SILENT).pipe(map((p) => this.withPhotoUrls(p)));
   }
 
-  publish(id: string, category: FeedbackCategory, comment: string): Observable<FeedbackPost[]> {
-    return this.api
-      .post<FeedbackPost[]>(`${path(id)}/feedback`, { category, comment }, SILENT)
-      .pipe(map((p) => this.withPhotoUrls(p)));
+  publish(id: string, category: FeedbackCategory, comment: string): Observable<FeedbackPost[] | null> {
+    return this.field<FeedbackPost[]>(id, {
+      kind: 'feedback',
+      label: 'Publicar una observación',
+      path: '/feedback',
+      body: { category, comment },
+    }).pipe(map((p) => p && this.withPhotoUrls(p)));
   }
 
-  reply(id: string, postId: string, comment: string): Observable<FeedbackPost[]> {
-    return this.api
-      .post<FeedbackPost[]>(`${path(id)}/feedback/${postId}/replies`, { comment }, SILENT)
-      .pipe(map((p) => this.withPhotoUrls(p)));
+  reply(id: string, postId: string, comment: string): Observable<FeedbackPost[] | null> {
+    return this.field<FeedbackPost[]>(id, {
+      kind: 'reply',
+      label: 'Responder una observación',
+      path: `/feedback/${postId}/replies`,
+      body: { comment },
+      target: postId,
+    }).pipe(map((p) => p && this.withPhotoUrls(p)));
+  }
+
+  private field<T = Assignment>(
+    id: string,
+    { path: action, ...request }: Omit<OutboxRequest, 'scope' | 'refresh' | 'method'> & { method?: 'PATCH' },
+  ): Observable<T | null> {
+    const url = path(id);
+    return this.outbox.send<T>({
+      method: 'POST',
+      ...request,
+      scope: id,
+      path: `${url}${action}`,
+      refresh: [path(), url, `${url}/evidences`, `${url}/feedback`, `${url}/history`],
+    });
   }
 
   /** Las fotos llegan con URL relativa a la API. */

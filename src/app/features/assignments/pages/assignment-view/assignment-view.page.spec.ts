@@ -6,6 +6,7 @@ import { EMPTY, of } from 'rxjs';
 
 import { DateFormatService } from '@core/preferences/date-format.service';
 import { SessionService } from '@core/auth/services/session.service';
+import { Outbox } from '@core/offline/outbox.service';
 import { PermissionService } from '@core/permissions/services/permission.service';
 import { UserRole } from '@core/permissions/models/role.model';
 
@@ -85,6 +86,10 @@ describe('AssignmentViewPage', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: AssignmentsApiService, useValue: api },
+        {
+          provide: Outbox,
+          useValue: { items: () => [], failed: () => [], waiting: () => [], sending: () => false, whenDelivered: vi.fn() },
+        },
         {
           provide: SessionService,
           useValue: { user: () => ({ id: 'emp-1', firstName: 'Ana', lastName: 'Ríos' }) },

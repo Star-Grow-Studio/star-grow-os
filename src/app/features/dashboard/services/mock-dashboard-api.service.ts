@@ -21,9 +21,6 @@ const MINUTES_PER_HOUR = 60;
 /** Minutos transcurridos desde cada aviso reciente. */
 const NOTIFICATION_MINUTES_AGO = [18, 42, 96, 150, 205] as const;
 
-/** Horas transcurridas desde cada asignación listada. */
-const ASSIGNMENT_HOURS_AGO = [2, 3, 5] as const;
-
 /** Productividad del equipo durante la semana (un punto por día). */
 const MOCK_PRODUCTIVITY: readonly ProductivityPoint[] = [
   { label: 'Lun', value: 12000 },
@@ -54,9 +51,13 @@ const MOCK_PROJECT_ACTIVITY: readonly DashboardProjectActivity[] = [
 ];
 
 /** Asignaciones del equipo, sin la fecha (se calcula respecto a `now`). */
-const MOCK_ASSIGNMENTS: readonly Omit<DashboardAssignment, 'scheduledAt'>[] = [
+const MOCK_ASSIGNMENTS: readonly Omit<DashboardAssignment, 'dueDate'>[] = [
   {
     id: 'a-1',
+    code: 'A-001',
+    priority: 'Alta',
+    progress: 60,
+    overdue: false,
     projectName: 'Conjunto Residencial Nuvolí 53',
     activity: 'Limpieza área común',
     employee: 'Carlos Pérez',
@@ -64,6 +65,10 @@ const MOCK_ASSIGNMENTS: readonly Omit<DashboardAssignment, 'scheduledAt'>[] = [
   },
   {
     id: 'a-2',
+    code: 'A-002',
+    priority: 'Media',
+    progress: 25,
+    overdue: false,
     projectName: 'CC Portal Del Prado',
     activity: 'Mantenimiento zona 3',
     employee: 'Laura Gómez',
@@ -71,6 +76,10 @@ const MOCK_ASSIGNMENTS: readonly Omit<DashboardAssignment, 'scheduledAt'>[] = [
   },
   {
     id: 'a-3',
+    code: 'A-003',
+    priority: 'Baja',
+    progress: 100,
+    overdue: false,
     projectName: 'Torre Empresarial',
     activity: 'Revisión de acabados',
     employee: 'Andrés Ruiz',
@@ -163,7 +172,7 @@ export function createMockOverview(now: Date = new Date()): DashboardOverview {
       projectActivity: MOCK_PROJECT_ACTIVITY,
       recentAssignments: MOCK_ASSIGNMENTS.map((assignment, index) => ({
         ...assignment,
-        scheduledAt: hoursBefore(now, ASSIGNMENT_HOURS_AGO[index]).toISOString(),
+        dueDate: hoursBefore(now, -24 * (index + 1)).toISOString().slice(0, 10),
       })),
       recentNotifications: MOCK_NOTIFICATIONS.map((notification, index) => ({
         ...notification,

@@ -237,7 +237,7 @@ describe('AssignmentsService', () => {
     });
   });
 
-  describe('6. Tareas Recurrentes, Plantillas y Segregación de Permisos (Exclusivo Asignador)', () => {
+  describe('6. Tareas programadas, Plantillas y Segregación de Permisos (Exclusivo Asignador)', () => {
     it('identifica estados activa, inactiva y pendiente de configuración', () => {
       const tasks = service.recurrentTasks();
       const states = tasks.map((t) => service.getRecurrentTaskState(t));
@@ -292,7 +292,7 @@ describe('AssignmentsService', () => {
       expect(assignerService.deleteRecurrentTask(duplicated!.id)).toBe(true);
     });
 
-    it('bloquea operaciones de tareas recurrentes y plantillas para Empleado y Dueño del proyecto', () => {
+    it('bloquea operaciones de tareas programadas y plantillas para Empleado y Dueño del proyecto', () => {
       const ownerService = new AssignmentsService(
         undefined,
         makePermissionService(UserRole.OWNER, [Permission.ASSIGNMENT_VIEW]),

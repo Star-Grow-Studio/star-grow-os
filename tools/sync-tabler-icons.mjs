@@ -35,6 +35,7 @@ const ICON_GROUPS = [
     icons: {
       dashboard: 'layout-dashboard',
       menu: 'menu-2',
+      'wifi-off': 'wifi-off',
       building: 'building',
       layers: 'stack-2',
       settings: 'settings',
@@ -123,6 +124,7 @@ const ICON_GROUPS = [
       alert: 'alert-triangle',
       'alert-circle': 'alert-circle',
       'map-pin': 'map-pin',
+      'current-location': 'current-location',
       'info-circle': 'info-circle',
       tag: 'tag',
       monitor: 'device-desktop',

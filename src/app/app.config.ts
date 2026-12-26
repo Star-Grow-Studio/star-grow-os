@@ -14,6 +14,7 @@ import {
   errorInterceptor,
   tenantInterceptor,
 } from '@core/http';
+import { offlineInterceptor } from '@core/offline/offline.interceptor';
 import { environment } from '@env/environment';
 
 import { provideCore } from './core/core.providers';
@@ -52,6 +53,8 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(
       withInterceptors([
         errorInterceptor,
+        // Antes de avisar un fallo de red se intenta con la copia local.
+        offlineInterceptor,
         authInterceptor,
         tenantInterceptor,
       ]),
