@@ -5,7 +5,10 @@
   gap: var(--space-3);
 }
 
+// La plantilla fija el color de cada muestra; aquí, el valor de partida.
 .swatch {
+  --swatch: var(--color-primary);
+
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -48,6 +51,8 @@
   border-top: 1px solid var(--color-border-soft);
 
   &__picker {
+    --swatch: var(--color-primary);
+
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -257,6 +262,9 @@
 
 // --- Vista previa ------------------------------------------------------------
 .preview {
+  // La plantilla los sustituye por el color en edición.
+  --preview-primary: var(--color-primary);
+  --preview-on-primary: var(--color-on-primary);
   --preview-bg: #f6f8fc;
   --preview-surface: #ffffff;
   --preview-border: #e3e7ef;
