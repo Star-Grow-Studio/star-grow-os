@@ -3,18 +3,20 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { PublicBrandService } from '../../services/public-brand.service';
 import { PublicRequestsService } from '../../services/public-requests.service';
 import { PublicPortalPage } from './public-portal.page';
 
 describe('PublicPortalPage', () => {
   const service = {
     getPortalConfig: vi.fn(() =>
-      of({ projectName: 'Torre', isReceptionEnabled: true, categories: [{ id: 'cleaning', label: 'Aseo', isEnabled: true }] }),
+      of({ projectName: 'Torre', tenantSlug: 'demo', isReceptionEnabled: true, categories: [{ id: 'cleaning', label: 'Aseo', isEnabled: true }] }),
     ),
     submitRequest: vi.fn((_slug: string, _body: FormData) => of({ radicado: 'NOV-1', trackingToken: 't' })),
     requestVerificationCode: vi.fn(() => of({ message: 'enviado' })),
     verifyAndLookupRequests: vi.fn(() => of([])),
   };
+  const brand = { apply: vi.fn() };
   let page: PublicPortalPage;
 
   beforeEach(() => {
@@ -22,6 +24,7 @@ describe('PublicPortalPage', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: PublicRequestsService, useValue: service },
+        { provide: PublicBrandService, useValue: brand },
         { provide: Router, useValue: { navigate: vi.fn() } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => 'torre-1' } } } },
       ],
@@ -32,6 +35,7 @@ describe('PublicPortalPage', () => {
   it('carga el portal y preselecciona una categoría disponible', () => {
     expect(service.getPortalConfig).toHaveBeenCalledWith('torre-1');
     expect(page.category()).toBe('cleaning');
+    expect(brand.apply).toHaveBeenCalledWith('demo');
     expect(page.categoryOptions()).toEqual([{ value: 'cleaning', label: 'Aseo' }]);
   });
 

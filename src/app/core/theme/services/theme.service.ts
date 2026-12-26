@@ -79,15 +79,20 @@ export class ThemeService {
 
   /**
    * Aplica el branding de un tenant: colores de marca, radio base, favicon,
-   * color de interfaz (PWA) y modo de tema. La recuerda para el próximo arranque.
+   * color de interfaz (PWA) y modo de tema. La recuerda para el próximo
+   * arranque, salvo en páginas públicas que pueden ser de otra empresa.
    */
-  applyBranding(branding: TenantBranding): void {
+  applyBranding(branding: TenantBranding, { remember = true } = {}): void {
     this.appliedBranding.set(branding);
-    this.storage.write<StoredBrand>(STORAGE_KEYS.themeBrand, {
-      colors: branding.colors,
-      borderRadius: branding.borderRadius,
-      themeMode: branding.themeMode,
-    });
+
+    if (remember) {
+      this.storage.write<StoredBrand>(STORAGE_KEYS.themeBrand, {
+        colors: branding.colors,
+        borderRadius: branding.borderRadius,
+        themeMode: branding.themeMode,
+      });
+    }
+
     this.setVariable(THEME_CSS_VARIABLES.primary, branding.colors.primary);
     this.setVariable(THEME_CSS_VARIABLES.secondary, branding.colors.secondary);
     this.setVariable(THEME_CSS_VARIABLES.accent, branding.colors.accent);

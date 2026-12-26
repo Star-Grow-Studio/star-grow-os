@@ -168,6 +168,13 @@ describe('ThemeService', () => {
     expect(stored.colors.primary).toBe('#0284C7');
   });
 
+  it('puede aplicar una marca sin recordarla', () => {
+    TestBed.inject(ThemeService).applyBranding(BRANDING, { remember: false });
+
+    expect(rootStyle().getPropertyValue('--color-primary')).toBe('#123456');
+    expect(window.localStorage.getItem('sgo.theme.brand')).toBeNull();
+  });
+
   it('ignora una marca guardada con colores inválidos', () => {
     window.localStorage.setItem('sgo.theme.brand', '{"colors":{"primary":"rojo"}}');
 

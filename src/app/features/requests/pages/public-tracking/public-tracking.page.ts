@@ -1,6 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  computed,
+  effect,
   inject,
   input,
   signal,
@@ -10,15 +13,25 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { EMPTY, catchError, of, startWith, switchMap } from 'rxjs';
+import { EMPTY, Subject, catchError, finalize, merge, of, startWith, switchMap } from 'rxjs';
 
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { BadgeComponent } from '@shared/components/badge/badge.component';
+import type { AppError } from '@shared/models/app-error.model';
+import { PublicBrandService } from '../../services/public-brand.service';
 import { PublicRequestsService } from '../../services/public-requests.service';
-import type { RequestStatus } from '../../models/request.model';
-import { REQUEST_STATUS_MAP } from '../../models/request.model';
+import type { RequestProgress, RequestStatus } from '../../models/request.model';
+import { PHOTO_RULES, REQUEST_STATUS_MAP, arePhotosValid } from '../../models/request.model';
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { PhotoStripComponent } from '@shared/components/photo-strip/photo-strip.component';
+
+/** Qué pasa con el trabajo, en palabras del solicitante. */
+const PROGRESS_LABELS: Record<RequestProgress['status'], string> = {
+  pending: 'Trabajo programado, aún sin iniciar',
+  in_progress: 'Trabajo en curso',
+  stand_by: 'Trabajo en pausa',
+  completed: 'Trabajo terminado',
+};
 
 @Component({
   selector: 'sg-public-tracking-page',
@@ -32,6 +45,10 @@ export class PublicTrackingPage {
   private readonly dates = inject(DateFormatService);
   private readonly publicRequestsService = inject(PublicRequestsService);
   private readonly router = inject(Router);
+  protected readonly brand = inject(PublicBrandService);
+
+  /** Tras enviar una observación se recarga sin esperar al aviso en vivo. */
+  private readonly refresh = new Subject<void>();
 
   // Input de ruta (/solicitudes/seguimiento/:token)
   readonly token = input<string>('');
@@ -45,13 +62,79 @@ export class PublicTrackingPage {
     ),
   );
 
+  // Observación del solicitante
+  protected readonly photoTypes = PHOTO_RULES.types.join(',');
+  readonly observation = signal('');
+  readonly photos = signal<readonly { readonly file: File; readonly url: string }[]>([]);
+  readonly sending = signal(false);
+  readonly sendError = signal('');
+  readonly sent = signal(false);
+  readonly canSend = computed(
+    () => !this.sending() && (this.observation().trim().length > 0 || this.photos().length > 0),
+  );
+
+  constructor() {
+    effect(() => this.brand.apply(this.trackingData()?.tenantSlug));
+    inject(DestroyRef).onDestroy(() => this.clearPhotos());
+  }
+
+  progressLabel(progress: RequestProgress): string {
+    return PROGRESS_LABELS[progress.status];
+  }
+
+  onPhotosSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const incoming = Array.from(input.files ?? []);
+    input.value = '';
+    if (!incoming.length) return;
+    if (!arePhotosValid([...this.photos().map((p) => p.file), ...incoming])) {
+      this.sendError.set(PHOTO_RULES.message);
+      return;
+    }
+    this.sendError.set('');
+    this.photos.update((list) => [
+      ...list,
+      ...incoming.map((file) => ({ file, url: URL.createObjectURL(file) })),
+    ]);
+  }
+
+  removePhoto(url: string): void {
+    URL.revokeObjectURL(url);
+    this.photos.update((list) => list.filter((p) => p.url !== url));
+  }
+
+  sendObservation(): void {
+    if (!this.canSend()) return;
+    this.sending.set(true);
+    this.sendError.set('');
+    this.sent.set(false);
+    this.publicRequestsService
+      .sendObservation(this.token(), this.observation().trim(), this.photos().map((p) => p.file))
+      .pipe(finalize(() => this.sending.set(false)))
+      .subscribe({
+        next: () => {
+          this.observation.set('');
+          this.clearPhotos();
+          this.sent.set(true);
+          this.refresh.next();
+        },
+        // Se conserva lo escrito para poder reintentar.
+        error: (error: AppError) => this.sendError.set(error.userMessage),
+      });
+  }
+
+  private clearPhotos(): void {
+    for (const { url } of this.photos()) URL.revokeObjectURL(url);
+    this.photos.set([]);
+  }
+
   private follow(query: string) {
     const fetch = () => this.publicRequestsService.getTrackingData(query);
     return fetch().pipe(
       catchError(() => of(null)),
       switchMap((first) =>
         first
-          ? this.publicRequestsService.changes(query).pipe(
+          ? merge(this.publicRequestsService.changes(query), this.refresh).pipe(
               // Un fallo al refrescar conserva lo que ya se ve.
               switchMap(() => fetch().pipe(catchError(() => EMPTY))),
               startWith(first),

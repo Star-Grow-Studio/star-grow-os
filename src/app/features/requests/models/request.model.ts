@@ -38,6 +38,7 @@ export interface RequestAttachment {
 
 export type RequestActivityType =
   | 'public_response'
+  | 'client_observation'
   | 'internal_note'
   | 'status_change'
   | 'assignment_change'
@@ -95,6 +96,31 @@ export interface RequestItem {
   readonly closedAt?: string;
 }
 
+/** Avance, en cifras, del trabajo que atiende la solicitud. */
+export interface RequestProgress {
+  readonly status: 'pending' | 'in_progress' | 'stand_by' | 'completed';
+  readonly percent: number;
+  readonly completedTasks: number;
+  readonly totalTasks: number;
+  readonly startedAt: string | null;
+  readonly updatedAt: string;
+}
+
+/** Límites de las fotos que envía el solicitante; los mismos que aplica la API. */
+export const PHOTO_RULES = {
+  maxFiles: 3,
+  maxBytes: 5 * 1024 * 1024,
+  types: ['image/jpeg', 'image/png', 'image/webp'],
+  message: 'Puedes adjuntar hasta 3 fotos JPG, PNG o WEBP de máximo 5 MB cada una.',
+} as const;
+
+export function arePhotosValid(files: readonly File[]): boolean {
+  return (
+    files.length <= PHOTO_RULES.maxFiles &&
+    files.every((f) => (PHOTO_RULES.types as readonly string[]).includes(f.type) && f.size <= PHOTO_RULES.maxBytes)
+  );
+}
+
 /** Configuración de categoría disponible en el portal del proyecto. */
 export interface PortalCategoryConfig {
   readonly id: RequestCategory;
@@ -108,6 +134,8 @@ export interface PortalCategoryConfig {
 export interface ProjectPortalConfig {
   readonly projectId: string;
   readonly projectName: string;
+  /** Empresa dueña del portal: decide su marca. */
+  readonly tenantSlug?: string;
   readonly slug: string;
   readonly isEnabled: boolean;
   readonly isReceptionEnabled: boolean;

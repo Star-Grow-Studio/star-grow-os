@@ -43,6 +43,7 @@ import {
   type FeedbackCategory,
   type FeedbackPost,
   type PhotoCapture,
+  type ClientObservation,
 } from '../../services/assignments-api.service';
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { PhotoStripComponent, type StripPhoto } from '@shared/components/photo-strip/photo-strip.component';
@@ -127,6 +128,7 @@ export class AssignmentViewPage {
   protected readonly assignment = signal<Assignment | null>(null);
   protected readonly evidences = signal<readonly EvidencePhoto[]>([]);
   protected readonly requestPhotos = signal<readonly StripPhoto[]>([]);
+  protected readonly clientObservations = signal<readonly ClientObservation[]>([]);
   protected readonly notFound = signal(false);
   protected readonly busy = signal(false);
   protected readonly cameraOpen = signal(false);
@@ -782,6 +784,10 @@ export class AssignmentViewPage {
     const id = this.id;
     this.service.requestPhotos(id).subscribe({
       next: (photos) => id === this.id && this.requestPhotos.set(photos),
+      error: () => undefined,
+    });
+    this.service.requestObservations(id).subscribe({
+      next: (list) => id === this.id && this.clientObservations.set(list),
       error: () => undefined,
     });
     this.service.history(id).subscribe({

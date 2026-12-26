@@ -16,6 +16,7 @@ import type { AppError } from '@shared/models/app-error.model';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { BadgeComponent } from '@shared/components/badge/badge.component';
 import { SelectComponent, type SelectOption } from '@shared/components/select/select.component';
+import { PublicBrandService } from '../../services/public-brand.service';
 import { PublicRequestsService } from '../../services/public-requests.service';
 import type {
   ContactLookupType,
@@ -25,12 +26,13 @@ import type {
   RequestStatus,
   StatusMetadata,
 } from '../../models/request.model';
-import { REQUEST_CATEGORY_LABELS, REQUEST_STATUS_MAP } from '../../models/request.model';
+import {
+  PHOTO_RULES,
+  REQUEST_CATEGORY_LABELS,
+  REQUEST_STATUS_MAP,
+  arePhotosValid,
+} from '../../models/request.model';
 import { ButtonComponent } from '@shared/components/button/button.component';
-
-const MAX_FILES = 3;
-const MAX_BYTES = 5 * 1024 * 1024;
-const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 export type PortalTab = 'create' | 'my_requests' | 'direct_radicado';
 
@@ -46,6 +48,7 @@ export class PublicPortalPage {
   private readonly dates = inject(DateFormatService);
   private readonly publicRequestsService = inject(PublicRequestsService);
   private readonly router = inject(Router);
+  protected readonly brand = inject(PublicBrandService);
   private readonly route = inject(ActivatedRoute);
 
   // Signal del slug de ruta (/solicitudes/:slug)
@@ -97,6 +100,7 @@ export class PublicPortalPage {
     this.publicRequestsService.getPortalConfig(this.slug()).subscribe({
       next: (config) => {
         this.config.set(config);
+        this.brand.apply(config.tenantSlug);
         if (config.categories.length) this.category.set(config.categories[0].id);
       },
       error: () => this.config.set(null),
@@ -144,11 +148,8 @@ export class PublicPortalPage {
 
     const incoming = Array.from(target.files);
     target.value = '';
-    if (
-      this.selectedFiles().length + incoming.length > MAX_FILES ||
-      incoming.some((f) => !IMAGE_TYPES.includes(f.type) || f.size > MAX_BYTES)
-    ) {
-      this.errorMessage.set('Puedes adjuntar hasta 3 fotos JPG, PNG o WEBP de máximo 5 MB cada una.');
+    if (!arePhotosValid([...this.selectedFiles().map((f) => f.file), ...incoming])) {
+      this.errorMessage.set(PHOTO_RULES.message);
       return;
     }
 

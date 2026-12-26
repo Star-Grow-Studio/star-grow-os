@@ -188,6 +188,31 @@
           </section>
         }
 
+        @if (clientObservations().length) {
+          <section class="card" aria-label="Observaciones del cliente">
+            <header class="card__header">
+              <h2 class="card__title">Observaciones del cliente</h2>
+              <span class="count">{{ clientObservations().length }}</span>
+            </header>
+            <ul class="observations">
+              @for (observation of clientObservations(); track observation.id) {
+                <li class="observation">
+                  <p class="observation__meta">
+                    <strong>{{ observation.authorName }}</strong>
+                    <time>{{ formatTimestamp(observation.createdAt) }}</time>
+                  </p>
+                  @if (observation.content) {
+                    <p class="observation__text">{{ observation.content }}</p>
+                  }
+                  @if (observation.photos.length) {
+                    <sg-photo-strip [photos]="observation.photos" />
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
         <section class="card" aria-label="Tareas">
           <header class="card__header">
             <h2 class="card__title">Tareas</h2>

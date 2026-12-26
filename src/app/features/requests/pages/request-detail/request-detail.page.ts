@@ -33,7 +33,7 @@ import { ConvertAssignmentModalComponent } from '../../components/convert-assign
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { PhotoStripComponent } from '@shared/components/photo-strip/photo-strip.component';
 
-export type ActivityFilterType = 'all' | 'public' | 'internal';
+export type ActivityFilterType = 'all' | 'client' | 'public' | 'internal';
 
 export interface RequestStep {
   readonly label: string;
@@ -124,6 +124,7 @@ export class RequestDetailPage {
 
   readonly activityFilters: readonly { id: ActivityFilterType; label: string }[] = [
     { id: 'all', label: 'Todo' },
+    { id: 'client', label: 'Del cliente' },
     { id: 'public', label: 'Públicas' },
     { id: 'internal', label: 'Internas' },
   ];
@@ -149,8 +150,11 @@ export class RequestDetailPage {
     if (!req) return [];
 
     const mode = this.activityFilter();
+    if (mode === 'client') {
+      return req.activities.filter((a) => a.type === 'client_observation');
+    }
     if (mode === 'public') {
-      return req.activities.filter((a) => a.type === 'public_response' || a.type === 'status_change');
+      return req.activities.filter((a) => a.type === 'public_response' || a.type === 'client_observation' || a.type === 'status_change');
     }
     if (mode === 'internal') {
       return req.activities.filter((a) => a.type === 'internal_note' || a.type === 'assignment_change' || a.type === 'converted_to_assignment');

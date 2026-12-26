@@ -162,6 +162,15 @@ export const statusLabel = (a: Pick<Assignment, 'status' | 'overdue'>): string =
 const SILENT = { silentError: true } as const;
 const path = (id = '') => `/assignments${id ? `/${encodeURIComponent(id)}` : ''}`;
 
+/** Lo que escribió el solicitante sobre la novedad que originó la asignación. */
+export interface ClientObservation {
+  readonly id: string;
+  readonly authorName: string;
+  readonly content: string;
+  readonly createdAt: string;
+  readonly photos: readonly { readonly id: string; readonly name: string; readonly url: string }[];
+}
+
 /** Asignaciones contra `api-stos`, incluidos los avisos en vivo. */
 @Injectable({ providedIn: 'root' })
 export class AssignmentsApiService {
@@ -212,6 +221,18 @@ export class AssignmentsApiService {
     return this.api
       .get<{ id: string; fileName: string; url: string }[]>(`${path(id)}/request-photos`, SILENT)
       .pipe(map((list) => list.map((f) => ({ id: f.id, name: f.fileName, url: this.api.resolve(`/${f.url}`) }))));
+  }
+
+  /** Observaciones que el solicitante hizo desde el portal; vacío si no vino de una novedad. */
+  requestObservations(id: string): Observable<ClientObservation[]> {
+    return this.api.get<ClientObservation[]>(`${path(id)}/request-observations`, SILENT).pipe(
+      map((list) =>
+        list.map((o) => ({
+          ...o,
+          photos: o.photos.map((f) => ({ ...f, url: this.api.resolve(`/${f.url}`) })),
+        })),
+      ),
+    );
   }
 
   addEvidence(id: string, photo: PhotoCapture): Observable<unknown> {

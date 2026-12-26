@@ -160,22 +160,29 @@
 
           <ol class="timeline">
             @for (act of filteredActivities(); track act.id) {
-              @if (act.type === 'public_response' || act.type === 'internal_note') {
+              @if (act.type === 'public_response' || act.type === 'internal_note' || act.type === 'client_observation') {
                 <li class="entry">
                   <span class="entry__marker entry__marker--avatar">
                     {{ getInitials(act.authorName) }}
                   </span>
-                  <article class="message" [class.message--internal]="act.type === 'internal_note'">
+                  <article class="message" [class.message--internal]="act.type === 'internal_note'" [class.message--client]="act.type === 'client_observation'">
                     <header class="message__header">
                       <span class="message__author">{{ act.authorName }}</span>
                       @if (act.type === 'internal_note') {
                         <sg-icon name="lock" [size]="12" title="Nota interna" />
+                      } @else if (act.type === 'client_observation') {
+                        <span class="message__tag">Cliente</span>
                       } @else {
                         <sg-icon name="globe" [size]="12" title="Visible para el solicitante" />
                       }
                       <time class="entry__time">{{ formatDate(act.createdAt) }}</time>
                     </header>
-                    <p class="message__text">{{ act.content }}</p>
+                    @if (act.content) {
+                      <p class="message__text">{{ act.content }}</p>
+                    }
+                    @if (act.attachments?.length) {
+                      <sg-photo-strip [photos]="act.attachments!" />
+                    }
                   </article>
                 </li>
               } @else {

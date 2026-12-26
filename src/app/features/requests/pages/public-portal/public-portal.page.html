@@ -5,9 +5,13 @@
       <!-- Encabezado del Portal Dinámico por Proyecto -->
       <header class="portal-header">
         <div class="portal-brand">
-          <div class="brand-avatar">
-            <sg-icon name="building" [size]="24" />
-          </div>
+          @if (brand.logoUrl(); as logo) {
+            <img class="brand-logo" [src]="logo" [alt]="brand.name()" />
+          } @else {
+            <div class="brand-avatar">
+              <sg-icon name="building" [size]="24" />
+            </div>
+          }
           <div class="brand-text">
             <span class="project-tag">Portal de Atención</span>
             <h1 class="project-name">{{ cfg.projectName }}</h1>

@@ -62,6 +62,7 @@ describe('AssignmentViewPage', () => {
     feedback: ReturnType<typeof vi.fn>;
     evidences: ReturnType<typeof vi.fn>;
     requestPhotos: ReturnType<typeof vi.fn>;
+    requestObservations: ReturnType<typeof vi.fn>;
     changes: ReturnType<typeof vi.fn>;
     resume: ReturnType<typeof vi.fn>;
   };
@@ -76,6 +77,7 @@ describe('AssignmentViewPage', () => {
       feedback: vi.fn(() => of([])),
       evidences: vi.fn(() => of([])),
       requestPhotos: vi.fn(() => of([])),
+      requestObservations: vi.fn(() => of([])),
       changes: vi.fn(() => EMPTY),
       resume: vi.fn(() => {
         currentStatus = 'in_progress';

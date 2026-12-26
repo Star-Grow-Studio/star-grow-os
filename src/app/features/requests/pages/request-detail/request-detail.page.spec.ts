@@ -10,7 +10,7 @@ import { RequestDetailPage } from './request-detail.page';
 const request = {
   id: 'r1',
   status: 'RECEIVED',
-  activities: [{ type: 'public_response' }, { type: 'internal_note' }],
+  activities: [{ type: 'public_response' }, { type: 'internal_note' }, { type: 'client_observation' }],
 };
 
 describe('RequestDetailPage', () => {
@@ -68,5 +68,7 @@ describe('RequestDetailPage', () => {
   it('separa las respuestas públicas de las notas internas', () => {
     page.activityFilter.set('internal');
     expect(page.filteredActivities().map((a) => a.type)).toEqual(['internal_note']);
+    page.activityFilter.set('client');
+    expect(page.filteredActivities().map((a) => a.type)).toEqual(['client_observation']);
   });
 });

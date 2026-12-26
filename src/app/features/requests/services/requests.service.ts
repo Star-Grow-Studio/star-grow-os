@@ -13,6 +13,7 @@ import type {
   ChangeStatusDto,
   ConvertToAssignmentDto,
   ProjectPortalConfig,
+  RequestAttachment,
   RequestFilters,
   RequestItem,
   RequestKpis,
@@ -214,9 +215,13 @@ export class RequestsService {
     return {
       ...request,
       categoryLabel: REQUEST_CATEGORY_LABELS[request.category],
-      activities: request.activities ?? [],
-      attachments: (request.attachments ?? []).map((a) => ({ ...a, url: this.api.resolve(`/${a.url}`) })),
+      activities: (request.activities ?? []).map((a) => ({ ...a, attachments: this.withUrls(a.attachments) })),
+      attachments: this.withUrls(request.attachments),
     };
+  }
+
+  private withUrls(files: readonly RequestAttachment[] = []): readonly RequestAttachment[] {
+    return files.map((f) => ({ ...f, url: this.api.resolve(`/${f.url}`) }));
   }
 
   private fail(error: AppError): void {

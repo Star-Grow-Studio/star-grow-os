@@ -6,6 +6,15 @@
     <div class="tracking-card">
       <!-- Encabezado público de seguimiento -->
       <header class="tracking-header">
+        @if (brand.name()) {
+          <div class="brand-row">
+            @if (brand.logoUrl(); as logo) {
+              <img class="brand-row__logo" [src]="logo" [alt]="brand.name()" />
+            } @else {
+              <strong>{{ brand.name() }}</strong>
+            }
+          </div>
+        }
         <div class="header-top">
           <div class="radicado-box">
             <span class="radicado-title">{{ req.radicado }}</span>
@@ -24,6 +33,33 @@
           <span>Radicada el {{ formatDate(req.createdAt) }}</span>
         </p>
       </header>
+
+      @if (data.progress; as progress) {
+        <section class="tracking-section" aria-label="Avance del trabajo">
+          <div class="progress-head">
+            <h2 class="section-title">Avance en vivo</h2>
+            <strong class="progress-value">{{ progress.percent }}%</strong>
+          </div>
+          <div
+            class="progress-bar"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-label="Avance del trabajo"
+            [attr.aria-valuenow]="progress.percent"
+          >
+            <span class="progress-bar__fill" [style.width.%]="progress.percent"></span>
+          </div>
+          <p class="progress-note" aria-live="polite">
+            {{ progressLabel(progress) }}
+            @if (progress.totalTasks > 0) {
+              · {{ progress.completedTasks }} de {{ progress.totalTasks }}
+              {{ progress.totalTasks === 1 ? 'tarea' : 'tareas' }}
+            }
+            · Actualizado {{ formatDate(progress.updatedAt) }}
+          </p>
+        </section>
+      }
 
       <!-- Resumen del requerimiento original -->
       <section class="tracking-section">
@@ -55,10 +91,60 @@
       <section class="tracking-section">
         <h2 class="section-title">Respuestas y estado de atención</h2>
 
+        @if (data.canObserve) {
+          <form class="observe" (ngSubmit)="sendObservation()">
+            <label class="observe__label" for="observation">¿Quieres agregar algo?</label>
+            <textarea
+              id="observation"
+              name="observation"
+              class="observe__input"
+              rows="3"
+              maxlength="2000"
+              placeholder="Cuéntale al equipo lo que ves…"
+              [value]="observation()"
+              (input)="observation.set($any($event.target).value); sent.set(false)"
+            ></textarea>
+
+            @if (photos().length) {
+              <ul class="observe__photos">
+                @for (photo of photos(); track photo.url) {
+                  <li>
+                    <img [src]="photo.url" [alt]="photo.file.name" />
+                    <button type="button" [attr.aria-label]="'Quitar ' + photo.file.name" (click)="removePhoto(photo.url)">
+                      <sg-icon name="x" [size]="12" />
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+
+            @if (sendError()) {
+              <p class="observe__error" role="alert">{{ sendError() }}</p>
+            } @else if (sent()) {
+              <p class="observe__ok" role="status">Enviada. El equipo ya puede verla.</p>
+            }
+
+            <div class="observe__bar">
+              <input #photoInput type="file" hidden multiple [accept]="photoTypes" (change)="onPhotosSelected($event)" />
+              <sg-button variant="secondary" size="sm" type="button" iconStart="photo-plus" (click)="photoInput.click()">
+                Agregar fotos
+              </sg-button>
+              <sg-button size="sm" type="submit" iconStart="send" [disabled]="!canSend()">
+                {{ sending() ? 'Enviando…' : 'Enviar' }}
+              </sg-button>
+            </div>
+          </form>
+        } @else if (req.status !== 'CLOSED' && req.status !== 'REJECTED') {
+          <p class="observe-hint">
+            Para escribir o enviar fotos abre el enlace privado que recibiste al radicar, o búscala con tu
+            correo en el portal del proyecto.
+          </p>
+        }
+
         <div class="activities-stream">
           @for (act of data.publicActivities; track act.id) {
-            @if (act.type === 'public_response') {
-              <article class="activity-post">
+            @if (act.type === 'public_response' || act.type === 'client_observation') {
+              <article class="activity-post" [class.activity-post--client]="act.type === 'client_observation'">
                 <div class="activity-post__avatar">
                   <span class="avatar-circle">{{ getInitials(act.authorName) }}</span>
                 </div>
@@ -72,7 +158,12 @@
                     </div>
                     <span class="post-time">{{ formatDate(act.createdAt) }}</span>
                   </header>
-                  <p class="post-text">{{ act.content }}</p>
+                  @if (act.content) {
+                    <p class="post-text">{{ act.content }}</p>
+                  }
+                  @if (act.attachments?.length) {
+                    <sg-photo-strip [photos]="act.attachments!" />
+                  }
                 </div>
               </article>
             } @else {

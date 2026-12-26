@@ -9,10 +9,16 @@ import type {
   RequestActivity,
   RequestAttachment,
   RequestCategory,
+  RequestProgress,
 } from '../models/request.model';
 import { REQUEST_CATEGORY_LABELS } from '../models/request.model';
 
 export interface PublicTrackingResult {
+  readonly tenantSlug: string;
+  /** Solo con el enlace privado y mientras la solicitud siga abierta. */
+  readonly canObserve: boolean;
+  /** `null` si aún no hay un trabajo asignado. */
+  readonly progress: RequestProgress | null;
   readonly request: {
     readonly radicado: string;
     readonly projectName: string;
@@ -63,18 +69,31 @@ export class PublicRequestsService {
     return this.api.events(`/public/tracking/${encodeURIComponent(query.trim())}/stream`, PUBLIC);
   }
 
+  sendObservation(token: string, content: string, photos: readonly File[]): Observable<{ id: string }> {
+    const body = new FormData();
+    if (content) body.append('content', content);
+    for (const photo of photos) body.append('files', photo);
+    return this.api.post(`/public/tracking/${encodeURIComponent(token.trim())}/observations`, body, PUBLIC);
+  }
+
   getTrackingData(query: string): Observable<PublicTrackingResult> {
     return this.api
       .get<PublicTrackingResult>(`/public/tracking/${encodeURIComponent(query.trim())}`, PUBLIC)
       .pipe(
-        map(({ request, publicActivities }) => ({
+        map(({ request, publicActivities, ...rest }) => ({
+          ...rest,
           request: {
             ...request,
             categoryLabel: REQUEST_CATEGORY_LABELS[request.category],
-            attachments: request.attachments.map((a) => ({ ...a, url: this.api.resolve(`/${a.url}`) })),
+            attachments: this.withUrls(request.attachments),
           },
-          publicActivities,
+          publicActivities: publicActivities.map((a) => ({ ...a, attachments: this.withUrls(a.attachments) })),
         })),
       );
+  }
+
+  /** Los archivos llegan con URL relativa a la API. */
+  private withUrls(files: readonly RequestAttachment[] = []): readonly RequestAttachment[] {
+    return files.map((f) => ({ ...f, url: this.api.resolve(`/${f.url}`) }));
   }
 }
