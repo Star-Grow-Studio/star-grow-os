@@ -46,6 +46,7 @@ import {
   type FeedbackPost,
   type PhotoCapture,
 } from '../../services/assignments-api.service';
+import { deadlineNote } from '../../utils/deadline.util';
 import { withPendingEvidences, withPendingFeedback, withPendingWork } from '../../utils/pending-work.util';
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confirm-dialog.component';
@@ -210,6 +211,11 @@ export class AssignmentViewPage {
     // `en-CA` da `YYYY-MM-DD`; el día cambia según Colombia, como en el servidor.
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
     return date ? { date, overdue: date < today } : null;
+  });
+  /** Cómo va el plazo, en palabras. Cancelada ya no tiene. */
+  protected readonly deadline = computed(() => {
+    const item = this.assignment();
+    return item ? deadlineNote(item) : null;
   });
   protected readonly activeReopening = computed(() => {
     const item = this.assignment();

@@ -401,15 +401,39 @@
         <section class="card" aria-label="Detalles">
           <h2 class="card__title">Detalles</h2>
 
-          <dl class="facts">
-            <div><dt>Área</dt><dd>{{ item.areaName || 'General' }}</dd></div>
-            @if (item.subareaName) {
-              <div><dt>Subárea</dt><dd>{{ item.subareaName }}</dd></div>
+          <div class="plan" [attr.data-tone]="deadline()?.tone">
+            <dl class="plan__dates">
+              @if (item.startDate) {
+                <div><dt>Inicio</dt><dd>{{ formatDay(item.startDate) }}</dd></div>
+              }
+              <div><dt>Fecha límite</dt><dd>{{ formatDay(item.dueDate) }}</dd></div>
+            </dl>
+            @if (deadline(); as deadline) {
+              <p class="plan__note"><sg-icon [name]="deadline.icon" [size]="14" />{{ deadline.label }}</p>
             }
-            <div><dt>Proyecto</dt><dd>{{ item.projectCode }}</dd></div>
-            <div><dt>Programada</dt><dd>{{ item.startDate ? formatDay(item.startDate) : '—' }}</dd></div>
-            <div><dt>Fecha límite</dt><dd>{{ formatDay(item.dueDate) }}</dd></div>
-            <div><dt>Estimado</dt><dd>{{ formatEstimatedMinutes(item.estimatedMinutes) }}</dd></div>
+          </div>
+
+          <dl class="facts">
+            <div>
+              <dt><span class="facts__icon" aria-hidden="true"><sg-icon name="map-pin" [size]="16" /></span>Ubicación</dt>
+              <dd>{{ item.areaName || 'General' }}
+                @if (item.subareaName) {
+                  <small>{{ item.subareaName }}</small>
+                }
+              </dd>
+            </div>
+            <div>
+              <dt><span class="facts__icon" aria-hidden="true"><sg-icon name="folder" [size]="16" /></span>Proyecto</dt>
+              <dd>{{ item.projectName }}<small>{{ item.projectCode }}</small></dd>
+            </div>
+            <div>
+              <dt><span class="facts__icon" aria-hidden="true"><sg-icon name="clock" [size]="16" /></span>Tiempo estimado</dt>
+              <dd>{{ formatEstimatedMinutes(item.estimatedMinutes) }}</dd>
+            </div>
+            <div>
+              <dt><span class="facts__icon" aria-hidden="true"><sg-icon name="user" [size]="16" /></span>Asignada por</dt>
+              <dd>{{ item.createdByName }}<small>{{ formatTimestamp(item.createdAt) }}</small></dd>
+            </div>
           </dl>
         </section>
 
@@ -588,8 +612,9 @@
         <aside class="column">
           <section class="card">
             <sg-skeleton width="5rem" height="1.1rem" />
-            @for (row of [1, 2, 3, 4, 5]; track row) {
-              <div class="sg-skeleton-row sg-skeleton-row--split"><sg-skeleton width="5rem" height="0.85rem" /><sg-skeleton width="6rem" height="0.85rem" /></div>
+            <sg-skeleton width="100%" height="6rem" radius="var(--radius-base)" />
+            @for (row of [1, 2, 3, 4]; track row) {
+              <div class="sg-skeleton-row"><sg-skeleton width="2rem" height="2rem" radius="var(--radius-base)" /><div class="sg-skeleton-stack"><sg-skeleton width="4rem" height="0.7rem" /><sg-skeleton width="8rem" height="0.9rem" /></div></div>
             }
           </section>
         </aside>

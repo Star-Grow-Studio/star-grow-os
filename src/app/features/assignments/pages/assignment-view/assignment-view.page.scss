@@ -595,15 +595,106 @@ textarea.input { resize: vertical; }
   cursor: pointer;
 }
 
-.facts {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  font-size: 0.825rem;
+// Plazo: lo primero que se busca, con su aviso debajo.
+.plan {
+  --tone: var(--color-text-muted);
+  overflow: hidden;
+  border-radius: var(--radius-base);
+  background: var(--color-surface-sunken);
 
-  div { display: flex; justify-content: space-between; gap: 12px; }
-  dt { color: var(--color-text-muted); }
-  dd { margin: 0; text-align: right; font-weight: 600; color: var(--color-text-strong); }
+  &[data-tone='warning'] { --tone: var(--color-warning); }
+  &[data-tone='danger'] { --tone: var(--color-danger); }
+  &[data-tone='success'] { --tone: var(--color-success); }
+
+  &__dates {
+    display: flex;
+    margin: 0;
+    padding: 14px 0;
+
+    div {
+      flex: 1;
+      min-width: 0;
+      padding: 0 14px;
+    }
+
+    div + div { border-left: 1px solid var(--color-border); }
+
+    dt {
+      font-size: 0.75rem;
+      color: var(--color-text-muted);
+    }
+
+    dd {
+      margin: 3px 0 0;
+      font-size: 0.95rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--color-text-strong);
+    }
+  }
+
+  &__note {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 9px 14px;
+    background: color-mix(in srgb, var(--tone) 12%, transparent);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--color-text-strong);
+
+    sg-icon { color: var(--tone); }
+  }
+}
+
+// En la columna lateral van una debajo de otra; con más ancho, en varias columnas.
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+
+  div {
+    position: relative;
+    min-width: 0;
+    min-height: 34px;
+    padding-left: 46px;
+  }
+
+  &__icon {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-base);
+    background: var(--color-surface-sunken);
+    color: var(--color-text-muted);
+  }
+
+  dt {
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    color: var(--color-text-strong);
+  }
+
+  small {
+    display: block;
+    font-size: 0.775rem;
+    font-weight: 400;
+    color: var(--color-text-muted);
+  }
 }
 
 .history { display: flex; flex-direction: column; }
