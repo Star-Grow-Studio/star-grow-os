@@ -537,6 +537,7 @@ textarea.input { resize: vertical; }
   background: var(--color-surface-sunken);
 
   &--reply { margin-left: 24px; }
+  &--client { background: var(--color-primary-softer); }
 
   &__header {
     display: flex;
@@ -556,6 +557,28 @@ textarea.input { resize: vertical; }
     white-space: pre-line;
     color: var(--color-text);
   }
+}
+
+.bubble__contact {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+// Miniaturas pequeñas: el texto manda y la foto se abre completa al pulsarla.
+.bubble__photos {
+  grid-template-columns: repeat(auto-fill, 6.5rem);
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.client-tag {
+  padding: 1px 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: 0.68rem;
+  font-weight: 600;
 }
 
 .reply { align-self: stretch; }
@@ -842,42 +865,3 @@ textarea.input { resize: vertical; }
 .assignment-not-found { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px 16px; text-align: center; }
 
 .not-found-icon { color: var(--color-danger); margin-bottom: 8px; }
-
-.observations {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.observation {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border-left: 3px solid var(--color-primary);
-  border-radius: var(--radius-sm);
-  background: var(--color-primary-softer);
-
-  &__meta {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: var(--space-2);
-    margin: 0;
-    color: var(--color-text-muted);
-    font-size: var(--font-size-sm);
-
-    strong {
-      color: var(--color-text-strong);
-    }
-  }
-
-  &__text {
-    margin: 0;
-    overflow-wrap: anywhere;
-    white-space: pre-line;
-  }
-}

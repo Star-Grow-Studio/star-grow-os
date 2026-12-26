@@ -14,6 +14,7 @@ import { RouterLink } from '@angular/router';
 import { NotificationService } from '@core/notifications/services/notification.service';
 import { PermissionService } from '@core/permissions/services/permission.service';
 import { IconComponent } from '@shared/components/icon/icon.component';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 import { SelectComponent, type SelectOption } from '@shared/components/select/select.component';
 
 import type { AssignmentFilters } from '../../models/assignment.model';
@@ -61,7 +62,7 @@ interface ActiveChip {
 @Component({
   selector: 'sg-assignment-board',
   standalone: true,
-  imports: [SheetDragDirective, ButtonComponent, RouterLink, IconComponent, SelectComponent],
+  imports: [SkeletonComponent, SheetDragDirective, ButtonComponent, RouterLink, IconComponent, SelectComponent],
   templateUrl: './assignment-board.page.html',
   styleUrl: '../assignments-list/assignments-list.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

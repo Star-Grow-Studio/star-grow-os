@@ -3,12 +3,13 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, input, output, sign
 
 import { ProjectMembersService, type ProjectMember } from '../../services/project-members.service';
 import { ButtonComponent } from '@shared/components/button/button.component';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 
 /** Elige quién ve el proyecto. Se crea al abrir y se destruye al cerrar. */
 @Component({
   selector: 'sg-project-members-modal',
   standalone: true,
-  imports: [ButtonComponent, ],
+  imports: [SkeletonComponent, ButtonComponent, ],
   templateUrl: './project-members-modal.component.html',
   styleUrl: './project-members-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

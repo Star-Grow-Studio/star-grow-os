@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { SgDatePipe } from '@shared/pipes/sg-date.pipe';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 import { CommonModule, DOCUMENT } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -46,7 +47,7 @@ const STATUS_CHIPS: readonly { readonly value: 'all' | EvidenceStatus; readonly 
 @Component({
   selector: 'sg-evidence-list-page',
   standalone: true,
-  imports: [SheetDragDirective, SgDatePipe, ButtonComponent, 
+  imports: [SkeletonComponent, SheetDragDirective, SgDatePipe, ButtonComponent, 
     CommonModule,
     FormsModule,
     IconComponent,
@@ -60,6 +61,10 @@ const STATUS_CHIPS: readonly { readonly value: 'all' | EvidenceStatus; readonly 
 })
 export class EvidenceListPage {
   private readonly evidenceService = inject(EvidenceService);
+  /** Al recargar se conserva lo que ya se ve. */
+  protected readonly loading = computed(
+    () => this.evidenceService.loading() && this.evidenceService.evidences().length === 0,
+  );
   private readonly router = inject(Router);
   private readonly permissionService = inject(PermissionService);
   private readonly document = inject(DOCUMENT);

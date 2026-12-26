@@ -28,7 +28,11 @@
           <p class="move__summary">La empresa aún no tiene responsables ni colaboradores.</p>
         }
       } @else if (!error()) {
-        <p class="move__summary" role="status">Cargando personas…</p>
+        <div class="sg-skeleton-stack" role="status" aria-label="Cargando personas">
+          @for (row of [1, 2, 3, 4, 5]; track row) {
+            <div class="move__option"><sg-skeleton width="1.1rem" height="1.1rem" /><span class="move__name"><sg-skeleton width="75%" height="1rem" /></span><sg-skeleton width="5.5rem" height="1.25rem" radius="var(--radius-full)" /></div>
+          }
+        </div>
       }
     </fieldset>
 

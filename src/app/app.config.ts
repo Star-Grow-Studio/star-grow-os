@@ -12,7 +12,6 @@ import { provideServiceWorker } from '@angular/service-worker';
 import {
   authInterceptor,
   errorInterceptor,
-  loadingInterceptor,
   tenantInterceptor,
 } from '@core/http';
 import { environment } from '@env/environment';
@@ -53,7 +52,6 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(
       withInterceptors([
         errorInterceptor,
-        loadingInterceptor,
         authInterceptor,
         tenantInterceptor,
       ]),

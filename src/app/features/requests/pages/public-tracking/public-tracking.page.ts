@@ -16,6 +16,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { EMPTY, Subject, catchError, finalize, merge, of, startWith, switchMap } from 'rxjs';
 
 import { IconComponent } from '@shared/components/icon/icon.component';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 import { BadgeComponent } from '@shared/components/badge/badge.component';
 import type { AppError } from '@shared/models/app-error.model';
 import { PublicBrandService } from '../../services/public-brand.service';
@@ -36,7 +37,7 @@ const PROGRESS_LABELS: Record<RequestProgress['status'], string> = {
 @Component({
   selector: 'sg-public-tracking-page',
   standalone: true,
-  imports: [PhotoStripComponent, ButtonComponent, CommonModule, FormsModule, IconComponent, BadgeComponent],
+  imports: [SkeletonComponent, PhotoStripComponent, ButtonComponent, CommonModule, FormsModule, IconComponent, BadgeComponent],
   templateUrl: './public-tracking.page.html',
   styleUrl: './public-tracking.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -61,6 +62,18 @@ export class PublicTrackingPage {
       switchMap((query) => (query ? this.follow(query).pipe(startWith(undefined)) : of(null))),
     ),
   );
+
+  /** Línea de tiempo con las respuestas dentro de la observación que contestan. */
+  protected readonly timeline = computed(() => {
+    const activities = this.trackingData()?.publicActivities ?? [];
+    return activities
+      .filter((a) => !a.replyTo)
+      .map((activity) => ({
+        activity,
+        // Llegan de la más reciente a la más antigua; una conversación se lee al revés.
+        replies: activities.filter((a) => a.replyTo === activity.id).reverse(),
+      }));
+  });
 
   // Observación del solicitante
   protected readonly photoTypes = PHOTO_RULES.types.join(',');

@@ -14,6 +14,7 @@ import { CommonModule, DOCUMENT } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 
 import { IconComponent } from '@shared/components/icon/icon.component';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 import { BadgeComponent } from '@shared/components/badge/badge.component';
 import { SelectComponent, type SelectOption } from '@shared/components/select/select.component';
 import { RequestsService, type CollaboratorOption } from '../../services/requests.service';
@@ -45,7 +46,7 @@ type SheetFilterKey = 'project' | 'category' | 'assignee';
 @Component({
   selector: 'sg-requests-list-page',
   standalone: true,
-  imports: [SheetDragDirective, DropdownComponent, DropdownTriggerDirective, ButtonComponent, 
+  imports: [SkeletonComponent, SheetDragDirective, DropdownComponent, DropdownTriggerDirective, ButtonComponent, 
     CommonModule,
     RouterLink,
     IconComponent,
@@ -61,6 +62,7 @@ type SheetFilterKey = 'project' | 'category' | 'assignee';
 export class RequestsListPage {
   private readonly dates = inject(DateFormatService);
   private readonly requestsService = inject(RequestsService);
+  protected readonly loading = this.requestsService.loading;
   private readonly router = inject(Router);
 
   // Filtros reactivos

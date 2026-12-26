@@ -381,8 +381,35 @@
 
 /* Observaciones del solicitante */
 .activity-post--client {
-  border-color: var(--color-primary);
+  border-color: transparent;
   background: var(--color-primary-softer);
+}
+
+.post-photos {
+  grid-template-columns: repeat(auto-fill, 6.5rem);
+  gap: 8px;
+}
+
+.replies {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reply {
+  display: flex;
+  gap: 10px;
+
+  &__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
 }
 
 .observe {

@@ -188,31 +188,6 @@
           </section>
         }
 
-        @if (clientObservations().length) {
-          <section class="card" aria-label="Observaciones del cliente">
-            <header class="card__header">
-              <h2 class="card__title">Observaciones del cliente</h2>
-              <span class="count">{{ clientObservations().length }}</span>
-            </header>
-            <ul class="observations">
-              @for (observation of clientObservations(); track observation.id) {
-                <li class="observation">
-                  <p class="observation__meta">
-                    <strong>{{ observation.authorName }}</strong>
-                    <time>{{ formatTimestamp(observation.createdAt) }}</time>
-                  </p>
-                  @if (observation.content) {
-                    <p class="observation__text">{{ observation.content }}</p>
-                  }
-                  @if (observation.photos.length) {
-                    <sg-photo-strip [photos]="observation.photos" />
-                  }
-                </li>
-              }
-            </ul>
-          </section>
-        }
-
         <section class="card" aria-label="Tareas">
           <header class="card__header">
             <h2 class="card__title">Tareas</h2>
@@ -343,13 +318,25 @@
             <article class="post">
               <span class="avatar">{{ getUserInitials(fb.authorName) }}</span>
               <div class="post__body">
-                <div class="bubble">
+                <div class="bubble" [class.bubble--client]="fb.category === 'cliente'">
                   <header class="bubble__header">
                     <strong>{{ fb.authorName }}</strong>
-                    <sg-icon [name]="getCategoryIcon(fb.category)" [size]="12" [title]="getCategoryLabel(fb.category)" />
+                    @if (fb.category === 'cliente') {
+                      <span class="client-tag">Cliente</span>
+                    } @else {
+                      <sg-icon [name]="getCategoryIcon(fb.category)" [size]="12" [title]="getCategoryLabel(fb.category)" />
+                    }
                     <time [dateTime]="fb.createdAt">{{ formatTimestamp(fb.createdAt) }}</time>
                   </header>
-                  <p>{{ fb.comment }}</p>
+                  @if (fb.authorContact) {
+                    <span class="bubble__contact">{{ fb.authorContact }}</span>
+                  }
+                  @if (fb.comment) {
+                    <p>{{ fb.comment }}</p>
+                  }
+                  @if (fb.photos?.length) {
+                    <sg-photo-strip class="bubble__photos" [photos]="fb.photos!" />
+                  }
                 </div>
 
                 @for (reply of fb.replies; track reply.id) {
@@ -368,8 +355,8 @@
                       <input
                         type="text"
                         class="input"
-                        aria-label="Respuesta"
-                        placeholder="Responde…"
+                        [attr.aria-label]="fb.category === 'cliente' ? 'Respuesta al cliente' : 'Respuesta'"
+                        [placeholder]="fb.category === 'cliente' ? 'El cliente verá tu respuesta…' : 'Responde…'"
                         [value]="replyDraftText()"
                         (input)="replyDraftText.set($any($event.target).value)"
                         (keydown.enter)="onSubmitReply(fb.id)"
@@ -531,6 +518,46 @@
     <sg-button link="/app/assignments">Volver a asignaciones</sg-button>
   </div>
   } @else {
-    <p role="status">Cargando asignación…</p>
+    <div class="assignment" role="status" aria-label="Cargando asignación">
+      <sg-skeleton width="7rem" height="1rem" />
+      <div class="hero">
+        <div class="hero__top">
+          <div class="sg-skeleton-stack">
+            <div class="sg-skeleton-row"><sg-skeleton width="3.5rem" height="1rem" /><sg-skeleton width="4rem" height="1.4rem" radius="var(--radius-full)" /></div>
+            <sg-skeleton width="min(28rem, 100%)" height="1.75rem" />
+            <sg-skeleton width="min(24rem, 90%)" height="0.85rem" />
+          </div>
+          <sg-skeleton width="7rem" height="2.5rem" radius="var(--radius-base)" />
+        </div>
+        <sg-skeleton width="100%" height="2.25rem" />
+        <div class="stats">
+          @for (row of [1, 2, 3]; track row) {
+            <div class="stat"><sg-skeleton width="4rem" height="0.75rem" /><sg-skeleton width="5rem" height="1.75rem" /><sg-skeleton width="100%" height="6px" radius="var(--radius-full)" /></div>
+          }
+        </div>
+      </div>
+      <div class="layout">
+        <div class="column">
+          <section class="card"><sg-skeleton width="5rem" height="1.1rem" /><sg-skeleton width="100%" height="3rem" radius="var(--radius-base)" /><sg-skeleton width="100%" height="3rem" radius="var(--radius-base)" /></section>
+          <section class="card">
+            <sg-skeleton width="8rem" height="1.1rem" />
+            <div class="sg-skeleton-row"><sg-skeleton width="30%" height="7rem" radius="var(--radius-base)" /><sg-skeleton width="30%" height="7rem" radius="var(--radius-base)" /></div>
+          </section>
+          <section class="card">
+            <sg-skeleton width="8rem" height="1.1rem" />
+            <sg-skeleton width="100%" height="5.5rem" radius="var(--radius-base)" />
+            <div class="sg-skeleton-row"><sg-skeleton width="2rem" height="2rem" radius="50%" /><div class="sg-skeleton-stack"><sg-skeleton width="35%" height="1rem" /><sg-skeleton width="80%" height="0.75rem" /></div></div>
+          </section>
+        </div>
+        <aside class="column">
+          <section class="card">
+            <sg-skeleton width="5rem" height="1.1rem" />
+            @for (row of [1, 2, 3, 4, 5]; track row) {
+              <div class="sg-skeleton-row sg-skeleton-row--split"><sg-skeleton width="5rem" height="0.85rem" /><sg-skeleton width="6rem" height="0.85rem" /></div>
+            }
+          </section>
+        </aside>
+      </div>
+    </div>
   }
 }

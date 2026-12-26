@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { DateFormatService } from '@core/preferences/date-format.service';
 import { SgDatePipe } from '@shared/pipes/sg-date.pipe';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 import { CommonModule, DOCUMENT } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -42,7 +43,7 @@ type SheetFilterKey = 'projectId' | 'type';
 @Component({
   selector: 'sg-reports-list-page',
   standalone: true,
-  imports: [SheetDragDirective, SgDatePipe, ButtonComponent, 
+  imports: [SkeletonComponent, SheetDragDirective, SgDatePipe, ButtonComponent, 
     CommonModule,
     FormsModule,
     IconComponent,

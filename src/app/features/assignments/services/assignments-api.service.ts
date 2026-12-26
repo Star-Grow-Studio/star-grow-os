@@ -62,7 +62,8 @@ export interface Evidence {
   readonly metadata: Readonly<Record<string, string>>;
 }
 
-export type FeedbackCategory = 'novedad' | 'acceso' | 'comentario' | 'finalizacion';
+/** `cliente`: la escribió el solicitante desde el portal; lo que se le responde también lo ve. */
+export type FeedbackCategory = 'novedad' | 'acceso' | 'comentario' | 'finalizacion' | 'cliente';
 
 export interface FeedbackReply {
   readonly id: string;
@@ -74,6 +75,9 @@ export interface FeedbackReply {
 
 export interface FeedbackPost extends FeedbackReply {
   readonly category: FeedbackCategory;
+  /** Correo o teléfono del solicitante. */
+  readonly authorContact?: string | null;
+  readonly photos?: readonly { readonly id: string; readonly name: string; readonly url: string }[];
   readonly replies: readonly FeedbackReply[];
 }
 
@@ -162,16 +166,6 @@ export const statusLabel = (a: Pick<Assignment, 'status' | 'overdue'>): string =
 const SILENT = { silentError: true } as const;
 const path = (id = '') => `/assignments${id ? `/${encodeURIComponent(id)}` : ''}`;
 
-/** Lo que escribió el solicitante sobre la novedad que originó la asignación. */
-export interface ClientObservation {
-  readonly id: string;
-  readonly authorName: string;
-  readonly content: string;
-  readonly createdAt: string;
-  readonly photos: readonly { readonly id: string; readonly name: string; readonly url: string }[];
-}
-
-/** Asignaciones contra `api-stos`, incluidos los avisos en vivo. */
 @Injectable({ providedIn: 'root' })
 export class AssignmentsApiService {
   private readonly api = inject(ApiService);
@@ -223,18 +217,6 @@ export class AssignmentsApiService {
       .pipe(map((list) => list.map((f) => ({ id: f.id, name: f.fileName, url: this.api.resolve(`/${f.url}`) }))));
   }
 
-  /** Observaciones que el solicitante hizo desde el portal; vacío si no vino de una novedad. */
-  requestObservations(id: string): Observable<ClientObservation[]> {
-    return this.api.get<ClientObservation[]>(`${path(id)}/request-observations`, SILENT).pipe(
-      map((list) =>
-        list.map((o) => ({
-          ...o,
-          photos: o.photos.map((f) => ({ ...f, url: this.api.resolve(`/${f.url}`) })),
-        })),
-      ),
-    );
-  }
-
   addEvidence(id: string, photo: PhotoCapture): Observable<unknown> {
     const body = new FormData();
     body.append('latitude', String(photo.latitude));
@@ -245,15 +227,27 @@ export class AssignmentsApiService {
   }
 
   feedback(id: string): Observable<FeedbackPost[]> {
-    return this.api.get<FeedbackPost[]>(`${path(id)}/feedback`, SILENT);
+    return this.api.get<FeedbackPost[]>(`${path(id)}/feedback`, SILENT).pipe(map((p) => this.withPhotoUrls(p)));
   }
 
   publish(id: string, category: FeedbackCategory, comment: string): Observable<FeedbackPost[]> {
-    return this.api.post<FeedbackPost[]>(`${path(id)}/feedback`, { category, comment }, SILENT);
+    return this.api
+      .post<FeedbackPost[]>(`${path(id)}/feedback`, { category, comment }, SILENT)
+      .pipe(map((p) => this.withPhotoUrls(p)));
   }
 
   reply(id: string, postId: string, comment: string): Observable<FeedbackPost[]> {
-    return this.api.post<FeedbackPost[]>(`${path(id)}/feedback/${postId}/replies`, { comment }, SILENT);
+    return this.api
+      .post<FeedbackPost[]>(`${path(id)}/feedback/${postId}/replies`, { comment }, SILENT)
+      .pipe(map((p) => this.withPhotoUrls(p)));
+  }
+
+  /** Las fotos llegan con URL relativa a la API. */
+  private withPhotoUrls(posts: readonly FeedbackPost[]): FeedbackPost[] {
+    return posts.map((post) => ({
+      ...post,
+      photos: post.photos?.map((f) => ({ ...f, url: this.api.resolve(`/${f.url}`) })),
+    }));
   }
 
   history(id: string): Observable<AssignmentHistory> {

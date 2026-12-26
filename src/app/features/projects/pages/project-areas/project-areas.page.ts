@@ -5,11 +5,13 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { finalize } from 'rxjs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { IconComponent } from '@shared/components/icon/icon.component';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 import { ProjectsService } from '../../services/projects.service';
 import { AreasService } from '../../services/areas.service';
 import type { ProjectItem } from '../../models/project.model';
@@ -29,7 +31,7 @@ import { ButtonComponent } from '@shared/components/button/button.component';
 @Component({
   selector: 'sg-project-areas',
   standalone: true,
-  imports: [ButtonComponent, 
+  imports: [SkeletonComponent, ButtonComponent, 
     CommonModule,
     FormsModule,
     RouterLink,
@@ -51,6 +53,8 @@ export class ProjectAreasPage {
 
   readonly projectId = signal<string>('');
   readonly loadState = signal<'loading' | 'ready' | 'error'>('loading');
+  /** Mientras no se sepa si el proyecto existe, no se dice que no se encontró. */
+  protected readonly projectLoading = signal(true);
   /** Área desde la que se están subiendo fotos (`null` = panel cerrado). */
   readonly photoAreaId = signal<string | null>(null);
   readonly project = computed<ProjectItem | undefined>(() =>
@@ -143,7 +147,12 @@ export class ProjectAreasPage {
       const id = params.get('id') || '';
       this.projectId.set(id);
       // Garantiza el proyecto aunque se entre directo a la URL; el interceptor avisa si falla.
-      if (id) this.projectsService.loadProject(id).subscribe({ error: () => undefined });
+      if (!id) return this.projectLoading.set(false);
+      this.projectLoading.set(true);
+      this.projectsService
+        .loadProject(id)
+        .pipe(finalize(() => this.projectLoading.set(false)))
+        .subscribe({ error: () => undefined });
       if (id) this.loadAreas();
     });
 

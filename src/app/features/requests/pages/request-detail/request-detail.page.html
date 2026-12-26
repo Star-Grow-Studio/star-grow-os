@@ -292,4 +292,31 @@
     <p>El radicado o identificador indicado no existe en el sistema.</p>
     <sg-button link="/app/novedades">Volver al listado de Novedades</sg-button>
   </div>
+} @else {
+  <div class="request-detail-page" role="status" aria-label="Cargando novedad">
+    <sg-skeleton width="6rem" height="1rem" />
+    <div class="hero">
+      <div class="hero__top">
+        <div class="sg-skeleton-stack"><sg-skeleton width="min(16rem, 80%)" height="1.75rem" /><sg-skeleton width="min(24rem, 100%)" height="0.85rem" /></div>
+        <sg-skeleton width="8.5rem" height="2.5rem" radius="var(--radius-base)" />
+      </div>
+      <sg-skeleton width="100%" height="2.25rem" />
+    </div>
+    <div class="detail-grid">
+      <div class="detail-col">
+        <section class="card"><sg-skeleton width="90%" height="1rem" /><sg-skeleton width="60%" height="1rem" /></section>
+        <section class="card">
+          <div class="sg-skeleton-row sg-skeleton-row--split"><sg-skeleton width="6rem" height="1.1rem" /><sg-skeleton width="10rem" height="2rem" radius="var(--radius-full)" /></div>
+          <sg-skeleton width="100%" height="7rem" radius="var(--radius-base)" />
+          @for (row of [1, 2, 3]; track row) {
+            <div class="sg-skeleton-row"><sg-skeleton width="2rem" height="2rem" radius="50%" /><div class="sg-skeleton-stack"><sg-skeleton width="40%" height="1rem" /><sg-skeleton width="75%" height="0.75rem" /></div></div>
+          }
+        </section>
+      </div>
+      <aside class="detail-col">
+        <section class="card"><sg-skeleton width="5rem" height="1.1rem" /><sg-skeleton width="100%" height="2.5rem" radius="var(--radius-base)" /><sg-skeleton width="100%" height="2.5rem" radius="var(--radius-base)" /></section>
+        <section class="card"><div class="sg-skeleton-row"><sg-skeleton width="2.75rem" height="2.75rem" radius="50%" /><div class="sg-skeleton-stack"><sg-skeleton width="70%" height="1rem" /><sg-skeleton width="50%" height="0.75rem" /></div></div><sg-skeleton width="80%" height="1rem" /><sg-skeleton width="90%" height="1rem" /></section>
+      </aside>
+    </div>
+  </div>
 }

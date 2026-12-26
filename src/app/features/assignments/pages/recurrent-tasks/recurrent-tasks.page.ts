@@ -17,6 +17,7 @@ import { Permission } from '@core/permissions/models/permission.model';
 import { UserRole } from '@core/permissions/models/role.model';
 import { PermissionService } from '@core/permissions/services/permission.service';
 import { IconComponent } from '@shared/components/icon/icon.component';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 import { SelectComponent, type SelectOption } from '@shared/components/select/select.component';
 import type {
   RecurrentFrequency,
@@ -69,7 +70,7 @@ const STATUS_CHIPS: readonly { readonly value: RecurrentStatusFilter; readonly l
 @Component({
   selector: 'sg-recurrent-tasks-page',
   standalone: true,
-  imports: [SheetDragDirective, DropdownComponent, DropdownTriggerDirective, ButtonComponent, CommonModule, RouterLink, IconComponent, SelectComponent, RecurrentTaskModalComponent],
+  imports: [SkeletonComponent, SheetDragDirective, DropdownComponent, DropdownTriggerDirective, ButtonComponent, CommonModule, RouterLink, IconComponent, SelectComponent, RecurrentTaskModalComponent],
   templateUrl: './recurrent-tasks.page.html',
   styleUrl: './recurrent-tasks.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -81,6 +82,8 @@ export class RecurrentTasksPage {
   private readonly notifications = inject(NotificationService);
 
   readonly recurrentTasks = signal<readonly RecurrentTaskRow[]>([]);
+  /** Hasta la primera respuesta; las recargas conservan lo que ya se ve. */
+  protected readonly loading = signal(true);
 
   // Filtros reactivos
   readonly searchTerm = signal('');
@@ -441,8 +444,14 @@ export class RecurrentTasksPage {
 
   private load(): void {
     this.service.list().subscribe({
-      next: (tasks) => this.recurrentTasks.set(tasks),
-      error: (error: { userMessage?: string }) => this.fail(error),
+      next: (tasks) => {
+        this.recurrentTasks.set(tasks);
+        this.loading.set(false);
+      },
+      error: (error: { userMessage?: string }) => {
+        this.loading.set(false);
+        this.fail(error);
+      },
     });
   }
 

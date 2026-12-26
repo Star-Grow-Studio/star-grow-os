@@ -15,6 +15,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { IconComponent } from '@shared/components/icon/icon.component';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 import { SelectComponent, type SelectOption } from '@shared/components/select/select.component';
 import { AreasService } from '../../services/areas.service';
 import {
@@ -71,7 +72,7 @@ const SHORT_MONTHS = [
 @Component({
   selector: 'sg-project-tasks-drawer',
   standalone: true,
-  imports: [SheetDragDirective, DateFieldComponent, CommonModule, FormsModule, IconComponent, SelectComponent],
+  imports: [SkeletonComponent, SheetDragDirective, DateFieldComponent, CommonModule, FormsModule, IconComponent, SelectComponent],
   templateUrl: './project-tasks-drawer.component.html',
   styleUrl: './project-tasks-drawer.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -164,8 +165,6 @@ export class ProjectTasksDrawerComponent {
 
   protected readonly assigneeHint = computed<string | undefined>(() => {
     switch (this.directoryState()) {
-      case 'loading':
-        return 'Cargando colaboradores…';
       case 'error':
         return 'No se pudo cargar el directorio; la tarea quedará sin asignar.';
       case 'ready':

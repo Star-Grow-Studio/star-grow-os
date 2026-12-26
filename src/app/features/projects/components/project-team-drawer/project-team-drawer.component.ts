@@ -13,6 +13,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { IconComponent } from '@shared/components/icon/icon.component';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 import { SelectComponent, type SelectOption } from '@shared/components/select/select.component';
 import type { ProjectItem, SaveProjectTeamMemberDto } from '../../models/project.model';
 import {
@@ -54,7 +55,7 @@ const PROJECT_ROLES: readonly string[] = [
 @Component({
   selector: 'sg-project-team-drawer',
   standalone: true,
-  imports: [SheetDragDirective, CommonModule, FormsModule, IconComponent, SelectComponent],
+  imports: [SkeletonComponent, SheetDragDirective, CommonModule, FormsModule, IconComponent, SelectComponent],
   templateUrl: './project-team-drawer.component.html',
   styleUrl: './project-team-drawer.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

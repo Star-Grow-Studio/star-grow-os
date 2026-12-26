@@ -15,6 +15,7 @@ import { CommonModule } from '@angular/common';
 import { catchError, concatMap, distinctUntilChanged, from, map, of, switchMap, tap, toArray } from 'rxjs';
 
 import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confirm-dialog.component';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 import { DropdownComponent, DropdownTriggerDirective } from '@shared/components/dropdown/dropdown.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import type { AppError } from '@shared/models/app-error.model';
@@ -67,8 +68,7 @@ type PendingDelete =
 @Component({
   selector: 'sg-project-detail-page',
   standalone: true,
-  imports: [
-    CommonModule,
+  imports: [SkeletonComponent, CommonModule,
     RouterLink,
     IconComponent,
     DropdownComponent,

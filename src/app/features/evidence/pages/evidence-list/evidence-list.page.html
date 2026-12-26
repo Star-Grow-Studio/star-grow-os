@@ -195,8 +195,12 @@
 
   <section class="summary-view-bar">
     <p class="summary-text">
-      <strong>{{ totalItems() }}</strong> evidencias · 
-      <strong>{{ kpis.pending }}</strong> pendientes de revisión
+      @if (loading()) {
+        <sg-skeleton width="14rem" height="1rem" />
+      } @else {
+        <strong>{{ totalItems() }}</strong> evidencias ·
+        <strong>{{ kpis.pending }}</strong> pendientes de revisión
+      }
     </p>
 
     <!-- <div class="view-mode-toggle" role="group" aria-label="Modo de visualización">
@@ -224,7 +228,18 @@
     </div> -->
   </section>
 
-  @if (viewMode === 'grid') {
+  @if (loading()) {
+    <div class="evidence-grid" role="status" aria-label="Cargando evidencias">
+      @for (row of [1, 2, 3, 4, 5, 6, 7, 8]; track row) {
+        <article class="evidence-card">
+          <div class="card-thumb-wrap"><sg-skeleton width="100%" height="100%" radius="0" /></div>
+          <div class="card-info"><sg-skeleton width="75%" height="1.1rem" /><sg-skeleton width="90%" height="0.75rem" /><sg-skeleton width="60%" height="0.75rem" /><div class="sg-skeleton-row sg-skeleton-row--split"><sg-skeleton width="5.5rem" height="1.5rem" radius="var(--radius-full)" /><sg-skeleton width="5rem" height="1rem" /></div></div>
+        </article>
+      }
+    </div>
+  }
+
+  @if (viewMode === 'grid' && !loading()) {
     @if (paginatedEvidences().length > 0) {
       <div class="evidence-grid">
         @for (item of paginatedEvidences(); track item.id) {
@@ -336,7 +351,7 @@
   }
 
   <!-- 5. Biblioteca Fotográfica: Lista / Tabla -->
-  @if (viewMode === 'list') {
+  @if (viewMode === 'list' && !loading()) {
     @if (paginatedEvidences().length > 0) {
       <div class="evidence-table-card">
         <table class="evidence-table">

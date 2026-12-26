@@ -11,6 +11,7 @@ import {
 import { FormsModule } from '@angular/forms';
 
 import { IconComponent } from '@shared/components/icon/icon.component';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 import { SelectComponent, type SelectOption } from '@shared/components/select/select.component';
 import { DateFieldComponent } from '@shared/components/date-field/date-field.component';
 import { NumberFieldComponent } from '@shared/components/number-field/number-field.component';
@@ -42,7 +43,7 @@ export interface AssignmentEditPayload {
 @Component({
   selector: 'sg-assignment-edit-drawer',
   standalone: true,
-  imports: [FormsModule, IconComponent, SelectComponent, DateFieldComponent, NumberFieldComponent],
+  imports: [SkeletonComponent, FormsModule, IconComponent, SelectComponent, DateFieldComponent, NumberFieldComponent],
   templateUrl: './assignment-edit-drawer.component.html',
   styleUrl: './assignment-edit-drawer.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

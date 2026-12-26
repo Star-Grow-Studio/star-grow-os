@@ -8,7 +8,11 @@
       </p>
       <!-- Móvil: total y cumplimiento en una línea (reemplaza las tarjetas) -->
       <p class="page-summary">
+        @if (employeesService.loading()) {
+          <sg-skeleton width="12rem" height="0.9rem" />
+        } @else {
         {{ kpis.total }} {{ kpis.total === 1 ? 'colaborador' : 'colaboradores' }} · {{ kpis.avgPerformance }}% de cumplimiento
+        }
       </p>
     </div>
 
@@ -26,7 +30,7 @@
         </span>
         <span class="kpi-card__label">Total equipo</span>
       </div>
-      <div class="kpi-card__value">{{ kpis.total }}</div>
+      <div class="kpi-card__value">@if (employeesService.loading()) {<sg-skeleton width="3rem" height="1.75rem" />} @else {{{ kpis.total }}}</div>
       <span class="kpi-card__meta">Colaboradores registrados</span>
     </div>
 
@@ -37,7 +41,7 @@
         </span>
         <span class="kpi-card__label">En campo hoy</span>
       </div>
-      <div class="kpi-card__value">{{ kpis.inField }}</div>
+      <div class="kpi-card__value">@if (employeesService.loading()) {<sg-skeleton width="3rem" height="1.75rem" />} @else {{{ kpis.inField }}}</div>
       <span class="kpi-card__meta">{{ kpis.totalAssignments }} asignaciones activas</span>
     </div>
 
@@ -48,7 +52,7 @@
         </span>
         <span class="kpi-card__label">Disponibles</span>
       </div>
-      <div class="kpi-card__value">{{ kpis.available }}</div>
+      <div class="kpi-card__value">@if (employeesService.loading()) {<sg-skeleton width="3rem" height="1.75rem" />} @else {{{ kpis.available }}}</div>
       <span class="kpi-card__meta">Listos para nueva asignación</span>
     </div>
 
@@ -59,7 +63,7 @@
         </span>
         <span class="kpi-card__label">Efectividad global</span>
       </div>
-      <div class="kpi-card__value">{{ kpis.avgPerformance }}%</div>
+      <div class="kpi-card__value">@if (employeesService.loading()) {<sg-skeleton width="3rem" height="1.75rem" />} @else {{{ kpis.avgPerformance }}%}</div>
       <span class="kpi-card__meta">Tasa media de cumplimiento</span>
     </div>
   </section>
@@ -235,7 +239,61 @@
   </section>
 
   <!-- 4. Contenido Principal: Cuadrícula de Tarjetas o Tabla -->
-  @if (filteredEmployees.length > 0) {
+  @if (employeesService.loading()) {
+    @if (viewMode === 'grid') {
+      <div class="employees-grid" role="status" aria-label="Cargando colaboradores">
+        @for (row of [1, 2, 3, 4, 5, 6]; track row) {
+          <article class="emp-card sg-skeleton-stack">
+            <div class="sg-skeleton-row sg-skeleton-row--split"><div class="sg-skeleton-row"><sg-skeleton width="2.75rem" height="2.75rem" radius="50%" /><div class="sg-skeleton-stack"><sg-skeleton width="8rem" height="1rem" /><sg-skeleton width="6rem" height="0.75rem" /></div></div><sg-skeleton width="4.5rem" height="1.5rem" radius="var(--radius-full)" /></div>
+            <sg-skeleton width="55%" height="0.85rem" />
+            <sg-skeleton width="7rem" height="1.25rem" radius="var(--radius-full)" />
+            <sg-skeleton width="100%" height="6px" radius="var(--radius-full)" />
+            <sg-skeleton width="100%" height="2rem" radius="var(--radius-base)" />
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="table-card desktop-only" role="status" aria-label="Cargando colaboradores">
+        <table class="employees-table" aria-hidden="true">
+          <thead>
+            <tr>
+              <th>Colaborador</th>
+              <th>Cargo & Especialidad</th>
+              <th>Proyectos Asignados</th>
+              <th>Asignaciones Activas</th>
+              <th>Efectividad</th>
+              <th>Estado</th>
+              <th class="col-actions">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of [1, 2, 3, 4, 5, 6]; track row) {
+              <tr>
+                <td><div class="sg-skeleton-row"><sg-skeleton width="2.25rem" height="2.25rem" radius="50%" /><div class="sg-skeleton-stack"><sg-skeleton width="8rem" height="1rem" /><sg-skeleton width="10rem" height="0.75rem" /></div></div></td>
+                <td><div class="sg-skeleton-stack"><sg-skeleton width="7rem" height="1rem" /><sg-skeleton width="5rem" height="0.75rem" /></div></td>
+                <td><sg-skeleton width="6rem" height="1.25rem" radius="var(--radius-full)" /></td>
+                <td><sg-skeleton width="2rem" height="1rem" /></td>
+                <td><sg-skeleton width="4rem" height="1rem" /></td>
+                <td><sg-skeleton width="4.5rem" height="1.5rem" radius="var(--radius-full)" /></td>
+                <td class="col-actions"><sg-skeleton width="5rem" height="1.5rem" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="mobile-only employees-grid" role="status" aria-label="Cargando colaboradores">
+        @for (row of [1, 2, 3, 4]; track row) {
+          <article class="emp-card sg-skeleton-stack">
+            <div class="sg-skeleton-row sg-skeleton-row--split"><div class="sg-skeleton-row"><sg-skeleton width="2.75rem" height="2.75rem" radius="50%" /><div class="sg-skeleton-stack"><sg-skeleton width="8rem" height="1rem" /><sg-skeleton width="6rem" height="0.75rem" /></div></div><sg-skeleton width="4.5rem" height="1.5rem" radius="var(--radius-full)" /></div>
+            <sg-skeleton width="55%" height="0.85rem" />
+            <sg-skeleton width="7rem" height="1.25rem" radius="var(--radius-full)" />
+            <sg-skeleton width="100%" height="6px" radius="var(--radius-full)" />
+            <sg-skeleton width="100%" height="2rem" radius="var(--radius-base)" />
+          </article>
+        }
+      </div>
+    }
+  } @else if (filteredEmployees.length > 0) {
     <!-- Vista A: Cuadrícula de Tarjetas -->
     @if (viewMode === 'grid') {
       <div class="employees-grid">

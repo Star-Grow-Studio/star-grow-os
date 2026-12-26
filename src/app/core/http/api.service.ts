@@ -58,7 +58,7 @@ export class ApiService {
     return new Observable<T | { type: 'connected' }>((subscriber) => {
       let read = 0;
       let connected = false;
-      const http = this.toHttpOptions(path, { silentError: true, skipLoading: true, ...options });
+      const http = this.toHttpOptions(path, { silentError: true, ...options });
       return this.http
         .get(this.resolve(path), { ...http, observe: 'events', responseType: 'text', reportProgress: true })
         .pipe(

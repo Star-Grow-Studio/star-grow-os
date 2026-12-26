@@ -93,7 +93,7 @@ export class HttpAuthApi extends AuthApi {
     return this.http.post<void>(
       this.url(API_ROUTES.auth.logout),
       {},
-      { context: createHttpContext({ skipTenant: true, silentError: true, skipLoading: true }) },
+      { context: createHttpContext({ skipTenant: true, silentError: true }) },
     );
   }
 

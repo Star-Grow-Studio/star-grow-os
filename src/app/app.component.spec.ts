@@ -25,7 +25,6 @@ describe('AppComponent', () => {
 
     expect(element.querySelector('router-outlet')).toBeTruthy();
     expect(element.querySelector('sg-splash-screen')).toBeTruthy();
-    expect(element.querySelector('sg-loading-overlay')).toBeTruthy();
     expect(element.querySelector('sg-notification-host')).toBeTruthy();
   });
 });

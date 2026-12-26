@@ -19,16 +19,12 @@ export const SKIP_TENANT = new HttpContextToken<boolean>(() => false);
 /** No muestra notificación al usuario si la petición falla. */
 export const SILENT_ERROR = new HttpContextToken<boolean>(() => false);
 
-/** No altera el indicador global de carga. */
-export const SKIP_LOADING = new HttpContextToken<boolean>(() => false);
-
 /** Opciones admitidas por `createHttpContext`. */
 export interface HttpContextOptions {
   readonly skipAuth?: boolean;
   readonly skipAuthRefresh?: boolean;
   readonly skipTenant?: boolean;
   readonly silentError?: boolean;
-  readonly skipLoading?: boolean;
 }
 
 /**
@@ -52,10 +48,6 @@ export function createHttpContext(options: HttpContextOptions): HttpContext {
 
   if (options.silentError) {
     context.set(SILENT_ERROR, true);
-  }
-
-  if (options.skipLoading) {
-    context.set(SKIP_LOADING, true);
   }
 
   return context;

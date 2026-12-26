@@ -865,3 +865,9 @@
   height: 44px;
   object-fit: contain;
 }
+
+.portal-skeleton {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-6);
+}

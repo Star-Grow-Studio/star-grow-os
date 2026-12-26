@@ -20,7 +20,11 @@
         </p>
         <!-- Móvil: la cobertura del día en una línea (reemplaza la tarjeta) -->
         <p class="page-summary">
+        @if (loading()) {
+          <sg-skeleton width="12rem" height="0.9rem" />
+        } @else {
           {{ summary().generatedToday }} de {{ summary().active }} ejecutadas hoy
+        }
         </p>
       </div>
 
@@ -54,7 +58,7 @@
           <span class="status-dot status-dot--active" aria-hidden="true"></span>
           <span class="summary-card__label">Activas</span>
         </div>
-        <div class="summary-card__value">{{ summary().active }}</div>
+        <div class="summary-card__value">@if (loading()) {<sg-skeleton width="3rem" height="1.75rem" />} @else {{{ summary().active }}}</div>
         <span class="summary-card__meta">Programación vigente</span>
       </button>
 
@@ -68,7 +72,7 @@
           <span class="status-dot status-dot--inactive" aria-hidden="true"></span>
           <span class="summary-card__label">Inactivas</span>
         </div>
-        <div class="summary-card__value">{{ summary().inactive }}</div>
+        <div class="summary-card__value">@if (loading()) {<sg-skeleton width="3rem" height="1.75rem" />} @else {{{ summary().inactive }}}</div>
         <span class="summary-card__meta">Pausadas temporalmente</span>
       </button>
 
@@ -82,7 +86,7 @@
           <span class="status-dot status-dot--pending" aria-hidden="true"></span>
           <span class="summary-card__label">Por configurar</span>
         </div>
-        <div class="summary-card__value">{{ summary().pendingConfig }}</div>
+        <div class="summary-card__value">@if (loading()) {<sg-skeleton width="3rem" height="1.75rem" />} @else {{{ summary().pendingConfig }}}</div>
         <span class="summary-card__meta">Falta responsable o ubicación</span>
       </button>
 
@@ -92,7 +96,11 @@
           <span class="summary-card__label">Ejecutadas hoy</span>
         </div>
         <div class="summary-card__value">
-          {{ summary().generatedToday }}<span class="summary-card__denom">/{{ summary().active }}</span>
+          @if (loading()) {
+            <sg-skeleton width="3rem" height="1.75rem" />
+          } @else {
+            {{ summary().generatedToday }}<span class="summary-card__denom">/{{ summary().active }}</span>
+          }
         </div>
         <span class="summary-card__meta">Cobertura diaria actual</span>
       </div>
@@ -242,7 +250,44 @@
     </section>
 
     <!-- Listado principal -->
-    @if (filteredTasks().length > 0) {
+    @if (loading()) {
+      <div class="table-card desktop-only" role="status" aria-label="Cargando tareas recurrentes">
+        <table class="recurrent-table" aria-hidden="true">
+          <thead>
+            <tr>
+              <th>Tarea recurrente</th>
+              <th>Proyecto y área</th>
+              <th>Periodicidad</th>
+              <th>Responsable</th>
+              <th>Estado</th>
+              <th class="col-actions">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of [1, 2, 3, 4, 5, 6]; track row) {
+              <tr>
+                <td><div class="sg-skeleton-stack"><sg-skeleton width="70%" height="1rem" /><sg-skeleton width="90%" height="0.75rem" /></div></td>
+                <td><div class="sg-skeleton-stack"><sg-skeleton width="75%" height="1rem" /><sg-skeleton width="50%" height="0.75rem" /></div></td>
+                <td><sg-skeleton width="8rem" height="1.5rem" /></td>
+                <td><sg-skeleton width="70%" height="1rem" /></td>
+                <td><sg-skeleton width="5rem" height="1.5rem" radius="var(--radius-full)" /></td>
+                <td class="col-actions"><sg-skeleton width="5rem" height="1.5rem" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="mobile-cards mobile-only" role="status" aria-label="Cargando tareas recurrentes">
+        @for (row of [1, 2, 3, 4]; track row) {
+          <article class="mobile-task-card sg-skeleton-stack">
+            <div class="sg-skeleton-row sg-skeleton-row--split"><sg-skeleton width="5rem" height="1.5rem" radius="var(--radius-full)" /><sg-skeleton width="4rem" height="1rem" /></div>
+            <sg-skeleton width="70%" height="1.1rem" />
+            <sg-skeleton width="90%" height="0.75rem" />
+            <sg-skeleton width="50%" height="0.75rem" />
+          </article>
+        }
+      </div>
+    } @else if (filteredTasks().length > 0) {
       <!-- Vista Escritorio: Tabla estructurada y limpia -->
       <div class="table-card desktop-only">
         <table class="recurrent-table">

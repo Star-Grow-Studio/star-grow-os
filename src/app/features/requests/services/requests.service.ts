@@ -36,6 +36,8 @@ export class RequestsService {
   private readonly permissions = inject(PermissionService);
 
   private readonly requestsSignal = signal<readonly RequestItem[]>([]);
+  /** Hasta la primera respuesta; las recargas conservan lo que ya se ve. */
+  readonly loading = signal(true);
   private readonly portalConfigsSignal = signal<readonly ProjectPortalConfig[]>([]);
   private readonly collaboratorsSignal = signal<readonly CollaboratorOption[]>([]);
 
@@ -69,8 +71,14 @@ export class RequestsService {
 
   load(): void {
     this.api.get<RequestItem[]>(path(), SILENT).subscribe({
-      next: (list) => this.requestsSignal.set(list.map((r) => this.toItem(r))),
-      error: (error: AppError) => this.fail(error),
+      next: (list) => {
+        this.requestsSignal.set(list.map((r) => this.toItem(r)));
+        this.loading.set(false);
+      },
+      error: (error: AppError) => {
+        this.loading.set(false);
+        this.fail(error);
+      },
     });
   }
 

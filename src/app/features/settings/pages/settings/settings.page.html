@@ -34,10 +34,108 @@
   <!-- Contenido de las pestañas -->
   <main class="settings-page__content">
 
+    @if (tabLoading()) {
+      @if (settingsService.activeTab() === 'roles') {
+        <div class="settings-page__stack" role="status" aria-label="Cargando roles">
+          <div class="roles-cards-grid">
+            @for (row of [1, 2, 3, 4]; track row) {
+              <sg-card variant="outlined" padding="md">
+                <div class="sg-skeleton-stack"><div class="sg-skeleton-row sg-skeleton-row--split"><sg-skeleton width="7rem" height="1.1rem" /><sg-skeleton width="5rem" height="1.4rem" radius="var(--radius-full)" /></div><sg-skeleton width="100%" height="0.75rem" /><sg-skeleton width="70%" height="0.75rem" /></div>
+              </sg-card>
+            }
+          </div>
+          <sg-card variant="outlined" padding="lg">
+            <div class="sg-skeleton-stack">
+              <sg-skeleton width="min(20rem, 90%)" height="1.25rem" />
+              @for (row of [1, 2, 3, 4]; track row) {
+                <div class="sg-skeleton-row sg-skeleton-row--split"><div class="sg-skeleton-row"><sg-skeleton width="2rem" height="2rem" radius="50%" /><div class="sg-skeleton-stack"><sg-skeleton width="9rem" height="1rem" /><sg-skeleton width="12rem" height="0.75rem" /></div></div><sg-skeleton width="8rem" height="2.25rem" radius="var(--radius-base)" /></div>
+              }
+            </div>
+          </sg-card>
+        </div>
+      } @else if (settingsService.activeTab() === 'preferencias') {
+        <div class="settings-page__stack" role="status" aria-label="Cargando preferencias">
+          <sg-card variant="outlined" padding="lg">
+            <div class="settings-skeleton">
+              <sg-skeleton width="12rem" height="1.1rem" radius="var(--radius-sm)" />
+              <div class="form-row form-row--2col"><div class="sg-skeleton-stack"><sg-skeleton width="7rem" height="0.75rem" radius="var(--radius-sm)" /><sg-skeleton width="100%" height="2.625rem" radius="var(--radius-base)" /></div><div class="sg-skeleton-stack"><sg-skeleton width="7rem" height="0.75rem" radius="var(--radius-sm)" /><sg-skeleton width="100%" height="2.625rem" radius="var(--radius-base)" /></div></div>
+            </div>
+          </sg-card>
+          <sg-card variant="outlined" padding="lg">
+            <div class="settings-skeleton">
+              <sg-skeleton width="12rem" height="1.1rem" radius="var(--radius-sm)" />
+              @for (row of [1, 2, 3, 4]; track row) {
+                <div class="sg-skeleton-row sg-skeleton-row--split">
+                  <div class="sg-skeleton-stack"><sg-skeleton width="40%" height="1rem" radius="var(--radius-sm)" /><sg-skeleton width="65%" height="0.75rem" radius="var(--radius-sm)" /></div>
+                  <sg-skeleton width="2.75rem" height="1.5rem" radius="var(--radius-full)" />
+                  <sg-skeleton width="2.75rem" height="1.5rem" radius="var(--radius-full)" />
+                </div>
+              }
+            </div>
+          </sg-card>
+        </div>
+      } @else if (['apariencia', 'operacion', 'informes'].includes(settingsService.activeTab())) {
+        <div class="settings-page__grid settings-page__grid--2col" role="status" aria-label="Cargando configuración">
+          <div class="settings-skeleton">
+            <sg-card variant="outlined" padding="lg">
+              <div class="settings-skeleton">
+                <div class="sg-skeleton-row"><sg-skeleton width="2.5rem" height="2.5rem" radius="var(--radius-base)" /><div class="sg-skeleton-stack"><sg-skeleton width="11rem" height="1rem" radius="var(--radius-sm)" /><sg-skeleton width="min(20rem, 90%)" height="0.75rem" radius="var(--radius-sm)" /></div></div>
+                @if (settingsService.activeTab() === 'apariencia') {
+                  <div class="sg-skeleton-row settings-skeleton__swatches">
+                    @for (row of [1, 2, 3, 4, 5, 6, 7, 8]; track row) {
+                      <sg-skeleton width="2.5rem" height="2.5rem" radius="50%" />
+                    }
+                  </div>
+                } @else {
+                  <div class="form-row form-row--2col"><div class="sg-skeleton-stack"><sg-skeleton width="7rem" height="0.75rem" radius="var(--radius-sm)" /><sg-skeleton width="100%" height="2.625rem" radius="var(--radius-base)" /></div><div class="sg-skeleton-stack"><sg-skeleton width="7rem" height="0.75rem" radius="var(--radius-sm)" /><sg-skeleton width="100%" height="2.625rem" radius="var(--radius-base)" /></div></div>
+                }
+              </div>
+            </sg-card>
+            <sg-card variant="outlined" padding="lg">
+              <div class="settings-skeleton">
+                <div class="sg-skeleton-row"><sg-skeleton width="2.5rem" height="2.5rem" radius="var(--radius-base)" /><div class="sg-skeleton-stack"><sg-skeleton width="11rem" height="1rem" radius="var(--radius-sm)" /><sg-skeleton width="min(20rem, 90%)" height="0.75rem" radius="var(--radius-sm)" /></div></div>
+                @for (row of [1, 2, 3]; track row) {
+                  <div class="sg-skeleton-row sg-skeleton-row--split"><sg-skeleton width="55%" height="1rem" radius="var(--radius-sm)" /><sg-skeleton width="2.75rem" height="1.5rem" radius="var(--radius-full)" /></div>
+                }
+              </div>
+            </sg-card>
+          </div>
+          <sg-card variant="outlined" padding="lg">
+            <div class="settings-skeleton"><sg-skeleton width="7rem" height="1.1rem" radius="var(--radius-sm)" /><sg-skeleton width="100%" height="9rem" radius="var(--radius-base)" /><sg-skeleton width="100%" height="2.5rem" radius="var(--radius-base)" /></div>
+          </sg-card>
+        </div>
+      } @else {
+        <div class="settings-page__grid settings-page__grid--2col" role="status" aria-label="Cargando configuración">
+          <sg-card variant="outlined" padding="lg">
+            <div class="settings-skeleton">
+              <div class="sg-skeleton-stack"><sg-skeleton width="10rem" height="1rem" /><sg-skeleton width="min(24rem, 100%)" height="0.75rem" /></div>
+              @if (settingsService.activeTab() === 'perfil' || settingsService.activeTab() === 'organizacion') {
+                <div class="sg-skeleton-row"><sg-skeleton width="5rem" height="5rem" radius="50%" /><sg-skeleton width="8rem" height="2.25rem" radius="var(--radius-base)" /></div>
+              }
+              @for (row of [1, 2, 3]; track row) {
+                <div class="form-row form-row--2col">
+                  <div class="sg-skeleton-stack"><sg-skeleton width="7rem" height="0.75rem" /><sg-skeleton width="100%" height="2.625rem" radius="var(--radius-base)" /></div>
+                  <div class="sg-skeleton-stack"><sg-skeleton width="7rem" height="0.75rem" /><sg-skeleton width="100%" height="2.625rem" radius="var(--radius-base)" /></div>
+                </div>
+              }
+            </div>
+          </sg-card>
+          <sg-card variant="outlined" padding="lg">
+            <div class="settings-skeleton">
+              <div class="sg-skeleton-stack"><sg-skeleton width="9rem" height="1rem" /><sg-skeleton width="80%" height="0.75rem" /></div>
+              @for (row of [1, 2, 3]; track row) {
+                <div class="sg-skeleton-row"><sg-skeleton width="2rem" height="2rem" radius="50%" /><div class="sg-skeleton-stack"><sg-skeleton width="60%" height="1rem" /><sg-skeleton width="40%" height="0.75rem" /></div></div>
+              }
+            </div>
+          </sg-card>
+        </div>
+      }
+    }
+
     <!-- ===================================================================== -->
     <!-- 07.1 Perfil y cuenta -->
     <!-- ===================================================================== -->
-    @if (settingsService.activeTab() === 'perfil') {
+    @if (visibleTab() === 'perfil') {
       <div class="settings-page__grid settings-page__grid--2col">
         <!-- Columna Principal: Datos Personales -->
         <sg-card
@@ -224,7 +322,7 @@
     <!-- ===================================================================== -->
     <!-- 07.2 Seguridad -->
     <!-- ===================================================================== -->
-    @if (settingsService.activeTab() === 'seguridad') {
+    @if (visibleTab() === 'seguridad') {
       <div class="settings-page__grid settings-page__grid--security">
         <!-- Tarjeta Cambio de Contraseña -->
         <sg-card
@@ -291,7 +389,7 @@
     <!-- ===================================================================== -->
     <!-- 07.3 Preferencias y notificaciones -->
     <!-- ===================================================================== -->
-    @if (settingsService.activeTab() === 'preferencias') {
+    @if (visibleTab() === 'preferencias') {
       <div class="settings-page__stack">
         <!-- Tarjeta Preferencias Regionales -->
         <sg-card
@@ -418,7 +516,7 @@
     <!-- ===================================================================== -->
     <!-- 07.4 Organización -->
     <!-- ===================================================================== -->
-    @if (settingsService.activeTab() === 'organizacion') {
+    @if (visibleTab() === 'organizacion') {
       <div class="settings-page__grid settings-page__grid--2col">
         <!-- Columna Izquierda: Identidad Corporativa -->
         <sg-card
@@ -637,7 +735,7 @@
     <!-- ===================================================================== -->
     <!-- Reglas de operación -->
     <!-- ===================================================================== -->
-    @if (settingsService.activeTab() === 'apariencia') {
+    @if (visibleTab() === 'apariencia') {
       @if (settingsService.appearance(); as appearance) {
         <sg-appearance-settings
           [appearance]="appearance"
@@ -648,13 +746,13 @@
       }
     }
 
-    @if (settingsService.activeTab() === 'operacion') {
+    @if (visibleTab() === 'operacion') {
       @if (settingsService.rules(); as rules) {
         <sg-operation-rules [rules]="rules" [canEdit]="settingsService.canEditSettings()" (save)="saveRules($event)" />
       }
     }
 
-    @if (settingsService.activeTab() === 'informes') {
+    @if (visibleTab() === 'informes') {
       @if (settingsService.reportOptions(); as options) {
         <sg-report-options
           [options]="options"
@@ -668,7 +766,7 @@
     <!-- ===================================================================== -->
     <!-- 07.5 Roles y permisos -->
     <!-- ===================================================================== -->
-    @if (settingsService.activeTab() === 'roles') {
+    @if (visibleTab() === 'roles') {
       <div class="settings-page__stack">
         <!-- Fila Superior: Tarjetas de Roles definidos con sg-card -->
         <div class="roles-cards-grid">

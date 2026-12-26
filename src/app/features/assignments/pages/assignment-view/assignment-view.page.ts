@@ -1,4 +1,5 @@
 import { currentPosition, type DevicePosition } from '@shared/utils/position.util';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 import { DateFormatService } from '@core/preferences/date-format.service';
 import {
   ChangeDetectionStrategy,
@@ -43,7 +44,6 @@ import {
   type FeedbackCategory,
   type FeedbackPost,
   type PhotoCapture,
-  type ClientObservation,
 } from '../../services/assignments-api.service';
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { PhotoStripComponent, type StripPhoto } from '@shared/components/photo-strip/photo-strip.component';
@@ -64,7 +64,7 @@ type EvidencePhoto = Evidence & { readonly latitude?: number; readonly longitude
 @Component({
   selector: 'sg-assignment-view',
   standalone: true,
-  imports: [PhotoStripComponent, ButtonComponent,
+  imports: [SkeletonComponent, PhotoStripComponent, ButtonComponent,
     CommonModule,
     RouterLink,
     IconComponent,
@@ -94,6 +94,7 @@ export class AssignmentViewPage {
     acceso: 'Acceso',
     comentario: 'Comentario',
     finalizacion: 'Cierre',
+    cliente: 'Cliente',
   };
   protected readonly steps = computed(() => {
     const item = this.assignment();
@@ -128,7 +129,6 @@ export class AssignmentViewPage {
   protected readonly assignment = signal<Assignment | null>(null);
   protected readonly evidences = signal<readonly EvidencePhoto[]>([]);
   protected readonly requestPhotos = signal<readonly StripPhoto[]>([]);
-  protected readonly clientObservations = signal<readonly ClientObservation[]>([]);
   protected readonly notFound = signal(false);
   protected readonly busy = signal(false);
   protected readonly cameraOpen = signal(false);
@@ -399,8 +399,11 @@ export class AssignmentViewPage {
         (post): TimelineEvent => ({
           id: post.id,
           iconName: 'message',
-          title: `Novedad reportada: ${this.getCategoryLabel(post.category)}`,
-          description: post.comment,
+          title:
+            post.category === 'cliente'
+              ? 'Observación del cliente'
+              : `Novedad reportada: ${this.getCategoryLabel(post.category)}`,
+          description: post.comment || `Adjuntó ${post.photos?.length ?? 0} foto(s)`,
           author: post.authorName,
           timestamp: post.createdAt,
           badgeSeverity: 'warning',
@@ -694,6 +697,7 @@ export class AssignmentViewPage {
       acceso: 'Área bloqueada / Acceso',
       comentario: 'Observación',
       finalizacion: 'Observación de cierre',
+      cliente: 'Cliente',
     }[category];
   }
 
@@ -704,6 +708,7 @@ export class AssignmentViewPage {
         acceso: 'lock',
         comentario: 'message-circle',
         finalizacion: 'check',
+        cliente: 'user',
       } as const
     )[category];
   }
@@ -784,10 +789,6 @@ export class AssignmentViewPage {
     const id = this.id;
     this.service.requestPhotos(id).subscribe({
       next: (photos) => id === this.id && this.requestPhotos.set(photos),
-      error: () => undefined,
-    });
-    this.service.requestObservations(id).subscribe({
-      next: (list) => id === this.id && this.clientObservations.set(list),
       error: () => undefined,
     });
     this.service.history(id).subscribe({

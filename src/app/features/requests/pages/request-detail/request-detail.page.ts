@@ -13,6 +13,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
 import { IconComponent } from '@shared/components/icon/icon.component';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 import { SelectComponent, type SelectOption } from '@shared/components/select/select.component';
 import { RequestsService } from '../../services/requests.service';
 import type {
@@ -53,7 +54,7 @@ const FLOW: readonly { status: RequestStatus; label: string }[] = [
 @Component({
   selector: 'sg-request-detail-page',
   standalone: true,
-  imports: [PhotoStripComponent, ButtonComponent, 
+  imports: [SkeletonComponent, PhotoStripComponent, ButtonComponent, 
     CommonModule,
     RouterLink,
     FormsModule,

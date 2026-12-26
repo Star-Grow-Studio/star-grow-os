@@ -71,8 +71,8 @@ Reglas:
 ### HTTP
 
 - Nunca escribir URLs literales: usar `API_ROUTES` + `AppConfigService.apiUrlFor()`.
-- Declarar el contexto de cada petición (`skipAuth`, `skipTenant`, `silentError`,
-  `skipLoading`) en lugar de inspeccionar URLs en los interceptores.
+- Declarar el contexto de cada petición (`skipAuth`, `skipTenant`, `silentError`)
+  en lugar de inspeccionar URLs en los interceptores.
 
 ### Estilos
 

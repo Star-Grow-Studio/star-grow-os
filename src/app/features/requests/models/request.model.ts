@@ -54,6 +54,8 @@ export interface RequestActivity {
   readonly content: string;
   readonly createdAt: string;
   readonly attachments?: readonly RequestAttachment[];
+  /** Observación del solicitante a la que responde; solo en el portal. */
+  readonly replyTo?: string | null;
   readonly metadata?: {
     readonly previousStatus?: RequestStatus;
     readonly newStatus?: RequestStatus;

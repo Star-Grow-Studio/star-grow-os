@@ -1002,3 +1002,12 @@
 .settings-page__grid--security .form-row--2col {
   grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
 }
+
+.settings-skeleton {
+  display: grid;
+  gap: var(--space-5);
+
+  &__swatches {
+    flex-wrap: wrap;
+  }
+}

@@ -142,7 +142,8 @@
         }
 
         <div class="activities-stream">
-          @for (act of data.publicActivities; track act.id) {
+          @for (entry of timeline(); track entry.activity.id) {
+            @let act = entry.activity;
             @if (act.type === 'public_response' || act.type === 'client_observation') {
               <article class="activity-post" [class.activity-post--client]="act.type === 'client_observation'">
                 <div class="activity-post__avatar">
@@ -162,7 +163,23 @@
                     <p class="post-text">{{ act.content }}</p>
                   }
                   @if (act.attachments?.length) {
-                    <sg-photo-strip [photos]="act.attachments!" />
+                    <sg-photo-strip class="post-photos" [photos]="act.attachments!" />
+                  }
+                  @if (entry.replies.length) {
+                    <ul class="replies" aria-label="Respuestas del equipo">
+                      @for (reply of entry.replies; track reply.id) {
+                        <li class="reply">
+                          <span class="avatar-circle" aria-hidden="true">{{ getInitials(reply.authorName) }}</span>
+                          <div class="reply__body">
+                            <header class="activity-post__header">
+                              <span class="author-name">{{ reply.authorName }}</span>
+                              <span class="post-time">{{ formatDate(reply.createdAt) }}</span>
+                            </header>
+                            <p class="post-text">{{ reply.content }}</p>
+                          </div>
+                        </li>
+                      }
+                    </ul>
                   }
                 </div>
               </article>
@@ -187,6 +204,27 @@
           Este portal se actualiza automáticamente a medida que el equipo responde y atiende tu novedad.
         </span>
       </footer>
+    </div>
+  } @else if (trackingData() === undefined) {
+    <div class="tracking-card" role="status" aria-label="Cargando tu solicitud">
+      <header class="tracking-header">
+        <sg-skeleton width="2.5rem" height="2.5rem" radius="50%" />
+        <sg-skeleton width="min(18rem, 80%)" height="1.6rem" />
+        <sg-skeleton width="min(24rem, 100%)" height="0.85rem" />
+      </header>
+      <section class="tracking-section">
+        <div class="sg-skeleton-row sg-skeleton-row--split"><sg-skeleton width="8rem" height="1rem" /><sg-skeleton width="3.5rem" height="1.5rem" /></div>
+        <sg-skeleton width="100%" height="10px" radius="var(--radius-full)" />
+        <sg-skeleton width="60%" height="0.75rem" />
+      </section>
+      <section class="tracking-section"><sg-skeleton width="11rem" height="1rem" /><sg-skeleton width="100%" height="3rem" radius="var(--radius-base)" /></section>
+      <section class="tracking-section">
+        <sg-skeleton width="14rem" height="1rem" />
+        <sg-skeleton width="100%" height="5.5rem" radius="var(--radius-base)" />
+        @for (row of [1, 2]; track row) {
+          <div class="sg-skeleton-row"><sg-skeleton width="2rem" height="2rem" radius="50%" /><div class="sg-skeleton-stack"><sg-skeleton width="35%" height="1rem" /><sg-skeleton width="80%" height="0.75rem" /></div></div>
+        }
+      </section>
     </div>
   } @else if (trackingData() === null) {
     <!-- Estado de no encontrado / error de token -->

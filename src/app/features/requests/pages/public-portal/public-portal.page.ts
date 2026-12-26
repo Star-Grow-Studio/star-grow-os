@@ -12,6 +12,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import type { AppError } from '@shared/models/app-error.model';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { BadgeComponent } from '@shared/components/badge/badge.component';
@@ -39,7 +40,7 @@ export type PortalTab = 'create' | 'my_requests' | 'direct_radicado';
 @Component({
   selector: 'sg-public-portal-page',
   standalone: true,
-  imports: [ButtonComponent, CommonModule, FormsModule, RouterLink, IconComponent, BadgeComponent, SelectComponent],
+  imports: [SkeletonComponent, ButtonComponent, CommonModule, FormsModule, RouterLink, IconComponent, BadgeComponent, SelectComponent],
   templateUrl: './public-portal.page.html',
   styleUrl: './public-portal.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

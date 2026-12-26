@@ -1,4 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { finalize } from 'rxjs';
 
 import { ApiService } from '@core/http/api.service';
 import { NotificationService } from '@core/notifications/services/notification.service';
@@ -63,9 +64,12 @@ export class ReportsService {
   /** Generar y eliminar; quien solo consulta ve y descarga. */
   readonly canManage = computed(() => this.permissions.hasBackendPermission('reports:export'));
 
+  /** Hasta la primera respuesta; las recargas conservan lo que ya se ve. */
+  readonly loading = signal(true);
+
   load(): void {
     clearTimeout(this.poll);
-    this.api.get<ApiReport[]>('/reports').subscribe((list) => {
+    this.api.get<ApiReport[]>('/reports').pipe(finalize(() => this.loading.set(false))).subscribe((list) => {
       this.reports.set(list.map(toItem));
       if (list.some((r) => r.status === 'generating')) this.poll = setTimeout(() => this.load(), POLL_MS);
     });

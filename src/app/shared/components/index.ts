@@ -20,7 +20,6 @@ export { EmptyStateComponent } from './empty-state/empty-state.component';
 export { InputFieldComponent, type InputFieldType } from './input-field/input-field.component';
 export { IconComponent } from './icon/icon.component';
 export { type IconName } from './icon/icon-registry';
-export { LoadingOverlayComponent } from './loading-overlay/loading-overlay.component';
 export { NavMenuComponent } from './nav-menu/nav-menu.component';
 export { NotificationHostComponent } from './notification-host/notification-host.component';
 export { OperaMetricCardComponent } from './opera-metric-card/opera-metric-card.component';

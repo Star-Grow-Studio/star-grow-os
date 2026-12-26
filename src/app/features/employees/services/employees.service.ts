@@ -1,4 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { finalize } from 'rxjs';
 import type { Observable } from 'rxjs';
 
 import { ApiService } from '@core/http/api.service';
@@ -63,6 +64,8 @@ export class EmployeesService {
   private readonly notifications = inject(NotificationService);
 
   readonly employees = signal<readonly Employee[]>([]);
+  /** Hasta la primera respuesta; las recargas conservan lo que ya se ve. */
+  readonly loading = signal(true);
   readonly filters = signal<EmployeeFilters>({
     search: '',
     projectId: 'all',
@@ -76,7 +79,10 @@ export class EmployeesService {
   readonly roleOptions = signal<readonly SelectOption[]>([]);
 
   load(): void {
-    this.api.get<Collaborator[]>('/collaborators').subscribe((list) => this.employees.set(list.map(toEmployee)));
+    this.api
+      .get<Collaborator[]>('/collaborators')
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe((list) => this.employees.set(list.map(toEmployee)));
     this.api
       .get<{ items: Employee['assignedProjects'] }>('/projects', { params: { limit: 100 } })
       .subscribe(({ items }) => this.projects.set(items.map(({ id, name, code }) => ({ id, name, code }))));

@@ -410,4 +410,19 @@
       <sg-button class="btn btn--primary" link="/app/evidence" iconStart="arrow-left">Volver a Evidencias</sg-button>
     </div>
   </div>
+} @else {
+  <div class="evidence-detail-page" role="status" aria-label="Cargando evidencia">
+    <div class="detail-nav"><sg-skeleton width="10rem" height="1rem" /><sg-skeleton width="9rem" height="2rem" radius="var(--radius-base)" /></div>
+    <header class="detail-header">
+      <div class="detail-header__main sg-skeleton-stack"><sg-skeleton width="min(26rem, 90%)" height="1.6rem" /><sg-skeleton width="min(32rem, 100%)" height="0.85rem" /></div>
+    </header>
+    <div class="detail-body">
+      <section class="viewer-section"><sg-skeleton width="100%" height="min(32rem, 60vh)" radius="var(--radius-lg)" /></section>
+      <aside class="sg-skeleton-stack">
+        @for (row of [1, 2, 3]; track row) {
+          <div class="sg-skeleton-stack"><sg-skeleton width="8rem" height="1.1rem" /><sg-skeleton width="100%" height="1rem" /><sg-skeleton width="75%" height="1rem" /><sg-skeleton width="100%" height="2.5rem" radius="var(--radius-base)" /></div>
+        }
+      </aside>
+    </div>
+  </div>
 }

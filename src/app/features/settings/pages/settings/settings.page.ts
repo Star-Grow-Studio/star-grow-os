@@ -6,6 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { finalize, forkJoin, shareReplay, type Observable } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NotificationService } from '@core/notifications/services/notification.service';
@@ -27,6 +28,7 @@ import {
   type SegmentedOption,
   type SelectOption,
 } from '@shared/components';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 import { OperationRulesComponent } from '../../components/operation-rules/operation-rules.component';
 import { ReportOptionsComponent } from '../../components/report-options/report-options.component';
 import {
@@ -50,7 +52,7 @@ import {
 @Component({
   selector: 'sg-settings-page',
   standalone: true,
-  imports: [AccountSecurityComponent, 
+  imports: [SkeletonComponent, AccountSecurityComponent, 
     CommonModule,
     FormsModule,
     IconComponent,
@@ -163,6 +165,11 @@ export class SettingsPage {
   // Member management modal state
   readonly selectedMember = signal<OrganizationMember | null>(null);
 
+  /** Pestañas cuyos datos aún no llegan: muestran su esqueleto en vez de un formulario vacío. */
+  private readonly pendingTabs = signal<ReadonlySet<SettingsTab>>(new Set());
+  protected readonly tabLoading = computed(() => this.pendingTabs().has(this.settingsService.activeTab()));
+  protected readonly visibleTab = computed(() => (this.tabLoading() ? null : this.settingsService.activeTab()));
+
   constructor() {
     // La pestaña viaja en la URL (`?tab=profile`): se puede enlazar y sobrevive a recargas.
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
@@ -173,14 +180,24 @@ export class SettingsPage {
     effect(() => this.resetProfileForm());
     effect(() => this.resetOrgForm());
     effect(() => this.resetPreferencesForm());
-    this.settingsService.loadPreferences().subscribe();
-    this.settingsService.loadPermissions().subscribe();
-    this.settingsService.loadProfile().subscribe();
-    this.settingsService.loadOrganization().subscribe();
-    this.settingsService.loadMembers().subscribe();
-    this.settingsService.loadRules().subscribe();
-    this.settingsService.loadReportOptions().subscribe();
-    this.settingsService.loadAppearance().subscribe();
+    const { settingsService: settings } = this;
+    const members = settings.loadMembers().pipe(shareReplay(1));
+    this.track('perfil', settings.loadProfile());
+    this.track('preferencias', settings.loadPreferences());
+    this.track('organizacion', settings.loadOrganization(), members);
+    this.track('roles', settings.loadPermissions(), members);
+    this.track('operacion', settings.loadRules());
+    this.track('informes', settings.loadReportOptions());
+    this.track('apariencia', settings.loadAppearance());
+  }
+
+  private track(tab: SettingsTab, ...loads: readonly Observable<boolean>[]): void {
+    this.pendingTabs.update((tabs) => new Set(tabs).add(tab));
+    forkJoin(loads)
+      .pipe(
+        finalize(() => this.pendingTabs.update((tabs) => new Set([...tabs].filter((t) => t !== tab)))),
+      )
+      .subscribe();
   }
 
   // --- Helpers de formularios ---

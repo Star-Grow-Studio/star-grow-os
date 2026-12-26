@@ -11,6 +11,7 @@ import { CommonModule, DOCUMENT } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { IconComponent } from '@shared/components/icon/icon.component';
+import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 import { BadgeComponent } from '@shared/components/badge/badge.component';
 import { SelectComponent } from '@shared/components/select/select.component';
 
@@ -43,7 +44,7 @@ type SheetFilterKey = 'projectId' | 'specialty';
 @Component({
   selector: 'sg-employees-list-page',
   standalone: true,
-  imports: [SheetDragDirective, ButtonComponent, 
+  imports: [SkeletonComponent, SheetDragDirective, ButtonComponent, 
     CommonModule,
     FormsModule,
     IconComponent,

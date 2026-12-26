@@ -4,7 +4,11 @@
     <div class="page-header__main">
       <div class="page-header__title-row">
         <h1 class="page-title">Novedades</h1>
-        <span class="page-badge">{{ allRequests().length }} radicadas</span>
+        @if (loading()) {
+          <sg-skeleton width="5.5rem" height="1.5rem" radius="var(--radius-full)" />
+        } @else {
+          <span class="page-badge">{{ allRequests().length }} radicadas</span>
+        }
       </div>
       <p class="page-subtitle">
         Gestión centralizada de solicitudes, reportes de usuarios y novedades operativas.
@@ -48,7 +52,7 @@
         <span class="kpi-card__label">Total Novedades</span>
         <span class="kpi-dot kpi-dot--neutral"></span>
       </div>
-      <div class="kpi-card__value">{{ kpis().total }}</div>
+      <div class="kpi-card__value">@if (loading()) {<sg-skeleton width="3rem" height="1.75rem" />} @else {{{ kpis().total }}}</div>
       <span class="kpi-card__meta">Histórico en cartera</span>
     </div>
 
@@ -57,7 +61,7 @@
         <span class="kpi-card__label">Pendientes de revisión</span>
         <span class="kpi-dot kpi-dot--primary"></span>
       </div>
-      <div class="kpi-card__value">{{ kpis().pendingValidation }}</div>
+      <div class="kpi-card__value">@if (loading()) {<sg-skeleton width="3rem" height="1.75rem" />} @else {{{ kpis().pendingValidation }}}</div>
       <span class="kpi-card__meta">Por calificar o asignar</span>
     </div>
 
@@ -66,7 +70,7 @@
         <span class="kpi-card__label">En progreso / campo</span>
         <span class="kpi-dot kpi-dot--warning"></span>
       </div>
-      <div class="kpi-card__value">{{ kpis().inProgress }}</div>
+      <div class="kpi-card__value">@if (loading()) {<sg-skeleton width="3rem" height="1.75rem" />} @else {{{ kpis().inProgress }}}</div>
       <span class="kpi-card__meta">Con técnico asignado</span>
     </div>
 
@@ -75,7 +79,7 @@
         <span class="kpi-card__label">Resueltas</span>
         <span class="kpi-dot kpi-dot--success"></span>
       </div>
-      <div class="kpi-card__value">{{ kpis().resolved }}</div>
+      <div class="kpi-card__value">@if (loading()) {<sg-skeleton width="3rem" height="1.75rem" />} @else {{{ kpis().resolved }}}</div>
       <span class="kpi-card__meta">Atención concluida</span>
     </div>
   </section>
@@ -234,7 +238,42 @@
   </section>
 
   <!-- Listado de Novedades -->
-  @if (filteredRequests().length > 0) {
+  @if (loading()) {
+    <div class="table-card desktop-only" role="status" aria-label="Cargando novedades">
+      <table class="requests-table" aria-hidden="true">
+        <thead>
+          <tr>
+            <th class="col-radicado">Radicado</th>
+            <th>Solicitante</th>
+            <th class="col-status">Estado</th>
+            <th class="col-assignee">Responsable</th>
+            <th class="col-actions"></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of [1, 2, 3, 4, 5, 6]; track row) {
+            <tr>
+              <td class="col-radicado"><div class="sg-skeleton-stack"><sg-skeleton width="9rem" height="1rem" /><sg-skeleton width="6rem" height="0.75rem" /></div></td>
+              <td><div class="sg-skeleton-stack"><sg-skeleton width="60%" height="1rem" /><sg-skeleton width="80%" height="0.75rem" /></div></td>
+              <td class="col-status"><sg-skeleton width="6.5rem" height="1.5rem" radius="var(--radius-full)" /></td>
+              <td class="col-assignee"><sg-skeleton width="70%" height="1rem" /></td>
+              <td class="col-actions"><sg-skeleton width="4rem" height="1.5rem" /></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="mobile-cards mobile-only" role="status" aria-label="Cargando novedades">
+      @for (row of [1, 2, 3, 4]; track row) {
+        <article class="mobile-card sg-skeleton-stack">
+          <div class="sg-skeleton-row sg-skeleton-row--split"><sg-skeleton width="8rem" height="1rem" /><sg-skeleton width="5.5rem" height="1.5rem" radius="var(--radius-full)" /></div>
+          <sg-skeleton width="60%" height="1.1rem" />
+          <sg-skeleton width="80%" height="0.75rem" />
+          <sg-skeleton width="45%" height="0.75rem" />
+        </article>
+      }
+    </div>
+  } @else if (filteredRequests().length > 0) {
     <!-- Tabla de escritorio -->
     <div class="table-card desktop-only">
       <table class="requests-table">

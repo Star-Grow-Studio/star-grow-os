@@ -22,7 +22,7 @@
   <section class="kpis-grid" aria-label="Indicadores generales de asignaciones">
     <div class="kpi-card">
       <p class="kpi-card__label">Total de asignaciones</p>
-      <p class="kpi-card__value">{{ kpis().total }}</p>
+      <p class="kpi-card__value">@if (assignments() === null) {<sg-skeleton width="3rem" height="1.75rem" />} @else {{{ kpis().total }}}</p>
       <p class="kpi-card__hint kpi-card__hint--info">
         En {{ kpis().projectsCount }} proyectos activos
       </p>
@@ -30,7 +30,7 @@
 
     <div class="kpi-card">
       <p class="kpi-card__label">En curso</p>
-      <p class="kpi-card__value">{{ kpis().inProgress }}</p>
+      <p class="kpi-card__value">@if (assignments() === null) {<sg-skeleton width="3rem" height="1.75rem" />} @else {{{ kpis().inProgress }}}</p>
       <p class="kpi-card__hint kpi-card__hint--info">
         {{ kpis().inProgressPercentage }}% del total
       </p>
@@ -38,7 +38,7 @@
 
     <div class="kpi-card">
       <p class="kpi-card__label">Completadas</p>
-      <p class="kpi-card__value">{{ kpis().completed }}</p>
+      <p class="kpi-card__value">@if (assignments() === null) {<sg-skeleton width="3rem" height="1.75rem" />} @else {{{ kpis().completed }}}</p>
       <p class="kpi-card__hint kpi-card__hint--success">
         {{ kpis().completedPercentage }}% del total
       </p>
@@ -46,7 +46,7 @@
 
     <div class="kpi-card">
       <p class="kpi-card__label">Pendientes</p>
-      <p class="kpi-card__value">{{ kpis().pending }}</p>
+      <p class="kpi-card__value">@if (assignments() === null) {<sg-skeleton width="3rem" height="1.75rem" />} @else {{{ kpis().pending }}}</p>
       <p class="kpi-card__hint kpi-card__hint--warning">
         {{ kpis().requiringAttentionCount }} por iniciar
       </p>
@@ -60,7 +60,7 @@
       title="Filtrar asignaciones con incumplimiento activo"
     >
       <p class="kpi-card__label">Con incumplimiento</p>
-      <p class="kpi-card__value kpi-card__value--danger">{{ kpis().withNonCompliance }}</p>
+      <p class="kpi-card__value kpi-card__value--danger">@if (assignments() === null) {<sg-skeleton width="3rem" height="1.75rem" />} @else {{{ kpis().withNonCompliance }}}</p>
       <p class="kpi-card__hint kpi-card__hint--danger">
         {{ activeFilters().onlyNonCompliant ? 'Filtro activo (clic para quitar)' : 'Requieren subsanación formal' }}
       </p>
@@ -244,7 +244,40 @@
 
     <!-- Vista Desktop: Tabla de Asignaciones -->
     @if (assignments() === null) {
-      <p class="page-description" role="status">Cargando asignaciones…</p>
+      <div class="table-container desktop-only" role="status" aria-label="Cargando asignaciones">
+        <table class="assignments-table assignments-table--fixed" aria-hidden="true">
+          <thead>
+            <tr>
+              <th>Labor / Asignación</th>
+              <th class="col-assignee">Responsable</th>
+              <th class="col-due">Vencimiento</th>
+              <th class="col-status">Estado</th>
+              <th class="col-actions">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of [1, 2, 3, 4, 5, 6]; track row) {
+              <tr>
+                <td><div class="sg-skeleton-stack"><sg-skeleton width="3.5rem" height="0.75rem" /><sg-skeleton width="75%" height="1rem" /><sg-skeleton width="50%" height="0.75rem" /></div></td>
+                <td class="col-assignee"><sg-skeleton width="80%" height="1rem" /></td>
+                <td class="col-due"><div class="sg-skeleton-stack"><sg-skeleton width="5.5rem" height="1rem" /><sg-skeleton width="3.5rem" height="0.75rem" /></div></td>
+                <td class="col-status"><div class="sg-skeleton-stack"><sg-skeleton width="5.5rem" height="1.5rem" radius="var(--radius-full)" /><sg-skeleton width="100%" height="6px" radius="var(--radius-full)" /></div></td>
+                <td class="col-actions"><sg-skeleton width="4rem" height="1.75rem" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="mobile-cards-list mobile-only" role="status" aria-label="Cargando asignaciones">
+        @for (row of [1, 2, 3, 4]; track row) {
+          <article class="mobile-asg-card sg-skeleton-stack">
+            <div class="sg-skeleton-row sg-skeleton-row--split"><sg-skeleton width="8rem" height="1.25rem" /><sg-skeleton width="4rem" height="1.25rem" radius="var(--radius-full)" /></div>
+            <sg-skeleton width="85%" height="1.1rem" />
+            <sg-skeleton width="55%" height="0.75rem" />
+            <sg-skeleton width="100%" height="6px" radius="var(--radius-full)" />
+          </article>
+        }
+      </div>
     } @else if (filteredAssignments().length > 0) {
       <div class="table-container desktop-only">
         <table class="assignments-table assignments-table--fixed">

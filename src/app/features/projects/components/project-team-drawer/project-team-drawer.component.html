@@ -173,11 +173,14 @@
             }
           </div>
         } @empty {
+          @if (directoryState() === 'loading') {
+            @for (row of [1, 2, 3, 4, 5]; track row) {
+              <div class="roster-card"><div class="roster-card__top"><div class="sg-skeleton-row roster-card__info"><sg-skeleton width="2.5rem" height="2.5rem" radius="50%" /><div class="sg-skeleton-stack"><sg-skeleton width="8rem" height="1rem" /><sg-skeleton width="6rem" height="0.75rem" /></div></div><sg-skeleton width="5.5rem" height="2rem" radius="var(--radius-full)" /></div></div>
+            }
+          } @else {
           <div class="team-drawer__empty">
             <sg-icon name="users" [size]="30" />
-            @if (directoryState() === 'loading') {
-              <p>Cargando colaboradores…</p>
-            } @else if (directoryState() === 'error') {
+            @if (directoryState() === 'error') {
               <p>No pudimos cargar el directorio de la empresa.</p>
               <button type="button" class="team-drawer__empty-btn" (click)="retryDirectory()">
                 Reintentar
@@ -191,6 +194,7 @@
               <p>Todavía no hay colaboradores en el directorio.</p>
             }
           </div>
+          }
         }
       </div>
 

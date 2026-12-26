@@ -998,3 +998,16 @@
     }
   }
 }
+
+// Esqueleto con la forma del detalle.
+.project-skeleton {
+  display: grid;
+  gap: var(--space-6);
+
+  .project-card {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+    padding: var(--space-5);
+  }
+}

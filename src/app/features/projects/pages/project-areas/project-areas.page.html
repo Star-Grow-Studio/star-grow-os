@@ -71,7 +71,7 @@
         </div>
         <div class="kpi-card__content">
           <span class="kpi-card__label">Áreas principales</span>
-          <span class="kpi-card__value">{{ kpis().totalAreas }}</span>
+          <span class="kpi-card__value">@if (loadState() === 'loading') {<sg-skeleton width="2.5rem" height="1.5rem" />} @else {{{ kpis().totalAreas }}}</span>
         </div>
       </div>
 
@@ -81,7 +81,7 @@
         </div>
         <div class="kpi-card__content">
           <span class="kpi-card__label">Subáreas registradas</span>
-          <span class="kpi-card__value">{{ kpis().totalSubareas }}</span>
+          <span class="kpi-card__value">@if (loadState() === 'loading') {<sg-skeleton width="2.5rem" height="1.5rem" />} @else {{{ kpis().totalSubareas }}}</span>
         </div>
       </div>
 
@@ -91,7 +91,7 @@
         </div>
         <div class="kpi-card__content">
           <span class="kpi-card__label">Total estructuras</span>
-          <span class="kpi-card__value">{{ kpis().totalStructures }}</span>
+          <span class="kpi-card__value">@if (loadState() === 'loading') {<sg-skeleton width="2.5rem" height="1.5rem" />} @else {{{ kpis().totalStructures }}}</span>
         </div>
       </div>
     </section>
@@ -138,7 +138,13 @@
 
     <!-- Visualización Jerárquica -->
     @if (loadState() === 'loading') {
-      <p role="status">Cargando áreas…</p>
+      <div class="hierarchy-container" role="status" aria-label="Cargando áreas">
+        @for (row of [1, 2, 3, 4]; track row) {
+          <div class="area-card">
+            <div class="area-card__header"><sg-skeleton width="1rem" height="1rem" /><div class="sg-skeleton-row area-card__identity"><sg-skeleton width="2.25rem" height="2.25rem" radius="var(--radius-base)" /><div class="sg-skeleton-stack"><sg-skeleton width="min(14rem, 60%)" height="1rem" /><sg-skeleton width="min(20rem, 80%)" height="0.75rem" /></div></div></div>
+          </div>
+        }
+      </div>
     } @else if (loadState() === 'error') {
       <div class="project-areas__empty-search" role="alert">
         <p class="project-areas__empty-search-desc">No pudimos cargar las áreas.</p>
@@ -338,6 +344,26 @@
         }
       </div>
     }
+  } @else if (projectLoading()) {
+    <div class="project-areas-skeleton" role="status" aria-label="Cargando áreas">
+      <header class="project-areas__header">
+        <div class="sg-skeleton-stack"><sg-skeleton width="min(16rem, 80%)" height="1.9rem" radius="var(--radius-sm)" /><sg-skeleton width="min(20rem, 90%)" height="0.85rem" radius="var(--radius-sm)" /></div>
+        <sg-skeleton width="11rem" height="2.5rem" radius="var(--radius-base)" />
+      </header>
+      <div class="hierarchy-container">
+        @for (row of [1, 2, 3, 4]; track row) {
+          <div class="area-card">
+            <div class="area-card__header">
+              <sg-skeleton width="1rem" height="1rem" radius="var(--radius-sm)" />
+              <div class="sg-skeleton-row area-card__identity">
+                <sg-skeleton width="2.25rem" height="2.25rem" radius="var(--radius-base)" />
+                <div class="sg-skeleton-stack"><sg-skeleton width="min(14rem, 60%)" height="1rem" radius="var(--radius-sm)" /><sg-skeleton width="min(20rem, 80%)" height="0.75rem" radius="var(--radius-sm)" /></div>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
   } @else {
     <!-- Estado: Proyecto no encontrado -->
     <div class="project-areas__not-found">

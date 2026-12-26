@@ -57,15 +57,16 @@
 
         <div class="edit-form-group">
           <label class="edit-form-group__label">Responsable *</label>
-          <sg-select
-            [options]="assigneeOptions()"
-            [value]="assigneeId()"
-            (valueChange)="assigneeId.set($event)"
-            [disabled]="assigneesLoading()"
-            [placeholder]="
-              assigneesLoading() ? 'Cargando colaboradores…' : 'Seleccionar colaborador'
-            "
-          />
+          @if (assigneesLoading()) {
+            <sg-skeleton width="100%" height="2.625rem" radius="var(--radius-base)" />
+          } @else {
+            <sg-select
+              [options]="assigneeOptions()"
+              [value]="assigneeId()"
+              (valueChange)="assigneeId.set($event)"
+              placeholder="Seleccionar colaborador"
+            />
+          }
           @if (reassigning()) {
             <small class="edit-form-group__hint">
               Se reasignará y volverá a Pendiente para que el nuevo responsable la inicie. Se
