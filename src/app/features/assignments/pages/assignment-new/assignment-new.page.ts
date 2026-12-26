@@ -8,6 +8,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 
 import { ApiService } from '@core/http/api.service';
+import { Outbox } from '@core/offline/outbox.service';
 import { NotificationService } from '@core/notifications/services/notification.service';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import type { IconName } from '@shared/components/icon/icon-registry';
@@ -35,6 +36,7 @@ export class AssignmentNewPage {
   private readonly areasService = inject(AreasService);
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
+  private readonly outbox = inject(Outbox);
 
   protected readonly steps = ['Qué y dónde', 'Responsable', 'Fechas', 'Tareas'] as const;
   protected readonly stepMeta: readonly { title: string; description: string; icon: IconName }[] = [
@@ -174,9 +176,11 @@ export class AssignmentNewPage {
   constructor() {
     this.api
       .get<{ items: { id: string; name: string; code: string }[] }>('/projects', { params: { limit: 100 } })
-      .subscribe((page) =>
-        this.projectOptions.set(page.items.map((p) => ({ value: p.id, label: `${p.name} · ${p.code}` }))),
-      );
+      .subscribe({
+        next: (page) =>
+          this.projectOptions.set(page.items.map((p) => ({ value: p.id, label: `${p.name} · ${p.code}` }))),
+        error: () => this.errorMessage.set('No se pudieron cargar los proyectos. Vuelve a abrir esta pantalla con conexión.'),
+      });
     this.service.assignees().subscribe((people) => {
       this.assignees.set(people);
       // Con un único colaborador no hay nada que decidir: queda preseleccionado.
@@ -278,15 +282,20 @@ export class AssignmentNewPage {
         dueDate: this.dueDate(),
         estimatedMinutes: this.estimatedMinutes(),
         tasks: this.tasks(),
-      })
+      }, { project: this.summary().project, assignee: this.summary().assignee })
       .subscribe({
         next: (created) => {
-          this.notifications.success(`${created.code} asignada a ${created.assigneeName}`);
+          if (created) this.notifications.success(`${created.code} asignada a ${created.assigneeName}`);
+          else this.notifications.info('Guardada en este dispositivo. Se enviará al volver la conexión.');
           void this.router.navigate(['/app/assignments']);
         },
-        error: (error: { userMessage?: string }) => {
+        error: (error: { kind?: string; userMessage?: string }) => {
           this.saving.set(false);
-          this.errorMessage.set(error.userMessage ?? 'No se pudo crear la asignación.');
+          this.errorMessage.set(
+            error.kind === 'network' && !this.outbox.available()
+              ? 'Sin conexión. Para crear asignaciones sin red, inicia sesión con «Recordarme».'
+              : (error.userMessage ?? 'No se pudo crear la asignación.'),
+          );
         },
       });
   }

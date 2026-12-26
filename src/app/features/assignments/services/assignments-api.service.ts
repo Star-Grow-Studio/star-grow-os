@@ -6,6 +6,7 @@ import { Observable, filter, map, repeat, retry } from 'rxjs';
 import { ApiService } from '@core/http/api.service';
 import { createHttpContext } from '@core/http/http-context.tokens';
 import { Outbox, type OutboxRequest } from '@core/offline/outbox.service';
+import { createUuid } from '@shared/utils/id.util';
 
 import type {
   AssignmentPriority,
@@ -190,8 +191,19 @@ export class AssignmentsApiService {
     return this.api.get<Assignee[]>(`${path()}/assignees`);
   }
 
-  create(body: NewAssignment): Observable<Assignment> {
-    return this.api.post<Assignment>(path(), body, SILENT);
+  /** `null`: quedó en la cola de envío; `note` son los nombres con que se muestra mientras espera. */
+  create(body: NewAssignment, note: { project: string; assignee: string }): Observable<Assignment | null> {
+    return this.outbox.send<Assignment>({
+      // Cada una en su grupo: si se rechaza, no detiene a las demás.
+      scope: `new:${createUuid()}`,
+      kind: 'create',
+      label: 'Crear una asignación',
+      method: 'POST',
+      path: path(),
+      body: { ...body },
+      note,
+      refresh: [path()],
+    });
   }
 
   // El trabajo de campo se puede hacer sin red: `null` significa que quedó en la cola de envío.

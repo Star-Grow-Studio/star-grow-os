@@ -18,11 +18,22 @@ interface OfflinePack {
   }[];
 }
 
+/** Lo que consulta el formulario de nueva asignación. */
+interface PlanningPack {
+  readonly projects: unknown;
+  readonly assignees: readonly unknown[];
+  readonly places: readonly {
+    readonly projectId: string;
+    readonly location: unknown;
+    readonly areas: readonly unknown[];
+  }[];
+}
+
 const REFRESH_MS = 15 * 60_000;
 
 /**
- * Deja en el dispositivo las asignaciones pendientes de quien las ejecuta, aunque no las haya
- * abierto: en campo ya no habrá red para hacerlo. Se repite al recuperar la conexión.
+ * Deja en el dispositivo las asignaciones pendientes de quien las ejecuta, y los datos para crearlas
+ * de quien asigna, aunque no los haya abierto: en campo ya no habrá red para hacerlo. Se repite al recuperar la conexión.
  */
 @Injectable({ providedIn: 'root' })
 export class OfflineAssignmentsService {
@@ -61,6 +72,21 @@ export class OfflineAssignmentsService {
       // Sin paquete quedan las copias de lo que se vaya abriendo.
       error: () => undefined,
     });
+    if (!this.permissions.hasBackendPermission('assignments:create')) return;
+    this.api.get<PlanningPack>('/assignments/offline-pack/planning', { silentError: true }).subscribe({
+      next: (pack) => void this.keepPlanning(owner, pack),
+      error: () => undefined,
+    });
+  }
+
+  private async keepPlanning(owner: string, { projects, assignees, places }: PlanningPack): Promise<void> {
+    const save = (path: string, body: unknown) => this.store.save(owner, this.api.resolve(path), body);
+    await save('/projects?limit=100', projects);
+    await save('/assignments/assignees', assignees);
+    for (const { projectId, location, areas } of places) {
+      await save(`/projects/${projectId}/location`, location);
+      await save(`/projects/${projectId}/areas`, areas);
+    }
   }
 
   private async keep(owner: string, pack: OfflinePack): Promise<void> {

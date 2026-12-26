@@ -22,6 +22,8 @@ export interface OutboxRequest {
   /** Elemento concreto sobre el que actúa: una tarea, una publicación. */
   readonly target?: string;
   readonly photo?: Blob;
+  /** Nombres para mostrarla mientras espera; no se envían. */
+  readonly note?: Readonly<Record<string, string>>;
   /** Consultas que quedan viejas al enviarla. */
   readonly refresh: readonly string[];
 }
@@ -68,6 +70,8 @@ export class Outbox {
   private retryAt = 0;
   private readonly retryTick = signal(0);
 
+  /** Sin «Recordarme» no se guarda nada en el dispositivo y las acciones necesitan red. */
+  readonly available = computed(() => this.store.owner() !== null);
   readonly items = this.all.asReadonly();
   readonly sending = this.running.asReadonly();
   readonly waiting = computed(() => this.all().filter((item) => !item.sent && !item.error));

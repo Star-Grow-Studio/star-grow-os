@@ -25,6 +25,7 @@ import {
   statusLabel,
   type Assignment,
 } from '../../services/assignments-api.service';
+import { PendingAssignmentsComponent } from '../../components/pending-assignments/pending-assignments.component';
 import { withPendingWork } from '../../utils/pending-work.util';
 import { PushNotificationsService } from '../../services/push-notifications.service';
 import { ButtonComponent } from '@shared/components/button/button.component';
@@ -65,7 +66,7 @@ interface ActiveChip {
 @Component({
   selector: 'sg-assignment-board',
   standalone: true,
-  imports: [SkeletonComponent, SheetDragDirective, ButtonComponent, RouterLink, IconComponent, SelectComponent],
+  imports: [PendingAssignmentsComponent, SkeletonComponent, SheetDragDirective, ButtonComponent, RouterLink, IconComponent, SelectComponent],
   templateUrl: './assignment-board.page.html',
   styleUrl: '../assignments-list/assignments-list.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -316,7 +317,7 @@ export class AssignmentBoardPage {
   }
 
   protected enablePush(): void {
-    this.push.enable().catch(() => this.notifications.error('No se pudieron activar las notificaciones'));
+    void this.push.enable();
   }
 
   private load(): Promise<unknown> {

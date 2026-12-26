@@ -26,7 +26,7 @@ import { IconComponent } from '@shared/components/icon/icon.component';
       <p class="banner" role="alert">
         <sg-icon name="alert-circle" [size]="16" />
         <span>{{ rejected.label }}: no se pudo enviar</span>
-        <a class="banner__action" [routerLink]="['/app/assignments', rejected.scope]">Revisar</a>
+        <a class="banner__action" [routerLink]="rejected.kind === 'create' ? '/app/assignments' : ['/app/assignments', rejected.scope]">Revisar</a>
       </p>
     } @else if (waiting()) {
       <p class="banner" role="status">
