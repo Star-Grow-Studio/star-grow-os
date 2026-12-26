@@ -9,7 +9,6 @@ import {
 import { finalize, forkJoin, shareReplay, type Observable } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { NotificationService } from '@core/notifications/services/notification.service';
 import { PushNotificationsService } from '@features/assignments/services/push-notifications.service';
 import { AccountSecurityComponent } from '../../components/account-security/account-security.component';
 import { CommonModule } from '@angular/common';
@@ -87,7 +86,6 @@ export class SettingsPage {
     ),
   );
   protected readonly push = inject(PushNotificationsService);
-  private readonly notifications = inject(NotificationService);
   readonly tabOptions = computed<readonly SegmentedOption[]>(() =>
     this.tabs().map((t) => ({ value: t.id, label: t.label, icon: t.icon })),
   );
@@ -349,7 +347,7 @@ export class SettingsPage {
   }
 
   enablePush(): void {
-    this.push.enable().catch(() => this.notifications.error('No se pudieron activar las notificaciones'));
+    void this.push.enable();
   }
 
   // --- Miembros ---

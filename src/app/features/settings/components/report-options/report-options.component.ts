@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { NotificationService } from '@core/notifications/services/notification.service';
 import { PushNotificationsService } from '@features/assignments/services/push-notifications.service';
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
@@ -88,7 +87,6 @@ export class ReportOptionsComponent {
   protected readonly formats = FORMATS;
   protected readonly scopes = SCOPES;
   protected readonly push = inject(PushNotificationsService);
-  private readonly notifications = inject(NotificationService);
 
   /** Copia editable; vuelve a lo guardado cuando el servidor responde. */
   readonly draft = linkedSignal<ReportOptions>(() => structuredClone(this.options()));
@@ -144,7 +142,7 @@ export class ReportOptionsComponent {
   }
 
   enablePush(): void {
-    this.push.enable().catch(() => this.notifications.error('No se pudieron activar las notificaciones'));
+    void this.push.enable();
   }
 
   reset(): void {
