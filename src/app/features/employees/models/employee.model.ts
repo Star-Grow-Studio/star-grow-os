@@ -44,6 +44,8 @@ export interface EmployeeProjectRef {
   readonly id: string;
   readonly name: string;
   readonly code: string;
+  /** Cargo, si está en el equipo; sin él, solo consulta. */
+  readonly position?: string | null;
 }
 
 /**
@@ -63,6 +65,8 @@ export interface Employee {
   readonly specialty: string;
   readonly status: EmployeeStatus;
   readonly assignedProjects: readonly EmployeeProjectRef[];
+  /** Su rol le deja ver todos, sin asignárselos. */
+  readonly seesAllProjects: boolean;
   readonly activeAssignmentsCount: number;
   readonly completedAssignmentsCount: number;
   readonly completionRate: number; // Porcentaje 0 - 100

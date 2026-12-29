@@ -51,6 +51,12 @@ export class EmployeeFormModalComponent {
   readonly selectedProjectIds = signal<readonly string[]>([]);
   readonly errorMessage = signal('');
 
+  /** Los de su equipo se cambian en cada proyecto, no aquí. */
+  protected readonly teamProjects = computed(() => this.employeeToEdit()?.assignedProjects.filter((p) => p.position) ?? []);
+  protected readonly otherProjects = computed(() =>
+    this.projects().filter((p) => !this.teamProjects().some((t) => t.id === p.id)),
+  );
+
   private readonly changes = trackChanges(() => [
     this.email(),
     [...this.groupIds()].sort(),
