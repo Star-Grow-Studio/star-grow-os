@@ -76,6 +76,7 @@
     gap: 6px;
     margin-inline: -$gutter;
     padding-inline: $gutter;
+    scroll-padding-inline: $gutter;
     overflow-x: auto;
     scroll-snap-type: x proximity;
     scrollbar-width: none;
