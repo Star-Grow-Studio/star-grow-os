@@ -23,13 +23,8 @@ const GROUPS = {
 
 describe('EmployeesListPage', () => {
   const api = {
-<<<<<<< HEAD
-    get: vi.fn((path: string) =>
-      of<unknown>(
-=======
     get: vi.fn((path: string): Observable<unknown> =>
       of(
->>>>>>> fix/qa-revision-1
         path === '/collaborators'
           ? [person('yo'), person('ana', { inProgress: 1, active: 1, completed: 3, total: 4 })]
           : path === '/projects' ? { items: [] } : GROUPS,
