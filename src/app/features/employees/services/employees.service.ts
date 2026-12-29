@@ -27,6 +27,7 @@ interface Collaborator {
   readonly lastActiveAt: string | null;
   readonly roleName: string;
   readonly projects: Employee['assignedProjects'];
+  readonly seesAllProjects?: boolean;
   readonly active: number;
   readonly inProgress: number;
   readonly completed: number;
@@ -46,6 +47,7 @@ function toEmployee(c: Collaborator): Employee {
     // «En campo» sale de tener una labor en curso; no se marca a mano.
     status: c.status === 'inactive' ? 'inactive' : c.inProgress > 0 ? 'in_field' : 'active',
     assignedProjects: c.projects,
+    seesAllProjects: c.seesAllProjects ?? false,
     activeAssignmentsCount: c.active,
     completedAssignmentsCount: c.completed,
     totalAssignmentsCount: c.total,

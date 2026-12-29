@@ -74,4 +74,32 @@ describe('EmployeesListPage', () => {
       phone: '300', jobTitle: 'Técnica', specialty: '', projectIds: ['p1'],
     });
   });
+
+  it('al editar separa los proyectos de su equipo de los que solo consulta', async () => {
+    const all = [{ id: 'p1', name: 'Torre', code: 'P-1' }, { id: 'p2', name: 'Puente', code: 'P-2' }];
+    api.get.mockImplementation((path: string) =>
+      of(
+        path === '/collaborators'
+          ? [person('ana', { projects: [{ ...all[0], position: 'Topógrafa' }] }), person('jefe', { seesAllProjects: true })]
+          : path === '/projects' ? { items: all } : [],
+      ),
+    );
+    const fixture = TestBed.createComponent(EmployeesListPage);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const edit = async (index: number) => {
+      const page = fixture.componentInstance;
+      page.openEditModal(page.filteredEmployees[index]);
+      fixture.changeDetectorRef.markForCheck();
+      await fixture.whenStable();
+      return root.querySelector('.projects')!;
+    };
+
+    const ana = await edit(0);
+    expect(ana.querySelector('.project-row')?.textContent).toContain('Topógrafa');
+    expect([...ana.querySelectorAll('.project-check-card')].map((c) => c.textContent)).toEqual([
+      expect.stringContaining('Puente'),
+    ]);
+    expect((await edit(1)).textContent).toContain('ya puede ver todos');
+  });
 });

@@ -72,37 +72,60 @@
               </div>
             </div>
 
-          <!-- Proyectos asignados (projects_tenant_users) -->
-          <div class="form-group">
-            <label class="form-label">
-              Proyectos asignados
-              <span class="form-hint">(Selecciona uno o varios frentes de trabajo)</span>
-            </label>
-            <div class="projects-checkbox-grid">
-              @for (p of projects(); track p.id) {
-                <label
-                  class="project-check-card"
-                  [class.project-check-card--selected]="isProjectSelected(p.id)"
-                >
-                  <input
-                    type="checkbox"
-                    class="sr-only"
-                    [checked]="isProjectSelected(p.id)"
-                    (change)="toggleProject(p.id)"
-                  />
-                  <span class="custom-checkbox" aria-hidden="true">
-                    @if (isProjectSelected(p.id)) {
-                      <sg-icon name="check" [size]="13" />
+            <section class="projects" aria-labelledby="emp-projects">
+              <h3 id="emp-projects" class="projects__title">Proyectos</h3>
+              @if (teamProjects().length) {
+                <div class="projects__group">
+                  <p class="projects__label">En el equipo</p>
+                  <ul class="projects__list">
+                    @for (p of teamProjects(); track p.id) {
+                      <li class="project-row">
+                        <span class="project-check-code">{{ p.code }}</span>
+                        <strong class="project-check-name">{{ p.name }}</strong>
+                        <span class="project-row__position">{{ p.position }}</span>
+                      </li>
                     }
-                  </span>
-                  <div class="project-check-info">
-                    <span class="project-check-code">{{ p.code }}</span>
-                    <strong class="project-check-name">{{ p.name }}</strong>
-                  </div>
-                </label>
+                  </ul>
+                  <p class="projects__hint">Se agregan o quitan en Gestionar equipo de trabajo, dentro del proyecto.</p>
+                </div>
               }
-            </div>
-          </div>
+              @if (employeeToEdit()!.seesAllProjects) {
+                <p class="projects__note">
+                  <sg-icon name="eye" [size]="16" />
+                  <span>Por su rol ya puede ver todos los proyectos.</span>
+                </p>
+              } @else {
+                <div class="projects__group">
+                  <p class="projects__label">Solo consulta</p>
+                  <div class="projects-checkbox-grid">
+                    @for (p of otherProjects(); track p.id) {
+                      <label class="project-check-card" [class.project-check-card--selected]="isProjectSelected(p.id)">
+                        <input
+                          type="checkbox"
+                          class="sr-only"
+                          [checked]="isProjectSelected(p.id)"
+                          (change)="toggleProject(p.id)"
+                        />
+                        <span class="custom-checkbox" aria-hidden="true">
+                          @if (isProjectSelected(p.id)) {
+                            <sg-icon name="check" [size]="13" />
+                          }
+                        </span>
+                        <span class="project-check-info">
+                          <span class="project-check-code">{{ p.code }}</span>
+                          <strong class="project-check-name">{{ p.name }}</strong>
+                        </span>
+                      </label>
+                    } @empty {
+                      <p class="projects__hint">No hay más proyectos para agregar.</p>
+                    }
+                  </div>
+                  @if (otherProjects().length) {
+                    <p class="projects__hint">Los que marques podrá verlos sin entrar al equipo.</p>
+                  }
+                </div>
+              }
+            </section>
           } @else {
             <div class="form-row">
               <div class="form-group flex-1">
