@@ -6,8 +6,8 @@ export interface TrackedInvitation {
   readonly id: string;
   readonly email: string;
   readonly status: InvitationStatus;
-  /** Rol de su cuenta (permisos); el cargo va en cada proyecto. */
-  readonly roleName: string;
+  /** Grupos de permisos, separados por coma; el cargo va en cada proyecto. */
+  readonly groupNames: string | null;
   readonly invitedBy: string | null;
   readonly acceptedBy: string | null;
   readonly createdAt: string;

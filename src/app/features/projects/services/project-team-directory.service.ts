@@ -17,7 +17,7 @@ interface MemberListDto {
     readonly userId: string;
     readonly firstName: string;
     readonly lastName: string;
-    readonly roleName: string | null;
+    readonly groups: readonly { readonly name: string }[];
     readonly status: 'active' | 'inactive';
   }[];
 }
@@ -42,7 +42,7 @@ export class ProjectTeamDirectoryService {
             .map((member) => ({
               id: member.userId,
               name: `${member.firstName} ${member.lastName}`.replace(/\s+/g, ' ').trim(),
-              role: member.roleName?.trim() || 'Usuario',
+              role: member.groups.map((group) => group.name).join(', ') || 'Sin grupo',
             })),
         ),
       );

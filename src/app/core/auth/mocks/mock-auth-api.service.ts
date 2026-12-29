@@ -193,7 +193,7 @@ export class MockAuthApi extends AuthApi {
     return of({
       email: 'invitado@demo.local',
       tenantName: 'Empresa Demo',
-      roleName: 'Vendedor',
+      groupNames: 'Colaboradores',
       userExists: false,
       expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString(),
     }).pipe(delay(MOCK_LATENCY_MS));

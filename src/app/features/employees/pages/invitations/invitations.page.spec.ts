@@ -12,7 +12,7 @@ const invitation = (overrides: Partial<TrackedInvitation>): TrackedInvitation =>
   id: 'i-1',
   email: 'ana@acme.co',
   status: 'sent',
-  roleName: 'Usuario',
+  groupNames: 'Colaboradores',
   invitedBy: 'Admin Demo',
   acceptedBy: null,
   createdAt: '2026-12-20T10:00:00Z',

@@ -136,9 +136,9 @@ export const DASHBOARD_QUICK_ACTIONS: readonly DashboardQuickAction[] = [
     label: 'Nuevo proyecto',
     description: 'Planifica un proyecto y sus hitos',
     icon: 'plus',
-    route: APP_URLS.app.projects,
+    route: `${APP_URLS.app.projects}/new`,
     feature: 'projects',
-    permissions: [Permission.PROJECT_MANAGE],
+    permissions: [Permission.PROJECT_CREATE],
   },
   {
     id: 'assign-activity',
@@ -161,7 +161,7 @@ export const DASHBOARD_QUICK_ACTIONS: readonly DashboardQuickAction[] = [
   {
     id: 'manage-team',
     label: 'Usuarios y permisos',
-    description: 'Altas, roles y disponibilidad',
+    description: 'Altas, grupos y disponibilidad',
     icon: 'users',
     route: APP_URLS.app.employees,
     feature: 'employees',

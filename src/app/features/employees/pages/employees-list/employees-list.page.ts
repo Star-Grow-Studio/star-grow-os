@@ -18,6 +18,7 @@ import { SelectComponent } from '@shared/components/select/select.component';
 import { SessionService } from '@core/auth/services/session.service';
 
 import { EmployeesService } from '../../services/employees.service';
+import { GroupsService } from '../../services/groups.service';
 import type {
   CreateEmployeeDto,
   Employee,
@@ -61,6 +62,7 @@ type SheetFilterKey = 'projectId' | 'specialty';
 export class EmployeesListPage {
   readonly employeesService = inject(EmployeesService);
   private readonly session = inject(SessionService);
+  protected readonly groups = inject(GroupsService).groups;
 
   // Modal signals
   readonly isFormModalOpen = signal(false);
@@ -121,6 +123,21 @@ export class EmployeesListPage {
   /** Nadie puede desactivarse a sí mismo. */
   isSelf(id: string): boolean {
     return this.session.user()?.id === id;
+  }
+
+  /** Nadie cambia sus propios grupos: los datos de campo sí. */
+  canChangeGroupsOf(emp: Employee | null): boolean {
+    return !!emp && this.employeesService.canChangeGroups() && !this.isSelf(emp.id);
+  }
+
+  canEdit(id: string): boolean {
+    return (
+      this.employeesService.canEditProfile() || (this.employeesService.canChangeGroups() && !this.isSelf(id))
+    );
+  }
+
+  groupNames(emp: Employee): string {
+    return emp.groups.map((group) => group.name).join(', ') || 'Sin grupo';
   }
 
   // Getters desde el servicio

@@ -16,7 +16,6 @@ import { Observable, catchError, distinctUntilChanged, filter, forkJoin, lastVal
 import { SessionService } from '@core/auth/services/session.service';
 import { Outbox, type OutboxItem } from '@core/offline/outbox.service';
 import { NotificationService } from '@core/notifications/services/notification.service';
-import { UserRole } from '@core/permissions/models/role.model';
 import { PermissionService } from '@core/permissions/services/permission.service';
 import { DropdownComponent, DropdownTriggerDirective } from '@shared/components/dropdown/dropdown.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
@@ -173,7 +172,6 @@ export class AssignmentViewPage {
   protected readonly activeReplyPostId = signal<string | null>(null);
   protected readonly replyDraftText = signal('');
 
-  protected readonly isEmployee = computed(() => this.permissions.primaryRole() === UserRole.EMPLOYEE);
   protected readonly canManage = this.permissions.hasBackendPermission('assignments:create');
   protected readonly history = signal<AssignmentHistory>({ nonCompliances: [], reopenings: [], changes: [] });
   /** Causa del último guardado fallido en el cajón de edición. */

@@ -4,7 +4,7 @@
     <div class="page-header__info">
       <h1 class="page-title">Usuarios y permisos</h1>
       <p class="page-description">
-        Gestión de personal operativo, roles en campo, especialidades técnicas y asignación de proyectos.
+        Las personas de tu empresa, sus grupos de permisos, sus proyectos y su carga de trabajo.
       </p>
       <!-- Móvil: total y cumplimiento en una línea (reemplaza las tarjetas) -->
       <p class="page-summary">
@@ -16,9 +16,11 @@
       </p>
     </div>
 
+    @if (employeesService.canInvite()) {
     <div class="page-header__actions">
       <sg-button class="btn btn--primary btn--create" (click)="openCreateModal()" iconStart="plus">Nuevo usuario</sg-button>
     </div>
+    }
   </header>
 
   <!-- 2. KPIs Operativos del Equipo -->
@@ -258,7 +260,7 @@
           <thead>
             <tr>
               <th>Usuario</th>
-              <th>Cargo & Especialidad</th>
+              <th>Cargo, especialidad y grupos</th>
               <th>Proyectos Asignados</th>
               <th>Asignaciones Activas</th>
               <th>Efectividad</th>
@@ -329,6 +331,10 @@
                 <sg-icon name="layers" [size]="13" />
                 <span class="specialty-text">{{ emp.specialty }}</span>
               </div>
+              <div class="specialty-row" title="Grupos de permisos">
+                <sg-icon name="shield" [size]="13" />
+                <span class="specialty-text">{{ groupNames(emp) }}</span>
+              </div>
 
               <!-- Proyectos asignados (projects_tenant_users) -->
               <div class="projects-pills-wrap">
@@ -374,9 +380,11 @@
                 <span>Ver perfil</span>
               </button>
 
-              <sg-button class="btn-icon-action" variant="ghost" size="sm" (click)="openEditModal(emp)" title="Editar usuario" ariaLabel="Editar" iconStart="pencil" />
+              @if (canEdit(emp.id)) {
+                <sg-button class="btn-icon-action" variant="ghost" size="sm" (click)="openEditModal(emp)" title="Editar usuario" ariaLabel="Editar" iconStart="pencil" />
+              }
 
-              @if (!isSelf(emp.id) && emp.status !== 'inactive') {
+              @if (employeesService.canDeactivate() && !isSelf(emp.id) && emp.status !== 'inactive') {
                 <sg-button class="btn-icon-action btn-icon-action--danger" variant="ghost" size="sm" (click)="requestDelete(emp)" title="Desactivar usuario" ariaLabel="Desactivar" iconStart="trash" />
               }
             </footer>
@@ -392,7 +400,7 @@
           <thead>
             <tr>
               <th>Usuario</th>
-              <th>Cargo & Especialidad</th>
+              <th>Cargo, especialidad y grupos</th>
               <th>Proyectos Asignados</th>
               <th>Asignaciones Activas</th>
               <th>Efectividad</th>
@@ -423,6 +431,7 @@
                   <div class="role-cell">
                     <span class="role-title">{{ emp.roleTitle }}</span>
                     <span class="specialty-badge">{{ emp.specialty }}</span>
+                    <span class="user-cell-email">{{ groupNames(emp) }}</span>
                   </div>
                 </td>
 
@@ -468,8 +477,10 @@
                 <!-- Acciones -->
                 <td class="col-actions" (click)="$event.stopPropagation()">
                   <div class="table-actions-row">
-                    <sg-button class="btn-icon-subtle" variant="ghost" size="sm" (click)="openEditModal(emp)" title="Editar" ariaLabel="Editar" iconStart="pencil" />
-                    @if (!isSelf(emp.id) && emp.status !== 'inactive') {
+                    @if (canEdit(emp.id)) {
+                      <sg-button class="btn-icon-subtle" variant="ghost" size="sm" (click)="openEditModal(emp)" title="Editar" ariaLabel="Editar" iconStart="pencil" />
+                    }
+                    @if (employeesService.canDeactivate() && !isSelf(emp.id) && emp.status !== 'inactive') {
                       <sg-button class="btn-icon-subtle btn-icon-subtle--danger" variant="ghost" size="sm" (click)="requestDelete(emp)" title="Desactivar" ariaLabel="Desactivar" iconStart="trash" />
                     }
                   </div>
@@ -506,6 +517,10 @@
                 <sg-icon name="layers" [size]="13" />
                 <span class="specialty-text">{{ emp.specialty }}</span>
               </div>
+              <div class="specialty-row" title="Grupos de permisos">
+                <sg-icon name="shield" [size]="13" />
+                <span class="specialty-text">{{ groupNames(emp) }}</span>
+              </div>
               <div class="performance-block">
                 <div class="perf-labels">
                   <span class="perf-title">Cumplimiento</span>
@@ -524,7 +539,9 @@
               <button type="button" class="btn-text-action" (click)="openDetailModal(emp)">
                 <span>Ver perfil</span>
               </button>
-              <sg-button class="btn-icon-action" variant="ghost" size="sm" (click)="openEditModal(emp)" ariaLabel="Editar" iconStart="pencil" />
+              @if (canEdit(emp.id)) {
+                <sg-button class="btn-icon-action" variant="ghost" size="sm" (click)="openEditModal(emp)" ariaLabel="Editar" iconStart="pencil" />
+              }
             </footer>
           </article>
         }
@@ -551,7 +568,7 @@
           <sg-button class="btn btn--secondary" variant="secondary" (click)="resetFilters()">
             Restablecer filtros
           </sg-button>
-        } @else {
+        } @else if (employeesService.canInvite()) {
           <sg-button class="btn btn--primary" (click)="openCreateModal()" iconStart="plus">
             Registrar usuario
           </sg-button>
@@ -563,7 +580,9 @@
   <!-- Modales -->
   <sg-employee-form-modal
     [projects]="employeesService.projects()"
-    [roleOptions]="employeesService.roleOptions()"
+    [groups]="groups()"
+    [canEditProfile]="employeesService.canEditProfile()"
+    [canChangeGroups]="canChangeGroupsOf(employeeToEdit())"
     [isOpen]="isFormModalOpen()"
     [employeeToEdit]="employeeToEdit()"
     (close)="closeFormModal()"
@@ -571,7 +590,8 @@
   />
 
   <sg-employee-detail-modal
-    [isSelf]="isSelf(employeeToView()?.id ?? '')"
+    [canEdit]="canEdit(employeeToView()?.id ?? '')"
+    [canChangeStatus]="employeesService.canDeactivate() && !isSelf(employeeToView()?.id ?? '')"
     [isOpen]="isDetailModalOpen()"
     [employee]="employeeToView()"
     (close)="closeDetailModal()"
@@ -580,12 +600,14 @@
   />
 
   <!-- Móvil: acción principal fija al pie -->
+  @if (employeesService.canInvite()) {
   <footer class="employees-action-bar" aria-label="Acciones de usuarios">
     <button type="button" class="employees-action-bar__btn" (click)="openCreateModal()">
       <sg-icon name="plus" [size]="20" />
       <span>Nuevo usuario</span>
     </button>
   </footer>
+  }
 
   <!-- Modal confirmación de eliminación -->
   @if (employeePendingDelete(); as target) {

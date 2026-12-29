@@ -11,18 +11,14 @@ describe('SettingsService', () => {
     return { ...fakes, service: TestBed.inject(SettingsService) };
   }
 
-  it('traduce los miembros y cuenta cuántos hay por rol', async () => {
+  it('traduce los miembros con sus grupos', async () => {
     const { service } = create();
     await firstValueFrom(service.loadMembers());
-    expect(service.organization().members[0]).toMatchObject({ name: 'Luis Paz', roleCode: 'employee' });
+    expect(service.organization().members[0]).toMatchObject({ name: 'Luis Paz', groupNames: 'Colaboradores' });
     expect(service.organization().pendingInvitations).toBe(1);
-    expect(service.roles().map((r) => [r.id, r.memberCount])).toEqual([
-      ['employee', 1],
-      ['team_lead', 0],
-    ]);
   });
 
-  it('no pide lo que el rol no puede ver', async () => {
+  it('no pide lo que la persona no puede ver', async () => {
     const { service, api } = create([]);
     await firstValueFrom(service.loadOrganization());
     await firstValueFrom(service.loadRules());

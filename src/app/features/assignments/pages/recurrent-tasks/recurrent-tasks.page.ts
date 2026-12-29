@@ -14,7 +14,6 @@ import type { Observable } from 'rxjs';
 
 import { NotificationService } from '@core/notifications/services/notification.service';
 import { Permission } from '@core/permissions/models/permission.model';
-import { UserRole } from '@core/permissions/models/role.model';
 import { PermissionService } from '@core/permissions/services/permission.service';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
@@ -105,9 +104,7 @@ export class RecurrentTasksPage {
   readonly weekdayChips = WEEKDAY_CHIPS;
 
   readonly canManage = computed(
-    () =>
-      this.permissions.hasAnyRole([UserRole.TENANT_ADMIN]) &&
-      this.permissions.hasAllPermissions([Permission.ASSIGNMENT_MANAGE]),
+    () => this.permissions.hasAllPermissions([Permission.ASSIGNMENT_MANAGE]),
   );
 
   readonly statusFilterOptions: readonly SelectOption[] = [

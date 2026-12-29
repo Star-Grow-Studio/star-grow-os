@@ -25,6 +25,12 @@ export enum Permission {
   REQUEST_MANAGE = 'request:manage',
   SETTINGS_VIEW = 'settings:view',
   SETTINGS_MANAGE = 'settings:manage',
+  // Con el mismo código que en `api-stos`.
+  PROJECT_PORTFOLIO = 'projects:portfolio',
+  PROJECT_CREATE = 'projects:create',
+  PROJECT_UPDATE = 'projects:update',
+  GROUP_MANAGE = 'users:manage-groups',
+  COMPANY_SETTINGS_VIEW = 'settings:read',
 }
 
 /** Todos los permisos (para validación de respuestas del backend). */
@@ -56,9 +62,8 @@ const BACKEND_GRANTS: Readonly<Partial<Record<Permission, readonly string[]>>> =
   [Permission.SETTINGS_MANAGE]: ['settings:update'],
 };
 
-/** Traduce lo que devuelve `GET /me/access`; así el menú sigue la matriz de permisos. */
+/** Traduce lo que devuelve `GET /me/access`; así el menú sigue los grupos de cada persona. */
 export function permissionsFromBackend(codes: readonly string[]): readonly Permission[] {
-  if (!codes.length) return [];
   const granted = PERMISSIONS.filter(
     (permission) => codes.includes(permission) || BACKEND_GRANTS[permission]?.some((code) => codes.includes(code)),
   );

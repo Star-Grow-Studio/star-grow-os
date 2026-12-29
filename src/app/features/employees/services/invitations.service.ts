@@ -28,7 +28,7 @@ export class InvitationsService {
     return this.api.post<{ emailSent: boolean }>(this.routes.resend(id), {}, { silentError: true });
   }
 
-  /** Tras anularla: otra invitación con el mismo rol y los mismos proyectos. */
+  /** Tras anularla: otra invitación con los mismos grupos y proyectos. */
   inviteAgain(id: string): Observable<{ emailSent: boolean }> {
     return this.api.post<{ emailSent: boolean }>(this.routes.again(id), {}, { silentError: true });
   }

@@ -103,7 +103,9 @@ export class TenantLayoutComponent {
 
     return user ? userDisplayName(user) : '';
   });
-  protected readonly userMeta = computed(() => roleLabel(this.permissionService.primaryRole()));
+  protected readonly userMeta = computed(
+    () => this.sessionService.backendRole()?.name ?? roleLabel(this.permissionService.primaryRole()),
+  );
   protected readonly avatarUrl = computed(() => this.sessionService.user()?.avatarUrl);
 
   /** Título del navbar: el declarado por la ruta activa (sin sufijos de marca innecesarios). */

@@ -60,9 +60,7 @@ const MEMBERS = {
       firstName: 'Luis',
       lastName: 'Paz',
       status: 'active',
-      roleCode: 'employee',
-      roleName: 'Usuario',
-      manageable: true,
+      groups: [{ name: 'Colaboradores' }],
     },
   ],
 };
@@ -76,23 +74,6 @@ const RESPONSES: Record<string, unknown> = {
     timezone: 'America/Bogota',
     dateFormat: 'DD/MM/YYYY',
     notifications: { assignments: { email: false, push: true } },
-  },
-  '/settings/permissions': {
-    modules: [
-      {
-        code: 'reports',
-        name: 'Informes',
-        description: 'Avance y exportación',
-        permissions: [
-          { code: 'reports:read', name: 'Ver informes' },
-          { code: 'reports:export', name: 'Exportar informes' },
-        ],
-      },
-    ],
-    roles: [
-      { code: 'tenant_admin', name: 'Administrador', editable: false, custom: false, permissions: ['reports:read', 'reports:export'] },
-      { code: 'employee', name: 'Usuario', editable: true, custom: false, permissions: [] },
-    ],
   },
   '/auth/sessions': [],
   '/auth/2fa': { enabled: false, recoveryCodesLeft: 0 },
@@ -118,10 +99,6 @@ const RESPONSES: Record<string, unknown> = {
       evidence_summary: { frequency: 'off', day: 1, format: 'PDF', perProject: false },
     },
   },
-  '/users/roles': [
-    { code: 'employee', name: 'Usuario', description: null },
-    { code: 'team_lead', name: 'Líder de equipo', description: null },
-  ],
   '/users/invitations': [{ id: 'inv-1' }],
 };
 
@@ -174,7 +151,4 @@ export const ALL_PERMISSIONS = [
   'settings:read',
   'settings:update',
   'users:read',
-  'users:create',
-  'users:update',
-  'users:assign-role',
 ];

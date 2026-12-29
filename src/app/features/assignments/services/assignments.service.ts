@@ -2,7 +2,6 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { AssignmentBridgeService, type CreateAssignmentBridgeDto, type CreatedAssignmentResult } from '@core/assignments-bridge/assignment-bridge.service';
 import { NotificationService } from '@core/notifications/services/notification.service';
 import { Permission } from '@core/permissions/models/permission.model';
-import { UserRole } from '@core/permissions/models/role.model';
 import { PermissionService } from '@core/permissions/services/permission.service';
 import {
   MAX_EVIDENCES_PER_ASSIGNMENT,
@@ -879,18 +878,14 @@ export class AssignmentsService extends AssignmentBridgeService {
   }
 
   /**
-   * Valida si el usuario actual posee privilegios de Asignador (`TENANT_ADMIN` + `assignment:manage`)
-   * para administrar tareas programadas y plantillas.
+   * Valida si el usuario actual puede administrar tareas programadas y plantillas.
    */
   canManageRecurrentTasks(): boolean {
     if (!this.permissionService) {
       return true;
     }
 
-    return (
-      this.permissionService.hasAnyRole([UserRole.TENANT_ADMIN]) &&
-      this.permissionService.hasAllPermissions([Permission.ASSIGNMENT_MANAGE])
-    );
+    return this.permissionService.hasAllPermissions([Permission.ASSIGNMENT_MANAGE]);
   }
 
   /**

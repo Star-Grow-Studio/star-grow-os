@@ -7,8 +7,7 @@ export type SettingsTab =
   | 'organizacion'
   | 'apariencia'
   | 'operacion'
-  | 'informes'
-  | 'roles';
+  | 'informes';
 
 /** Apariencia de la empresa: color principal (`null` = el de la plataforma) y tema por defecto. */
 export interface Appearance {
@@ -88,12 +87,6 @@ export const SETTINGS_TABS: readonly SettingsTabItem[] = [
     icon: 'chart',
     description: 'Encabezado, firmas y contenido de los informes',
   },
-  {
-    id: 'roles',
-    label: 'Roles y permisos',
-    icon: 'users',
-    description: 'Niveles de acceso y matriz de permisos por módulo del sistema',
-  },
 ] as const;
 
 export interface UserProfile {
@@ -120,27 +113,6 @@ export interface UserPreferences {
   notifications: Record<string, { email: boolean; push: boolean }>;
 }
 
-export interface RoleGrant {
-  readonly code: string;
-  readonly name: string;
-  readonly editable: boolean;
-  /** La empresa cambió los permisos de fábrica. */
-  readonly custom: boolean;
-  readonly permissions: readonly string[];
-}
-
-export interface PermissionModule {
-  readonly code: string;
-  readonly name: string;
-  readonly description: string;
-  readonly permissions: readonly { readonly code: string; readonly name: string }[];
-}
-
-export interface PermissionMatrixData {
-  readonly modules: readonly PermissionModule[];
-  readonly roles: readonly RoleGrant[];
-}
-
 export interface RegionalPreferences {
   locale: string;
   timezone: string;
@@ -158,11 +130,8 @@ export interface OrganizationMember {
   readonly id: string;
   name: string;
   email: string;
-  role: string;
-  roleCode: string;
+  groupNames: string;
   status: 'active' | 'inactive';
-  /** Falso si no tengo permisos suficientes para cambiarlo (o soy yo). */
-  manageable: boolean;
   initials: string;
   avatarUrl?: string;
 }
@@ -181,14 +150,6 @@ export interface OrganizationProfile {
   totalLicenses: number;
   members: OrganizationMember[];
   pendingInvitations: number;
-}
-
-export interface RoleCardItem {
-  readonly id: string;
-  name: string;
-  badgeVariant: 'primary' | 'info' | 'neutral' | 'success';
-  description: string;
-  memberCount: number;
 }
 
 /** Reglas de operación que ajusta cada empresa. */

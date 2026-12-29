@@ -85,6 +85,21 @@
           </div>
         </div>
 
+        <div class="info-group">
+          <h3 class="section-title">Grupos de permisos</h3>
+          <div class="projects-tag-list">
+            @for (group of emp.groups; track group.id) {
+              <div class="project-tag-pill">
+                <sg-icon name="shield" [size]="14" />
+                <span class="project-tag-name">{{ group.name }}</span>
+              </div>
+            } @empty {
+              <span class="contact-label">Sin grupo: no ve ninguna pantalla de la empresa.</span>
+            }
+          </div>
+        </div>
+
+        @if (canChangeStatus()) {
         <!-- Cambio rápido de estado -->
         <div class="info-group">
           <h3 class="section-title">Actualizar disponibilidad</h3>
@@ -120,11 +135,14 @@
             </button>
           </div>
         </div>
+        }
       </div>
 
       <footer class="modal-footer">
         <sg-button class="btn btn--secondary" variant="secondary" (click)="onClose()">Cerrar</sg-button>
-        <sg-button class="btn btn--primary" (click)="onEdit()" iconStart="pencil">Editar datos</sg-button>
+        @if (canEdit()) {
+          <sg-button class="btn btn--primary" (click)="onEdit()" iconStart="pencil">Editar datos</sg-button>
+        }
       </footer>
     </div>
   </div>

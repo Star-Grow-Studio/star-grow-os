@@ -1,15 +1,16 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IconComponent } from '@shared/components/icon/icon.component';
-import { SelectComponent, type SelectOption } from '@shared/components/select/select.component';
 
 import type {
   CreateEmployeeDto,
@@ -18,11 +19,13 @@ import type {
 } from '../../models/employee.model';
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { trackChanges } from '@shared/utils/unsaved-changes';
+import type { PermissionGroup } from '../../models/group.model';
+import { GroupPickerComponent } from '../group-picker/group-picker.component';
 
 @Component({
   selector: 'sg-employee-form-modal',
   standalone: true,
-  imports: [ButtonComponent, CommonModule, FormsModule, IconComponent, SelectComponent],
+  imports: [ButtonComponent, CommonModule, FormsModule, IconComponent, GroupPickerComponent],
   templateUrl: './employee-form-modal.component.html',
   styleUrl: './employee-form-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,14 +35,16 @@ export class EmployeeFormModalComponent {
   readonly employeeToEdit = input<Employee | null>(null);
 
   readonly projects = input<Employee['assignedProjects']>([]);
-  readonly roleOptions = input<readonly SelectOption[]>([]);
+  readonly groups = input<readonly PermissionGroup[]>([]);
+  readonly canEditProfile = input(false);
+  readonly canChangeGroups = input(false);
 
   readonly close = output<void>();
   readonly save = output<CreateEmployeeDto | UpdateEmployeeDto>();
 
   // Form signals
   readonly email = signal('');
-  readonly roleCode = signal('employee');
+  readonly groupIds = signal<readonly string[]>([]);
   readonly phone = signal('');
   readonly roleTitle = signal('');
   readonly specialty = signal('');
@@ -48,21 +53,33 @@ export class EmployeeFormModalComponent {
 
   private readonly changes = trackChanges(() => [
     this.email(),
-    this.roleCode(),
+    [...this.groupIds()].sort(),
     this.phone(),
     this.roleTitle(),
     this.specialty(),
     [...this.selectedProjectIds()].sort(),
   ], () => this.isOpen());
 
+  /** Al invitar, solo los grupos a los que uno puede sumar personas. */
+  protected readonly groupChoices = computed(() =>
+    this.employeeToEdit() ? this.groups() : this.groups().filter((group) => group.assignable),
+  );
+  /** Solo se le cambian los grupos a quien está por completo dentro de los que uno puede asignar. */
+  protected readonly groupsLocked = computed(() => {
+    const current = this.employeeToEdit()?.groups ?? [];
+    return current.some(({ id }) => !this.groups().find((group) => group.id === id)?.assignable);
+  });
+
   constructor() {
     effect(() => {
       const emp = this.employeeToEdit();
       this.isOpen();
       this.email.set(emp?.email ?? '');
-      this.roleCode.set('employee');
+      // Los grupos pueden llegar con el formulario abierto: no se pisa lo que ya se eligió.
+      const suggested = untracked(this.groups).find((group) => group.isDefault && group.assignable);
+      this.groupIds.set(emp ? emp.groups.map((g) => g.id) : suggested ? [suggested.id] : []);
       this.phone.set(emp?.phone ?? '');
-      this.roleTitle.set(emp?.roleTitle ?? '');
+      this.roleTitle.set(emp?.jobTitle ?? '');
       this.specialty.set(emp?.specialty ?? '');
       this.selectedProjectIds.set(emp?.assignedProjects.map((p) => p.id) ?? []);
       this.errorMessage.set('');
@@ -81,12 +98,20 @@ export class EmployeeFormModalComponent {
   onSubmit(): void {
     const editing = this.employeeToEdit();
     if (editing) {
+      const before = editing.groups.map((group) => group.id);
+      const after = this.groupIds();
+      const groupsChanged = after.length !== before.length || after.some((id) => !before.includes(id));
       this.save.emit({
         id: editing.id,
-        phone: this.phone().trim(),
-        roleTitle: this.roleTitle().trim(),
-        specialty: this.specialty().trim(),
-        projectIds: this.selectedProjectIds(),
+        ...(this.canEditProfile() && {
+          profile: {
+            phone: this.phone().trim(),
+            jobTitle: this.roleTitle().trim(),
+            specialty: this.specialty().trim(),
+            projectIds: this.selectedProjectIds(),
+          },
+        }),
+        ...(groupsChanged && { groupIds: after }),
       });
       return;
     }
@@ -96,8 +121,12 @@ export class EmployeeFormModalComponent {
       this.errorMessage.set('Ingresa un correo electrónico válido.');
       return;
     }
+    if (!this.groupIds().length) {
+      this.errorMessage.set('Elige al menos un grupo: de él salen los permisos.');
+      return;
+    }
     this.errorMessage.set('');
-    this.save.emit({ email, roleCode: this.roleCode() });
+    this.save.emit({ email, groupIds: this.groupIds() });
   }
 
   onClose(): void {

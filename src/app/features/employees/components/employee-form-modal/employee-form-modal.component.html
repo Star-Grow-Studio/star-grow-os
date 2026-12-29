@@ -15,7 +15,7 @@
           <p class="modal-subtitle">
             {{
               employeeToEdit()
-                ? 'Datos de campo y proyectos de ' + employeeToEdit()!.name + '.'
+                ? 'Datos, proyectos y permisos de ' + employeeToEdit()!.name + '.'
                 : 'Recibirá un enlace para crear su cuenta y completar sus datos.'
             }}
           </p>
@@ -33,6 +33,7 @@
           }
 
           @if (employeeToEdit()) {
+          @if (canEditProfile()) {
             <div class="form-row">
               <div class="form-group flex-1">
                 <label for="emp-phone" class="form-label">Teléfono de contacto</label>
@@ -103,6 +104,23 @@
               }
             </div>
           </div>
+          }
+          @if (canChangeGroups()) {
+            <div class="form-group">
+              <span class="form-label">Grupos de permisos</span>
+              <sg-group-picker
+                [groups]="groupChoices()"
+                [selected]="groupIds()"
+                [disabled]="groupsLocked()"
+                (selectedChange)="groupIds.set($event)"
+              />
+              @if (groupsLocked()) {
+                <p class="form-hint">Está en un grupo que tú no puedes asignar, así que no puedes cambiar sus grupos.</p>
+              } @else if (!groupIds().length) {
+                <p class="form-hint">Sin grupo podrá entrar, pero no verá ninguna pantalla de la empresa.</p>
+              }
+            </div>
+          }
           } @else {
             <div class="form-row">
               <div class="form-group flex-1">
@@ -119,16 +137,17 @@
                   (input)="email.set($any($event.target).value)"
                 />
               </div>
-
-              <div class="form-group flex-1">
-                <label class="form-label">Rol inicial</label>
-                <sg-select
-                  [options]="roleOptions()"
-                  [value]="roleCode()"
-                  (valueChange)="roleCode.set($event)"
-                  ariaLabel="Rol inicial"
-                />
-              </div>
+            </div>
+            <div class="form-group">
+              <span class="form-label">
+                Grupos de permisos
+                <span class="form-hint">(Si eliges varios, los permisos se suman)</span>
+              </span>
+              <sg-group-picker
+                [groups]="groupChoices()"
+                [selected]="groupIds()"
+                (selectedChange)="groupIds.set($event)"
+              />
             </div>
           }
         </div>

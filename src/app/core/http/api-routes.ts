@@ -57,6 +57,12 @@ export const API_ROUTES = {
     publicSubmit: (slug: string): string => `/public/requests-portal/${encodeURIComponent(slug)}/submit`,
     publicTracking: (token: string): string => `/public/requests-tracking/${encodeURIComponent(token)}`,
   },
+  groups: {
+    /** Grupos de permisos (GET) y alta (POST). */
+    list: '/groups',
+    one: (id: string): string => `/groups/${encodeURIComponent(id)}`,
+    members: (id: string): string => `/groups/${encodeURIComponent(id)}/members`,
+  },
   invitations: {
     /** Todas, con su seguimiento. */
     tracking: '/users/invitations/tracking',

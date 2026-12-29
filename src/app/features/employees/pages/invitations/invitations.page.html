@@ -84,7 +84,7 @@
               @if (item.acceptedBy) {
                 {{ item.acceptedBy }} ·
               }
-              Rol {{ item.roleName }}
+              {{ item.groupNames ?? 'Sin grupo' }}
               @if (item.invitedBy) {
                 · Invitó {{ item.invitedBy }}
               }

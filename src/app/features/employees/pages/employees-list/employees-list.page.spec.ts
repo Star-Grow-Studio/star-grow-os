@@ -5,12 +5,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SessionService } from '@core/auth/services/session.service';
 import { ApiService } from '@core/http/api.service';
 import { NotificationService } from '@core/notifications/services/notification.service';
+import { PermissionService } from '@core/permissions/services/permission.service';
 
 import { EmployeesListPage } from './employees-list.page';
 
 const person = (id: string, extra: object = {}) => ({
   id, email: `${id}@acme.co`, name: `Persona ${id}`, phone: null, jobTitle: null, specialty: null, avatarUrl: null,
-  status: 'active', joinedAt: '2026-01-01', lastActiveAt: null, roleName: 'Colaborador', projects: [],
+  status: 'active', joinedAt: '2026-01-01', lastActiveAt: null, groups: [{ id: 'g1', name: 'Colaboradores', isAdmin: false }], projects: [],
   active: 0, inProgress: 0, completed: 0, total: 0, ...extra,
 });
 
@@ -20,12 +21,14 @@ describe('EmployeesListPage', () => {
       of(
         path === '/collaborators'
           ? [person('yo'), person('ana', { inProgress: 1, active: 1, completed: 3, total: 4 })]
-          : path === '/projects' ? { items: [] } : [],
+          : path === '/projects' ? { items: [] } : { modules: [], groups: [], canCreate: false },
       ),
     ),
     post: vi.fn(() => of({})),
     patch: vi.fn(() => of({})),
+    put: vi.fn(() => of({})),
   };
+  let granted: string[];
 
   async function create() {
     const fixture = TestBed.createComponent(EmployeesListPage);
@@ -35,11 +38,13 @@ describe('EmployeesListPage', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    granted = ['users:read', 'users:create', 'users:update', 'users:assign-role', 'employees:manage', 'projects:read'];
     TestBed.configureTestingModule({
       providers: [
         { provide: ApiService, useValue: api },
         { provide: NotificationService, useValue: { success: vi.fn() } },
         { provide: SessionService, useValue: { user: () => ({ id: 'yo' }) } },
+        { provide: PermissionService, useValue: { hasBackendPermission: (code: string) => granted.includes(code) } },
       ],
     });
   });
@@ -61,17 +66,38 @@ describe('EmployeesListPage', () => {
 
   it('invita al colaborador nuevo y desactiva sin borrar', async () => {
     const { page } = await create();
-    page.handleSaveEmployee({ email: 'nuevo@acme.co', roleCode: 'employee' });
-    expect(api.post).toHaveBeenCalledWith('/users/invitations', { email: 'nuevo@acme.co', roleCode: 'employee' });
+    page.handleSaveEmployee({ email: 'nuevo@acme.co', groupIds: ['g1'] });
+    expect(api.post).toHaveBeenCalledWith('/users/invitations', { email: 'nuevo@acme.co', groupIds: ['g1'] });
     page.handleToggleStatus({ id: 'ana', newStatus: 'inactive' });
     expect(api.post).toHaveBeenCalledWith('/users/ana/deactivate');
   });
 
   it('guarda los datos de campo y los proyectos', async () => {
     const { page } = await create();
-    page.handleSaveEmployee({ id: 'ana', phone: '300', roleTitle: 'Técnica', specialty: 'Sin especialidad', projectIds: ['p1'] });
+    page.handleSaveEmployee({
+      id: 'ana',
+      profile: { phone: '300', jobTitle: 'Técnica', specialty: 'Sin especialidad', projectIds: ['p1'] },
+    });
+    expect(api.put).not.toHaveBeenCalled();
     expect(api.patch).toHaveBeenCalledWith('/collaborators/ana', {
       phone: '300', jobTitle: 'Técnica', specialty: '', projectIds: ['p1'],
     });
+  });
+
+  it('cambia los grupos sin tocar los datos de campo', async () => {
+    const { page } = await create();
+    page.handleSaveEmployee({ id: 'ana', groupIds: ['g1', 'g2'] });
+    expect(api.put).toHaveBeenCalledWith('/users/ana/groups', { groupIds: ['g1', 'g2'] });
+    expect(api.patch).not.toHaveBeenCalled();
+    expect(page.canChangeGroupsOf(page.employees[0])).toBe(false);
+    expect(page.canChangeGroupsOf(page.employees[1])).toBe(true);
+  });
+
+  it('quien solo consulta no ve acciones', async () => {
+    granted = ['users:read'];
+    const { root } = await create();
+    expect(root.textContent).toContain('Persona ana');
+    expect(root.textContent).not.toContain('Nuevo usuario');
+    expect(root.querySelector('[title="Editar usuario"], [title="Desactivar usuario"]')).toBeNull();
   });
 });

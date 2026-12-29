@@ -34,7 +34,6 @@ import {
   AppearanceSettingsComponent,
   PLATFORM_PRIMARY,
 } from '../../components/appearance-settings/appearance-settings.component';
-import { PermissionsMatrixComponent } from '../../components/permissions-matrix/permissions-matrix.component';
 import { toSmallDataUrl } from '@shared/utils/image.util';
 
 import { SettingsService } from '../../services/settings.service';
@@ -42,12 +41,12 @@ import {
   SETTINGS_TABS,
   type Appearance,
   type OperationRules,
-  type OrganizationMember,
   type ReportOptions,
   type SettingsTab,
   type SettingsTabItem,
 } from '../../models/settings.model';
 import { trackChanges } from '@shared/utils/unsaved-changes';
+import { APP_URLS } from '@shared/constants/route-paths';
 
 @Component({
   selector: 'sg-settings-page',
@@ -67,7 +66,6 @@ import { trackChanges } from '@shared/utils/unsaved-changes';
     OperationRulesComponent,
     ReportOptionsComponent,
     AppearanceSettingsComponent,
-    PermissionsMatrixComponent,
   ],
   templateUrl: './settings.page.html',
   styleUrl: './settings.page.scss',
@@ -78,12 +76,14 @@ export class SettingsPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
-  /** Cada quien ve solo las pestañas que su rol le permite usar. */
+  protected readonly usersUrl = APP_URLS.app.employees;
+
+  /** Cada quien ve solo las pestañas que sus grupos le permiten usar. */
   readonly tabs = computed<readonly SettingsTabItem[]>(() =>
     SETTINGS_TABS.filter((tab) =>
       tab.id === 'organizacion' || tab.id === 'apariencia' || tab.id === 'operacion' || tab.id === 'informes'
         ? this.settingsService.canReadSettings()
-        : tab.id !== 'roles' || this.settingsService.canReadUsers(),
+        : true,
     ),
   );
   protected readonly push = inject(PushNotificationsService);
@@ -154,20 +154,9 @@ export class SettingsPage {
     dateFormat: 'DD/MM/YYYY',
   };
 
-  // Invite modal state
-  readonly isInviteModalOpen = signal(false);
-  inviteForm = {
-    email: '',
-    role: 'employee',
-  };
-
-  private readonly inviteChanges = trackChanges(() => this.inviteForm, () => this.isInviteModalOpen());
   private readonly profileChanges = trackChanges(() => this.profileForm);
   private readonly orgChanges = trackChanges(() => this.orgForm);
   private readonly passwordChanges = trackChanges(() => this.passwordForm);
-
-  // Member management modal state
-  readonly selectedMember = signal<OrganizationMember | null>(null);
 
   /** Pestañas cuyos datos aún no llegan: muestran su esqueleto en vez de un formulario vacío. */
   private readonly pendingTabs = signal<ReadonlySet<SettingsTab>>(new Set());
@@ -190,7 +179,6 @@ export class SettingsPage {
     this.track('perfil', settings.loadProfile());
     this.track('preferencias', settings.loadPreferences());
     this.track('organizacion', settings.loadOrganization(), members);
-    this.track('roles', settings.loadPermissions(), members);
     this.track('operacion', settings.loadRules());
     this.track('informes', settings.loadReportOptions());
     this.track('apariencia', settings.loadAppearance());
@@ -351,65 +339,17 @@ export class SettingsPage {
     this.settingsService.updateReportOptions(options).subscribe();
   }
 
-  saveRolePermissions({ role, permissions }: { role: string; permissions: readonly string[] | null }): void {
-    this.settingsService.saveRolePermissions(role, permissions).subscribe();
-  }
-
   enablePush(): void {
     void this.push.enable();
   }
 
-  // --- Miembros ---
-  openInviteModal(): void {
-    this.inviteForm = { email: '', role: 'employee' };
-    this.inviteChanges.start();
-    this.isInviteModalOpen.set(true);
-  }
-
-  closeInviteModal(): void {
-    this.inviteChanges.leave(() => this.isInviteModalOpen.set(false));
-  }
-
-  sendInvite(): void {
-    this.settingsService.inviteMember(this.inviteForm.email, this.inviteForm.role).subscribe((sent) => {
-      if (sent) this.isInviteModalOpen.set(false);
-    });
-  }
-
-  manageMember(member: OrganizationMember): void {
-    this.selectedMember.set(member);
-  }
-
-  closeMemberModal(): void {
-    this.selectedMember.set(null);
-  }
-
-  removeMember(id: string): void {
-    this.settingsService.deactivateMember(id).subscribe((done) => {
-      if (done) this.closeMemberModal();
-    });
-  }
-
+  // --- Invitaciones pendientes ---
   resendInvites(): void {
     this.settingsService.resendPendingInvitations().subscribe();
   }
 
   revokeInvites(): void {
     this.settingsService.revokePendingInvitations().subscribe();
-  }
-
-  onMemberRoleChange(memberId: string, roleCode: string): void {
-    const member = this.settingsService.organization().members.find((m) => m.id === memberId);
-    if (!member || member.roleCode === roleCode) return;
-    this.settingsService.updateMemberRole(memberId, roleCode).subscribe((done) => {
-      const open = this.selectedMember();
-      if (done && open?.id === memberId) this.selectedMember.set({ ...open, roleCode });
-    });
-  }
-
-  getRoleBadgeVariant(roleCode: string): 'primary' | 'info' | 'neutral' {
-    if (roleCode === 'tenant_admin') return 'primary';
-    return roleCode === 'team_lead' ? 'info' : 'neutral';
   }
 }
 

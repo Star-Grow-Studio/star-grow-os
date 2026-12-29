@@ -82,8 +82,8 @@
           </ul>
         </div>
 
-        <div class="hero__actions" [class.hero__actions--field]="isEmployee()">
-          @if (!isEmployee() && canManage) {
+        <div class="hero__actions" [class.hero__actions--field]="!canManage">
+          @if (canManage) {
             @if (canEdit()) {
               <sg-button (click)="openEditDrawer()" iconStart="pencil">Editar</sg-button>
             } @else if (canReopen()) {
@@ -124,7 +124,7 @@
             }
           }
 
-          @if (isEmployee() && isMine()) {
+          @if (isMine()) {
             @if (item.status === 'pending') {
               <sg-button (click)="onStartExecution()" iconStart="player-play">Iniciar</sg-button>
             }
@@ -231,7 +231,7 @@
                   </span>
                   <span class="task__title">{{ task.title }}</span>
                 </button>
-                @if (!isEmployee() && canEdit() && item.tasks.length > 1) {
+                @if (canEdit() && item.tasks.length > 1) {
                   <sg-button variant="ghost" size="sm" [disabled]="busy()" (click)="onRemoveTask(task.id)" title="Eliminar tarea" ariaLabel="Eliminar tarea" iconStart="trash" />
                 }
               </li>
@@ -240,7 +240,7 @@
             }
           </ul>
 
-          @if (!isEmployee() && canEdit()) {
+          @if (canEdit()) {
             <div class="add-task">
               <input
                 type="text"
@@ -464,7 +464,7 @@
     </div>
 
     <!-- En el móvil, quien ejecuta tiene la acción siempre a mano -->
-    @if (isEmployee() && isMine() && (item.status === 'pending' || working())) {
+    @if (isMine() && (item.status === 'pending' || working())) {
       <div class="action-bar">
         @if (item.status === 'pending') {
           <sg-button (click)="onStartExecution()" iconStart="player-play">Iniciar</sg-button>
