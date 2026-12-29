@@ -80,7 +80,7 @@ describe('isNavItemActive', () => {
     expect(isNavItemActive(AREAS, '/app/projects/p-1/areas?action=new-area')).toBe(false);
   });
 
-  it('separa correctamente Asignaciones de Tareas programadas', () => {
+  it('separa correctamente Asignaciones de Plan de trabajo', () => {
     const PORTFOLIO: NavItem = {
       id: 'assignments-portfolio',
       label: 'Asignaciones',
@@ -90,7 +90,7 @@ describe('isNavItemActive', () => {
     };
     const RECURRENT: NavItem = {
       id: 'assignments-recurrent',
-      label: 'Tareas programadas',
+      label: 'Plan de trabajo',
       route: '/app/assignments/recurrent',
       icon: 'repeat',
       exact: true,

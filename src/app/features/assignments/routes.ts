@@ -33,7 +33,7 @@ export const ASSIGNMENTS_ROUTES: Routes = [
       import('./pages/recurrent-tasks/recurrent-tasks.page').then(
         (m) => m.RecurrentTasksPage,
       ),
-    title: 'Tareas programadas',
+    title: 'Plan de trabajo',
   },
   {
     path: 'new',
