@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, type Observable } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SessionService } from '@core/auth/services/session.service';
@@ -16,7 +16,7 @@ const person = (id: string, extra: object = {}) => ({
 
 describe('EmployeesListPage', () => {
   const api = {
-    get: vi.fn((path: string) =>
+    get: vi.fn((path: string): Observable<unknown> =>
       of(
         path === '/collaborators'
           ? [person('yo'), person('ana', { inProgress: 1, active: 1, completed: 3, total: 4 })]
