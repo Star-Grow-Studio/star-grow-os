@@ -28,7 +28,7 @@ const ADMIN_BASE_NAVIGATION: readonly TenantNavEntry[] = BASE_TENANT_NAVIGATION.
       },
       {
         id: 'assignments-recurrent',
-        label: 'Tareas programadas',
+        label: 'Plan de trabajo',
         route: APP_URLS.app.recurrentTasks,
         icon: 'repeat',
         exact: true,
