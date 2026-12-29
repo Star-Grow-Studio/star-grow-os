@@ -1,6 +1,9 @@
+@use 'breakpoints' as bp;
+
 :host {
   display: inline-block;
   position: relative;
+  max-width: 100%;
 
   &:has(.sg-date-range-picker--full-width) {
     display: block;
@@ -15,6 +18,7 @@
 .sg-date-range-picker {
   position: relative;
   display: inline-block;
+  max-width: 100%;
 
   &--open {
     z-index: 1050;
@@ -34,6 +38,7 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    max-width: 100%;
     height: 44px;
     padding: 0 14px;
     background-color: var(--color-surface);
@@ -43,6 +48,14 @@
     cursor: pointer;
     font-family: inherit;
     transition: all 0.15s ease;
+
+    // En teléfonos el rango parte en dos líneas antes que salirse de la pantalla.
+    @include bp.down('sm') {
+      height: auto;
+      min-height: 44px;
+      padding: 6px 12px;
+      text-align: start;
+    }
 
     &:hover,
     &--open {
@@ -69,6 +82,11 @@
     letter-spacing: -0.28px;
     color: var(--color-text);
     white-space: nowrap;
+
+    @include bp.down('sm') {
+      font-size: 13px;
+      white-space: normal;
+    }
   }
 
   &__dropdown {

@@ -125,15 +125,22 @@ export class EmployeesListPage {
     return this.session.user()?.id === id;
   }
 
-  /** Nadie cambia sus propios grupos: los datos de campo sí. */
-  canChangeGroupsOf(emp: Employee | null): boolean {
-    return !!emp && this.employeesService.canChangeGroups() && !this.isSelf(emp.id);
+  /** Sobre el acceso de otra persona solo se decide si todos sus grupos son de los que uno puede asignar. */
+  private canManage(emp: Employee): boolean {
+    const assignable = new Set(this.groups().filter((group) => group.assignable).map((group) => group.id));
+    return !this.isSelf(emp.id) && emp.groups.every((group) => assignable.has(group.id));
   }
 
-  canEdit(id: string): boolean {
-    return (
-      this.employeesService.canEditProfile() || (this.employeesService.canChangeGroups() && !this.isSelf(id))
-    );
+  canChangeGroupsOf(emp: Employee | null): boolean {
+    return !!emp && this.employeesService.canChangeGroups() && this.canManage(emp);
+  }
+
+  canChangeStatusOf(emp: Employee | null): boolean {
+    return !!emp && this.employeesService.canDeactivate() && this.canManage(emp);
+  }
+
+  canEdit(emp: Employee | null): boolean {
+    return this.employeesService.canEditProfile() || this.canChangeGroupsOf(emp);
   }
 
   groupNames(emp: Employee): string {

@@ -380,11 +380,11 @@
                 <span>Ver perfil</span>
               </button>
 
-              @if (canEdit(emp.id)) {
+              @if (canEdit(emp)) {
                 <sg-button class="btn-icon-action" variant="ghost" size="sm" (click)="openEditModal(emp)" title="Editar usuario" ariaLabel="Editar" iconStart="pencil" />
               }
 
-              @if (employeesService.canDeactivate() && !isSelf(emp.id) && emp.status !== 'inactive') {
+              @if (canChangeStatusOf(emp) && emp.status !== 'inactive') {
                 <sg-button class="btn-icon-action btn-icon-action--danger" variant="ghost" size="sm" (click)="requestDelete(emp)" title="Desactivar usuario" ariaLabel="Desactivar" iconStart="trash" />
               }
             </footer>
@@ -477,10 +477,10 @@
                 <!-- Acciones -->
                 <td class="col-actions" (click)="$event.stopPropagation()">
                   <div class="table-actions-row">
-                    @if (canEdit(emp.id)) {
+                    @if (canEdit(emp)) {
                       <sg-button class="btn-icon-subtle" variant="ghost" size="sm" (click)="openEditModal(emp)" title="Editar" ariaLabel="Editar" iconStart="pencil" />
                     }
-                    @if (employeesService.canDeactivate() && !isSelf(emp.id) && emp.status !== 'inactive') {
+                    @if (canChangeStatusOf(emp) && emp.status !== 'inactive') {
                       <sg-button class="btn-icon-subtle btn-icon-subtle--danger" variant="ghost" size="sm" (click)="requestDelete(emp)" title="Desactivar" ariaLabel="Desactivar" iconStart="trash" />
                     }
                   </div>
@@ -539,7 +539,7 @@
               <button type="button" class="btn-text-action" (click)="openDetailModal(emp)">
                 <span>Ver perfil</span>
               </button>
-              @if (canEdit(emp.id)) {
+              @if (canEdit(emp)) {
                 <sg-button class="btn-icon-action" variant="ghost" size="sm" (click)="openEditModal(emp)" ariaLabel="Editar" iconStart="pencil" />
               }
             </footer>
@@ -590,8 +590,8 @@
   />
 
   <sg-employee-detail-modal
-    [canEdit]="canEdit(employeeToView()?.id ?? '')"
-    [canChangeStatus]="employeesService.canDeactivate() && !isSelf(employeeToView()?.id ?? '')"
+    [canEdit]="canEdit(employeeToView())"
+    [canChangeStatus]="canChangeStatusOf(employeeToView())"
     [isOpen]="isDetailModalOpen()"
     [employee]="employeeToView()"
     (close)="closeDetailModal()"

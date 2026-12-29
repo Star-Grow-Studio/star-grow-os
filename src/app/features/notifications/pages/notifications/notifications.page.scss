@@ -11,8 +11,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
-  max-width: var(--layout-content-max-width);
-  margin-inline: auto;
 
   // Header
   &__header {

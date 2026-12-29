@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, type Observable } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SessionService } from '@core/auth/services/session.service';
@@ -15,13 +15,24 @@ const person = (id: string, extra: object = {}) => ({
   active: 0, inProgress: 0, completed: 0, total: 0, ...extra,
 });
 
+const GROUPS = {
+  modules: [],
+  groups: [{ id: 'g1', assignable: true }, { id: 'admin', assignable: false }],
+  canCreate: false,
+};
+
 describe('EmployeesListPage', () => {
   const api = {
+<<<<<<< HEAD
     get: vi.fn((path: string) =>
       of<unknown>(
+=======
+    get: vi.fn((path: string): Observable<unknown> =>
+      of(
+>>>>>>> fix/qa-revision-1
         path === '/collaborators'
           ? [person('yo'), person('ana', { inProgress: 1, active: 1, completed: 3, total: 4 })]
-          : path === '/projects' ? { items: [] } : { modules: [], groups: [], canCreate: false },
+          : path === '/projects' ? { items: [] } : GROUPS,
       ),
     ),
     post: vi.fn(() => of({})),
@@ -93,6 +104,14 @@ describe('EmployeesListPage', () => {
     expect(page.canChangeGroupsOf(page.employees[1])).toBe(true);
   });
 
+  it('no ofrece acciones sobre quien está en un grupo que uno no puede asignar', async () => {
+    const { page } = await create();
+    const jefe = { ...page.employees[1]!, groups: [{ id: 'admin', name: 'Administradores', isAdmin: true }] };
+    expect(page.canChangeStatusOf(jefe)).toBe(false);
+    expect(page.canChangeGroupsOf(jefe)).toBe(false);
+    expect(page.canChangeStatusOf(page.employees[1]!)).toBe(true);
+  });
+
   it('quien solo consulta no ve acciones', async () => {
     granted = ['users:read'];
     const { root } = await create();
@@ -107,7 +126,7 @@ describe('EmployeesListPage', () => {
       of<unknown>(
         path === '/collaborators'
           ? [person('ana', { projects: [{ ...all[0], position: 'Topógrafa' }] }), person('jefe', { seesAllProjects: true })]
-          : path === '/projects' ? { items: all } : { modules: [], groups: [], canCreate: false },
+          : path === '/projects' ? { items: all } : GROUPS,
       ),
     );
     const fixture = TestBed.createComponent(EmployeesListPage);
