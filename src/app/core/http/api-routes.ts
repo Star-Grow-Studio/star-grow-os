@@ -57,6 +57,13 @@ export const API_ROUTES = {
     publicSubmit: (slug: string): string => `/public/requests-portal/${encodeURIComponent(slug)}/submit`,
     publicTracking: (token: string): string => `/public/requests-tracking/${encodeURIComponent(token)}`,
   },
+  invitations: {
+    /** Todas, con su seguimiento. */
+    tracking: '/users/invitations/tracking',
+    one: (id: string): string => `/users/invitations/${encodeURIComponent(id)}`,
+    resend: (id: string): string => `/users/invitations/${encodeURIComponent(id)}/resend`,
+    again: (id: string): string => `/users/invitations/${encodeURIComponent(id)}/again`,
+  },
   projects: {
     /** Listado (GET, con filtros/orden/paginación) y alta (POST). */
     list: '/projects',
@@ -81,9 +88,10 @@ export const API_ROUTES = {
     tasks: (id: string): string => `/projects/${encodeURIComponent(id)}/tasks`,
     task: (id: string, taskId: string): string =>
       `/projects/${encodeURIComponent(id)}/tasks/${encodeURIComponent(taskId)}`,
-    /** Tipos de colaborador de la empresa. */
-    roles: '/project-roles',
-    role: (id: string): string => `/project-roles/${encodeURIComponent(id)}`,
+    /** Cargos del proyecto. */
+    roles: (id: string): string => `/projects/${encodeURIComponent(id)}/roles`,
+    role: (id: string, roleId: string): string =>
+      `/projects/${encodeURIComponent(id)}/roles/${encodeURIComponent(roleId)}`,
 
     areas: (id: string): string => `/projects/${encodeURIComponent(id)}/areas`,
     /** Un área: edición (PATCH) y borrado (DELETE). */

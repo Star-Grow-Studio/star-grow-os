@@ -14,6 +14,7 @@ import { UNASSIGNED_LABEL, toProjectWork, type ProjectWorkDto } from '../utils/p
 import {
   ProjectWorkApi,
   type LegacyWork,
+  type ProjectRoleChanges,
   type TeamInvitationDto,
   type TeamInvitationResult,
 } from './project-work-api';
@@ -92,16 +93,20 @@ export class HttpProjectWorkApi extends ProjectWorkApi {
     return this.api.delete<ProjectWorkDto>(this.routes.task(projectId, taskId), SILENT).pipe(map(toProjectWork));
   }
 
-  override roles(): Observable<readonly ProjectRole[]> {
-    return this.api.get<ProjectRole[]>(this.routes.roles, SILENT);
+  override roles(projectId: string): Observable<readonly ProjectRole[]> {
+    return this.api.get<ProjectRole[]>(this.routes.roles(projectId), SILENT);
   }
 
-  override createRole(name: string): Observable<ProjectRole> {
-    return this.api.post<ProjectRole>(this.routes.roles, { name }, SILENT);
+  override createRole(projectId: string, name: string): Observable<readonly ProjectRole[]> {
+    return this.api.post<ProjectRole[]>(this.routes.roles(projectId), { name }, SILENT);
   }
 
-  override updateRole(id: string, changes: { name?: string; active?: boolean }): Observable<ProjectRole> {
-    return this.api.patch<ProjectRole>(this.routes.role(id), changes, SILENT);
+  override updateRole(projectId: string, id: string, changes: ProjectRoleChanges): Observable<readonly ProjectRole[]> {
+    return this.api.patch<ProjectRole[]>(this.routes.role(projectId, id), changes, SILENT);
+  }
+
+  override removeRole(projectId: string, id: string): Observable<readonly ProjectRole[]> {
+    return this.api.delete<ProjectRole[]>(this.routes.role(projectId, id), SILENT);
   }
 }
 

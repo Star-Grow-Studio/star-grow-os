@@ -132,6 +132,6 @@ export const EVIDENCE_STATUS_MAP: Readonly<
     variant: 'danger',
     badgeText: 'Con observaciones',
     icon: 'alert-circle',
-    description: 'Requiere correcciones o nueva toma fotográfica por parte del colaborador.',
+    description: 'Requiere correcciones o nueva toma fotográfica por parte del usuario.',
   },
 };

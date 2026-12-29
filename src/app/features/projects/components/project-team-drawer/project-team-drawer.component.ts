@@ -27,8 +27,7 @@ import {
   type TeamDirectoryPerson,
 } from '../../services/project-team-directory.service';
 import { TEAM_AVATAR_PALETTE, extractInitials } from '../../utils/project-work.util';
-import { ProjectInviteFormComponent } from '../project-invite-form/project-invite-form.component';
-import { ProjectRolesPanelComponent } from '../project-roles-panel/project-roles-panel.component';
+import { ProjectInviteModalComponent } from '../project-invite-modal/project-invite-modal.component';
 import { SheetDragDirective } from '@shared/directives/sheet-drag.directive';
 
 interface DirectoryPerson {
@@ -58,7 +57,7 @@ const OWNER_ROLE = 'Responsable del proyecto';
 @Component({
   selector: 'sg-project-team-drawer',
   standalone: true,
-  imports: [SkeletonComponent, SheetDragDirective, CommonModule, FormsModule, IconComponent, SelectComponent, ProjectInviteFormComponent, ProjectRolesPanelComponent],
+  imports: [SkeletonComponent, SheetDragDirective, CommonModule, FormsModule, IconComponent, SelectComponent, ProjectInviteModalComponent],
   templateUrl: './project-team-drawer.component.html',
   styleUrl: './project-team-drawer.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -86,14 +85,11 @@ export class ProjectTeamDrawerComponent {
   protected readonly searchQuery = signal('');
   protected readonly roster = signal<readonly RosterMemberItem[]>([]);
   protected readonly isInviting = signal(false);
-  protected readonly inviteEmail = signal('');
   protected readonly inviteError = signal<string | null>(null);
   protected readonly inviteNotice = signal<string | null>(null);
   /** Reenviando o retirando una invitación. */
   protected readonly inviteBusy = signal(false);
 
-  /** Muestra la administración de tipos en lugar de la lista de personas. */
-  protected readonly managingRoles = signal(false);
   protected readonly roleSelectOptions = computed<readonly SelectOption[]>(() =>
     this.work.activeRoles().map(({ name }) => ({ value: name, label: name })),
   );
@@ -102,7 +98,6 @@ export class ProjectTeamDrawerComponent {
     this.roster()
       .filter((m) => m.selected)
       .map((m) => [m.id, m.assignedRole]),
-    this.inviteEmail(),
   ], () => this.isOpen());
 
   protected readonly isManagingExisting = computed<boolean>(
@@ -133,12 +128,11 @@ export class ProjectTeamDrawerComponent {
       if (this.isOpen()) {
         if (this.directoryState() === 'idle') {
           this.loadDirectory();
-          // Si falla, se puede guardar con los roles que ya tiene el equipo.
-          this.work.loadRoles().subscribe({ error: () => undefined });
+          // Si falla, se puede guardar con los cargos que ya tiene el equipo.
+          this.work.loadRoles(this.project().id).subscribe({ error: () => undefined });
         }
       } else {
         if (this.directoryState() !== 'idle') this.directoryState.set('idle');
-        this.managingRoles.set(false);
         this.inviteNotice.set(null);
       }
     });
@@ -158,7 +152,7 @@ export class ProjectTeamDrawerComponent {
 
   @HostListener('document:keydown.escape')
   protected onEscape(): void {
-    if (this.isOpen()) {
+    if (this.isOpen() && !this.isInviting()) {
       this.onClose();
     }
   }
@@ -188,16 +182,10 @@ export class ProjectTeamDrawerComponent {
       : [{ value: currentRole, label: currentRole }, ...options];
   }
 
-  /** Quien tiene el tipo renombrado en esta lista sin guardar pasa al nombre nuevo. */
-  protected onRoleRenamed({ from, to }: { readonly from: string; readonly to: string }): void {
-    this.roster.update((list) => list.map((m) => (m.assignedRole === from ? { ...m, assignedRole: to } : m)));
-  }
-
-  protected toggleInvite(): void {
-    const opening = !this.isInviting();
-    this.resetInvite();
+  protected openInvite(): void {
+    this.inviteError.set(null);
     this.inviteNotice.set(null);
-    this.isInviting.set(opening);
+    this.isInviting.set(true);
   }
 
   protected onInviteSent(notice: string): void {
@@ -245,10 +233,6 @@ export class ProjectTeamDrawerComponent {
 
   protected onSave(): void {
     if (this.saving()) return;
-    // Un correo escrito y sin enviar se perdería al guardar.
-    if (this.inviteEmail().trim()) {
-      return this.inviteError.set('Envía la invitación o cancélala antes de guardar el equipo.');
-    }
     // Quien abre el drawer lo cierra cuando el servidor confirma; si falla, no se pierde nada.
     this.teamSaved.emit(
       this.roster()
@@ -334,7 +318,6 @@ export class ProjectTeamDrawerComponent {
 
   private resetInvite(): void {
     this.isInviting.set(false);
-    this.inviteEmail.set('');
     this.inviteError.set(null);
   }
 }

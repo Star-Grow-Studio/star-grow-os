@@ -652,7 +652,7 @@ export class AssignmentViewPage {
         dueDate: dto.newDueDateIso,
         estimatedMinutes: dto.newEstimatedMinutes,
       }),
-      'Asignación reabierta. Se notificó al colaborador.',
+      'Asignación reabierta. Se notificó al usuario.',
       () => void this.load(),
     );
   }

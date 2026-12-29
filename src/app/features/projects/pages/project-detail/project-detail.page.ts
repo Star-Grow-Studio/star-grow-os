@@ -52,6 +52,7 @@ import {
 import { ProjectOverviewCardComponent } from '../../components/project-overview-card/project-overview-card.component';
 import { ProjectTasksDrawerComponent } from '../../components/project-tasks-drawer/project-tasks-drawer.component';
 import { ProjectPhotosDrawerComponent } from '../../components/project-photos-drawer/project-photos-drawer.component';
+import { ProjectRolesDrawerComponent } from '../../components/project-roles-drawer/project-roles-drawer.component';
 import { ProjectTeamDrawerComponent } from '../../components/project-team-drawer/project-team-drawer.component';
 
 const DEFAULT_VISIBLE_TASKS = 5;
@@ -77,6 +78,7 @@ type PendingDelete =
     PhotoMoveModalComponent,
     ProjectMembersModalComponent,
     ProjectLocationModalComponent,
+    ProjectRolesDrawerComponent,
     ProjectTeamDrawerComponent,
     ProjectArchiveModalComponent,
   ],
@@ -200,6 +202,7 @@ export class ProjectDetailPage {
   );
   protected readonly photoCount = computed(() => this.orderedPhotos().length);
   protected readonly isTeamDrawerOpen = signal(false);
+  protected readonly isRolesDrawerOpen = signal(false);
   protected readonly selectedPhoto = signal<ProjectPhoto | null>(null);
   protected readonly pendingDelete = signal<PendingDelete | null>(null);
   protected readonly isDeleting = signal(false);

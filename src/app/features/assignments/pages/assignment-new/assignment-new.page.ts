@@ -50,12 +50,12 @@ export class AssignmentNewPage {
   protected readonly stepMeta: readonly { title: string; description: string; icon: IconName }[] = [
     {
       title: '¿Qué hay que hacer y dónde?',
-      description: 'Una asignación es trabajo de campo para un colaborador, con ubicación y evidencias. Elige el proyecto y la zona, y descríbela.',
+      description: 'Una asignación es trabajo de campo para un usuario, con ubicación y evidencias. Elige el proyecto y la zona, y descríbela.',
       icon: 'map-pin',
     },
     {
       title: '¿Quién la va a hacer?',
-      description: 'Selecciona al colaborador que recibirá la asignación y sus notificaciones.',
+      description: 'Selecciona al usuario que recibirá la asignación y sus notificaciones.',
       icon: 'user',
     },
     {
@@ -125,7 +125,7 @@ export class AssignmentNewPage {
   /** Lo elegido en cada paso, mostrado bajo su nombre en el indicador. */
   protected readonly stepHints = computed<readonly string[]>(() => [
     this.summary().project.split(' · ')[0] || 'Proyecto y título',
-    this.summary().assignee || 'Colaborador',
+    this.summary().assignee || 'Usuario',
     this.dueDate() ? `Vence ${this.formatDate(this.dueDate())}` : 'Plazo y prioridad',
     this.tasks().length ? `${this.tasks().length} ${this.tasks().length === 1 ? 'tarea' : 'tareas'}` : 'Revisar y crear',
   ]);
@@ -360,7 +360,7 @@ export class AssignmentNewPage {
       if (this.missingLocation()) return 'Define la ubicación del proyecto antes de asignar trabajo.';
       if (this.title().trim().length < 2) return 'El título de la asignación es obligatorio.';
     }
-    if (step === 1 && !this.assigneeId()) return 'Selecciona el colaborador.';
+    if (step === 1 && !this.assigneeId()) return 'Selecciona el usuario.';
     if (step === 2) {
       if (!this.dueDate()) return 'La fecha límite es obligatoria.';
       if (this.startDate() && this.startDate() > this.dueDate()) {

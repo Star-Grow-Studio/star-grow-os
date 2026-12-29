@@ -61,7 +61,7 @@ const MEMBERS = {
       lastName: 'Paz',
       status: 'active',
       roleCode: 'employee',
-      roleName: 'Colaborador',
+      roleName: 'Usuario',
       manageable: true,
     },
   ],
@@ -91,7 +91,7 @@ const RESPONSES: Record<string, unknown> = {
     ],
     roles: [
       { code: 'tenant_admin', name: 'Administrador', editable: false, custom: false, permissions: ['reports:read', 'reports:export'] },
-      { code: 'employee', name: 'Colaborador', editable: true, custom: false, permissions: [] },
+      { code: 'employee', name: 'Usuario', editable: true, custom: false, permissions: [] },
     ],
   },
   '/auth/sessions': [],
@@ -119,7 +119,7 @@ const RESPONSES: Record<string, unknown> = {
     },
   },
   '/users/roles': [
-    { code: 'employee', name: 'Colaborador', description: null },
+    { code: 'employee', name: 'Usuario', description: null },
     { code: 'team_lead', name: 'Líder de equipo', description: null },
   ],
   '/users/invitations': [{ id: 'inv-1' }],

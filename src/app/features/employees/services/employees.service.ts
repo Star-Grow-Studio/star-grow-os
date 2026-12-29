@@ -242,7 +242,7 @@ export class EmployeesService {
   }
 
   createEmployee({ email, roleCode }: CreateEmployeeDto): void {
-    this.run(this.api.post('/users/invitations', { email, roleCode }), `Invitación enviada a ${email}.`);
+    this.run(this.api.post('/users/invitations', { email, roleCode }), `Invitación enviada a ${email}. Síguela en Invitaciones.`);
   }
 
   updateEmployee({ id, phone, roleTitle, specialty, projectIds }: UpdateEmployeeDto): void {
@@ -253,7 +253,7 @@ export class EmployeesService {
         specialty: specialty === NO_SPECIALTY ? '' : specialty,
         projectIds,
       }),
-      'Datos del colaborador actualizados.',
+      'Datos del usuario actualizados.',
     );
   }
 
@@ -265,7 +265,7 @@ export class EmployeesService {
   setActive(id: string, active: boolean): void {
     this.run(
       this.api.post(`/users/${id}/${active ? 'reactivate' : 'deactivate'}`),
-      active ? 'Colaborador reactivado.' : 'Colaborador desactivado.',
+      active ? 'Usuario reactivado.' : 'Usuario desactivado.',
     );
   }
 

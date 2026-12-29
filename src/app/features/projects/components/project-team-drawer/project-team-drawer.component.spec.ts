@@ -44,8 +44,8 @@ describe('ProjectTeamDrawerComponent', () => {
     vi.clearAllMocks();
     api = new FakeWorkApi();
     api.roleList = [
-      { id: 'r-1', name: 'Colaborador de campo', active: true },
-      { id: 'r-2', name: 'Residente', active: false },
+      { id: 'r-1', name: 'Colaborador de campo', active: true, people: 0 },
+      { id: 'r-2', name: 'Residente', active: false, people: 0 },
     ];
     TestBed.configureTestingModule({
       providers: [
@@ -64,7 +64,7 @@ describe('ProjectTeamDrawerComponent', () => {
   });
 
   it('la persona invitada queda pendiente y no se guarda como integrante', async () => {
-    await press('Invitar colaborador nuevo');
+    await press('Invitar usuario nuevo');
     await type('input[type="email"]', 'nueva@acme.co');
     await press('Enviar invitación');
 
@@ -75,13 +75,14 @@ describe('ProjectTeamDrawerComponent', () => {
     expect(saved).toHaveBeenCalledWith([]);
   });
 
-  it('un correo escrito sin enviar no se pierde al guardar', async () => {
-    await press('Invitar colaborador nuevo');
-    await type('input[type="email"]', 'nueva@acme.co');
-    await press('Guardar equipo');
+  it('invitar abre un panel encima; Escape cierra solo ese panel', async () => {
+    await press('Invitar usuario nuevo');
+    expect(root.querySelector('.modal-backdrop--panel')).not.toBeNull();
 
-    expect(saved).not.toHaveBeenCalled();
-    expect(root.querySelector('[role="alert"]')?.textContent).toContain('Envía la invitación');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await settle();
+    expect(root.querySelector('.modal-backdrop--panel')).toBeNull();
+    expect(closed).not.toHaveBeenCalled();
   });
 
   it('asigna a quien ya tiene cuenta y avisa antes de cerrar sin guardar', async () => {
@@ -95,17 +96,5 @@ describe('ProjectTeamDrawerComponent', () => {
     changes.answer(false);
     await press('Guardar equipo');
     expect(saved).toHaveBeenCalledWith([expect.objectContaining({ userId: 'u-1', role: 'Colaborador de campo' })]);
-  });
-
-  it('administra los cargos', async () => {
-    await press('Administrar tipos de colaborador');
-    expect(root.querySelectorAll('.roles__item')).toHaveLength(2);
-
-    await type('.roles__input', 'Topografía');
-    await press('Crear');
-    expect(root.textContent).toContain('Topografía');
-
-    await press('Activar');
-    expect(root.textContent).not.toContain('Desactivado');
   });
 });

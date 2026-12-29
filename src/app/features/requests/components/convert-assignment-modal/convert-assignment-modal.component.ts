@@ -97,7 +97,7 @@ export class ConvertAssignmentModalComponent {
     }
 
     if (!this.selectedCollaborator()) {
-      this.errorMessage.set('Debes seleccionar un colaborador responsable.');
+      this.errorMessage.set('Debes seleccionar un usuario responsable.');
       return;
     }
 

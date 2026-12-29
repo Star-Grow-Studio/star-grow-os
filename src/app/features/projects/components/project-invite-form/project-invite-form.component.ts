@@ -1,15 +1,14 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, model, output, signal } from '@angular/core';
 
-import { IconComponent } from '@shared/components/icon/icon.component';
 import { SelectComponent, type SelectOption } from '@shared/components/select/select.component';
 import type { AppError } from '@shared/models/app-error.model';
 
 import { ProjectWorkService } from '../../services/project-work.service';
 
-/** Invita por correo a alguien sin cuenta. Se envía al momento y entra al equipo cuando acepta. */
+/** Invita por correo a alguien sin cuenta. Entra al equipo cuando acepta. Los botones los pone la modal. */
 @Component({
   selector: 'sg-project-invite-form',
-  imports: [IconComponent, SelectComponent],
+  imports: [SelectComponent],
   templateUrl: './project-invite-form.component.html',
   styleUrl: './project-invite-form.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -18,8 +17,6 @@ export class ProjectInviteFormComponent implements OnInit {
   private readonly work = inject(ProjectWorkService);
 
   readonly projectId = input.required<string>();
-  /** En una modal, el texto de ayuda y los botones los pone la modal. */
-  readonly inModal = input(false);
   /** Lo escrito y aún sin enviar. */
   readonly email = model('');
   /** Aviso con el resultado del envío. */
@@ -35,7 +32,7 @@ export class ProjectInviteFormComponent implements OnInit {
   protected readonly error = signal<string | null>(null);
 
   ngOnInit(): void {
-    if (!this.work.roles().length) this.work.loadRoles().subscribe({ error: () => undefined });
+    this.work.loadRoles(this.projectId()).subscribe({ error: () => undefined });
   }
 
   protected onEmail(value: string): void {
@@ -62,7 +59,7 @@ export class ProjectInviteFormComponent implements OnInit {
             ? `${email} ya tenía una invitación pendiente. Al aceptarla entrará también a este proyecto.`
             : emailSent
               ? `Invitación enviada a ${email}. Entrará al equipo cuando la acepte.`
-              : `La invitación de ${email} quedó creada, pero el correo no salió. Reenvíala desde el equipo del proyecto.`,
+              : `La invitación de ${email} quedó creada, pero el correo no salió. Reenvíala desde Invitaciones o desde el equipo del proyecto.`,
         );
       },
       error: (error: AppError) => {

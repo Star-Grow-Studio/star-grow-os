@@ -20,7 +20,7 @@ import type {
   SaveProjectTeamMemberDto,
 } from '../../models/project.model';
 import { ProjectPhotosApi, type PhotoUpload } from '../project-photos-api';
-import { ProjectWorkApi, type LegacyWork, type TeamInvitationDto, type TeamInvitationResult } from '../project-work-api';
+import { ProjectWorkApi, type LegacyWork, type ProjectRoleChanges, type TeamInvitationDto, type TeamInvitationResult } from '../project-work-api';
 import { ProjectsApi } from '../projects-api';
 
 /** Almacenamiento en memoria para los tests (sustituye a `StorageService`). */
@@ -247,12 +247,19 @@ export class FakeWorkApi extends ProjectWorkApi {
     return of(this.roleList);
   }
 
-  override createRole(name: string): Observable<ProjectRole> {
+  override createRole(_projectId: string, name: string): Observable<readonly ProjectRole[]> {
     if (this.failWith) return throwError(() => this.failWith);
-    return of({ id: `r-${name}`, name, active: true });
+    this.roleList = [...this.roleList, { id: `r-${name}`, name, active: true, people: 0 }];
+    return of(this.roleList);
   }
 
-  override updateRole(id: string, changes: { name?: string; active?: boolean }): Observable<ProjectRole> {
-    return of({ ...this.roleList.find((r) => r.id === id)!, ...changes });
+  override updateRole(_projectId: string, id: string, changes: ProjectRoleChanges): Observable<readonly ProjectRole[]> {
+    this.roleList = this.roleList.map((r) => (r.id === id ? { ...r, ...changes } : r));
+    return of(this.roleList);
+  }
+
+  override removeRole(_projectId: string, id: string): Observable<readonly ProjectRole[]> {
+    this.roleList = this.roleList.filter((r) => r.id !== id);
+    return of(this.roleList);
   }
 }

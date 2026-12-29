@@ -5,7 +5,7 @@ export const ROLE_LABELS: Readonly<Record<UserRole, string>> = {
   [UserRole.PLATFORM_ADMIN]: 'Administrador de plataforma',
   [UserRole.TENANT_ADMIN]: 'Administrador',
   [UserRole.OWNER]: 'Responsable del proyecto',
-  [UserRole.EMPLOYEE]: 'Colaborador',
+  [UserRole.EMPLOYEE]: 'Usuario',
 };
 
 /** Etiqueta legible de un rol; cadena vacía si no hay rol. */

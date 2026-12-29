@@ -10,7 +10,7 @@ import type {
   SaveProjectTeamMemberDto,
 } from '../models/project.model';
 import { toProjectWork, type ProjectWorkDto } from '../utils/project-work.util';
-import { ProjectWorkApi, type TeamInvitationDto, type TeamInvitationResult } from './project-work-api';
+import { ProjectWorkApi, type ProjectRoleChanges, type TeamInvitationDto, type TeamInvitationResult } from './project-work-api';
 import { PROJECTS_SEED } from './projects-seed.data';
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
@@ -28,7 +28,7 @@ const ROLES = ['Responsable del proyecto', 'Coordinación técnica', 'Supervisi�
 @Injectable()
 export class MockProjectWorkApi extends ProjectWorkApi {
   private readonly byProject = new Map<string, State>();
-  private roleList: ProjectRole[] = ROLES.map((name, i) => ({ id: `role-${i + 1}`, name, active: true }));
+  private readonly roleLists = new Map<string, ProjectRole[]>();
   private sequence = 0;
 
   override load(projectId: string): Observable<ProjectWork> {
@@ -92,24 +92,41 @@ export class MockProjectWorkApi extends ProjectWorkApi {
     return of(this.view(projectId));
   }
 
-  override roles(): Observable<readonly ProjectRole[]> {
-    return of([...this.roleList]);
+  override roles(projectId: string): Observable<readonly ProjectRole[]> {
+    const { team, invitations } = this.state(projectId);
+    const list =
+      this.roleLists.get(projectId) ?? ROLES.map((name, i) => ({ id: `role-${i + 1}`, name, active: true, people: 0 }));
+    this.roleLists.set(projectId, list);
+    return of(list.map((r) => ({ ...r, people: [...team, ...invitations].filter((p) => p.role === r.name).length })));
   }
 
-  override createRole(name: string): Observable<ProjectRole> {
-    if (this.roleList.some((r) => r.name.toLowerCase() === name.toLowerCase())) {
+  override createRole(projectId: string, name: string): Observable<readonly ProjectRole[]> {
+    const list = this.roleLists.get(projectId) ?? [];
+    if (list.some((r) => r.name.toLowerCase() === name.toLowerCase())) {
       return throwError(() =>
-        createAppError({ kind: 'conflict', userMessage: 'Ya existe un tipo de colaborador con ese nombre' }),
+        createAppError({ kind: 'conflict', userMessage: 'Ya existe un cargo con ese nombre en este proyecto' }),
       );
     }
-    const role = { id: this.nextId('role'), name, active: true };
-    this.roleList = [...this.roleList, role];
-    return of(role);
+    this.roleLists.set(projectId, [...list, { id: this.nextId('role'), name, active: true, people: 0 }]);
+    return this.roles(projectId);
   }
 
-  override updateRole(id: string, changes: { name?: string; active?: boolean }): Observable<ProjectRole> {
-    this.roleList = this.roleList.map((r) => (r.id === id ? { ...r, ...changes } : r));
-    return of(this.roleList.find((r) => r.id === id)!);
+  override updateRole(projectId: string, id: string, changes: ProjectRoleChanges): Observable<readonly ProjectRole[]> {
+    const list = this.roleLists.get(projectId) ?? [];
+    const before = list.find((r) => r.id === id)?.name;
+    this.roleLists.set(projectId, list.map((r) => (r.id === id ? { ...r, ...changes } : r)));
+    if (changes.name) {
+      const name = changes.name;
+      const state = this.state(projectId);
+      state.team = state.team.map((m) => (m.role === before ? { ...m, role: name } : m));
+      state.invitations = state.invitations.map((i) => (i.role === before ? { ...i, role: name } : i));
+    }
+    return this.roles(projectId);
+  }
+
+  override removeRole(projectId: string, id: string): Observable<readonly ProjectRole[]> {
+    this.roleLists.set(projectId, (this.roleLists.get(projectId) ?? []).filter((r) => r.id !== id));
+    return this.roles(projectId);
   }
 
   private view(projectId: string): ProjectWork {

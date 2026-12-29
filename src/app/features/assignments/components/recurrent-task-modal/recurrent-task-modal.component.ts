@@ -274,7 +274,7 @@ export class RecurrentTaskModalComponent {
         : !this.projectId()
           ? 'Selecciona el proyecto.'
           : !this.defaultEmployee()
-            ? 'Asigna un colaborador predeterminado para la programación.'
+            ? 'Asigna un usuario predeterminado para la programación.'
             : null;
     this.errorMessage.set(problem);
     if (problem) return;

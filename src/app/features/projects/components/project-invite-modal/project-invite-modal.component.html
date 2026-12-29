@@ -1,4 +1,4 @@
-<div class="modal-backdrop" (click)="close()">
+<div class="modal-backdrop" [class.modal-backdrop--panel]="panel()" (click)="close()">
   <div
     class="modal-container"
     role="dialog"
@@ -8,9 +8,9 @@
   >
     <header class="modal-header">
       <div>
-        <h2 id="invite-modal-title" class="modal-title">Invitar colaborador</h2>
+        <h2 id="invite-modal-title" class="modal-title">Invitar usuario</h2>
         <p class="modal-subtitle">
-          Recibirá un correo para crear su cuenta. Entrará al equipo y a Colaboradores cuando acepte.
+          Recibirá un correo para crear su cuenta. Cuando acepte, entrará al equipo y aparecerá en Usuarios.
         </p>
       </div>
       <sg-button variant="ghost" size="sm" ariaLabel="Cerrar modal" iconStart="x" (click)="close()" />
@@ -19,7 +19,6 @@
     <div class="modal-body">
       <sg-project-invite-form
         [projectId]="projectId()"
-        [inModal]="true"
         [(email)]="email"
         (sent)="sent.emit($event)"
       />

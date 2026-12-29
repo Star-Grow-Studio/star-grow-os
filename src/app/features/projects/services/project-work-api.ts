@@ -22,6 +22,11 @@ export interface TeamInvitationDto {
   readonly role: string;
 }
 
+export interface ProjectRoleChanges {
+  readonly name?: string;
+  readonly active?: boolean;
+}
+
 export interface TeamInvitationResult {
   readonly work: ProjectWork;
   /** `false`: el correo no salió. `null`: ya tenía una invitación pendiente y no se envió otra. */
@@ -29,7 +34,7 @@ export interface TeamInvitationResult {
 }
 
 /**
- * Puerto de equipo, tareas, actividad y tipos de colaborador. Cada escritura devuelve el
+ * Puerto de equipo, tareas, actividad y cargos. Cada escritura devuelve el
  * estado completo del proyecto, con la actividad que registró el servidor.
  */
 export abstract class ProjectWorkApi {
@@ -45,7 +50,10 @@ export abstract class ProjectWorkApi {
   abstract updateTask(projectId: string, taskId: string, task: CreateProjectTaskDto): Observable<ProjectWork>;
   abstract removeTask(projectId: string, taskId: string): Observable<ProjectWork>;
 
-  abstract roles(): Observable<readonly ProjectRole[]>;
-  abstract createRole(name: string): Observable<ProjectRole>;
-  abstract updateRole(id: string, changes: { name?: string; active?: boolean }): Observable<ProjectRole>;
+  /** Los cambios de cargos responden con la lista completa del proyecto. */
+  abstract roles(projectId: string): Observable<readonly ProjectRole[]>;
+  abstract createRole(projectId: string, name: string): Observable<readonly ProjectRole[]>;
+  abstract updateRole(projectId: string, id: string, changes: ProjectRoleChanges): Observable<readonly ProjectRole[]>;
+  /** Falla si alguien lo tiene. */
+  abstract removeRole(projectId: string, id: string): Observable<readonly ProjectRole[]>;
 }

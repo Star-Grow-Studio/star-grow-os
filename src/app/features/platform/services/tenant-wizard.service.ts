@@ -398,7 +398,7 @@ export class TenantWizardService {
       }
     }
 
-    return 'Identificador interno de la empresa. No lo usan tus colaboradores.';
+    return 'Identificador interno de la empresa. No lo usan tus usuarios.';
   });
 
   readonly subdomainError = computed<string | undefined>(() => {

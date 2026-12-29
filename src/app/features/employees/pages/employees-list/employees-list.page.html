@@ -2,7 +2,7 @@
   <!-- 1. Encabezado de la página -->
   <header class="page-header">
     <div class="page-header__info">
-      <h1 class="page-title">Colaboradores</h1>
+      <h1 class="page-title">Usuarios y permisos</h1>
       <p class="page-description">
         Gestión de personal operativo, roles en campo, especialidades técnicas y asignación de proyectos.
       </p>
@@ -11,18 +11,18 @@
         @if (employeesService.loading()) {
           <sg-skeleton width="12rem" height="0.9rem" />
         } @else {
-        {{ kpis.total }} {{ kpis.total === 1 ? 'colaborador' : 'colaboradores' }} · {{ kpis.avgPerformance }}% de cumplimiento
+        {{ kpis.total }} {{ kpis.total === 1 ? 'usuario' : 'usuarios' }} · {{ kpis.avgPerformance }}% de cumplimiento
         }
       </p>
     </div>
 
     <div class="page-header__actions">
-      <sg-button class="btn btn--primary btn--create" (click)="openCreateModal()" iconStart="plus">Nuevo colaborador</sg-button>
+      <sg-button class="btn btn--primary btn--create" (click)="openCreateModal()" iconStart="plus">Nuevo usuario</sg-button>
     </div>
   </header>
 
   <!-- 2. KPIs Operativos del Equipo -->
-  <section class="kpi-grid" aria-label="Indicadores del equipo de colaboradores">
+  <section class="kpi-grid" aria-label="Indicadores del equipo de usuarios">
     <div class="kpi-card">
       <div class="kpi-card__head">
         <span class="kpi-card__icon kpi-card__icon--primary" aria-hidden="true">
@@ -31,7 +31,7 @@
         <span class="kpi-card__label">Total equipo</span>
       </div>
       <div class="kpi-card__value">@if (employeesService.loading()) {<sg-skeleton width="3rem" height="1.75rem" />} @else {{{ kpis.total }}}</div>
-      <span class="kpi-card__meta">Colaboradores registrados</span>
+      <span class="kpi-card__meta">Usuarios registrados</span>
     </div>
 
     <div class="kpi-card">
@@ -69,7 +69,7 @@
   </section>
 
   <!-- 3. Barra de Búsqueda y Filtros -->
-  <section class="toolbar-card" aria-label="Filtros del listado de colaboradores">
+  <section class="toolbar-card" aria-label="Filtros del listado de usuarios">
     <div class="filters-toolbar">
     <div class="search-box">
       <sg-icon name="search" [size]="16" class="search-box__icon" />
@@ -79,7 +79,7 @@
         placeholder="Buscar nombre, cargo o especialidad"
         [value]="filters.search"
         (input)="onSearchInput($event)"
-        aria-label="Buscar colaboradores"
+        aria-label="Buscar usuarios"
       />
       @if (filters.search) {
         <sg-button class="search-box__clear" variant="ghost" size="sm" (click)="clearSearch()" ariaLabel="Limpiar búsqueda" iconStart="x" />
@@ -105,7 +105,7 @@
     </div>
 
     <!-- Móvil: estado en chips con conteo (reemplazan los indicadores) -->
-    <div class="status-chips" role="radiogroup" aria-label="Estado del colaborador">
+    <div class="status-chips" role="radiogroup" aria-label="Estado del usuario">
       @for (chip of statusChips(); track chip.value) {
         <button
           type="button"
@@ -205,7 +205,7 @@
           Limpiar
         </sg-button>
         <sg-button variant="primary" [fullWidth]="true" (click)="closeFilters()">
-          Ver {{ filteredEmployees.length }} {{ filteredEmployees.length === 1 ? 'colaborador' : 'colaboradores' }}
+          Ver {{ filteredEmployees.length }} {{ filteredEmployees.length === 1 ? 'usuario' : 'usuarios' }}
         </sg-button>
       </div>
     </div>
@@ -241,7 +241,7 @@
   <!-- 4. Contenido Principal: Cuadrícula de Tarjetas o Tabla -->
   @if (employeesService.loading()) {
     @if (viewMode === 'grid') {
-      <div class="employees-grid" role="status" aria-label="Cargando colaboradores">
+      <div class="employees-grid" role="status" aria-label="Cargando usuarios">
         @for (row of [1, 2, 3, 4, 5, 6]; track row) {
           <article class="emp-card sg-skeleton-stack">
             <div class="sg-skeleton-row sg-skeleton-row--split"><div class="sg-skeleton-row"><sg-skeleton width="2.75rem" height="2.75rem" radius="50%" /><div class="sg-skeleton-stack"><sg-skeleton width="8rem" height="1rem" /><sg-skeleton width="6rem" height="0.75rem" /></div></div><sg-skeleton width="4.5rem" height="1.5rem" radius="var(--radius-full)" /></div>
@@ -253,11 +253,11 @@
         }
       </div>
     } @else {
-      <div class="table-card desktop-only" role="status" aria-label="Cargando colaboradores">
+      <div class="table-card desktop-only" role="status" aria-label="Cargando usuarios">
         <table class="employees-table" aria-hidden="true">
           <thead>
             <tr>
-              <th>Colaborador</th>
+              <th>Usuario</th>
               <th>Cargo & Especialidad</th>
               <th>Proyectos Asignados</th>
               <th>Asignaciones Activas</th>
@@ -281,7 +281,7 @@
           </tbody>
         </table>
       </div>
-      <div class="mobile-only employees-grid" role="status" aria-label="Cargando colaboradores">
+      <div class="mobile-only employees-grid" role="status" aria-label="Cargando usuarios">
         @for (row of [1, 2, 3, 4]; track row) {
           <article class="emp-card sg-skeleton-stack">
             <div class="sg-skeleton-row sg-skeleton-row--split"><div class="sg-skeleton-row"><sg-skeleton width="2.75rem" height="2.75rem" radius="50%" /><div class="sg-skeleton-stack"><sg-skeleton width="8rem" height="1rem" /><sg-skeleton width="6rem" height="0.75rem" /></div></div><sg-skeleton width="4.5rem" height="1.5rem" radius="var(--radius-full)" /></div>
@@ -361,7 +361,7 @@
             <!-- Acciones de contacto y gestión -->
             <footer class="emp-card__footer" (click)="$event.stopPropagation()">
               @if (emp.phone) {
-                <sg-button class="btn-icon-action" variant="ghost" size="sm" iconStart="phone" [href]="'tel:' + emp.phone" title="Llamar al colaborador" ariaLabel="Llamar" />
+                <sg-button class="btn-icon-action" variant="ghost" size="sm" iconStart="phone" [href]="'tel:' + emp.phone" title="Llamar al usuario" ariaLabel="Llamar" />
               }
 
               <sg-button class="btn-icon-action" variant="ghost" size="sm" iconStart="mail" [href]="'mailto:' + emp.email" title="Enviar correo electrónico" ariaLabel="Enviar correo" />
@@ -374,10 +374,10 @@
                 <span>Ver perfil</span>
               </button>
 
-              <sg-button class="btn-icon-action" variant="ghost" size="sm" (click)="openEditModal(emp)" title="Editar colaborador" ariaLabel="Editar" iconStart="pencil" />
+              <sg-button class="btn-icon-action" variant="ghost" size="sm" (click)="openEditModal(emp)" title="Editar usuario" ariaLabel="Editar" iconStart="pencil" />
 
               @if (!isSelf(emp.id) && emp.status !== 'inactive') {
-                <sg-button class="btn-icon-action btn-icon-action--danger" variant="ghost" size="sm" (click)="requestDelete(emp)" title="Desactivar colaborador" ariaLabel="Desactivar" iconStart="trash" />
+                <sg-button class="btn-icon-action btn-icon-action--danger" variant="ghost" size="sm" (click)="requestDelete(emp)" title="Desactivar usuario" ariaLabel="Desactivar" iconStart="trash" />
               }
             </footer>
           </article>
@@ -391,7 +391,7 @@
         <table class="employees-table">
           <thead>
             <tr>
-              <th>Colaborador</th>
+              <th>Usuario</th>
               <th>Cargo & Especialidad</th>
               <th>Proyectos Asignados</th>
               <th>Asignaciones Activas</th>
@@ -537,7 +537,7 @@
         <sg-icon name="users" [size]="28" />
       </div>
       <h2 class="empty-state__title">
-        {{ hasActiveFilters ? 'No se encontraron colaboradores con estos filtros' : 'No hay colaboradores registrados' }}
+        {{ hasActiveFilters ? 'No se encontraron usuarios con estos filtros' : 'No hay usuarios registrados' }}
       </h2>
       <p class="empty-state__desc">
         {{
@@ -553,7 +553,7 @@
           </sg-button>
         } @else {
           <sg-button class="btn btn--primary" (click)="openCreateModal()" iconStart="plus">
-            Registrar colaborador
+            Registrar usuario
           </sg-button>
         }
       </div>
@@ -580,10 +580,10 @@
   />
 
   <!-- Móvil: acción principal fija al pie -->
-  <footer class="employees-action-bar" aria-label="Acciones de colaboradores">
+  <footer class="employees-action-bar" aria-label="Acciones de usuarios">
     <button type="button" class="employees-action-bar__btn" (click)="openCreateModal()">
       <sg-icon name="plus" [size]="20" />
-      <span>Nuevo colaborador</span>
+      <span>Nuevo usuario</span>
     </button>
   </footer>
 
@@ -602,7 +602,7 @@
             <sg-icon name="alert-circle" [size]="22" />
           </span>
           <div>
-            <h2 id="confirm-delete-title" class="confirm-title">¿Desactivar colaborador?</h2>
+            <h2 id="confirm-delete-title" class="confirm-title">¿Desactivar usuario?</h2>
             <p class="confirm-desc">
               <strong>{{ target.name }}</strong> ({{ target.roleTitle }}) perderá el acceso a la empresa. Su historial se conserva y puedes reactivarlo.
             </p>
@@ -611,7 +611,7 @@
 
         <footer class="confirm-actions">
           <sg-button class="btn btn--secondary" variant="secondary" (click)="cancelDelete()">Cancelar</sg-button>
-          <sg-button class="btn btn--danger" variant="danger" (click)="confirmDelete()">Desactivar colaborador</sg-button>
+          <sg-button class="btn btn--danger" variant="danger" (click)="confirmDelete()">Desactivar usuario</sg-button>
         </footer>
       </div>
     </div>

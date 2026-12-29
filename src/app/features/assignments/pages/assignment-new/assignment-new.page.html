@@ -94,7 +94,7 @@
               <textarea
                 rows="4"
                 maxlength="2000"
-                placeholder="Precauciones, materiales o detalles para el colaborador"
+                placeholder="Precauciones, materiales o detalles para el usuario"
                 [value]="description()"
                 (input)="description.set($any($event.target).value)"
               ></textarea>
@@ -111,13 +111,13 @@
                 <input
                   type="search"
                   placeholder="Buscar por nombre o correo"
-                  aria-label="Buscar colaborador"
+                  aria-label="Buscar usuario"
                   [value]="search()"
                   (input)="search.set($any($event.target).value)"
                 />
               </label>
               <span class="toolbar__count">
-                {{ visibleAssignees().length }} de {{ assignees().length }} colaboradores
+                {{ visibleAssignees().length }} de {{ assignees().length }} usuarios
               </span>
             </div>
 
@@ -133,7 +133,7 @@
               </div>
             }
 
-            <div class="people" role="radiogroup" aria-label="Colaborador">
+            <div class="people" role="radiogroup" aria-label="Usuario">
               @for (person of visibleAssignees(); track person.userId) {
                 <button
                   type="button"
@@ -159,7 +159,7 @@
                 <div class="empty">
                   <span class="empty__icon"><sg-icon name="users" [size]="28" /></span>
                   @if (assignees().length === 0) {
-                    <strong>Aún no hay colaboradores activos</strong>
+                    <strong>Aún no hay usuarios activos</strong>
                     <small>Invita personas a la empresa para poder asignarles trabajo.</small>
                   } @else {
                     <strong>Sin resultados para “{{ search() }}”</strong>

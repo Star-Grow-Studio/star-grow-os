@@ -9,5 +9,5 @@ import { createPlaceholderRoutes } from '@shared/utils/placeholder-routes.util';
 export const FEEDBACK_ROUTES: Routes = createPlaceholderRoutes({
   title: 'Retroalimentación',
   description:
-    'Aquí vivirá el ciclo de retroalimentación entre responsables y colaboradores sobre el trabajo entregado.',
+    'Aquí vivirá el ciclo de retroalimentación entre responsables y usuarios sobre el trabajo entregado.',
 });

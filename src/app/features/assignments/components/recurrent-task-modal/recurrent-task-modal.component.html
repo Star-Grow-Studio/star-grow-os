@@ -118,8 +118,8 @@
 
         <div class="form-field">
           <sg-select
-            label="Colaborador predeterminado"
-            placeholder="Seleccionar colaborador"
+            label="Usuario predeterminado"
+            placeholder="Seleccionar usuario"
             [options]="collaboratorOptions()"
             [value]="defaultEmployee()"
             (valueChange)="defaultEmployee.set($event); errorMessage.set(null)"
@@ -128,7 +128,7 @@
           @if (canInvite && projectId()) {
             <button type="button" class="invite-link" (click)="inviting.set(true); inviteNotice.set(null)">
               <sg-icon name="plus" [size]="14" />
-              Invitar colaborador nuevo
+              Invitar usuario nuevo
             </button>
           }
           @if (inviteNotice(); as notice) {

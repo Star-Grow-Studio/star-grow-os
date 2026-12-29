@@ -65,6 +65,10 @@
                   <sg-icon name="map-pin" [size]="16" />
                   <span>Ubicación</span>
                 </button>
+                <button type="button" role="menuitem" class="project-menu__item" (click)="isRolesDrawerOpen.set(true)">
+                  <sg-icon name="tag" [size]="16" />
+                  <span>Cargos del proyecto</span>
+                </button>
               }
               @if (permissions.canAssignMembers()) {
                 <button
@@ -140,7 +144,7 @@
 
           <p class="project-card__note">
             Es el plan del proyecto: qué hay que hacer y en qué estado va. Para enviar trabajo de campo a un
-            colaborador, con ubicación y evidencias, crea una
+            usuario, con ubicación y evidencias, crea una
             @if (canAssign) {
               <a routerLink="/app/assignments/new">asignación</a>.
             } @else {
@@ -514,6 +518,10 @@
     (closeDrawer)="closeTeamDrawer()"
     (teamSaved)="onTeamSaved($event)"
   />
+
+  @if (isRolesDrawerOpen()) {
+    <sg-project-roles-drawer [project]="p" (closeDrawer)="isRolesDrawerOpen.set(false)" />
+  }
 
   <sg-project-archive-modal
     [isOpen]="isArchiveModalOpen()"

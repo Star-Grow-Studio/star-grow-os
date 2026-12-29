@@ -42,7 +42,7 @@ export class ProjectTeamDirectoryService {
             .map((member) => ({
               id: member.userId,
               name: `${member.firstName} ${member.lastName}`.replace(/\s+/g, ' ').trim(),
-              role: member.roleName?.trim() || 'Colaborador',
+              role: member.roleName?.trim() || 'Usuario',
             })),
         ),
       );

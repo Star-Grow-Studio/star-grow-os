@@ -101,7 +101,7 @@ export function createDashboardMetrics(
     },
     {
       id: 'active-collaborators',
-      label: 'Colaboradores activos',
+      label: 'Usuarios activos',
       value: summary.activeCollaborators,
       icon: 'users',
       tone: 'neutral',
@@ -143,7 +143,7 @@ export const DASHBOARD_QUICK_ACTIONS: readonly DashboardQuickAction[] = [
   {
     id: 'assign-activity',
     label: 'Asignar',
-    description: 'Asigna actividades a colaboradores',
+    description: 'Asigna actividades a usuarios',
     icon: 'clipboard',
     route: APP_URLS.app.assignments,
     feature: 'assignments',
@@ -160,7 +160,7 @@ export const DASHBOARD_QUICK_ACTIONS: readonly DashboardQuickAction[] = [
   },
   {
     id: 'manage-team',
-    label: 'Gestionar colaboradores',
+    label: 'Usuarios y permisos',
     description: 'Altas, roles y disponibilidad',
     icon: 'users',
     route: APP_URLS.app.employees,

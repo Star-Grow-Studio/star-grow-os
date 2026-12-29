@@ -112,11 +112,13 @@ export interface ProjectTeamInvitation {
   readonly expired: boolean;
 }
 
-/** Tipo de colaborador con el que se arma el equipo de un proyecto. No da permisos. */
+/** Cargo de un proyecto. No da permisos: eso es el rol de la cuenta. */
 export interface ProjectRole {
   readonly id: string;
   readonly name: string;
   readonly active: boolean;
+  /** Integrantes e invitaciones pendientes que lo tienen. */
+  readonly people: number;
 }
 
 /** Lo que se gestiona dentro de un proyecto, además de sus datos, áreas y fotos. */

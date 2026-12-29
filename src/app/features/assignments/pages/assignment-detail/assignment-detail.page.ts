@@ -97,9 +97,9 @@ export class AssignmentDetailPage {
       case UserRole.OWNER:
         return 'Responsable del proyecto';
       case UserRole.EMPLOYEE:
-        return 'Colaborador en campo';
+        return 'Usuario en campo';
       default:
-        return 'Colaborador';
+        return 'Usuario';
     }
   });
 
@@ -506,7 +506,7 @@ export class AssignmentDetailPage {
     if (!text) return;
 
     const authorName = this.isEmployee() ? item.collaboratorName : 'Supervisor de Obra';
-    const authorRole = this.isEmployee() ? (item.collaboratorRole || 'Colaborador') : 'Supervisión';
+    const authorRole = this.isEmployee() ? (item.collaboratorRole || 'Usuario') : 'Supervisión';
 
     this.assignmentsService.addFeedbackReply(
       {
@@ -592,7 +592,7 @@ export class AssignmentDetailPage {
     if (reopened) {
       this.feedbackMessage.set({
         type: 'success',
-        text: 'Asignación reabierta satisfactoriamente. Se notificó al colaborador.',
+        text: 'Asignación reabierta satisfactoriamente. Se notificó al usuario.',
       });
     }
   }

@@ -302,7 +302,7 @@ export class EvidenceService {
   requestCorrections({ evidenceId, reason, deadline }: RequestCorrectionsDto): void {
     this.act(
       this.api.post<ApiEvidence>(`/evidence/${evidenceId}/corrections`, { reason, dueDate: deadline }),
-      'Correcciones solicitadas al colaborador.',
+      'Correcciones solicitadas al usuario.',
     );
   }
 
@@ -344,7 +344,7 @@ export class EvidenceService {
       assignmentTitle: e.title,
       authorId: e.authorId,
       authorName: e.authorName,
-      authorRole: e.authorRole ?? 'Colaborador',
+      authorRole: e.authorRole ?? 'Usuario',
       authorInitials: initials(e.authorName),
       capturedAt: e.capturedAt,
       createdAt: e.createdAt,

@@ -5,16 +5,18 @@ import { trackChanges } from '@shared/utils/unsaved-changes';
 
 import { ProjectInviteFormComponent } from '../project-invite-form/project-invite-form.component';
 
-/** Modal para invitar a alguien al equipo sin salir de lo que se está haciendo. Montar con `@if`. */
+/** Invita a alguien al equipo sin salir de lo que se está haciendo. Montar con `@if`. */
 @Component({
   selector: 'sg-project-invite-modal',
   imports: [ButtonComponent, ProjectInviteFormComponent],
   templateUrl: './project-invite-modal.component.html',
-  styleUrl: './project-invite-modal.component.scss',
+  styleUrl: '../project-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProjectInviteModalComponent {
   readonly projectId = input.required<string>();
+  /** Panel lateral en lugar de ventana centrada, para abrirlo sobre otro panel. */
+  readonly panel = input(false);
   readonly closeModal = output<void>();
   /** Aviso con el resultado del envío. */
   readonly sent = output<string>();

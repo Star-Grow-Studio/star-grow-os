@@ -43,11 +43,15 @@ export const ADMIN_NAVIGATION: readonly TenantNavEntry[] = [
   ...ADMIN_BASE_NAVIGATION,
   {
     id: 'employees',
-    label: 'Colaboradores',
+    label: 'Usuarios y permisos',
     route: APP_URLS.app.employees,
     icon: 'users',
     feature: 'employees',
     permissions: [Permission.EMPLOYEE_VIEW],
+    children: [
+      { id: 'employees-users', label: 'Usuarios', route: APP_URLS.app.employees, icon: 'user', exact: true },
+      { id: 'employees-invitations', label: 'Invitaciones', route: APP_URLS.app.invitations, icon: 'mail', exact: true },
+    ],
   },
   {
     id: 'reports',

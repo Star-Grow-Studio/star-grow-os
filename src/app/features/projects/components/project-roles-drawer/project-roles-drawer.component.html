@@ -1,0 +1,118 @@
+<div class="modal-backdrop modal-backdrop--panel" (click)="close()">
+  <aside
+    class="modal-container"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="roles-drawer-title"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="modal-header">
+      <div>
+        <h2 id="roles-drawer-title" class="modal-title">Cargos del proyecto</h2>
+        <p class="modal-subtitle">
+          {{ project().name }}. El cargo dice qué hace cada persona aquí; no cambia sus permisos.
+        </p>
+      </div>
+      <sg-button variant="ghost" size="sm" ariaLabel="Cerrar cargos del proyecto" iconStart="x" (click)="close()" />
+    </header>
+
+    <div class="modal-body roles">
+      <div class="roles__add">
+        <input
+          type="text"
+          class="roles__input"
+          aria-label="Nuevo cargo"
+          placeholder="Nuevo cargo (ej. Topógrafo)"
+          maxlength="80"
+          [value]="newName()"
+          (input)="newName.set($any($event.target).value); error.set(null)"
+          (keydown.enter)="$event.preventDefault(); add()"
+        />
+        <sg-button iconStart="plus" [disabled]="busy()" (click)="add()">Agregar</sg-button>
+      </div>
+
+      @if (error(); as message) {
+        <p class="roles__error" role="alert">{{ message }}</p>
+      }
+
+      @if (state() === 'loading') {
+        <div role="status" aria-label="Cargando cargos" class="roles__list">
+          @for (row of [1, 2, 3, 4, 5]; track row) {
+            <sg-skeleton width="100%" height="3.25rem" radius="var(--radius-base)" />
+          }
+        </div>
+      } @else if (state() === 'error') {
+        <p class="roles__error" role="alert">No pudimos cargar los cargos de este proyecto.</p>
+        <sg-button variant="secondary" size="sm" (click)="load()">Reintentar</sg-button>
+      } @else {
+        <ul class="roles__list">
+          @for (role of roles(); track role.id) {
+            <li class="roles__item" [class.roles__item--off]="!role.active">
+              @if (editing()?.id === role.id) {
+                <input
+                  type="text"
+                  class="roles__input"
+                  [attr.aria-label]="'Nombre de ' + role.name"
+                  maxlength="80"
+                  [value]="editing()!.name"
+                  (input)="editing.set({ id: role.id, name: $any($event.target).value })"
+                  (keydown.enter)="$event.preventDefault(); saveEdit(role)"
+                  (keydown.escape)="$event.stopPropagation(); editing.set(null)"
+                />
+                <sg-button size="sm" [disabled]="busy()" (click)="saveEdit(role)">Guardar</sg-button>
+                <sg-button variant="ghost" size="sm" (click)="editing.set(null)">Cancelar</sg-button>
+              } @else {
+                <div class="roles__text">
+                  <span class="roles__name">{{ role.name }}</span>
+                  <span class="roles__people">
+                    @if (!role.active) {
+                      Desactivado ·
+                    }
+                    {{ role.people === 0 ? 'Sin personas' : role.people === 1 ? '1 persona' : role.people + ' personas' }}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  class="roles__icon"
+                  title="Cambiar nombre"
+                  [attr.aria-label]="'Cambiar nombre de ' + role.name"
+                  (click)="startEdit(role)"
+                >
+                  <sg-icon name="pencil" [size]="16" />
+                </button>
+                @if (role.active && !role.people) {
+                  <button
+                    type="button"
+                    class="roles__icon roles__icon--danger"
+                    title="Quitar"
+                    [disabled]="busy()"
+                    [attr.aria-label]="'Quitar ' + role.name"
+                    (click)="remove(role)"
+                  >
+                    <sg-icon name="trash" [size]="16" />
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="roles__toggle"
+                    [disabled]="busy()"
+                    [title]="role.active ? 'Quien lo tiene lo conserva, pero ya no se podrá elegir' : 'Volver a ofrecerlo'"
+                    [attr.aria-label]="(role.active ? 'Desactivar ' : 'Activar ') + role.name"
+                    (click)="toggle(role)"
+                  >
+                    {{ role.active ? 'Desactivar' : 'Activar' }}
+                  </button>
+                }
+              }
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    <footer class="modal-footer">
+      <span class="roles__saved">Los cambios se guardan al momento</span>
+      <sg-button (click)="close()">Listo</sg-button>
+    </footer>
+  </aside>
+</div>

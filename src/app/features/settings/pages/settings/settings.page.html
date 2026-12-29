@@ -786,14 +786,14 @@
 
         <!-- Tarjeta: Colaboradores del tenant y asignación de roles -->
         <sg-card
-          title="Colaboradores del tenant y asignación de roles"
-          description="Administra y reasigna los roles de acceso y capacidades operativas para cada colaborador de la organización."
+          title="Usuarios del tenant y asignación de roles"
+          description="Administra y reasigna los roles de acceso y capacidades operativas para cada usuario de la organización."
           variant="outlined"
           padding="lg"
         >
           <div sgCardActions>
             <sg-badge variant="primary">
-              {{ settingsService.organization().members.length }} colaboradores registrados
+              {{ settingsService.organization().members.length }} usuarios registrados
             </sg-badge>
           </div>
 
@@ -802,7 +802,7 @@
             <table class="collab-roles-table">
               <thead>
                 <tr>
-                  <th class="collab-roles-table__th">Colaborador</th>
+                  <th class="collab-roles-table__th">Usuario</th>
                   <th class="collab-roles-table__th">Correo corporativo</th>
                   <th class="collab-roles-table__th">Rol actual</th>
                   <th class="collab-roles-table__th collab-roles-table__th--action">Reasignar rol</th>
@@ -1001,13 +1001,13 @@
         </div>
 
         <div class="form-select-group">
-          <label class="form-select-label">Rol del colaborador</label>
+          <label class="form-select-label">Rol del usuario</label>
           <sg-select
             [options]="settingsService.roleOptions()"
             [disabled]="!member.manageable || !settingsService.canAssignRoles()"
             [ngModel]="member.roleCode"
             (ngModelChange)="onMemberRoleChange(member.id, $event)"
-            ariaLabel="Reasignar rol de colaborador"
+            ariaLabel="Reasignar rol de usuario"
           />
         </div>
 

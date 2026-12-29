@@ -12,7 +12,7 @@
     </header>
 
     <fieldset class="move__list">
-      <legend class="move__legend">Responsables y colaboradores marcados pueden ver este proyecto</legend>
+      <legend class="move__legend">Las personas marcadas pueden ver este proyecto</legend>
       @if (members(); as list) {
         @for (member of list; track member.userId) {
           <label class="move__option" [class.move__option--selected]="selected().has(member.userId)">
@@ -25,7 +25,7 @@
             <span class="move__tag">{{ member.role }}</span>
           </label>
         } @empty {
-          <p class="move__summary">La empresa aún no tiene responsables ni colaboradores.</p>
+          <p class="move__summary">La empresa aún no tiene usuarios para asignar.</p>
         }
       } @else if (!error()) {
         <div class="sg-skeleton-stack" role="status" aria-label="Cargando personas">

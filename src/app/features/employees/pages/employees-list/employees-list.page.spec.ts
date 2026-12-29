@@ -56,7 +56,7 @@ describe('EmployeesListPage', () => {
   it('no permite desactivarse a sí mismo', async () => {
     const { page, root } = await create();
     expect(page.isSelf('yo')).toBe(true);
-    expect(root.querySelectorAll('[title="Desactivar colaborador"]')).toHaveLength(1);
+    expect(root.querySelectorAll('[title="Desactivar usuario"]')).toHaveLength(1);
   });
 
   it('invita al colaborador nuevo y desactiva sin borrar', async () => {

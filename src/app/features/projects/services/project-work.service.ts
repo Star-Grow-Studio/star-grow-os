@@ -12,24 +12,25 @@ import type {
 import {
   ProjectWorkApi,
   type LegacyWork,
+  type ProjectRoleChanges,
   type TeamInvitationDto,
   type TeamInvitationResult,
 } from './project-work-api';
 
-/** Equipo, tareas y actividad de los proyectos, y los tipos de colaborador de la empresa. */
+/** Equipo, tareas y actividad de los proyectos, y sus cargos. */
 @Injectable({ providedIn: 'root' })
 export class ProjectWorkService {
   private readonly api = inject(ProjectWorkApi);
   private readonly storage = inject(StorageService, { optional: true });
 
   private readonly byProject = signal<Readonly<Record<string, ProjectWork>>>({});
-  private readonly _roles = signal<readonly ProjectRole[]>([]);
+  private readonly rolesOf = signal<{ readonly projectId: string; readonly list: readonly ProjectRole[] } | null>(null);
 
-  /** Todos los tipos, también los desactivados. */
-  readonly roles = this._roles.asReadonly();
-  readonly activeRoles = computed(() => this._roles().filter((role) => role.active));
+  /** Cargos del último proyecto pedido, también los desactivados. */
+  readonly roles = computed<readonly ProjectRole[]>(() => this.rolesOf()?.list ?? []);
+  readonly activeRoles = computed(() => this.roles().filter((role) => role.active));
 
-  /** El tipo preferido si sigue activo; si no, el primero disponible. */
+  /** El cargo preferido si sigue activo; si no, el primero disponible. */
   defaultRole(preferred = 'Colaborador de campo'): string {
     const names = this.activeRoles().map((role) => role.name);
     return names.includes(preferred) ? preferred : (names[0] ?? preferred);
@@ -102,31 +103,42 @@ export class ProjectWorkService {
     return this.keep(projectId, this.api.removeTask(projectId, taskId));
   }
 
-  loadRoles(): Observable<readonly ProjectRole[]> {
-    return this.api.roles().pipe(tap((roles) => this._roles.set(roles)));
+  loadRoles(projectId: string): Observable<readonly ProjectRole[]> {
+    // Nunca se ofrecen los de otro proyecto mientras llegan los de este.
+    if (this.rolesOf()?.projectId !== projectId) this.rolesOf.set({ projectId, list: [] });
+    return this.keepRoles(projectId, this.api.roles(projectId));
   }
 
-  createRole(name: string): Observable<ProjectRole> {
-    return this.api.createRole(name).pipe(tap((role) => this._roles.update((roles) => [...roles, role])));
+  createRole(projectId: string, name: string): Observable<readonly ProjectRole[]> {
+    return this.keepRoles(projectId, this.api.createRole(projectId, name));
   }
 
-  updateRole(id: string, changes: { name?: string; active?: boolean }): Observable<ProjectRole> {
-    const before = this._roles().find((role) => role.id === id)?.name.toLowerCase();
-    return this.api.updateRole(id, changes).pipe(
-      tap((updated) => {
-        this._roles.update((roles) => roles.map((role) => (role.id === id ? updated : role)));
-        // El servidor ya renombró el rol en los equipos: se refleja en lo que está a la vista.
-        this.byProject.update((all) =>
-          Object.fromEntries(
-            Object.entries(all).map(([projectId, work]) => [
-              projectId,
-              {
-                ...work,
-                team: work.team.map((m) => (m.role.toLowerCase() === before ? { ...m, role: updated.name } : m)),
-              },
-            ]),
-          ),
-        );
+  removeRole(projectId: string, id: string): Observable<readonly ProjectRole[]> {
+    return this.keepRoles(projectId, this.api.removeRole(projectId, id));
+  }
+
+  updateRole(projectId: string, id: string, changes: ProjectRoleChanges): Observable<readonly ProjectRole[]> {
+    const before = this.roles().find((role) => role.id === id)?.name.toLowerCase();
+    return this.keepRoles(projectId, this.api.updateRole(projectId, id, changes)).pipe(
+      tap((roles) => {
+        const name = roles.find((role) => role.id === id)?.name;
+        const work = this.workOf(projectId);
+        if (!name || !work) return;
+        // El servidor ya lo renombró en el equipo y las invitaciones: se refleja en lo que está a la vista.
+        const rename = <T extends { readonly role: string }>(items: readonly T[]) =>
+          items.map((item) => (item.role.toLowerCase() === before ? { ...item, role: name } : item));
+        this.store(projectId, { ...work, team: rename(work.team), invitations: rename(work.invitations) });
+      }),
+    );
+  }
+
+  private keepRoles(
+    projectId: string,
+    request: Observable<readonly ProjectRole[]>,
+  ): Observable<readonly ProjectRole[]> {
+    return request.pipe(
+      tap((list) => {
+        if (this.rolesOf()?.projectId === projectId) this.rolesOf.set({ projectId, list });
       }),
     );
   }

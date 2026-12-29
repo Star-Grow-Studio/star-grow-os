@@ -54,3 +54,47 @@
   padding: 1rem 1.5rem;
   border-top: 1px solid var(--color-border);
 }
+
+// Panel lateral: entra de derecha a izquierda y ocupa todo el alto.
+.modal-backdrop--panel {
+  justify-content: flex-end;
+  padding: 0;
+  overflow: hidden;
+  animation: panelFade 0.2s ease;
+
+  .modal-container {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    margin: 0;
+    border-width: 0 0 0 1px;
+    border-radius: 0;
+    animation: panelSlide 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .modal-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+@keyframes panelFade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes panelSlide {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-backdrop--panel,
+  .modal-backdrop--panel .modal-container {
+    animation: none;
+  }
+}

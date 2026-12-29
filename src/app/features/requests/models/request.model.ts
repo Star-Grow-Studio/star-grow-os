@@ -264,7 +264,7 @@ export const REQUEST_STATUS_MAP: Readonly<Record<RequestStatus, StatusMetadata>>
     label: 'Asignada',
     badgeVariant: 'neutral',
     icon: 'user',
-    description: 'Asignada a un colaborador técnico para su gestión.',
+    description: 'Asignada a un usuario técnico para su gestión.',
   },
   IN_PROGRESS: {
     label: 'En progreso',
