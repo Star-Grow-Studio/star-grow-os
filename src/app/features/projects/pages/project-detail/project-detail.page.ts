@@ -24,7 +24,6 @@ import {
   ProjectPhotoGalleryComponent,
 } from '../../components/project-photo-gallery/project-photo-gallery.component';
 import { PhotoMoveModalComponent } from '../../components/photo-move-modal/photo-move-modal.component';
-import { ProjectMembersModalComponent } from '../../components/project-members-modal/project-members-modal.component';
 import { ProjectLocationModalComponent } from '../../components/project-location-modal/project-location-modal.component';
 import { AreasService } from '../../services/areas.service';
 import { PermissionService } from '@core/permissions/services/permission.service';
@@ -76,7 +75,6 @@ type PendingDelete =
     ProjectPhotosDrawerComponent,
     ProjectPhotoGalleryComponent,
     PhotoMoveModalComponent,
-    ProjectMembersModalComponent,
     ProjectLocationModalComponent,
     ProjectRolesDrawerComponent,
     ProjectTeamDrawerComponent,
@@ -110,7 +108,6 @@ export class ProjectDetailPage {
   protected readonly permissions = inject(ProjectPermissionsService);
   protected readonly canAssign = inject(PermissionService).hasBackendPermission('assignments:create');
   protected readonly canManage = computed(() => this.project()?.canManage !== false);
-  protected readonly isMembersModalOpen = signal(false);
 
   protected readonly isLocationModalOpen = signal(false);
 
@@ -231,13 +228,6 @@ export class ProjectDetailPage {
     if (this.selectedPhoto()) {
       this.closePhotoLightbox();
     }
-  }
-
-  protected onMembersSaved(total: number): void {
-    this.isMembersModalOpen.set(false);
-    this.showToast(
-      total === 1 ? '1 persona tiene acceso al proyecto' : `${total} personas tienen acceso al proyecto`,
-    );
   }
 
   protected onLocationSaved(): void {

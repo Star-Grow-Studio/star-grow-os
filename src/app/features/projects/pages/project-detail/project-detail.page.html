@@ -38,7 +38,7 @@
           <span>Áreas y subáreas</span>
         </a>
 
-        @if (canManage() || permissions.canAssignMembers() || permissions.canArchive()) {
+        @if (canManage() || permissions.canArchive()) {
           <sg-dropdown panelLabel="Acciones del proyecto">
             <button
               sgDropdownTrigger
@@ -68,17 +68,6 @@
                 <button type="button" role="menuitem" class="project-menu__item" (click)="isRolesDrawerOpen.set(true)">
                   <sg-icon name="tag" [size]="16" />
                   <span>Cargos del proyecto</span>
-                </button>
-              }
-              @if (permissions.canAssignMembers()) {
-                <button
-                  type="button"
-                  role="menuitem"
-                  class="project-menu__item"
-                  (click)="isMembersModalOpen.set(true)"
-                >
-                  <sg-icon name="users" [size]="16" />
-                  <span>Asignar acceso</span>
                 </button>
               }
               @if (permissions.canArchive()) {
@@ -566,14 +555,6 @@
       <p>No pudimos cargar el proyecto.</p>
       <button type="button" class="project-detail__btn project-detail__btn--secondary" (click)="retryLoad()">Reintentar</button>
     </div>
-  }
-
-  @if (isMembersModalOpen()) {
-    <sg-project-members-modal
-      [projectId]="projectId()"
-      (closeModal)="isMembersModalOpen.set(false)"
-      (saved)="onMembersSaved($event)"
-    />
   }
 
   @if (isLocationModalOpen()) {

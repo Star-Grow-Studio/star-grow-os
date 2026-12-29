@@ -73,8 +73,6 @@ export const API_ROUTES = {
     facets: '/projects/facets',
     /** Detalle (GET), edición (PATCH) y archivado (DELETE). */
     detail: (id: string): string => `/projects/${encodeURIComponent(id)}`,
-    /** Áreas y subáreas: listado (GET) y alta (POST). */
-    members: (id: string): string => `/projects/${encodeURIComponent(id)}/members`,
 
     /** Equipo, tareas y actividad (GET). */
     work: (id: string): string => `/projects/${encodeURIComponent(id)}/work`,
