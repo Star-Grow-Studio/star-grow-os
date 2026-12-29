@@ -28,6 +28,7 @@ import {
 } from '../../models/project.rules';
 import { dateToIso, isoToDate } from '../../utils/project-dates.util';
 import { NumberFieldComponent } from '@shared/components/number-field/number-field.component';
+import { trackChanges } from '@shared/utils/unsaved-changes';
 
 /** Campos que el formulario envía al guardar. Fechas en ISO `YYYY-MM-DD`. */
 export interface ProjectEditPayload {
@@ -85,6 +86,19 @@ export class ProjectEditDrawerComponent {
     label: PROJECT_STATUS_LABELS[value],
   }));
 
+  private readonly changes = trackChanges(() => [
+    this.code(),
+    this.name(),
+    this.client(),
+    this.owner(),
+    this.ownerEmail(),
+    this.status(),
+    this.progress(),
+    this.startDate(),
+    this.endDate(),
+    this.description(),
+  ], () => this.isOpen());
+
   constructor() {
     // Rellena el formulario al abrir el drawer o al cambiar de proyecto, no en cada
     // actualización del proyecto (para no pisar lo que el usuario esté escribiendo).
@@ -102,6 +116,7 @@ export class ProjectEditDrawerComponent {
       this.endDate.set(p.endDate || '');
       this.description.set(p.description || '');
       this.validationError.set(null);
+      this.changes.start();
     });
   }
 
@@ -120,7 +135,7 @@ export class ProjectEditDrawerComponent {
   }
 
   protected onClose(): void {
-    if (!this.isSaving()) this.closeDrawer.emit();
+    if (!this.isSaving()) this.changes.leave(() => this.closeDrawer.emit());
   }
 
   protected onSave(): void {

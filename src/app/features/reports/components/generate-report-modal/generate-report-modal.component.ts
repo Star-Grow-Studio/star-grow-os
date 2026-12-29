@@ -5,6 +5,7 @@ import {
   input,
   output,
   signal,
+  effect,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -19,6 +20,7 @@ import type {
 import { REPORT_TYPE_MAP } from '../../models/report.model';
 import { DateFieldComponent, toIsoDate } from '@shared/components/date-field/date-field.component';
 import { ButtonComponent } from '@shared/components/button/button.component';
+import { trackChanges } from '@shared/utils/unsaved-changes';
 
 function daysAgo(days: number): string {
   const date = new Date();
@@ -60,6 +62,24 @@ export class GenerateReportModalComponent {
     { value: 'null', label: 'Consolidado Multi-Proyecto' },
     ...this.projects(),
   ]);
+
+  private readonly changes = trackChanges(() => [
+    this.title(),
+    this.selectedType(),
+    this.selectedProjectId(),
+    this.periodStart(),
+    this.periodEnd(),
+    this.format(),
+  ], () => this.isOpen());
+
+  constructor() {
+    effect(() => {
+      if (!this.isOpen()) return;
+      this.title.set('');
+      this.errorMessage.set('');
+      this.changes.start();
+    });
+  }
 
   getTypeDescription(type: ReportType): string {
     return REPORT_TYPE_MAP[type]?.description ?? '';
@@ -104,6 +124,6 @@ export class GenerateReportModalComponent {
   }
 
   onClose(): void {
-    this.close.emit();
+    this.changes.leave(() => this.close.emit());
   }
 }

@@ -4,6 +4,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, input, output, sign
 import { ProjectMembersService, type ProjectMember } from '../../services/project-members.service';
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
+import { trackChanges } from '@shared/utils/unsaved-changes';
 
 /** Elige quién ve el proyecto. Se crea al abrir y se destruye al cerrar. */
 @Component({
@@ -27,11 +28,14 @@ export class ProjectMembersModalComponent implements OnInit {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
+  private readonly changes = trackChanges(() => [...this.selected()].sort());
+
   ngOnInit(): void {
     this.service.list(this.projectId()).subscribe({
       next: (members) => {
         this.members.set(members);
         this.selected.set(new Set(members.filter((c) => c.assigned).map((c) => c.userId)));
+        this.changes.start();
       },
       error: () => this.error.set('No pudimos cargar las personas.'),
     });
@@ -46,7 +50,7 @@ export class ProjectMembersModalComponent implements OnInit {
   }
 
   protected cancel(): void {
-    if (!this.busy()) this.closeModal.emit();
+    if (!this.busy()) this.changes.leave(() => this.closeModal.emit());
   }
 
   protected save(): void {

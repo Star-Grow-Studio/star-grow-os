@@ -12,7 +12,7 @@ import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 
-import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confirm-dialog.component';
+import { trackChanges } from '@shared/utils/unsaved-changes';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import {
   DateRangePickerComponent,
@@ -33,7 +33,6 @@ import type { GeoPoint } from '@shared/components/location-picker/map-math';
 import { ProjectPhotosService } from '../../services/project-photos.service';
 import { ProjectsService } from '../../services/projects.service';
 import type { CreateProjectPhotoDto, ProjectStatus } from '../../models/project.model';
-import { applyPhotosUploadedActivity } from '../../utils/project-mutations.util';
 import { dateToIso, isoToDate, todayIso } from '../../utils/project-dates.util';
 import { projectErrorMessage } from '../../utils/project-errors.util';
 
@@ -77,7 +76,6 @@ interface UploadedProjectPhotoItem {
     FormsModule,
     RouterLink,
     IconComponent,
-    ConfirmDialogComponent,
     DateRangePickerComponent,
     SelectComponent,
     LocationPickerComponent,
@@ -179,9 +177,7 @@ export class ProjectNewPage implements AfterViewInit {
         this.location()
       ),
   );
-  protected readonly leaveRequest = signal<((leave: boolean) => void) | null>(null);
-  /** Tras guardar (o descartar) ya no hay nada que proteger. */
-  private leaveAllowed = false;
+  private readonly changes = trackChanges(() => this.hasUnsavedChanges());
 
   protected readonly formError = signal<string | null>(null);
   protected readonly isSubmitting = signal(false);
@@ -195,6 +191,7 @@ export class ProjectNewPage implements AfterViewInit {
     { value: 'not_started', label: 'Sin iniciar' },
   ];
   constructor() {
+    this.changes.start();
     this.projectsService.loadOverview();
     // Rellena el código mientras el usuario no lo haya tocado.
     effect(() => {
@@ -206,20 +203,6 @@ export class ProjectNewPage implements AfterViewInit {
   ngAfterViewInit(): void {
     // El primer dato que se pide es el nombre: el foco ya está donde hay que escribir.
     this.document.getElementById(FIELD_IDS.name)?.focus();
-  }
-
-  /**
-   * Guard de salida: si hay datos sin guardar, pregunta antes de perderlos. Lo usa la ruta
-   * (`canDeactivate`), por lo que cubre Cancelar, el breadcrumb, el menú y el botón Atrás.
-   */
-  canLeave(): boolean | Promise<boolean> {
-    if (this.leaveAllowed || !this.hasUnsavedChanges()) return true;
-    return new Promise<boolean>((resolve) => this.leaveRequest.set(resolve));
-  }
-
-  protected resolveLeave(leave: boolean): void {
-    this.leaveRequest()?.(leave);
-    this.leaveRequest.set(null);
   }
 
   protected onCodeChanged(value: string): void {
@@ -336,7 +319,7 @@ export class ProjectNewPage implements AfterViewInit {
       .subscribe({
         // El proyecto ya existe: aunque alguna foto falle, se continúa al detalle y se avisa.
         next: (created) => {
-          this.leaveAllowed = true;
+          this.changes.discard();
           this.saveLocation(created.id);
         },
         error: (error) => {
@@ -388,12 +371,7 @@ export class ProjectNewPage implements AfterViewInit {
       imageUrl: p.previewUrl,
       fileName: p.name,
     }));
-    this.photosService.upload(projectId, dtos).subscribe(({ uploaded, failed }) => {
-      if (uploaded.length > 0) {
-        this.projectsService.mutateProject(projectId, (current) =>
-          applyPhotosUploadedActivity(current, uploaded),
-        );
-      }
+    this.photosService.upload(projectId, dtos).subscribe(({ failed }) => {
       if (failed.length > 0) {
         const detail = failed.map((f) => `«${f.fileName}»: ${f.message}`).join(' · ');
         this.notifications.warning(

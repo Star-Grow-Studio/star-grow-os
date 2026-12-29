@@ -9,7 +9,7 @@
         class="btn-close"
         variant="ghost"
         size="sm"
-        (click)="closeModal.emit()"
+        (click)="close()"
         ariaLabel="Cerrar modal"
         iconStart="x"
       />
@@ -52,7 +52,7 @@
       </div>
 
       <footer class="modal-footer">
-        <sg-button class="btn btn--secondary" variant="secondary" (click)="closeModal.emit()"
+        <sg-button class="btn btn--secondary" variant="secondary" (click)="close()"
           >Volver</sg-button
         >
         <sg-button class="btn btn--primary" type="submit">Confirmar finalización</sg-button>

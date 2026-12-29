@@ -17,6 +17,8 @@ export interface AreaRecord extends AreaEntity {
   readonly photosCount: number;
   readonly assignmentsCount: number;
   readonly tasksCount: number;
+  /** Imagen que identifica el área (URL temporal), si tiene. */
+  readonly imageUrl?: string | null;
 }
 
 /**

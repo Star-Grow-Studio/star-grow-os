@@ -20,7 +20,7 @@
           </div>
           <div class="task-drawer__title-group">
             <h2 id="task-drawer-title" class="task-drawer__title">
-              Crear tareas para el proyecto
+              {{ isEditing() ? 'Editar actividad' : 'Crear actividades para el proyecto' }}
             </h2>
             <p class="task-drawer__subtitle">
               {{ project().code }} · {{ project().name }}
@@ -32,7 +32,7 @@
           type="button"
           class="task-drawer__close-btn"
           (click)="onClose()"
-          aria-label="Cerrar panel de tareas"
+          aria-label="Cerrar panel de actividades"
         >
           <sg-icon name="x" [size]="18" />
         </button>
@@ -40,7 +40,7 @@
 
       <!-- Scrollable Body -->
       <form id="project-tasks-form" class="task-drawer__body" (ngSubmit)="onSubmit()">
-        @if (errorMessage(); as error) {
+        @if (errorMessage() ?? saveError(); as error) {
           <div class="task-drawer__alert" role="alert">
             <sg-icon name="alert-circle" [size]="16" />
             <span>{{ error }}</span>
@@ -49,10 +49,10 @@
 
         <!-- Queued Tasks List (if user added multiple) -->
         @if (draftTasks().length > 0) {
-          <section class="task-queue" aria-label="Tareas listas para crear">
+          <section class="task-queue" aria-label="Actividades listas para crear">
             <div class="task-queue__header">
               <span class="task-queue__title">
-                Tareas por guardar
+                Actividades por guardar
               </span>
               <span class="task-queue__count">{{ draftTasks().length }}</span>
             </div>
@@ -84,7 +84,7 @@
                     type="button"
                     class="task-queue-item__remove"
                     (click)="removeDraft(item.id)"
-                    [attr.aria-label]="'Quitar tarea ' + item.dto.name"
+                    [attr.aria-label]="'Quitar actividad ' + item.dto.name"
                   >
                     <sg-icon name="trash" [size]="15" />
                   </button>
@@ -98,7 +98,7 @@
         <section class="task-composer">
           <div class="task-composer__field">
             <label for="project-task-name" class="task-composer__label">
-              Nombre de la tarea <span class="task-composer__required">*</span>
+              Nombre de la actividad <span class="task-composer__required">*</span>
             </label>
             <input
               #taskNameInput
@@ -115,7 +115,7 @@
           </div>
 
           <!-- Starter Suggestions (visible when empty) -->
-          @if (taskName().trim().length === 0 && draftTasks().length === 0) {
+          @if (!isEditing() && taskName().trim().length === 0 && draftTasks().length === 0) {
             <div class="task-suggestions">
               <span class="task-suggestions__label">Sugerencias rápidas:</span>
               <div class="task-suggestions__chips">
@@ -136,9 +136,6 @@
           <!-- Responsable & Área -->
           <div class="task-composer__grid">
             <div class="task-composer__field">
-              @if (directoryState() === 'loading') {
-                <div class="sg-skeleton-stack" role="status" aria-label="Cargando colaboradores"><sg-skeleton width="6rem" height="0.85rem" /><sg-skeleton width="100%" height="2.625rem" radius="var(--radius-base)" /></div>
-              } @else {
                 <sg-select
                   label="Responsable"
                   [options]="assigneeOptions()"
@@ -146,7 +143,6 @@
                   [hint]="assigneeHint()"
                   (valueChange)="assignee.set($event)"
                 />
-              }
             </div>
 
             <div class="task-composer__field">
@@ -183,7 +179,7 @@
 
             <div class="task-composer__field">
               <span class="task-composer__label">Prioridad</span>
-              <div class="segmented-pills" role="radiogroup" aria-label="Prioridad de la tarea">
+              <div class="segmented-pills" role="radiogroup" aria-label="Prioridad de la actividad">
                 @for (opt of priorityOptions; track opt.value) {
                   <button
                     type="button"
@@ -201,8 +197,8 @@
 
           <!-- Estado inicial -->
           <div class="task-composer__field">
-            <span class="task-composer__label">Estado inicial</span>
-            <div class="segmented-pills" role="radiogroup" aria-label="Estado inicial de la tarea">
+            <span class="task-composer__label">{{ isEditing() ? 'Estado' : 'Estado inicial' }}</span>
+            <div class="segmented-pills" role="radiogroup" aria-label="Estado de la actividad">
               @for (opt of statusOptions; track opt.value) {
                 <button
                   type="button"
@@ -253,14 +249,16 @@
           }
 
           <!-- Batch Add Action -->
-          <button
-            type="button"
-            class="task-composer__add-another"
-            (click)="addAnotherToQueue()"
-          >
-            <sg-icon name="plus" [size]="15" />
-            <span>Agregar otra tarea a la lista</span>
-          </button>
+          @if (!isEditing()) {
+            <button
+              type="button"
+              class="task-composer__add-another"
+              (click)="addAnotherToQueue()"
+            >
+              <sg-icon name="plus" [size]="15" />
+              <span>Agregar otra actividad a la lista</span>
+            </button>
+          }
         </section>
       </form>
 
@@ -277,6 +275,7 @@
         <button
           type="submit"
           form="project-tasks-form"
+          [disabled]="saving()"
           class="task-drawer__btn task-drawer__btn--primary"
         >
           <sg-icon name="check" [size]="16" />

@@ -28,6 +28,7 @@ import {
   type PlatformPlan,
 } from '../../../../models/platform-plan.model';
 import { PlansApi } from '../../../../services/plans-api';
+import { trackChanges } from '@shared/utils/unsaved-changes';
 
 const DEFAULT_MAX_USERS = 25;
 const DEFAULT_MAX_PROJECTS = 50;
@@ -286,6 +287,8 @@ export class PlanFormModalComponent {
       (!this.needsRemovalConfirm() || this.confirmRemoval()),
   );
 
+  private readonly changes = trackChanges(() => [this.form.getRawValue(), this.selectedModuleCodes()], () => this.isOpen());
+
   constructor() {
     effect(() => {
       if (!this.isOpen()) {
@@ -316,6 +319,7 @@ export class PlanFormModalComponent {
         });
         this.selectedModuleCodes.set([]);
       }
+      this.changes.start();
     });
   }
 
@@ -342,7 +346,7 @@ export class PlanFormModalComponent {
       return;
     }
 
-    this.closed.emit();
+    this.changes.leave(() => this.closed.emit());
   }
 
   protected async submit(): Promise<void> {

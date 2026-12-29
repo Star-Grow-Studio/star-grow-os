@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output, signal } from '@angu
 
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
+import { trackChanges } from '@shared/utils/unsaved-changes';
 
 /**
  * Pide la observación obligatoria del cierre: el colaborador elige un comentario
@@ -25,6 +26,16 @@ export class CompleteModalComponent {
 
   protected readonly comment = signal('');
   protected readonly errorMessage = signal<string | null>(null);
+
+  private readonly changes = trackChanges(() => this.comment());
+
+  constructor() {
+    this.changes.start();
+  }
+
+  protected close(): void {
+    this.changes.leave(() => this.closeModal.emit());
+  }
 
   protected pick(text: string): void {
     this.comment.set(text);

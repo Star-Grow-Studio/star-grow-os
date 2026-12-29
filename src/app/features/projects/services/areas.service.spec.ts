@@ -58,6 +58,22 @@ describe('AreasService', () => {
     expect(service.getAreaById('b')).toBeUndefined();
   });
 
+  it('pone y quita la imagen del área', () => {
+    const image = new Blob(['x'], { type: 'image/webp' });
+    service.setImage('p-1', 's', image).subscribe();
+    const put = http.expectOne('/projects/p-1/areas/s/image');
+    expect(put.request.method).toBe('PUT');
+    expect((put.request.body as FormData).get('file')).toBeInstanceOf(Blob);
+    put.flush({ ...area('s', 'Lobby', 'a'), imageUrl: 'files/f-1/content' });
+    expect(service.getAreaById('s')?.imageUrl).toBe('files/f-1/content');
+
+    service.removeImage('p-1', 's').subscribe();
+    const remove = http.expectOne('/projects/p-1/areas/s/image');
+    expect(remove.request.method).toBe('DELETE');
+    remove.flush({ ...area('s', 'Lobby', 'a'), imageUrl: null });
+    expect(service.getAreaById('s')?.imageUrl).toBeNull();
+  });
+
   it('bloquea el borrado de un área con subáreas', () => {
     expect(service.checkDependencies('a')).toMatchObject({ canDelete: false, subareasCount: 1 });
     expect(service.checkDependencies('s').canDelete).toBe(true);

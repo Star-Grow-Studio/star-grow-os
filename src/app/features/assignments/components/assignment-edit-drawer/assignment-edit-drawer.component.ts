@@ -22,6 +22,7 @@ import {
   type Assignee,
 } from '../../services/assignments-api.service';
 import type { AssignmentPriority } from '../../models/assignment.model';
+import { trackChanges } from '@shared/utils/unsaved-changes';
 
 /** Campos que el cajón envía al guardar. Fechas en ISO `YYYY-MM-DD`. */
 export interface AssignmentEditPayload {
@@ -101,6 +102,16 @@ export class AssignmentEditDrawerComponent {
   /** Para rellenar solo al abrir: un refresco en vivo no debe pisar lo que se escribe. */
   private wasOpen = false;
 
+  private readonly changes = trackChanges(() => [
+    this.title(),
+    this.description(),
+    this.assigneeId(),
+    this.priority(),
+    this.startDate(),
+    this.dueDate(),
+    this.estimatedMinutes(),
+  ], () => this.isOpen());
+
   constructor() {
     effect(() => {
       const open = this.isOpen();
@@ -114,6 +125,7 @@ export class AssignmentEditDrawerComponent {
         this.dueDate.set(item.dueDate);
         this.estimatedMinutes.set(item.estimatedMinutes);
         this.validationError.set(null);
+        this.changes.start();
         this.loadAssignees();
       }
       this.wasOpen = open;
@@ -139,7 +151,7 @@ export class AssignmentEditDrawerComponent {
   }
 
   protected onClose(): void {
-    if (!this.isSaving()) this.closeDrawer.emit();
+    if (!this.isSaving()) this.changes.leave(() => this.closeDrawer.emit());
   }
 
   protected onSave(): void {

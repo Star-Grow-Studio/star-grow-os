@@ -12,8 +12,15 @@ import type {
   ProjectsSummary,
   UpdateProjectInput,
 } from '../../models/project.model';
-import type { ProjectPhoto } from '../../models/project.model';
+import type {
+  CreateProjectTaskDto,
+  ProjectPhoto,
+  ProjectRole,
+  ProjectWork,
+  SaveProjectTeamMemberDto,
+} from '../../models/project.model';
 import { ProjectPhotosApi, type PhotoUpload } from '../project-photos-api';
+import { ProjectWorkApi, type LegacyWork, type TeamInvitationDto, type TeamInvitationResult } from '../project-work-api';
 import { ProjectsApi } from '../projects-api';
 
 /** Almacenamiento en memoria para los tests (sustituye a `StorageService`). */
@@ -169,5 +176,83 @@ export class FakePhotosApi extends ProjectPhotosApi {
     this.removed.push(photoId);
     this.stored = this.stored.filter((p) => p.id !== photoId);
     return of(undefined);
+  }
+}
+
+/** `ProjectWorkApi` controlable: responde con `work` y guarda lo que recibe. */
+export class FakeWorkApi extends ProjectWorkApi {
+  work: ProjectWork = { team: [], invitations: [], tasks: [], activities: [] };
+  roleList: ProjectRole[] = [];
+  imported: { projectId: string; legacy: LegacyWork }[] = [];
+  savedTeams: (readonly SaveProjectTeamMemberDto[])[] = [];
+  created: CreateProjectTaskDto[] = [];
+  updated: { taskId: string; task: CreateProjectTaskDto }[] = [];
+  failWith: AppError | null = null;
+
+  private respond(change: () => void = () => undefined): Observable<ProjectWork> {
+    if (this.failWith) return throwError(() => this.failWith);
+    change();
+    return of(this.work);
+  }
+
+  override load(): Observable<ProjectWork> {
+    return of(this.work);
+  }
+
+  override importLegacy(projectId: string, legacy: LegacyWork): Observable<ProjectWork> {
+    return this.respond(() => this.imported.push({ projectId, legacy }));
+  }
+
+  override saveTeam(_projectId: string, members: readonly SaveProjectTeamMemberDto[]): Observable<ProjectWork> {
+    return this.respond(() => this.savedTeams.push(members));
+  }
+
+  override invite(_projectId: string, { email, role }: TeamInvitationDto): Observable<TeamInvitationResult> {
+    if (this.failWith) return throwError(() => this.failWith);
+    this.work = { ...this.work, invitations: [...this.work.invitations, { id: 'i-1', email, role, expired: false }] };
+    return of({ work: this.work, emailSent: true });
+  }
+
+  override resendInvitation(): Observable<boolean> {
+    return of(true);
+  }
+
+  override removeInvitation(_projectId: string, id: string): Observable<ProjectWork> {
+    return this.respond(() => {
+      this.work = { ...this.work, invitations: this.work.invitations.filter((i) => i.id !== id) };
+    });
+  }
+
+  override createTasks(_projectId: string, tasks: readonly CreateProjectTaskDto[]): Observable<ProjectWork> {
+    return this.respond(() => this.created.push(...tasks));
+  }
+
+  override updateTask(_projectId: string, taskId: string, task: CreateProjectTaskDto): Observable<ProjectWork> {
+    return this.respond(() => {
+      this.updated.push({ taskId, task });
+      this.work = {
+        ...this.work,
+        tasks: this.work.tasks.map((t) => (t.id === taskId ? { ...t, name: task.name, status: task.status } : t)),
+      };
+    });
+  }
+
+  override removeTask(_projectId: string, taskId: string): Observable<ProjectWork> {
+    return this.respond(() => {
+      this.work = { ...this.work, tasks: this.work.tasks.filter((t) => t.id !== taskId) };
+    });
+  }
+
+  override roles(): Observable<readonly ProjectRole[]> {
+    return of(this.roleList);
+  }
+
+  override createRole(name: string): Observable<ProjectRole> {
+    if (this.failWith) return throwError(() => this.failWith);
+    return of({ id: `r-${name}`, name, active: true });
+  }
+
+  override updateRole(id: string, changes: { name?: string; active?: boolean }): Observable<ProjectRole> {
+    return of({ ...this.roleList.find((r) => r.id === id)!, ...changes });
   }
 }

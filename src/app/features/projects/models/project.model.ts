@@ -24,6 +24,8 @@ export interface ProjectTask {
   readonly id: string;
   readonly name: string;
   readonly assignee: string;
+  /** Integrante del equipo responsable; sin él, la tarea está sin asignar. */
+  readonly memberId?: string;
   readonly dueDate: string;
   readonly dueDateIso?: string;
   readonly status: ProjectTaskStatus;
@@ -34,9 +36,14 @@ export interface ProjectTask {
   readonly estimatedMinutes?: number;
 }
 
+/** Datos del formulario de una tarea, al crearla o al editarla. */
 export interface CreateProjectTaskDto {
   readonly name: string;
+  /** Nombre a mostrar; quien manda es `memberId` o `userId`. */
   readonly assignee: string;
+  readonly memberId?: string;
+  /** Usuario que aún no está en el equipo: se incorpora al asignarle la tarea. */
+  readonly userId?: string;
   readonly dueDateIso: string;
   readonly status: ProjectTaskStatus;
   readonly description?: string;
@@ -72,6 +79,8 @@ export interface CreateProjectPhotoDto {
 
 export interface ProjectTeamMember {
   readonly id: string;
+  /** Sin él, es una persona externa sin cuenta. */
+  readonly userId?: string;
   readonly name: string;
   readonly initials: string;
   readonly role: string;
@@ -81,6 +90,9 @@ export interface ProjectTeamMember {
 }
 
 export interface SaveProjectTeamMemberDto {
+  /** Integrante que ya estaba. */
+  readonly id?: string;
+  readonly userId?: string;
   readonly name: string;
   readonly role: string;
 }
@@ -89,7 +101,30 @@ export interface ProjectActivityEvent {
   readonly id: string;
   readonly title: string;
   readonly detail: string;
-  readonly type: 'photo' | 'task_completed' | 'assignment';
+  readonly type: 'photo' | 'task_completed' | 'task_updated' | 'assignment';
+}
+
+/** Persona invitada por correo. No es del equipo hasta que acepta. */
+export interface ProjectTeamInvitation {
+  readonly id: string;
+  readonly email: string;
+  readonly role: string;
+  readonly expired: boolean;
+}
+
+/** Tipo de colaborador con el que se arma el equipo de un proyecto. No da permisos. */
+export interface ProjectRole {
+  readonly id: string;
+  readonly name: string;
+  readonly active: boolean;
+}
+
+/** Lo que se gestiona dentro de un proyecto, además de sus datos, áreas y fotos. */
+export interface ProjectWork {
+  readonly team: readonly ProjectTeamMember[];
+  readonly invitations: readonly ProjectTeamInvitation[];
+  readonly tasks: readonly ProjectTask[];
+  readonly activities: readonly ProjectActivityEvent[];
 }
 
 export interface ProjectItem {
@@ -116,23 +151,9 @@ export interface ProjectItem {
   readonly tasks?: readonly ProjectTask[];
   readonly photos?: readonly ProjectPhoto[];
   readonly team?: readonly ProjectTeamMember[];
+  readonly invitations?: readonly ProjectTeamInvitation[];
   readonly activities?: readonly ProjectActivityEvent[];
 }
-
-/**
- * Datos del proyecto que `api-stos` todavía no gestiona. Viven en el cliente
- * (por id) hasta que sus módulos se migren al backend.
- */
-export type ProjectExtras = Pick<
-  ProjectItem,
-  | 'tasksTotal'
-  | 'tasksCompleted'
-  | 'tasksInProgress'
-  | 'tasksPending'
-  | 'tasks'
-  | 'team'
-  | 'activities'
->;
 
 // ── Contrato del CRUD ────────────────────────────────────────────────────────
 

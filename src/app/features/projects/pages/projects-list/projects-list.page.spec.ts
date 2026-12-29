@@ -5,11 +5,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { StorageService } from '@core/storage';
 
 import { ProjectPhotosApi } from '../../services/project-photos-api';
+import { ProjectWorkApi } from '../../services/project-work-api';
 import { ProjectsApi } from '../../services/projects-api';
 import { ProjectsService } from '../../services/projects.service';
 import {
   FakePhotosApi,
   FakeProjectsApi,
+  FakeWorkApi,
   MemoryStorage,
   appError,
   makeProject,
@@ -38,6 +40,7 @@ describe('ProjectsListPage: estados sin filas', () => {
         provideRouter([]),
         { provide: ProjectsApi, useValue: api },
         { provide: ProjectPhotosApi, useValue: new FakePhotosApi() },
+        { provide: ProjectWorkApi, useValue: new FakeWorkApi() },
         { provide: StorageService, useValue: new MemoryStorage() },
       ],
     });

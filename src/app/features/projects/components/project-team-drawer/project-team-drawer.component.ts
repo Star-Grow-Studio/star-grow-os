@@ -8,23 +8,33 @@ import {
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
+import type { Observable } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
+import { PermissionService } from '@core/permissions/services/permission.service';
+import type { AppError } from '@shared/models/app-error.model';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 import { SelectComponent, type SelectOption } from '@shared/components/select/select.component';
-import type { ProjectItem, SaveProjectTeamMemberDto } from '../../models/project.model';
+import { trackChanges } from '@shared/utils/unsaved-changes';
+import type { ProjectItem, ProjectTeamInvitation, SaveProjectTeamMemberDto } from '../../models/project.model';
+import { ProjectWorkService } from '../../services/project-work.service';
 import {
   ProjectTeamDirectoryService,
   type TeamDirectoryPerson,
 } from '../../services/project-team-directory.service';
-import { TEAM_AVATAR_PALETTE } from '../../utils/project-mutations.util';
+import { TEAM_AVATAR_PALETTE, extractInitials } from '../../utils/project-work.util';
+import { ProjectInviteFormComponent } from '../project-invite-form/project-invite-form.component';
+import { ProjectRolesPanelComponent } from '../project-roles-panel/project-roles-panel.component';
 import { SheetDragDirective } from '@shared/directives/sheet-drag.directive';
 
 interface DirectoryPerson {
   readonly id: string;
+  /** Sin él, es una persona externa sin cuenta. */
+  readonly userId?: string;
   readonly name: string;
   readonly initials: string;
   readonly defaultRole: string;
@@ -33,6 +43,8 @@ interface DirectoryPerson {
 }
 
 interface RosterMemberItem extends DirectoryPerson {
+  /** Ya estaba en el equipo. */
+  readonly memberId?: string;
   readonly selected: boolean;
   readonly assignedRole: string;
   readonly taskCount: number;
@@ -41,30 +53,26 @@ interface RosterMemberItem extends DirectoryPerson {
 /** Ciclo de vida del directorio real (`GET /users`). */
 type DirectoryState = 'idle' | 'loading' | 'ready' | 'error';
 
-const PROJECT_ROLES: readonly string[] = [
-  'Responsable del proyecto',
-  'Coordinación técnica',
-  'Supervisión de obra',
-  'Residente de obra',
-  'Seguridad y SST',
-  'Control de calidad',
-  'Especialista técnico',
-  'Colaborador de campo',
-];
+const OWNER_ROLE = 'Responsable del proyecto';
 
 @Component({
   selector: 'sg-project-team-drawer',
   standalone: true,
-  imports: [SkeletonComponent, SheetDragDirective, CommonModule, FormsModule, IconComponent, SelectComponent],
+  imports: [SkeletonComponent, SheetDragDirective, CommonModule, FormsModule, IconComponent, SelectComponent, ProjectInviteFormComponent, ProjectRolesPanelComponent],
   templateUrl: './project-team-drawer.component.html',
   styleUrl: './project-team-drawer.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProjectTeamDrawerComponent {
   private readonly directoryService = inject(ProjectTeamDirectoryService);
+  private readonly work = inject(ProjectWorkService);
+  protected readonly canInvite = inject(PermissionService).hasBackendPermission('users:create');
 
   readonly isOpen = input<boolean>(false);
   readonly project = input.required<ProjectItem>();
+  /** Guardando en el servidor. */
+  readonly saving = input(false);
+  readonly saveError = input<string | null>(null);
 
   readonly closeDrawer = output<void>();
   readonly teamSaved = output<readonly SaveProjectTeamMemberDto[]>();
@@ -77,15 +85,25 @@ export class ProjectTeamDrawerComponent {
 
   protected readonly searchQuery = signal('');
   protected readonly roster = signal<readonly RosterMemberItem[]>([]);
-  protected readonly isAddingCustom = signal(false);
-  protected readonly customName = signal('');
-  protected readonly customRole = signal('Colaborador de campo');
-  protected readonly customError = signal<string | null>(null);
+  protected readonly isInviting = signal(false);
+  protected readonly inviteEmail = signal('');
+  protected readonly inviteError = signal<string | null>(null);
+  protected readonly inviteNotice = signal<string | null>(null);
+  /** Reenviando o retirando una invitación. */
+  protected readonly inviteBusy = signal(false);
 
-  protected readonly roleSelectOptions: readonly SelectOption[] = PROJECT_ROLES.map((role) => ({
-    value: role,
-    label: role,
-  }));
+  /** Muestra la administración de tipos en lugar de la lista de personas. */
+  protected readonly managingRoles = signal(false);
+  protected readonly roleSelectOptions = computed<readonly SelectOption[]>(() =>
+    this.work.activeRoles().map(({ name }) => ({ value: name, label: name })),
+  );
+
+  private readonly changes = trackChanges(() => [
+    this.roster()
+      .filter((m) => m.selected)
+      .map((m) => [m.id, m.assignedRole]),
+    this.inviteEmail(),
+  ], () => this.isOpen());
 
   protected readonly isManagingExisting = computed<boolean>(
     () => (this.project().team ?? []).length > 0,
@@ -113,9 +131,15 @@ export class ProjectTeamDrawerComponent {
     // El directorio se pide en cada apertura; si falló, el cierre deja 'idle' para reintentar.
     effect(() => {
       if (this.isOpen()) {
-        if (this.directoryState() === 'idle') this.loadDirectory();
-      } else if (this.directoryState() !== 'idle') {
-        this.directoryState.set('idle');
+        if (this.directoryState() === 'idle') {
+          this.loadDirectory();
+          // Si falla, se puede guardar con los roles que ya tiene el equipo.
+          this.work.loadRoles().subscribe({ error: () => undefined });
+        }
+      } else {
+        if (this.directoryState() !== 'idle') this.directoryState.set('idle');
+        this.managingRoles.set(false);
+        this.inviteNotice.set(null);
       }
     });
 
@@ -123,10 +147,12 @@ export class ProjectTeamDrawerComponent {
     effect(() => {
       if (!this.isOpen()) {
         this.rosterDirty = false;
+        untracked(() => this.resetInvite());
         return;
       }
       if (this.rosterDirty) return;
       this.initializeRoster();
+      this.changes.start();
     });
   }
 
@@ -138,7 +164,7 @@ export class ProjectTeamDrawerComponent {
   }
 
   protected onClose(): void {
-    this.closeDrawer.emit();
+    if (!this.saving()) this.changes.leave(() => this.closeDrawer.emit());
   }
 
   protected toggleMember(memberId: string): void {
@@ -156,50 +182,56 @@ export class ProjectTeamDrawerComponent {
   }
 
   protected getRoleOptionsFor(currentRole: string): readonly SelectOption[] {
-    if (PROJECT_ROLES.includes(currentRole)) {
-      return this.roleSelectOptions;
-    }
-    return [{ value: currentRole, label: currentRole }, ...this.roleSelectOptions];
+    const options = this.roleSelectOptions();
+    return !currentRole || options.some((o) => o.value === currentRole)
+      ? options
+      : [{ value: currentRole, label: currentRole }, ...options];
   }
 
-  protected toggleCustomForm(): void {
-    this.isAddingCustom.update((curr) => !curr);
-    this.customError.set(null);
+  /** Quien tiene el tipo renombrado en esta lista sin guardar pasa al nombre nuevo. */
+  protected onRoleRenamed({ from, to }: { readonly from: string; readonly to: string }): void {
+    this.roster.update((list) => list.map((m) => (m.assignedRole === from ? { ...m, assignedRole: to } : m)));
   }
 
-  protected addCustomMember(): void {
-    const name = this.customName().trim();
-    if (!name) {
-      this.customError.set('Ingresa el nombre del colaborador.');
-      return;
-    }
-    this.rosterDirty = true;
+  protected toggleInvite(): void {
+    const opening = !this.isInviting();
+    this.resetInvite();
+    this.inviteNotice.set(null);
+    this.isInviting.set(opening);
+  }
 
-    const exists = this.roster().find((m) => m.name.toLowerCase() === name.toLowerCase());
-    if (exists) {
-      this.roster.update((list) =>
-        list.map((m) =>
-          m.id === exists.id ? { ...m, selected: true, assignedRole: this.customRole() } : m,
-        ),
-      );
-      this.resetCustomForm();
-      return;
-    }
+  protected onInviteSent(notice: string): void {
+    this.resetInvite();
+    this.inviteNotice.set(notice);
+  }
 
-    const newItem: RosterMemberItem = {
-      id: `custom-${Date.now()}`,
-      name,
-      initials: this.extractInitials(name),
-      defaultRole: this.customRole(),
-      assignedRole: this.customRole(),
-      colorBg: '#f3f2fe',
-      colorText: '#6155e5',
-      selected: true,
-      taskCount: 0,
-    };
+  protected resendInvite({ id, email }: ProjectTeamInvitation): void {
+    this.runInvite(this.work.resendInvitation(this.project().id, id), (sent) =>
+      this.inviteNotice.set(sent ? `Invitación reenviada a ${email}.` : `No se pudo enviar el correo a ${email}.`),
+    );
+  }
 
-    this.roster.update((list) => [newItem, ...list]);
-    this.resetCustomForm();
+  protected removeInvite({ id, email }: ProjectTeamInvitation): void {
+    this.runInvite(this.work.removeInvitation(this.project().id, id), () =>
+      this.inviteNotice.set(`${email} ya no entrará a este proyecto.`),
+    );
+  }
+
+  private runInvite<T>(request: Observable<T>, done: (result: T) => void): void {
+    if (this.inviteBusy()) return;
+    this.inviteBusy.set(true);
+    this.inviteError.set(null);
+    this.inviteNotice.set(null);
+    request.subscribe({
+      next: (result) => {
+        this.inviteBusy.set(false);
+        done(result);
+      },
+      error: (error: AppError) => {
+        this.inviteBusy.set(false);
+        this.inviteError.set(error.userMessage || 'No se pudo completar. Inténtalo de nuevo.');
+      },
+    });
   }
 
   protected clearSearch(): void {
@@ -212,15 +244,17 @@ export class ProjectTeamDrawerComponent {
   }
 
   protected onSave(): void {
-    const selectedMembers: SaveProjectTeamMemberDto[] = this.roster()
-      .filter((m) => m.selected)
-      .map((m) => ({
-        name: m.name,
-        role: m.assignedRole,
-      }));
-
-    this.teamSaved.emit(selectedMembers);
-    this.onClose();
+    if (this.saving()) return;
+    // Un correo escrito y sin enviar se perdería al guardar.
+    if (this.inviteEmail().trim()) {
+      return this.inviteError.set('Envía la invitación o cancélala antes de guardar el equipo.');
+    }
+    // Quien abre el drawer lo cierra cuando el servidor confirma; si falla, no se pierde nada.
+    this.teamSaved.emit(
+      this.roster()
+        .filter((m) => m.selected)
+        .map((m) => ({ id: m.memberId, userId: m.userId, name: m.name, role: m.assignedRole })),
+    );
   }
 
   protected isProjectOwner(name: string): boolean {
@@ -231,14 +265,19 @@ export class ProjectTeamDrawerComponent {
   private initializeRoster(): void {
     const p = this.project();
     const existingTeam = p.team ?? [];
-    const seen = new Set<string>();
+    // Una cuenta se reconoce por su id; una persona externa, por su nombre.
+    const seenUsers = new Set<string>();
+    const seenNames = new Set<string>();
     const items: RosterMemberItem[] = [];
 
     // 1. Incluir miembros ya asignados primero
     for (const member of existingTeam) {
-      seen.add(member.name.toLowerCase());
+      if (member.userId) seenUsers.add(member.userId);
+      else seenNames.add(member.name.toLowerCase());
       items.push({
         id: member.id,
+        memberId: member.id,
+        userId: member.userId,
         name: member.name,
         initials: member.initials,
         defaultRole: member.role,
@@ -250,44 +289,21 @@ export class ProjectTeamDrawerComponent {
       });
     }
 
-    // 2. Si el dueño del proyecto no está en el directorio estándar ni en el equipo, incluirlo disponible
-    if (p.owner?.trim() && !seen.has(p.owner.trim().toLowerCase())) {
-      const inDirectory = this.directory().find(
-        (d) => d.name.toLowerCase() === p.owner.trim().toLowerCase(),
-      );
-      if (!inDirectory) {
-        seen.add(p.owner.trim().toLowerCase());
-        items.push({
-          id: `owner-${p.id}`,
-          name: p.owner.trim(),
-          initials: this.extractInitials(p.owner),
-          defaultRole: 'Responsable del proyecto',
-          assignedRole: 'Responsable del proyecto',
-          colorBg: '#e7f5ff',
-          colorText: '#0d99ff',
-          selected: existingTeam.length === 0,
-          taskCount: 0,
-        });
-      }
-    }
-
-    // 3. Resto del directorio de colaboradores
+    // 2. Resto del directorio de colaboradores
     for (const person of this.directory()) {
-      if (seen.has(person.name.toLowerCase())) continue;
-      seen.add(person.name.toLowerCase());
+      if (seenUsers.has(person.id) || seenNames.has(person.name.toLowerCase())) continue;
 
-      const preselectOwner = existingTeam.length === 0 && this.isProjectOwner(person.name);
+      const isOwner = this.isProjectOwner(person.name);
       items.push({
         ...person,
-        selected: preselectOwner,
-        assignedRole: person.defaultRole,
+        selected: existingTeam.length === 0 && isOwner,
+        assignedRole: this.work.defaultRole(isOwner ? OWNER_ROLE : undefined),
         taskCount: 0,
       });
     }
 
     this.roster.set(items);
     this.searchQuery.set('');
-    this.resetCustomForm();
     this.rosterDirty = false;
   }
 
@@ -307,25 +323,18 @@ export class ProjectTeamDrawerComponent {
     const palette = TEAM_AVATAR_PALETTE[index % TEAM_AVATAR_PALETTE.length];
     return {
       id: person.id,
+      userId: person.id,
       name: person.name,
-      initials: this.extractInitials(person.name),
+      initials: extractInitials(person.name),
       defaultRole: person.role,
       colorBg: palette.bg,
       colorText: palette.text,
     };
   }
 
-  private resetCustomForm(): void {
-    this.isAddingCustom.set(false);
-    this.customName.set('');
-    this.customRole.set('Colaborador de campo');
-    this.customError.set(null);
-  }
-
-  private extractInitials(fullName: string): string {
-    const parts = fullName.trim().split(/\s+/).filter(Boolean);
-    if (parts.length === 0) return 'SG';
-    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  private resetInvite(): void {
+    this.isInviting.set(false);
+    this.inviteEmail.set('');
+    this.inviteError.set(null);
   }
 }

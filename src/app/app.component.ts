@@ -11,6 +11,7 @@ import { filter, take } from 'rxjs';
 
 import { SplashService } from '@core/loading/services/splash.service';
 import { NotificationHostComponent } from '@shared/components/notification-host/notification-host.component';
+import { UnsavedChangesDialogComponent } from '@shared/components/unsaved-changes-dialog/unsaved-changes-dialog.component';
 import { SplashScreenComponent } from '@shared/components/splash-screen/splash-screen.component';
 
 /**
@@ -23,7 +24,7 @@ import { SplashScreenComponent } from '@shared/components/splash-screen/splash-s
  */
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, NotificationHostComponent, SplashScreenComponent],
+  imports: [RouterOutlet, NotificationHostComponent, SplashScreenComponent, UnsavedChangesDialogComponent],
   template: `
     <sg-splash-screen
       [visible]="splashVisible()"
@@ -32,6 +33,7 @@ import { SplashScreenComponent } from '@shared/components/splash-screen/splash-s
       [company]="splashCompany()"
     />
     <sg-notification-host />
+    <sg-unsaved-changes-dialog />
     <router-outlet />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

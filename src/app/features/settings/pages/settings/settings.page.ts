@@ -47,6 +47,7 @@ import {
   type SettingsTab,
   type SettingsTabItem,
 } from '../../models/settings.model';
+import { trackChanges } from '@shared/utils/unsaved-changes';
 
 @Component({
   selector: 'sg-settings-page',
@@ -160,6 +161,11 @@ export class SettingsPage {
     role: 'employee',
   };
 
+  private readonly inviteChanges = trackChanges(() => this.inviteForm, () => this.isInviteModalOpen());
+  private readonly profileChanges = trackChanges(() => this.profileForm);
+  private readonly orgChanges = trackChanges(() => this.orgForm);
+  private readonly passwordChanges = trackChanges(() => this.passwordForm);
+
   // Member management modal state
   readonly selectedMember = signal<OrganizationMember | null>(null);
 
@@ -174,6 +180,7 @@ export class SettingsPage {
       const tab = tabFromParam(params.get('tab'));
       if (tab) this.settingsService.setActiveTab(tab);
     });
+    this.passwordChanges.start();
     // Los formularios siguen a lo que responde el servidor.
     effect(() => this.resetProfileForm());
     effect(() => this.resetOrgForm());
@@ -210,6 +217,7 @@ export class SettingsPage {
       phone: p.phone,
       location: p.location,
     };
+    this.profileChanges.start();
   }
 
   resetOrgForm(): void {
@@ -223,6 +231,7 @@ export class SettingsPage {
       address: o.address,
       countryCity: o.countryCity,
     };
+    this.orgChanges.start();
   }
 
   resetPreferencesForm(): void {
@@ -353,16 +362,17 @@ export class SettingsPage {
   // --- Miembros ---
   openInviteModal(): void {
     this.inviteForm = { email: '', role: 'employee' };
+    this.inviteChanges.start();
     this.isInviteModalOpen.set(true);
   }
 
   closeInviteModal(): void {
-    this.isInviteModalOpen.set(false);
+    this.inviteChanges.leave(() => this.isInviteModalOpen.set(false));
   }
 
   sendInvite(): void {
     this.settingsService.inviteMember(this.inviteForm.email, this.inviteForm.role).subscribe((sent) => {
-      if (sent) this.closeInviteModal();
+      if (sent) this.isInviteModalOpen.set(false);
     });
   }
 

@@ -1,6 +1,8 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 
+import { UnsavedChangesService } from '@shared/utils/unsaved-changes';
+
 export type ProjectAreasAction = 'view-areas' | 'create-area';
 
 /**
@@ -17,6 +19,7 @@ export type ProjectAreasAction = 'view-areas' | 'create-area';
 })
 export class ProjectNavigationCoordinator {
   private router: Router | null = null;
+  private unsavedChanges: UnsavedChangesService | null = null;
 
   readonly isPickerOpen = signal(false);
   readonly pickerTargetAction = signal<ProjectAreasAction>('view-areas');
@@ -24,6 +27,7 @@ export class ProjectNavigationCoordinator {
   constructor() {
     try {
       this.router = inject(Router, { optional: true });
+      this.unsavedChanges = inject(UnsavedChangesService);
     } catch {
       this.router = null;
     }
@@ -48,11 +52,18 @@ export class ProjectNavigationCoordinator {
 
   /**
    * Ejecuta la navegación contextual hacia áreas o abre la modal si no hay proyecto activo.
+   * Con cambios sin guardar pregunta al pulsar el menú, no después de elegir el proyecto.
    */
   handleAreasNavigation(action: ProjectAreasAction): void {
+    if (!this.unsavedChanges?.dirty()) return this.goToAreas(action);
+    void this.unsavedChanges.confirm().then((leave) => leave && this.goToAreas(action));
+  }
+
+  private goToAreas(action: ProjectAreasAction): void {
     const activeId = this.getActiveProjectId();
 
     if (activeId) {
+      this.unsavedChanges?.discard();
       if (action === 'create-area') {
         this.router?.navigate(['/app/projects', activeId, 'areas'], {
           queryParams: { action: 'new-area' },
@@ -77,6 +88,8 @@ export class ProjectNavigationCoordinator {
   selectProject(projectId: string): void {
     const action = this.pickerTargetAction();
     this.closePicker();
+    // Hasta aquí el formulario seguía protegido, por si se cerraba la modal sin elegir.
+    this.unsavedChanges?.discard();
 
     if (action === 'create-area') {
       this.router?.navigate(['/app/projects', projectId, 'areas'], {

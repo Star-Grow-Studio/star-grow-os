@@ -69,10 +69,29 @@ export const API_ROUTES = {
     /** Áreas y subáreas: listado (GET) y alta (POST). */
     members: (id: string): string => `/projects/${encodeURIComponent(id)}/members`,
 
+    /** Equipo, tareas y actividad (GET). */
+    work: (id: string): string => `/projects/${encodeURIComponent(id)}/work`,
+    workImport: (id: string): string => `/projects/${encodeURIComponent(id)}/work/import`,
+    team: (id: string): string => `/projects/${encodeURIComponent(id)}/team`,
+    teamInvitations: (id: string): string => `/projects/${encodeURIComponent(id)}/team/invitations`,
+    teamInvitation: (id: string, invitationId: string): string =>
+      `/projects/${encodeURIComponent(id)}/team/invitations/${encodeURIComponent(invitationId)}`,
+    resendInvitation: (invitationId: string): string =>
+      `/users/invitations/${encodeURIComponent(invitationId)}/resend`,
+    tasks: (id: string): string => `/projects/${encodeURIComponent(id)}/tasks`,
+    task: (id: string, taskId: string): string =>
+      `/projects/${encodeURIComponent(id)}/tasks/${encodeURIComponent(taskId)}`,
+    /** Tipos de colaborador de la empresa. */
+    roles: '/project-roles',
+    role: (id: string): string => `/project-roles/${encodeURIComponent(id)}`,
+
     areas: (id: string): string => `/projects/${encodeURIComponent(id)}/areas`,
     /** Un área: edición (PATCH) y borrado (DELETE). */
     area: (id: string, areaId: string): string =>
       `/projects/${encodeURIComponent(id)}/areas/${encodeURIComponent(areaId)}`,
+    /** Imagen que identifica un área: poner o cambiar (PUT multipart) y quitar (DELETE). */
+    areaImage: (id: string, areaId: string): string =>
+      `/projects/${encodeURIComponent(id)}/areas/${encodeURIComponent(areaId)}/image`,
     /** Fotos del proyecto: listado (GET) y subida multipart (POST). */
     photos: (id: string): string => `/projects/${encodeURIComponent(id)}/photos`,
     /** Una foto: edición (PATCH) y borrado (DELETE). */

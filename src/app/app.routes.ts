@@ -13,6 +13,7 @@
 import type { Routes } from '@angular/router';
 
 import { authGuard, homeGuard } from '@core/auth/guards/auth.guard';
+import { unsavedChangesGuard } from '@core/auth/guards/unsaved-changes.guard';
 import { roleGuard } from '@core/permissions/guards/role.guard';
 import { UserRole } from '@core/permissions/models/role.model';
 import { tenantGuard } from '@core/tenant/guards/tenant.guard';
@@ -64,12 +65,16 @@ export const routes: Routes = [
   {
     path: ROUTE_PATHS.platform,
     canActivate: [authGuard, roleGuard([UserRole.PLATFORM_ADMIN])],
+    canActivateChild: [unsavedChangesGuard],
+    canDeactivate: [unsavedChangesGuard],
     loadChildren: () => import('@features/platform/routes').then((module) => module.PLATFORM_ROUTES),
   },
   {
     path: ROUTE_PATHS.app,
     component: TenantLayoutComponent,
     canActivate: [authGuard, tenantGuard],
+    canActivateChild: [unsavedChangesGuard],
+    canDeactivate: [unsavedChangesGuard],
     children: [
       {
         path: ROUTE_PATHS.root,

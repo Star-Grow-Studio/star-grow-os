@@ -42,17 +42,6 @@
     </div>
   }
 
-  <sg-confirm-dialog
-    [isOpen]="leaveRequest() !== null"
-    tone="warning"
-    title="¿Salir sin guardar?"
-    message="Lo que escribiste y las fotografías elegidas se perderán."
-    confirmLabel="Salir sin guardar"
-    cancelLabel="Seguir editando"
-    (cancelled)="resolveLeave(false)"
-    (confirmed)="resolveLeave(true)"
-  />
-
   <!-- Main 2-Column Content Grid -->
   <div class="project-new-page__grid">
     <!-- Left Column: Form Sections -->

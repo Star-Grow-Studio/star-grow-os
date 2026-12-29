@@ -211,7 +211,7 @@
                 <td class="projects-table__cell--project">
                   <span class="projects-table__name">{{ project.name }}</span>
                   <span class="projects-table__sub">
-                    {{ project.code }} · {{ project.tasksTotal || 0 }} tareas
+                    {{ project.code }} · {{ project.tasksTotal || 0 }} actividades
                   </span>
                 </td>
                 <td>
@@ -390,7 +390,7 @@
                         </span>
                         <h2 class="projects-empty__title">Aún no tienes proyectos</h2>
                         <p class="projects-empty__text">
-                          Crea tu primer proyecto para organizar en un solo lugar sus áreas, tareas, equipo y fotografías.
+                          Crea tu primer proyecto para organizar en un solo lugar sus áreas, actividades, equipo y fotografías.
                         </p>
                         @if (permissions.canCreate()) {
                           <a routerLink="/app/projects/new" class="projects-empty__btn projects-empty__btn--primary">

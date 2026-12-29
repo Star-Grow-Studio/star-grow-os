@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, output, signal } from '@angular/core';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { ButtonComponent } from '@shared/components/button/button.component';
+import { trackChanges } from '@shared/utils/unsaved-changes';
 
 /** Confirma la cancelación y pide el motivo. Comparte el estilo de la reapertura. */
 @Component({
@@ -17,6 +18,16 @@ export class CancelModalComponent {
 
   protected readonly reason = signal('');
   protected readonly errorMessage = signal<string | null>(null);
+
+  private readonly changes = trackChanges(() => this.reason());
+
+  constructor() {
+    this.changes.start();
+  }
+
+  protected close(): void {
+    this.changes.leave(() => this.closeModal.emit());
+  }
 
   protected onSubmit(event: Event): void {
     event.preventDefault();

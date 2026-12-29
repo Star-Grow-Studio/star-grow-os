@@ -3,21 +3,23 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { StorageService, STORAGE_KEYS } from '@core/storage';
 
-import { applyAddProjectTasks } from '../utils/project-mutations.util';
 import { ProjectPhotosApi } from './project-photos-api';
+import { ProjectWorkApi } from './project-work-api';
 import { ProjectsApi } from './projects-api';
 import { DEFAULT_PROJECT_QUERY, ProjectsService } from './projects.service';
-import { FakePhotosApi, FakeProjectsApi, MemoryStorage, appError, makeProject } from './testing/projects-testing';
+import { FakePhotosApi, FakeProjectsApi, FakeWorkApi, MemoryStorage, appError, makeProject } from './testing/projects-testing';
 
 describe('ProjectsService', () => {
   let api: FakeProjectsApi;
   let storage: MemoryStorage;
+  let work: FakeWorkApi;
 
   const createService = (): ProjectsService => TestBed.inject(ProjectsService);
 
   beforeEach(() => {
     api = new FakeProjectsApi();
     storage = new MemoryStorage();
+    work = new FakeWorkApi();
     api.items = [
       makeProject({ id: 'p-1', code: 'P-1', name: 'Uno' }),
       makeProject({ id: 'p-2', code: 'P-2', name: 'Dos' }),
@@ -26,6 +28,7 @@ describe('ProjectsService', () => {
       providers: [
         { provide: ProjectsApi, useValue: api },
         { provide: ProjectPhotosApi, useValue: new FakePhotosApi() },
+        { provide: ProjectWorkApi, useValue: work },
         { provide: StorageService, useValue: storage },
       ],
     });
@@ -175,92 +178,45 @@ describe('ProjectsService', () => {
     });
   });
 
-  describe('datos locales (tareas, fotos, equipo)', () => {
-    it('mutateProject conserva los cambios aunque la API devuelva de nuevo el proyecto', () => {
+  describe('equipo y tareas', () => {
+    const task = { id: 't-1', name: 'Tarea', assignee: 'Ana', dueDate: '18 Nov', status: 'completed' as const };
+    const legacy = { 'p-1': { team: [{ name: 'Ana', role: 'R' }], tasks: [task] }, 'p-2': { team: [], tasks: [task] } };
+
+    it('loadProject trae las tareas del servidor y las cuenta', () => {
+      work.work = { team: [], invitations: [], tasks: [task], activities: [] };
       const service = createService();
-      service.load();
+      service.loadProject('p-1').subscribe();
 
-      service.mutateProject('p-1', (p) =>
-        applyAddProjectTasks(p, [
-          { name: 'Tarea', assignee: 'Laura Gómez', dueDateIso: '2026-11-18', status: 'completed' },
-        ]).project,
-      );
-      expect(service.getProjectById('p-1')?.tasks).toHaveLength(1);
-
-      // La API no conoce las tareas: al recargar, se vuelven a aplicar encima.
-      service.refresh();
-      expect(service.getProjectById('p-1')?.tasks).toHaveLength(1);
-      expect(service.getProjectById('p-1')?.tasksCompleted).toBe(1);
+      expect(service.current()).toMatchObject({ tasksTotal: 1, tasksCompleted: 1, tasks: [task] });
     });
 
-    it('no envía las tareas a la API al editar el proyecto', () => {
+    it('traslada una sola vez lo que quedó en este navegador', () => {
+      storage.write(STORAGE_KEYS.projectExtras, legacy);
+      createService().loadProject('p-1').subscribe();
+
+      expect(work.imported).toEqual([{ projectId: 'p-1', legacy: legacy['p-1'] }]);
+      expect(Object.keys(storage.read<object>(STORAGE_KEYS.projectExtras)!)).toEqual(['p-2']);
+    });
+
+    it('si el traslado falla, conserva los datos y abre el proyecto', () => {
+      storage.write(STORAGE_KEYS.projectExtras, legacy);
+      work.failWith = appError('network');
       const service = createService();
-      service.load();
-      service.mutateProject('p-1', (p) =>
-        applyAddProjectTasks(p, [
-          { name: 'Tarea', assignee: 'A', dueDateIso: '2026-11-18', status: 'pending' },
-        ]).project,
-      );
+      service.loadProject('p-1').subscribe();
 
-      service.update('p-1', { name: 'Otro' }).subscribe();
-
-      expect(api.items.find((p) => p.id === 'p-1')?.tasks).toBeUndefined();
-      expect(service.getProjectById('p-1')?.tasks).toHaveLength(1);
+      expect(service.current()?.id).toBe('p-1');
+      expect(storage.read(STORAGE_KEYS.projectExtras)).toEqual(legacy);
     });
 
-    it('persiste los datos locales y los recupera en una nueva instancia', () => {
-      const first = createService();
-      first.load();
-      first.mutateProject('p-1', (p) =>
-        applyAddProjectTasks(p, [
-          { name: 'Tarea', assignee: 'A', dueDateIso: '2026-11-18', status: 'pending' },
-        ]).project,
-      );
-      expect(storage.data.has(STORAGE_KEYS.projectExtras)).toBe(true);
-
-      TestBed.resetTestingModule();
-      TestBed.configureTestingModule({
-        providers: [
-          { provide: ProjectsApi, useValue: api },
-          { provide: ProjectPhotosApi, useValue: new FakePhotosApi() },
-          { provide: StorageService, useValue: storage },
-        ],
-      });
-      const second = createService();
-      second.load();
-
-      expect(second.getProjectById('p-1')?.tasks).toHaveLength(1);
-    });
-
-    it('descarta las fotos base64 que guardaban versiones anteriores (ahora viven en el servidor)', () => {
-      storage.write(STORAGE_KEYS.projectExtras, {
-        'p-1': { tasks: [], photos: [{ id: 'x', imageUrl: 'data:image/jpeg;base64,AAAA' }] },
-      });
+    it('no traslada si el servidor ya tiene tareas o si solo se puede consultar', () => {
+      storage.write(STORAGE_KEYS.projectExtras, legacy);
+      api.items = [makeProject({ id: 'p-1', canManage: false }), makeProject({ id: 'p-2' })];
       const service = createService();
-      service.load();
+      service.loadProject('p-1').subscribe();
+      work.work = { team: [], invitations: [], tasks: [task], activities: [] };
+      service.loadProject('p-2').subscribe();
 
-      expect(service.getProjectById('p-1')?.photos).toBeUndefined();
-      service.mutateProject('p-1', (p) => ({ ...p, tasks: [] }));
-      expect(JSON.stringify(storage.data.get(STORAGE_KEYS.projectExtras))).not.toContain('base64');
-    });
-
-    it('descarta los datos locales de un proyecto archivado', () => {
-      const service = createService();
-      service.load();
-      service.mutateProject('p-1', (p) =>
-        applyAddProjectTasks(p, [
-          { name: 'Tarea', assignee: 'A', dueDateIso: '2026-11-18', status: 'pending' },
-        ]).project,
-      );
-
-      service.archive('p-1').subscribe();
-
-      const stored = storage.read<Record<string, unknown>>(STORAGE_KEYS.projectExtras) ?? {};
-      expect('p-1' in stored).toBe(false);
-    });
-
-    it('mutateProject devuelve undefined si el proyecto no está cargado', () => {
-      expect(createService().mutateProject('zzz', (p) => ({ ...p }))).toBeUndefined();
+      expect(work.imported).toEqual([]);
     });
   });
 });

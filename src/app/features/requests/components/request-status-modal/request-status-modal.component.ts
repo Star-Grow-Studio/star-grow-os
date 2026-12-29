@@ -6,6 +6,7 @@ import {
   input,
   output,
   signal,
+  effect,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -15,6 +16,7 @@ import { BadgeComponent } from '@shared/components/badge/badge.component';
 import type { RequestItem, RequestStatus } from '../../models/request.model';
 import { REQUEST_STATUS_MAP } from '../../models/request.model';
 import { ButtonComponent } from '@shared/components/button/button.component';
+import { trackChanges } from '@shared/utils/unsaved-changes';
 
 @Component({
   selector: 'sg-request-status-modal',
@@ -48,6 +50,14 @@ export class RequestStatusModalComponent {
   readonly isRejection = computed(() => this.targetStatus() === 'REJECTED');
   readonly isResolution = computed(() => this.targetStatus() === 'RESOLVED');
 
+  private readonly changes = trackChanges(() => this.noteText(), () => this.isOpen());
+
+  constructor() {
+    effect(() => {
+      if (this.isOpen()) this.changes.start();
+    });
+  }
+
   onConfirm(): void {
     const text = this.noteText().trim();
 
@@ -73,8 +83,10 @@ export class RequestStatusModalComponent {
   }
 
   onCancel(): void {
-    this.noteText.set('');
-    this.errorMessage.set('');
-    this.cancelled.emit();
+    this.changes.leave(() => {
+      this.noteText.set('');
+      this.errorMessage.set('');
+      this.cancelled.emit();
+    });
   }
 }

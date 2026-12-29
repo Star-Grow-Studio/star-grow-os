@@ -475,3 +475,29 @@ sg-number-field.monthly-day-input {
     transform: translateY(0);
   }
 }
+
+.invite-notice {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--color-success);
+}
+
+.invite-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  padding: 4px 2px;
+  border: none;
+  background: transparent;
+  color: var(--color-primary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}

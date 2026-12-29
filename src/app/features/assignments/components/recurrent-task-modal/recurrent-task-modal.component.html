@@ -1,12 +1,12 @@
 @if (isOpen()) {
   <div
     class="recurrent-modal-overlay"
-    (click)="closeModal.emit()"
+    (click)="close()"
     role="dialog"
     aria-modal="true"
     aria-labelledby="recurrent-modal-title"
   >
-    <div class="recurrent-modal-dialog" sgSheetDrag (sheetDismiss)="closeModal.emit()" (click)="$event.stopPropagation()">
+    <div class="recurrent-modal-dialog" sgSheetDrag (sheetDismiss)="close()" (click)="$event.stopPropagation()">
       <!-- Drag handle for mobile -->
       <div class="recurrent-modal__handle-bar" data-sheet-handle aria-hidden="true">
         <span class="recurrent-modal__handle"></span>
@@ -45,7 +45,7 @@
         <button
           type="button"
           class="recurrent-modal__close"
-          (click)="closeModal.emit()"
+          (click)="close()"
           aria-label="Cerrar modal"
         >
           <sg-icon name="x" [size]="18" />
@@ -125,6 +125,15 @@
             (valueChange)="defaultEmployee.set($event); errorMessage.set(null)"
             [required]="true"
           />
+          @if (canInvite && projectId()) {
+            <button type="button" class="invite-link" (click)="inviting.set(true); inviteNotice.set(null)">
+              <sg-icon name="plus" [size]="14" />
+              Invitar colaborador nuevo
+            </button>
+          }
+          @if (inviteNotice(); as notice) {
+            <p class="invite-notice" role="status">{{ notice }}</p>
+          }
         </div>
 
         <!-- Programación y Periodicidad -->
@@ -229,7 +238,7 @@
 
       <!-- Footer -->
       <footer class="recurrent-modal__footer">
-        <sg-button class="btn btn--secondary" variant="secondary" (click)="closeModal.emit()">Cancelar</sg-button>
+        <sg-button class="btn btn--secondary" variant="secondary" (click)="close()">Cancelar</sg-button>
 
         <sg-button
           class="btn btn--primary"
@@ -243,4 +252,8 @@
       </footer>
     </div>
   </div>
+
+  @if (inviting()) {
+    <sg-project-invite-modal [projectId]="projectId()" (closeModal)="closeInvite()" (sent)="onInviteSent($event)" />
+  }
 }

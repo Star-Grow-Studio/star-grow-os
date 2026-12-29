@@ -5,7 +5,7 @@
         <h2 id="cancel-title" class="modal-header__title">Cancelar asignación</h2>
         <p class="modal-header__subtitle">El historial, las tareas y las fotos se conservan.</p>
       </div>
-      <sg-button class="btn-close" variant="ghost" size="sm" (click)="closeModal.emit()" ariaLabel="Cerrar modal" iconStart="x" />
+      <sg-button class="btn-close" variant="ghost" size="sm" (click)="close()" ariaLabel="Cerrar modal" iconStart="x" />
     </div>
 
     <form class="modal-form" (submit)="onSubmit($event)">
@@ -30,7 +30,7 @@
       </div>
 
       <footer class="modal-footer">
-        <sg-button class="btn btn--secondary" variant="secondary" (click)="closeModal.emit()">Volver</sg-button>
+        <sg-button class="btn btn--secondary" variant="secondary" (click)="close()">Volver</sg-button>
         <sg-button class="btn btn--primary" type="submit">Confirmar cancelación</sg-button>
       </footer>
     </form>

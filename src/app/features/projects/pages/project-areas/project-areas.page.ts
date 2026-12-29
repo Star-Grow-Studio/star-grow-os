@@ -5,7 +5,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { finalize } from 'rxjs';
+import { catchError, finalize, map, of, switchMap, type Observable } from 'rxjs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -15,7 +15,7 @@ import { SkeletonComponent } from '@shared/components/skeleton/skeleton.componen
 import { ProjectsService } from '../../services/projects.service';
 import { AreasService } from '../../services/areas.service';
 import type { ProjectItem } from '../../models/project.model';
-import type { AreaDependencyCheck, AreaItem } from '../../models/area.model';
+import type { AreaDependencyCheck, AreaItem, AreaRecord } from '../../models/area.model';
 import {
   AreaFormDrawerComponent,
   type AreaFormMode,
@@ -25,6 +25,7 @@ import { AreaDeleteModalComponent } from '../../components/area-delete-modal/are
 import { ProjectPhotosDrawerComponent } from '../../components/project-photos-drawer/project-photos-drawer.component';
 import { ProjectPhotosService } from '../../services/project-photos.service';
 import type { CreateProjectPhotoDto } from '../../models/project.model';
+import { projectFileErrorMessage } from '../../utils/project-errors.util';
 import type { AppError } from '@shared/models/app-error.model';
 import { ButtonComponent } from '@shared/components/button/button.component';
 
@@ -77,7 +78,10 @@ export class ProjectAreasPage {
   readonly drawerParentId = signal<string | null>(null);
   readonly drawerParentName = signal<string | undefined>(undefined);
   readonly drawerEditId = signal<string | null>(null);
-  readonly drawerInitialData = signal<{ name: string; description?: string } | undefined>(undefined);
+  readonly drawerInitialData = signal<
+    { name: string; description?: string; imageUrl?: string | null } | undefined
+  >(undefined);
+  protected readonly isSavingArea = signal(false);
 
   // Delete modal state
   readonly isDeleteModalOpen = signal(false);
@@ -256,6 +260,7 @@ export class ProjectAreasPage {
     this.drawerInitialData.set({
       name: area.name,
       description: area.description || '',
+      imageUrl: area.imageUrl,
     });
     this.isDrawerOpen.set(true);
   }
@@ -268,6 +273,7 @@ export class ProjectAreasPage {
     this.drawerInitialData.set({
       name: subarea.name,
       description: subarea.description || '',
+      imageUrl: subarea.imageUrl,
     });
     this.isDrawerOpen.set(true);
   }
@@ -276,7 +282,23 @@ export class ProjectAreasPage {
     this.isDrawerOpen.set(false);
   }
 
-  protected handleFormSubmit(payload: AreaFormPayload): void {
+  /**
+   * Guarda la imagen de un área ya guardada. Si falla no invalida el área: devuelve el motivo
+   * para avisar, y se puede reintentar desde «Editar».
+   */
+  private saveImage(area: AreaRecord, image: Blob | null | undefined): Observable<string | null> {
+    if (image === undefined) return of(null);
+    const request = image
+      ? this.areasService.setImage(area.projectId, area.id, image)
+      : this.areasService.removeImage(area.projectId, area.id);
+    return request.pipe(
+      map(() => null),
+      catchError((error: AppError) => of(projectFileErrorMessage(error))),
+    );
+  }
+
+  protected handleFormSubmit({ image, ...payload }: AreaFormPayload): void {
+    if (this.isSavingArea()) return;
     const editId = this.drawerEditId();
     const mode = this.drawerMode();
 
@@ -287,11 +309,18 @@ export class ProjectAreasPage {
       : this.areasService.createArea({ projectId, parentId, ...payload });
     const kind = mode.endsWith('subarea') ? 'Subárea' : 'Área';
 
-    request.subscribe({
-      next: () => {
+    this.isSavingArea.set(true);
+    request.pipe(
+      switchMap((area) => this.saveImage(area, image)),
+      finalize(() => this.isSavingArea.set(false)),
+    ).subscribe({
+      next: (imageProblem) => {
         // Expande el padre para que la subárea nueva quede visible.
         if (!editId && parentId) this.expandedAreaIds.update((s) => new Set(s).add(parentId));
-        this.showToast(`${kind} «${payload.name}» ${editId ? 'actualizada' : 'creada'} exitosamente.`);
+        const done = `${kind} «${payload.name}» ${editId ? 'actualizada' : 'creada'}`;
+        this.showToast(
+          imageProblem ? `${done}, pero la imagen no se guardó: ${imageProblem}` : `${done} exitosamente.`,
+        );
         this.closeDrawer();
       },
       // El panel queda abierto para no perder lo escrito.

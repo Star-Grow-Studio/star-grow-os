@@ -26,6 +26,7 @@ import {
   type SegmentedOption,
 } from '@shared/components/segmented/segmented.component';
 import { APP_URLS } from '@shared/constants/route-paths';
+import { UnsavedChangesService } from '@shared/utils/unsaved-changes';
 
 /** Modos de tema que puede elegir el usuario en el menú de cuenta. */
 const THEME_OPTIONS: readonly SegmentedOption[] = [
@@ -107,10 +108,12 @@ export class UserMenuComponent {
   }
 
   protected readonly unsent = inject(Outbox).items;
+  private readonly unsavedChanges = inject(UnsavedChangesService);
   protected readonly confirmingSignOut = signal(false);
 
   /** Con trabajo sin enviar se avisa primero: no saldrá hasta que vuelva a entrar. */
-  protected requestSignOut(): void {
+  protected async requestSignOut(): Promise<void> {
+    if (!(await this.unsavedChanges.canLeave())) return;
     if (this.unsent().length) this.confirmingSignOut.set(true);
     else this.signOut();
   }

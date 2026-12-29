@@ -2,12 +2,9 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, forkJoin, map, of, switchMap, tap, type Observable } from 'rxjs';
 
-import { StorageService, STORAGE_KEYS } from '@core/storage';
-
 import type {
   ArchivedProject,
   CreateProjectInput,
-  ProjectExtras,
   ProjectFacets,
   ProjectItem,
   ProjectListQuery,
@@ -17,6 +14,8 @@ import type {
   UpdateProjectInput,
 } from '../models/project.model';
 import { ProjectPhotosService } from './project-photos.service';
+import { taskMetrics } from '../utils/project-work.util';
+import { ProjectWorkService } from './project-work.service';
 import { ProjectsApi } from './projects-api';
 
 export type ProjectsLoadState = 'idle' | 'loading' | 'ready' | 'error';
@@ -37,19 +36,6 @@ const EMPTY_SUMMARY: ProjectsSummary = {
 };
 const EMPTY_FACETS: ProjectFacets = { clients: [], owners: [] };
 
-/** Campos que la API aún no gestiona; se guardan en el cliente por id. */
-const EXTRA_KEYS = [
-  'tasksTotal',
-  'tasksCompleted',
-  'tasksInProgress',
-  'tasksPending',
-  'tasks',
-  'team',
-  'activities',
-] as const satisfies readonly (keyof ProjectExtras)[];
-
-type ExtrasById = Readonly<Record<string, ProjectExtras>>;
-
 /**
  * Estado y casos de uso de proyectos.
  *
@@ -61,7 +47,7 @@ type ExtrasById = Readonly<Record<string, ProjectExtras>>;
 export class ProjectsService {
   private readonly api = inject(ProjectsApi);
   private readonly photos = inject(ProjectPhotosService);
-  private readonly storage = inject(StorageService, { optional: true });
+  private readonly work = inject(ProjectWorkService);
 
   private readonly _items = signal<readonly ProjectItem[]>([]);
   private readonly _current = signal<ProjectItem | null>(null);
@@ -70,15 +56,14 @@ export class ProjectsService {
   private readonly _state = signal<ProjectsLoadState>('idle');
   private readonly _summary = signal<ProjectsSummary>(EMPTY_SUMMARY);
   private readonly _facets = signal<ProjectFacets>(EMPTY_FACETS);
-  private readonly _extras = signal<ExtrasById>(this.loadExtras());
   private readonly loadRequests = new Subject<ProjectListQuery>();
 
   /** Proyectos de la página actual del listado. */
-  readonly projects = computed(() => this._items().map((p) => this.withExtras(p)));
+  readonly projects = computed(() => this._items().map((p) => this.withDetail(p)));
   /** Proyecto abierto en el detalle. */
   readonly current = computed(() => {
     const project = this._current();
-    return project ? this.withExtras(project) : null;
+    return project ? this.withDetail(project) : null;
   });
   /** Total que cumple los filtros actuales (no solo los de la página). */
   readonly total = this._total.asReadonly();
@@ -160,7 +145,13 @@ export class ProjectsService {
   }
 
   loadProject(id: string): Observable<ProjectItem> {
-    return this.api.get(id).pipe(tap((project) => this._current.set(project)));
+    // Sin el equipo y las tareas no se muestra el proyecto: se vería vacío y se podrían pisar.
+    return forkJoin({ project: this.api.get(id), work: this.work.load(id) }).pipe(
+      switchMap(({ project }) =>
+        project.canManage === false ? of(project) : this.work.importLegacy(id).pipe(map(() => project)),
+      ),
+      tap((project) => this._current.set(project)),
+    );
   }
 
   /** Busca primero en el detalle abierto y luego en la página del listado. */
@@ -197,60 +188,20 @@ export class ProjectsService {
         this._items.update((items) => items.filter((p) => p.id !== id));
         if (wasListed) this._total.update((total) => Math.max(0, total - 1));
         if (this._current()?.id === id) this._current.set(null);
-        this.dropExtras(id);
         this.loadOverview();
       }),
     );
   }
 
-  // ── Datos locales (aún sin API) ────────────────────────────────────────────
-
-  /**
-   * Aplica un cambio a tareas, fotos, equipo o actividad del proyecto. Esos datos no
-   * viajan a `api-stos`: se guardan en el cliente por id hasta que se migren.
-   */
-  mutateProject(
-    id: string,
-    updater: (project: ProjectItem) => ProjectItem,
-  ): ProjectItem | undefined {
-    const base = this.getProjectById(id);
-    if (!base) return undefined;
-
-    const next = updater(base);
-    if (next === base) return base;
-
-    const extras = Object.fromEntries(EXTRA_KEYS.map((key) => [key, next[key]])) as ProjectExtras;
-    this.saveExtras({ ...this._extras(), [id]: extras });
-    return this.getProjectById(id);
-  }
-
-  /** Une los datos locales y las fotos del servidor (ya cargadas) al proyecto. */
-  private withExtras(project: ProjectItem): ProjectItem {
-    const extras = this._extras()[project.id];
+  /** Une al proyecto su equipo, tareas, actividad y fotos, si ya se cargaron. */
+  private withDetail(project: ProjectItem): ProjectItem {
+    const work = this.work.workOf(project.id);
     const photos = this.photos.photosOf(project.id);
-    if (!extras && !photos) return project;
-    return { ...project, ...extras, ...(photos ? { photos } : {}) };
-  }
-
-  private dropExtras(id: string): void {
-    const { [id]: _removed, ...rest } = this._extras();
-    this.saveExtras(rest);
-  }
-
-  private saveExtras(extras: ExtrasById): void {
-    this._extras.set(extras);
-    this.storage?.write(STORAGE_KEYS.projectExtras, extras);
-  }
-
-  private loadExtras(): ExtrasById {
-    const stored = this.storage?.read<Record<string, ProjectExtras & { photos?: unknown }>>(
-      STORAGE_KEYS.projectExtras,
-    );
-    if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return {};
-    // Las fotos ya no se guardan aquí (viven en el servidor): se descartan las imágenes
-    // base64 de versiones anteriores, que solo ocupaban el cupo del navegador.
-    return Object.fromEntries(
-      Object.entries(stored).map(([id, { photos: _legacy, ...rest }]) => [id, rest as ProjectExtras]),
-    );
+    if (!work && !photos) return project;
+    return {
+      ...project,
+      ...(work ? { ...work, ...taskMetrics(work.tasks) } : {}),
+      ...(photos ? { photos } : {}),
+    };
   }
 }

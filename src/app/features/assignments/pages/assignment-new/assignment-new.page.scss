@@ -624,7 +624,10 @@
   border: 1.5px dashed var(--color-border-strong);
   border-radius: var(--radius-lg);
   color: var(--color-text-muted);
-  text-decoration: none;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   transition:
     border-color 0.2s ease,
     background-color 0.2s ease,
@@ -1029,5 +1032,32 @@
   .person:hover,
   .priority__opt:hover {
     transform: none;
+  }
+}
+
+.invite-notice {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--color-success);
+}
+
+.person__team {
+  color: var(--color-primary);
+}
+
+.unavailable {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+
+  strong {
+    margin-right: 6px;
+    color: var(--color-text);
   }
 }

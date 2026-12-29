@@ -7,6 +7,7 @@ import { LocationPickerComponent } from '@shared/components/location-picker/loca
 import type { GeoPoint } from '@shared/components/location-picker/map-math';
 
 import { DEFAULT_RADIUS_METERS, RADIUS_OPTIONS } from '../../models/project.rules';
+import { trackChanges } from '@shared/utils/unsaved-changes';
 
 interface Location {
   readonly latitude: number | null;
@@ -37,12 +38,20 @@ export class ProjectLocationModalComponent implements OnInit {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
+  private readonly changes = trackChanges(() => [this.point(), Number(this.radius())]);
+
   ngOnInit(): void {
+    this.changes.start();
     this.api.get<Location>(this.path()).subscribe((location) => {
       this.radius.set(location.radiusMeters);
       const { latitude, longitude } = location;
       if (latitude !== null && longitude !== null) this.point.set({ latitude, longitude });
+      this.changes.start();
     });
+  }
+
+  protected close(): void {
+    if (!this.busy()) this.changes.leave(() => this.closeModal.emit());
   }
 
   protected save(): void {

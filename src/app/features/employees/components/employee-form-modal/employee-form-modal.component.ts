@@ -17,6 +17,7 @@ import type {
   UpdateEmployeeDto,
 } from '../../models/employee.model';
 import { ButtonComponent } from '@shared/components/button/button.component';
+import { trackChanges } from '@shared/utils/unsaved-changes';
 
 @Component({
   selector: 'sg-employee-form-modal',
@@ -45,6 +46,15 @@ export class EmployeeFormModalComponent {
   readonly selectedProjectIds = signal<readonly string[]>([]);
   readonly errorMessage = signal('');
 
+  private readonly changes = trackChanges(() => [
+    this.email(),
+    this.roleCode(),
+    this.phone(),
+    this.roleTitle(),
+    this.specialty(),
+    [...this.selectedProjectIds()].sort(),
+  ], () => this.isOpen());
+
   constructor() {
     effect(() => {
       const emp = this.employeeToEdit();
@@ -56,6 +66,7 @@ export class EmployeeFormModalComponent {
       this.specialty.set(emp?.specialty ?? '');
       this.selectedProjectIds.set(emp?.assignedProjects.map((p) => p.id) ?? []);
       this.errorMessage.set('');
+      this.changes.start();
     });
   }
 
@@ -90,6 +101,6 @@ export class EmployeeFormModalComponent {
   }
 
   onClose(): void {
-    this.close.emit();
+    this.changes.leave(() => this.close.emit());
   }
 }
