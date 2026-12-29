@@ -95,7 +95,7 @@ describe('GroupDrawerComponent', () => {
     expect(box('Archivar proyectos').disabled).toBe(true);
     box('Crear proyectos').click();
     await press('Usuarios (1)');
-    expect(box('yo@').disabled || box('Eres tú').disabled).toBe(true);
+    expect(box('Eres tú').disabled).toBe(true);
     box('ana@').click();
     box('ben@').click();
     await press('Guardar cambios');

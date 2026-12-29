@@ -9,9 +9,7 @@ import {
 } from '@angular/router';
 import { describe, it, expect, beforeEach } from 'vitest';
 
-import { permissionsForRole } from '@core/permissions/constants/role-permissions';
 import { Permission } from '@core/permissions/models/permission.model';
-import { UserRole } from '@core/permissions/models/role.model';
 import { PermissionService } from '@core/permissions/services/permission.service';
 import { APP_URLS } from '@shared/constants/route-paths';
 import { ASSIGNMENTS_ROUTES } from './routes';
@@ -20,12 +18,10 @@ const ROUTE = {} as ActivatedRouteSnapshot;
 const STATE = { url: APP_URLS.app.recurrentTasks } as RouterStateSnapshot;
 
 describe('ASSIGNMENTS_ROUTES — segregación de Tareas programadas', () => {
-  const roles = signal<readonly UserRole[]>([]);
   const permissions = signal<readonly Permission[]>([]);
   let injector: Injector;
 
   beforeEach(() => {
-    roles.set([]);
     permissions.set([]);
 
     injector = Injector.create({
@@ -41,10 +37,7 @@ describe('ASSIGNMENTS_ROUTES — segregación de Tareas programadas', () => {
         {
           provide: PermissionService,
           useValue: {
-            roles: roles.asReadonly(),
             permissions: permissions.asReadonly(),
-            hasAnyRole: (expected: readonly UserRole[]) =>
-              expected.some((r) => roles().includes(r)),
             hasAllPermissions: (required: readonly Permission[]) =>
               required.every((p) => permissions().includes(p)),
           },
@@ -58,7 +51,7 @@ describe('ASSIGNMENTS_ROUTES — segregación de Tareas programadas', () => {
     expect(recurrentRoute).toBeDefined();
 
     const guards = (recurrentRoute?.canActivate ?? []) as CanActivateFn[];
-    expect(guards.length).toBeGreaterThanOrEqual(2);
+    expect(guards.length).toBeGreaterThan(0);
 
     return guards.every((guard) => {
       const result = runInInjectionContext(injector, () => guard(ROUTE, STATE));
@@ -78,22 +71,16 @@ describe('ASSIGNMENTS_ROUTES — segregación de Tareas programadas', () => {
     expect(detailIdx).toBeGreaterThan(recurrentIdx);
   });
 
-  it('permite el acceso directo al rol Asignador (TENANT_ADMIN con assignment:manage)', () => {
-    roles.set([UserRole.TENANT_ADMIN]);
-    permissions.set(permissionsForRole(UserRole.TENANT_ADMIN));
+  it('permite el acceso directo a quien puede crear asignaciones, sin importar su rol', () => {
+    permissions.set([Permission.ASSIGNMENT_MANAGE]);
 
     expect(evaluateRecurrentGuards()).toBe(true);
   });
 
-  it('bloquea el acceso directo para Empleado, Dueño del proyecto y Plataforma', () => {
-    for (const forbiddenRole of [
-      UserRole.EMPLOYEE,
-      UserRole.OWNER,
-      UserRole.PLATFORM_ADMIN,
-    ]) {
-      roles.set([forbiddenRole]);
-      permissions.set(permissionsForRole(forbiddenRole));
-
+  it('bloquea el acceso directo a quien no puede crear asignaciones', () => {
+    const others = Object.values(Permission).filter((p) => p !== Permission.ASSIGNMENT_MANAGE);
+    for (const granted of [[], [Permission.ASSIGNMENT_VIEW], others]) {
+      permissions.set(granted);
       expect(evaluateRecurrentGuards()).toBe(false);
     }
   });

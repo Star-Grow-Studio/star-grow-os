@@ -133,7 +133,7 @@ describe('filterAccessible', () => {
       accessContext(
         ['projects', 'assignments', 'employees', 'evidence', 'reports'],
         [
-          Permission.PROJECT_MANAGE,
+          Permission.PROJECT_CREATE,
           Permission.ASSIGNMENT_MANAGE,
           Permission.EVIDENCE_MANAGE,
           Permission.EMPLOYEE_MANAGE,
