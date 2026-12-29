@@ -4,7 +4,7 @@ import { PermissionService } from '@core/permissions/services/permission.service
 
 /**
  * Qué acciones sobre proyectos mostrar. El backend es quien las autoriza. Sin permisos de la
- * API (modo mock) se muestran todas, salvo la asignación de personas.
+ * API (modo mock) se muestran todas.
  */
 @Injectable({ providedIn: 'root' })
 export class ProjectPermissionsService {
@@ -20,12 +20,6 @@ export class ProjectPermissionsService {
 
   canArchive(): boolean {
     return this.allows('projects:archive');
-  }
-
-  canAssignMembers(): boolean {
-    return ['projects:read-all', 'projects:update'].every((p) =>
-      this.permissions.hasBackendPermission(p),
-    );
   }
 
   private allows(permission: string): boolean {
