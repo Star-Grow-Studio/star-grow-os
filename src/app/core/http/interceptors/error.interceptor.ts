@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import type { HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, type HttpInterceptorFn } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 
@@ -26,8 +26,12 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
   return next(request).pipe(
     catchError((error: unknown) => {
       const appError = errorHandler.handle(error, {
-        // Sin conexión ya lo dice el aviso fijo: una alerta por cada consulta solo estorba.
-        silent: request.context.get(SILENT_ERROR) || (request.method === 'GET' && connection.offline()),
+        // Sin conexión ya lo dice el aviso fijo, y una pantalla puede consultar datos de apoyo que los
+        // grupos de la persona no incluyen: una alerta por cada consulta solo estorba.
+        silent:
+          request.context.get(SILENT_ERROR) ||
+          (request.method === 'GET' &&
+            (connection.offline() || (error instanceof HttpErrorResponse && error.status === 403))),
       });
 
       if (appError.kind === 'unauthorized' && !request.context.get(SKIP_AUTH)) {

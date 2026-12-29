@@ -45,7 +45,7 @@ function toEmployee(c: Collaborator): Employee {
     email: c.email,
     phone: c.phone ?? '',
     jobTitle: c.jobTitle ?? '',
-    roleTitle: c.jobTitle || c.groups.map((g) => g.name).join(', ') || 'Sin grupo',
+    roleTitle: c.jobTitle || 'Sin cargo',
     groups: c.groups,
     specialty: c.specialty || NO_SPECIALTY,
     // «En campo» sale de tener una labor en curso; no se marca a mano.

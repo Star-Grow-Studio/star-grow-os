@@ -27,8 +27,11 @@
       <p class="groups__warning" role="note">
         <sg-icon name="alert-circle" [size]="18" />
         <span>
-          {{ count === 1 ? 'Hay 1 usuario sin grupo' : 'Hay ' + count + ' usuarios sin grupo' }}: puede entrar, pero no
-          ve ninguna pantalla de la empresa.
+          {{
+            count === 1
+              ? 'Hay 1 usuario sin grupo: puede entrar, pero no ve ninguna pantalla de la empresa.'
+              : 'Hay ' + count + ' usuarios sin grupo: pueden entrar, pero no ven ninguna pantalla de la empresa.'
+          }}
           <strong>
             @for (person of withoutGroup(); track person.id; let last = $last) {
               {{ person.name || person.email }}{{ last ? '' : ', ' }}

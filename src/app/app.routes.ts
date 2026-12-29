@@ -145,7 +145,7 @@ export const routes: Routes = [
       code: '403',
       title: 'No tienes acceso a esta sección',
       description:
-        'Tu rol o tus permisos no permiten abrir esta vista. Si crees que es un error, contacta al administrador de tu empresa.',
+        'Tus grupos de permisos no incluyen esta pantalla. Si crees que es un error, contacta al administrador de tu empresa.',
       actionLabel: 'Volver al panel',
       actionRoute: APP_URLS.app.dashboard,
     },

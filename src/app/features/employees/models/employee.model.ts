@@ -58,7 +58,7 @@ export interface Employee {
   readonly phone: string;
   /** Cargo en la empresa; vacío si no se ha escrito. */
   readonly jobTitle: string;
-  /** Lo que se muestra bajo el nombre: el cargo o, si falta, sus grupos. */
+  /** El cargo como se muestra bajo el nombre. */
   readonly roleTitle: string;
   /** Grupos de permisos en los que está. */
   readonly groups: readonly { readonly id: string; readonly name: string; readonly isAdmin: boolean }[];
