@@ -110,7 +110,7 @@
   [isOpen]="deleting() !== null"
   title="¿Eliminar este grupo?"
   [subject]="deleting()?.name ?? ''"
-  message="No tiene usuarios, así que nadie pierde permisos. No se puede deshacer."
+  message="no tiene usuarios, así que nadie pierde permisos. No se puede deshacer."
   confirmLabel="Eliminar grupo"
   [busy]="busy()"
   (cancelled)="deleting.set(null)"
