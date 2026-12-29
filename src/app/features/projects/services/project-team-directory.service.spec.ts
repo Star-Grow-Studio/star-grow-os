@@ -40,7 +40,7 @@ describe('ProjectTeamDirectoryService', () => {
     req.flush({ items: [], total: 0, limit: 200, offset: 0 });
   });
 
-  it('devuelve solo activos, con nombre completo y rol (rol ausente a «Colaborador»)', () => {
+  it('devuelve solo activos, con nombre completo y rol (rol ausente a «Usuario»)', () => {
     let people: unknown;
     service.list().subscribe((p) => (people = p));
 
@@ -50,7 +50,7 @@ describe('ProjectTeamDirectoryService', () => {
           userId: 'u-1',
           firstName: 'Ana',
           lastName: 'Pérez',
-          roleName: 'Colaborador',
+          roleName: 'Usuario',
           status: 'active',
         },
         { userId: 'u-2', firstName: 'Ben', lastName: 'Soto', roleName: null, status: 'active' },
@@ -68,8 +68,8 @@ describe('ProjectTeamDirectoryService', () => {
     });
 
     expect(people).toEqual([
-      { id: 'u-1', name: 'Ana Pérez', role: 'Colaborador' },
-      { id: 'u-2', name: 'Ben Soto', role: 'Colaborador' },
+      { id: 'u-1', name: 'Ana Pérez', role: 'Usuario' },
+      { id: 'u-2', name: 'Ben Soto', role: 'Usuario' },
     ]);
   });
 });
