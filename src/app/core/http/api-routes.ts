@@ -68,6 +68,7 @@ export const API_ROUTES = {
     tracking: '/users/invitations/tracking',
     one: (id: string): string => `/users/invitations/${encodeURIComponent(id)}`,
     resend: (id: string): string => `/users/invitations/${encodeURIComponent(id)}/resend`,
+    link: (id: string): string => `/users/invitations/${encodeURIComponent(id)}/link`,
     again: (id: string): string => `/users/invitations/${encodeURIComponent(id)}/again`,
   },
   projects: {

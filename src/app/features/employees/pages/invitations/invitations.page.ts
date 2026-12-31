@@ -56,6 +56,12 @@ export class InvitationsPage {
   /** Ya entró al enlace: reenviar se lo cambia, así que se confirma antes. */
   protected readonly resending = signal<TrackedInvitation | null>(null);
 
+  /** Enlaces generados en esta visita. No se pueden recuperar después: pedir otro invalida el anterior. */
+  protected readonly links = signal<Readonly<Record<string, string>>>({});
+  /** Ya tenía un enlace en uso: se confirma antes de cambiárselo. */
+  protected readonly relinking = signal<TrackedInvitation | null>(null);
+  protected readonly emailAvailable = this.service.emailAvailable;
+
   protected readonly items = this.service.items;
   protected readonly total = this.service.total;
   protected readonly funnel = computed(() => invitationFunnel(this.items()));
@@ -112,6 +118,31 @@ export class InvitationsPage {
     else this.resend(invitation);
   }
 
+  protected askLink(invitation: TrackedInvitation): void {
+    if (this.busyId()) return;
+    const known = this.links()[invitation.id];
+    if (known) void this.copy(known);
+    else if (invitation.linkAt || invitation.visitedAt) this.relinking.set(invitation);
+    else this.createLink(invitation);
+  }
+
+  protected createLink({ id }: TrackedInvitation): void {
+    this.run(id, this.service.createLink(id), (link) => {
+      this.links.update((links) => ({ ...links, [id]: link }));
+      void this.copy(link);
+    });
+  }
+
+  /** Si el navegador no deja copiar, el enlace queda a la vista para hacerlo a mano. */
+  private async copy(link: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(link);
+      this.notifications.success('Enlace copiado. Envíaselo solo a esa persona: quien lo tenga puede crear la cuenta.');
+    } catch {
+      this.notifications.info('El enlace está listo. Selecciónalo y cópialo.');
+    }
+  }
+
   protected resend({ id, email }: TrackedInvitation): void {
     this.run(id, this.service.resend(id), ({ emailSent }) =>
       emailSent
@@ -124,7 +155,7 @@ export class InvitationsPage {
     this.run(id, this.service.inviteAgain(id), ({ emailSent }) =>
       emailSent
         ? this.notifications.success(`Nueva invitación enviada a ${email}.`)
-        : this.notifications.error(`La invitación de ${email} quedó creada, pero el correo no salió. Usa Reenviar.`),
+        : this.notifications.info(`La invitación de ${email} quedó creada, pero sin correo. Copia su enlace y envíaselo.`),
     );
   }
 
@@ -144,12 +175,14 @@ export class InvitationsPage {
       next: (result) => {
         this.busyId.set(null);
         this.resending.set(null);
+        this.relinking.set(null);
         done(result);
         this.load();
       },
       error: (error: AppError) => {
         this.busyId.set(null);
         this.revoking.set(null);
+        this.relinking.set(null);
         this.resending.set(null);
         this.notifications.error(error.userMessage || 'No se pudo completar. Inténtalo de nuevo.');
       },

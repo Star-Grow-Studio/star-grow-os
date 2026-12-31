@@ -103,8 +103,26 @@
         </div>
 
         <div class="edit-form-group">
-          <label class="edit-form-group__label" for="edit-project-progress">Avance (%)</label>
-          <sg-number-field inputId="edit-project-progress" [min]="0" [max]="100" [step]="1" [value]="progress()" (valueChange)="onProgressChanged($event!)" />
+          <span class="edit-form-group__label">Avance del proyecto</span>
+          <sg-segmented
+            ariaLabel="Cómo se lleva el avance"
+            [options]="progressModes"
+            [ngModel]="progressManual() ? 'manual' : 'auto'"
+            (ngModelChange)="progressManual.set($event === 'manual')"
+          />
+          @if (progressManual()) {
+            <sg-number-field ariaLabel="Avance (%)" [min]="0" [max]="100" [step]="1" [value]="progress()" (valueChange)="onProgressChanged($event!)" />
+            <p class="edit-form-group__hint">Queda fijo en {{ progress() }}%. Con el trabajo hecho sería {{ progressAuto() }}%.</p>
+          } @else {
+            <p class="edit-form-group__hint">
+              <strong>{{ progressAuto() }}%</strong> ·
+              @if (project().workTotal) {
+                {{ project().workDone }} de {{ project().workTotal }} trabajos completados, entre actividades y asignaciones.
+              } @else {
+                Sube solo a medida que se completen actividades y asignaciones.
+              }
+            </p>
+          }
         </div>
 
         <div class="edit-form-group">

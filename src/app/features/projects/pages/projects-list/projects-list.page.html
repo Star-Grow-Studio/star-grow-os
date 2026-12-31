@@ -235,6 +235,9 @@
                     </div>
                     <span class="projects-progress__text">{{ project.progress }}%</span>
                   </div>
+                  @if (project.progressManual) {
+                    <span class="projects-progress__mode">Escrito a mano</span>
+                  }
                 </td>
                 <td>
                   <span class="projects-table__date">{{ project.startDate | sgProjectDate }}</span>

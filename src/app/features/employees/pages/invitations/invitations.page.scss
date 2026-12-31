@@ -5,6 +5,20 @@
   flex-direction: column;
   gap: var(--space-5);
 
+  &__notice {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: var(--color-surface-muted);
+    color: var(--color-text);
+    font-size: var(--font-size-sm);
+    line-height: 1.5;
+  }
+
   &__header {
     display: flex;
     flex-wrap: wrap;
@@ -207,8 +221,31 @@
     }
   }
 
+  &__link {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+    grid-column: 1 / -1;
+    color: var(--color-text-muted);
+    font-size: 12.5px;
+
+    input {
+      width: 100%;
+      min-width: 0;
+      height: 40px;
+      padding: 0 var(--space-3);
+      border: 1px solid var(--color-border);
+      border-radius: 8px;
+      background: var(--color-surface-sunken);
+      color: var(--color-text);
+      font-size: 13px;
+      text-overflow: ellipsis;
+    }
+  }
+
   &__actions {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
 
     @include bp.up('lg') {

@@ -340,6 +340,7 @@ export class ProjectDetailPage {
     request.subscribe({
       next: () => {
         this.isSavingWork.set(false);
+        this.projectsService.refreshCurrent(this.projectId());
         done();
       },
       error: (error: AppError) => {
@@ -372,6 +373,7 @@ export class ProjectDetailPage {
         next: () => {
           this.isDeleting.set(false);
           this.pendingDelete.set(null);
+          this.projectsService.refreshCurrent(this.projectId());
           this.showToast(`Actividad «${name}» eliminada`);
         },
         error: (error) => {
@@ -417,7 +419,7 @@ export class ProjectDetailPage {
       : {
           title: '¿Eliminar esta actividad?',
           subject: `«${pending.task.name}»`,
-          message: 'se quitará del proyecto y el avance se recalculará sin ella.',
+          message: 'se quitará del proyecto. Si el avance es automático, se recalcula sin ella.',
           confirmLabel: 'Eliminar actividad',
           busyLabel: 'Eliminando…',
         };

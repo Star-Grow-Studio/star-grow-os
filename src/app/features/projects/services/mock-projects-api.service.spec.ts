@@ -211,7 +211,7 @@ describe('MockProjectsApi', () => {
       expect(summary.total).toBe(PROJECTS_SEED.length);
       expect(summary.byStatus.completed).toBe(1);
       expect(summary.completedPercentage).toBe(Math.round((1 / PROJECTS_SEED.length) * 100));
-      expect(summary.attention).toBe(summary.byStatus.not_started + summary.byStatus.cancelled);
+      expect(summary.attention).toBeLessThanOrEqual(summary.byStatus.not_started + summary.byStatus.in_progress);
     });
 
     it('lista clientes y responsables distintos y ordenados', async () => {

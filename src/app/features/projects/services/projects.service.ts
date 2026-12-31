@@ -78,7 +78,7 @@ export class ProjectsService {
       completedCount: completed,
       completedPercentage,
       attentionCount: attention,
-      attentionDetail: 'Sin iniciar o cancelados',
+      attentionDetail: 'Con trabajo vencido',
     };
   });
 
@@ -152,6 +152,16 @@ export class ProjectsService {
       ),
       tap((project) => this._current.set(project)),
     );
+  }
+
+  /** Vuelve a pedir el proyecto abierto: su avance cambia con el trabajo. Si falla, queda el que había. */
+  refreshCurrent(id: string): void {
+    this.api
+      .get(id)
+      .pipe(catchError(() => of(null)))
+      .subscribe((project) => {
+        if (project && this._current()?.id === id) this._current.set(project);
+      });
   }
 
   /** Busca primero en el detalle abierto y luego en la página del listado. */

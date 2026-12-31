@@ -1,6 +1,6 @@
 import type { BadgeVariant } from '@shared/components/badge/badge.component';
 
-export type InvitationStatus = 'sent' | 'failed' | 'opened' | 'visited' | 'accepted' | 'expired' | 'revoked';
+export type InvitationStatus = 'sent' | 'failed' | 'link' | 'opened' | 'visited' | 'accepted' | 'expired' | 'revoked';
 
 export interface TrackedInvitation {
   readonly id: string;
@@ -18,6 +18,10 @@ export interface TrackedInvitation {
   readonly visitedAt: string | null;
   readonly acceptedAt: string | null;
   readonly revokedAt: string | null;
+  /** Cuándo se generó el último enlace para entregarlo a mano. */
+  readonly linkAt?: string | null;
+  /** No hay correo, o el suyo no salió: se le puede entregar el enlace. */
+  readonly canCopyLink?: boolean;
   /** Correos que salieron, contando los reenvíos. */
   readonly sends: number;
   readonly projects: readonly { readonly id: string; readonly name: string; readonly position: string }[];
@@ -26,11 +30,13 @@ export interface TrackedInvitation {
 export interface InvitationsPage {
   readonly items: readonly TrackedInvitation[];
   readonly total: number;
+  readonly emailAvailable: boolean;
 }
 
 export const INVITATION_STATUS: Record<InvitationStatus, { readonly label: string; readonly variant: BadgeVariant }> = {
   sent: { label: 'Enviada', variant: 'neutral' },
-  failed: { label: 'El correo no salió', variant: 'danger' },
+  failed: { label: 'Sin enviar', variant: 'warning' },
+  link: { label: 'Enlace creado', variant: 'info' },
   opened: { label: 'Correo abierto', variant: 'info' },
   visited: { label: 'Entró al enlace', variant: 'primary' },
   accepted: { label: 'Aceptada', variant: 'success' },
@@ -53,9 +59,10 @@ export function invitationSteps(invitation: TrackedInvitation): readonly Invitat
   const accepted = invitation.acceptedAt !== null;
   const visited = accepted || invitation.visitedAt !== null;
   const opened = visited || invitation.openedAt !== null;
-  const sent = opened || invitation.sends > 0;
+  const byLink = !invitation.sends && !!invitation.linkAt;
+  const sent = opened || invitation.sends > 0 || byLink;
   return [
-    { id: 'sent', label: 'Enviada', done: sent, at: sent ? invitation.lastSentAt : null },
+    { id: 'sent', label: byLink ? 'Enlace creado' : 'Enviada', done: sent, at: sent ? (byLink ? invitation.linkAt! : invitation.lastSentAt) : null },
     { id: 'opened', label: 'Abierta', done: opened, at: invitation.openedAt },
     { id: 'visited', label: 'Entró al enlace', done: visited, at: invitation.visitedAt },
     { id: 'accepted', label: 'Aceptada', done: accepted, at: invitation.acceptedAt },
@@ -73,7 +80,7 @@ export interface FunnelStage {
 /** Cuántas invitaciones llegaron a cada paso. */
 export function invitationFunnel(invitations: readonly TrackedInvitation[]): readonly FunnelStage[] {
   const labels: Record<InvitationStepId, string> = {
-    sent: 'Enviadas',
+    sent: 'Enviadas o con enlace',
     opened: 'Correo abierto',
     visited: 'Entraron al enlace',
     accepted: 'Aceptadas',

@@ -195,7 +195,7 @@ export class ProjectTeamDrawerComponent {
 
   protected resendInvite({ id, email }: ProjectTeamInvitation): void {
     this.runInvite(this.work.resendInvitation(this.project().id, id), (sent) =>
-      this.inviteNotice.set(sent ? `Invitación reenviada a ${email}.` : `No se pudo enviar el correo a ${email}.`),
+      this.inviteNotice.set(sent ? `Invitación reenviada a ${email}.` : `No se pudo enviar el correo a ${email}. Copia su enlace en Usuarios y permisos, Invitaciones.`),
     );
   }
 

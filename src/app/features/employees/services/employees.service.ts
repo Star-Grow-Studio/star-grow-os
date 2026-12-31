@@ -257,7 +257,11 @@ export class EmployeesService {
   }
 
   createEmployee({ email, groupIds }: CreateEmployeeDto): void {
-    this.run(this.api.post('/users/invitations', { email, groupIds }), `Invitación enviada a ${email}. Síguela en Invitaciones.`);
+    this.run(this.api.post<{ emailSent: boolean }>('/users/invitations', { email, groupIds }), ({ emailSent }) =>
+      emailSent
+        ? `Invitación enviada a ${email}. Síguela en Invitaciones.`
+        : `Invitación de ${email} creada, pero sin correo. Copia su enlace en Invitaciones y envíaselo.`,
+    );
   }
 
   updateEmployee({ id, profile, groupIds }: UpdateEmployeeDto): void {
@@ -283,10 +287,10 @@ export class EmployeesService {
   }
 
   /** Los errores los avisa el interceptor; al terminar bien se recarga la lista. */
-  private run(request: Observable<unknown>, success: string): void {
+  private run<T>(request: Observable<T>, success: string | ((result: T) => string)): void {
     request.subscribe({
-      next: () => {
-        this.notifications.success(success);
+      next: (result) => {
+        this.notifications.success(typeof success === 'string' ? success : success(result));
         this.load();
       },
       // Pudo guardarse una parte: se muestra lo que quedó.

@@ -54,9 +54,6 @@
         <p class="project-overview-card__tasks-summary">
           0 actividades
         </p>
-        <span class="project-overview-card__hint">
-          El avance se actualiza al editar el proyecto.
-        </span>
       } @else {
         <p class="project-overview-card__tasks-summary">
           {{ p.tasksTotal || (p.tasks?.length ?? 0) }} {{ p.tasksTotal === 1 ? 'actividad' : 'actividades' }}:
@@ -64,10 +61,16 @@
           {{ p.tasksInProgress || 0 }} en curso ·
           {{ p.tasksPending || 0 }} pendientes
         </p>
-        <span class="project-overview-card__hint">
-          El avance se actualiza al editar el proyecto; no cambia al completar actividades.
-        </span>
       }
+      <span class="project-overview-card__hint">
+        @if (p.progressManual) {
+          Avance escrito a mano. Con el trabajo hecho sería {{ p.progressAuto ?? 0 }}%. Se cambia al editar el proyecto.
+        } @else if (p.workTotal) {
+          Se calcula con el trabajo hecho: {{ p.workDone }} de {{ p.workTotal }} entre actividades y asignaciones.
+        } @else {
+          Se calcula solo, a medida que se completen actividades y asignaciones.
+        }
+      </span>
     </div>
   </section>
 }

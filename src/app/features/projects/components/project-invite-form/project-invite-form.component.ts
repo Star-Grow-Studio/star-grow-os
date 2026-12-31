@@ -59,7 +59,7 @@ export class ProjectInviteFormComponent implements OnInit {
             ? `${email} ya tenía una invitación pendiente. Al aceptarla entrará también a este proyecto.`
             : emailSent
               ? `Invitación enviada a ${email}. Entrará al equipo cuando la acepte.`
-              : `La invitación de ${email} quedó creada, pero el correo no salió. Reenvíala desde Invitaciones o desde el equipo del proyecto.`,
+              : `La invitación de ${email} quedó creada, pero sin correo. Copia su enlace en Usuarios y permisos, Invitaciones, y envíaselo.`,
         );
       },
       error: (error: AppError) => {

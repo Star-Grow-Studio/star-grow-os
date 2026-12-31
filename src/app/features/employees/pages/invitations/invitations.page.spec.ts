@@ -67,7 +67,7 @@ describe('InvitationsPage', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    api.get.mockReturnValue(of({ items: [invitation({}), accepted], total: 2 }));
+    api.get.mockReturnValue(of({ items: [invitation({}), accepted], total: 2, emailAvailable: true }));
     api.post.mockReturnValue(of({ emailSent: true }));
     api.delete.mockReturnValue(of(undefined));
     TestBed.configureTestingModule({
@@ -105,7 +105,7 @@ describe('InvitationsPage', () => {
   });
 
   it('si ya entró al enlace, confirma antes de cambiárselo', async () => {
-    api.get.mockReturnValue(of({ items: [invitation({ status: 'visited', visitedAt: '2026-12-21T10:00:00Z' })], total: 1 }));
+    api.get.mockReturnValue(of({ items: [invitation({ status: 'visited', visitedAt: '2026-12-21T10:00:00Z' })], total: 1, emailAvailable: true }));
     await create();
     button('Reenviar')[0].click();
     await fixture.whenStable();
@@ -121,6 +121,32 @@ describe('InvitationsPage', () => {
     expect(button('Invitar de nuevo')).toHaveLength(1);
     button('Invitar de nuevo')[0].click();
     expect(api.post).toHaveBeenCalledWith('/users/invitations/i-1/again', {}, expect.anything());
+  });
+
+  it('sin correo ofrece copiar el enlace en vez de reenviar, y confirma antes de cambiar uno', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const waiting = invitation({ status: 'failed', sends: 0, canCopyLink: true });
+    const linked = { ...waiting, id: 'i-9', status: 'link' as const, linkAt: '2026-12-21T10:00:00Z' };
+    api.get.mockReturnValue(of({ items: [waiting, linked], total: 2, emailAvailable: false }));
+    api.post.mockReturnValue(of({ path: '/accept-invitation#token=abc' }));
+    await create();
+    expect(root.textContent).toContain('El correo todavía no está configurado');
+    expect(button('Reenviar')).toHaveLength(0);
+
+    button('Copiar enlace')[0].click();
+    await fixture.whenStable();
+    const link = `${location.origin}/accept-invitation#token=abc`;
+    expect(writeText).toHaveBeenCalledWith(link);
+    expect(root.querySelector<HTMLInputElement>('.invitation__link input')?.value).toBe(link);
+    button('Copiar enlace')[0].click();
+    expect(api.post).toHaveBeenCalledTimes(1);
+
+    button('Copiar enlace')[1].click();
+    await fixture.whenStable();
+    expect(api.post).toHaveBeenCalledTimes(1);
+    button('Crear y copiar enlace')[0].click();
+    expect(api.post).toHaveBeenLastCalledWith('/users/invitations/i-9/link', {}, expect.anything());
   });
 
   it('si falla la carga ofrece reintentar', async () => {

@@ -140,7 +140,13 @@ export interface ProjectItem {
   /** Correo del responsable (destino de las notificaciones). Opcional. */
   readonly ownerEmail?: string;
   readonly status: ProjectStatus;
+  /** El escrito a mano o, si no hay, el calculado con el trabajo hecho. */
   readonly progress: number;
+  readonly progressManual?: boolean;
+  readonly progressAuto?: number;
+  /** Actividades y asignaciones completadas y totales, sin las canceladas. */
+  readonly workDone?: number;
+  readonly workTotal?: number;
   /** Fecha ISO `YYYY-MM-DD` (sin zona horaria). Para mostrarla, usar `sgProjectDate`. */
   readonly startDate: string;
   /** Fecha ISO `YYYY-MM-DD` (sin zona horaria). */
@@ -196,6 +202,7 @@ export interface ProjectsSummary {
   readonly total: number;
   readonly completed: number;
   readonly completedPercentage: number;
+  /** Proyectos abiertos con trabajo vencido. */
   readonly attention: number;
   readonly byStatus: Readonly<Record<ProjectStatus, number>>;
 }
@@ -213,6 +220,8 @@ export interface CreateProjectInput {
   readonly ownerEmail?: string;
   readonly status?: ProjectStatus;
   readonly progress?: number;
+  /** `true` fija `progress`; `false` lo calcula con el trabajo hecho. */
+  readonly progressManual?: boolean;
   readonly startDate: string;
   readonly endDate: string;
   readonly description?: string;
