@@ -25,7 +25,7 @@ import { RecentAssignmentsComponent } from '../../components/recent-assignments/
 import { RecentNotificationsComponent } from '../../components/recent-notifications/recent-notifications.component';
 import { ProjectActivityComponent } from '../../components/project-activity/project-activity.component';
 import { DashboardFilterDrawerComponent } from '../../components/dashboard-filter-drawer/dashboard-filter-drawer.component';
-import { OperaMetricCardComponent } from '../../components/opera-metric-card/opera-metric-card.component';
+import { OperaMetricCardComponent } from '@shared/components/opera-metric-card/opera-metric-card.component';
 import type { DashboardFilterCriteria } from '../../models/dashboard-filter.model';
 import {
   filterAccessible,

@@ -22,6 +22,8 @@ import { trackChanges } from '@shared/utils/unsaved-changes';
 import type { PermissionGroup } from '../../models/group.model';
 import { GroupPickerComponent } from '../group-picker/group-picker.component';
 
+const names = (groups: readonly PermissionGroup[]): string => groups.map((g) => g.name).join(', ');
+
 @Component({
   selector: 'sg-employee-form-modal',
   standalone: true,
@@ -57,6 +59,24 @@ export class EmployeeFormModalComponent {
     this.projects().filter((p) => !this.teamProjects().some((t) => t.id === p.id)),
   );
 
+  /** Grupos marcados que dejan ver proyectos; sigue lo que se elige antes de guardar. */
+  private readonly viewingGroups = computed(() =>
+    this.groups().filter((g) => this.groupIds().includes(g.id) && (g.isAdmin || g.permissions.includes('projects:read'))),
+  );
+  /** Grupos que dejan ver todos los proyectos. */
+  protected readonly allProjectsBy = computed(() => names(this.viewingGroups().filter((g) => g.allProjects)));
+  /** Sin permiso para consultar los grupos solo se sabe si ve todos. */
+  protected readonly seesAll = computed(
+    () => !!this.allProjectsBy() || (!this.groups().length && !!this.employeeToEdit()?.seesAllProjects),
+  );
+  protected readonly groupProjects = computed(() =>
+    this.projects().flatMap((project) => {
+      const by = names(this.viewingGroups().filter((g) => !g.allProjects && g.projectIds.includes(project.id)));
+      return by ? [{ ...project, by }] : [];
+    }),
+  );
+  protected readonly workProjects = computed(() => this.employeeToEdit()?.workProjects ?? []);
+
   private readonly changes = trackChanges(() => [
     this.email(),
     [...this.groupIds()].sort(),
@@ -91,6 +111,13 @@ export class EmployeeFormModalComponent {
       this.errorMessage.set('');
       this.changes.start();
     });
+  }
+
+  /** Por qué ya ve un proyecto que no se le ha marcado. */
+  protected seenBy(id: string): string {
+    const by = this.groupProjects().find((p) => p.id === id)?.by;
+    if (by) return `Ya lo ve por ${by}`;
+    return this.workProjects().some((p) => p.id === id) ? 'Ya lo ve por sus asignaciones' : '';
   }
 
   isProjectSelected(id: string): boolean {

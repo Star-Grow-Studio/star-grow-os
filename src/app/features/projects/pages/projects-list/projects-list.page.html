@@ -211,7 +211,7 @@
                 <td class="projects-table__cell--project">
                   <span class="projects-table__name">{{ project.name }}</span>
                   <span class="projects-table__sub">
-                    {{ project.code }} · {{ project.tasksTotal || 0 }} actividades
+                    {{ project.code }} · {{ project.tasksTotal || 0 }} {{ project.tasksTotal === 1 ? 'actividad' : 'actividades' }}
                   </span>
                 </td>
                 <td>

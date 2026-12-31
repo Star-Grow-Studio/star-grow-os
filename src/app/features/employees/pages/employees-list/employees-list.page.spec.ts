@@ -58,8 +58,7 @@ describe('EmployeesListPage', () => {
   it('muestra a las personas reales y deduce quién está en campo', async () => {
     const { page, root } = await create();
     expect(page.filteredEmployees.map((e) => e.status)).toEqual(['active', 'in_field']);
-    // El promedio solo cuenta a quien tiene labores.
-    expect(page.kpis.avgPerformance).toBe(75);
+    expect(page.kpis).toMatchObject({ completed: 3, assigned: 4, completedRate: 75 });
     expect(root.textContent).toContain('Persona ana');
     expect(root.textContent).toContain('—');
   });
@@ -115,13 +114,29 @@ describe('EmployeesListPage', () => {
     expect(root.querySelector('[title="Editar usuario"], [title="Desactivar usuario"]')).toBeNull();
   });
 
-  it('al editar separa los proyectos de su equipo de los que solo consulta', async () => {
+  it('al editar explica por qué ve cada proyecto', async () => {
+    const viewer = (id: string, name: string, reach: object) => ({
+      id, name, description: '', isAdmin: false, permissions: ['projects:read'], allProjects: false, projectIds: [],
+      memberIds: [], assignableGroupIds: [], assignable: true, ...reach,
+    });
     const all = [{ id: 'p1', name: 'Torre', code: 'P-1' }, { id: 'p2', name: 'Puente', code: 'P-2' }];
     api.get.mockImplementation((path: string) =>
       of<unknown>(
         path === '/collaborators'
-          ? [person('ana', { projects: [{ ...all[0], position: 'Topógrafa' }] }), person('jefe', { seesAllProjects: true })]
-          : path === '/projects' ? { items: all } : GROUPS,
+          ? [
+              person('ana', {
+                projects: [{ ...all[0], position: 'Topógrafa' }], workProjects: [all[0]],
+                groups: [{ id: 'aud', name: 'Auditores', isAdmin: false }],
+              }),
+              person('jefe', { groups: [{ id: 'lid', name: 'Líderes', isAdmin: false }] }),
+            ]
+          : path === '/projects' ? { items: all } : {
+              ...GROUPS,
+              groups: [
+                viewer('aud', 'Auditores', { projectIds: ['p2'] }),
+                viewer('lid', 'Líderes', { allProjects: true }),
+              ],
+            },
       ),
     );
     const fixture = TestBed.createComponent(EmployeesListPage);
@@ -140,6 +155,14 @@ describe('EmployeesListPage', () => {
     expect([...ana.querySelectorAll('.project-check-card')].map((c) => c.textContent)).toEqual([
       expect.stringContaining('Puente'),
     ]);
-    expect((await edit(1)).textContent).toContain('ya puede ver todos');
+    const sections = (root: Element) =>
+      [...root.querySelectorAll('.projects__group')].map((g) => g.textContent!.replace(/\s+/g, ' ').trim());
+    expect(sections(ana)).toEqual([
+      expect.stringMatching(/^En el equipoP-1TorreTopógrafa/),
+      expect.stringMatching(/^Por sus gruposP-2PuenteAuditores/),
+      expect.stringMatching(/^Por sus asignacionesP-1Torre/),
+      expect.stringMatching(/^Solo consultaP-2PuenteYa lo ve por Auditores/),
+    ]);
+    expect(sections(await edit(1))).toEqual([expect.stringMatching(/^Por sus gruposTodos los proyectosLíderes/)]);
   });
 });

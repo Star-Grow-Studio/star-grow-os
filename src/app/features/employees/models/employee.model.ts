@@ -65,6 +65,8 @@ export interface Employee {
   readonly specialty: string;
   readonly status: EmployeeStatus;
   readonly assignedProjects: readonly EmployeeProjectRef[];
+  /** Donde tiene asignaciones: también los ve. */
+  readonly workProjects: readonly EmployeeProjectRef[];
   /** Su rol le deja ver todos, sin asignárselos. */
   readonly seesAllProjects: boolean;
   readonly activeAssignmentsCount: number;

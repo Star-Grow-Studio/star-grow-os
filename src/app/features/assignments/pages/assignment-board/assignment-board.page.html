@@ -26,7 +26,7 @@
       <p class="kpi-card__label">Total de asignaciones</p>
       <p class="kpi-card__value">@if (assignments() === null) {<sg-skeleton width="3rem" height="1.75rem" />} @else {{{ kpis().total }}}</p>
       <p class="kpi-card__hint kpi-card__hint--info">
-        En {{ kpis().projectsCount }} proyectos activos
+        En {{ kpis().projectsCount }} {{ kpis().projectsCount === 1 ? 'proyecto' : 'proyectos' }}
       </p>
     </div>
 

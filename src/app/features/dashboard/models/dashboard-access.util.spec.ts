@@ -14,7 +14,9 @@ const SUMMARY: DashboardSummary = {
   activeCollaborators: 12,
   pendingEvidence: 3,
   completedProjects: 2,
-  overdueAssignments: 1,
+  overdueAssignments: 4,
+  overduePending: 3,
+  standByAssignments: 2,
   openRequests: 0,
   readyReports: 1,
 };
@@ -39,8 +41,11 @@ describe('createDashboardMetrics', () => {
     expect(active?.value).toBe(5);
     expect(active?.hint).toBe('En curso ahora');
     expect(metrics.find((metric) => metric.id === 'running-assignments')?.hint).toBe(
-      '1 fuera de plazo',
+      '1 vencida',
     );
+    expect(metrics.find((metric) => metric.id === 'pending-assignments')?.hint).toBe('3 vencidas');
+    const calm = createDashboardMetrics({ ...SUMMARY, overdueAssignments: 3 }, 'tenant');
+    expect(calm.find((metric) => metric.id === 'running-assignments')?.hint).toBe('2 en espera');
   });
 
   it('cada rol recibe solo las tarjetas que puede responder', () => {

@@ -90,12 +90,42 @@
                   <p class="projects__hint">Se agregan o quitan en Gestionar equipo de trabajo, dentro del proyecto.</p>
                 </div>
               }
-              @if (employeeToEdit()!.seesAllProjects) {
-                <p class="projects__note">
-                  <sg-icon name="eye" [size]="16" />
-                  <span>Por sus grupos ya puede ver todos los proyectos.</span>
-                </p>
-              } @else {
+              @if (seesAll() || groupProjects().length) {
+                <div class="projects__group">
+                  <p class="projects__label">Por sus grupos</p>
+                  <ul class="projects__list">
+                    @if (seesAll()) {
+                      <li class="project-row">
+                        <strong class="project-check-name">Todos los proyectos</strong>
+                        <span class="project-row__position">{{ allProjectsBy() }}</span>
+                      </li>
+                    }
+                    @for (p of groupProjects(); track p.id) {
+                      <li class="project-row">
+                        <span class="project-check-code">{{ p.code }}</span>
+                        <strong class="project-check-name">{{ p.name }}</strong>
+                        <span class="project-row__position">{{ p.by }}</span>
+                      </li>
+                    }
+                  </ul>
+                  <p class="projects__hint">Los ve quien esté en el grupo. Se cambian en Grupos.</p>
+                </div>
+              }
+              @if (workProjects().length) {
+                <div class="projects__group">
+                  <p class="projects__label">Por sus asignaciones</p>
+                  <ul class="projects__list">
+                    @for (p of workProjects(); track p.id) {
+                      <li class="project-row">
+                        <span class="project-check-code">{{ p.code }}</span>
+                        <strong class="project-check-name">{{ p.name }}</strong>
+                      </li>
+                    }
+                  </ul>
+                  <p class="projects__hint">Los ve porque tiene trabajo allí.</p>
+                </div>
+              }
+              @if (!seesAll()) {
                 <div class="projects__group">
                   <p class="projects__label">Solo consulta</p>
                   <div class="projects-checkbox-grid">
@@ -115,6 +145,9 @@
                         <span class="project-check-info">
                           <span class="project-check-code">{{ p.code }}</span>
                           <strong class="project-check-name">{{ p.name }}</strong>
+                          @if (!isProjectSelected(p.id) && seenBy(p.id); as reason) {
+                            <span class="projects__hint">{{ reason }}</span>
+                          }
                         </span>
                       </label>
                     } @empty {
@@ -122,7 +155,7 @@
                     }
                   </div>
                   @if (otherProjects().length) {
-                    <p class="projects__hint">Los que marques podrá verlos sin entrar al equipo.</p>
+                    <p class="projects__hint">Los que marques podrá verlos aunque no esté en el equipo ni en un grupo que los incluya.</p>
                   }
                 </div>
               }

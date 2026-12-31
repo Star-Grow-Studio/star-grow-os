@@ -29,6 +29,7 @@ interface Collaborator {
   readonly lastActiveAt: string | null;
   readonly groups: Employee['groups'];
   readonly projects: Employee['assignedProjects'];
+  readonly workProjects?: Employee['workProjects'];
   readonly seesAllProjects?: boolean;
   readonly active: number;
   readonly inProgress: number;
@@ -51,6 +52,7 @@ function toEmployee(c: Collaborator): Employee {
     // «En campo» sale de tener una labor en curso; no se marca a mano.
     status: c.status === 'inactive' ? 'inactive' : c.inProgress > 0 ? 'in_field' : 'active',
     assignedProjects: c.projects,
+    workProjects: c.workProjects ?? [],
     seesAllProjects: c.seesAllProjects ?? false,
     activeAssignmentsCount: c.active,
     completedAssignmentsCount: c.completed,
@@ -112,10 +114,9 @@ export class EmployeesService {
     const inactive = list.filter((e) => e.status === 'inactive').length;
     const totalAssignments = list.reduce((sum, e) => sum + e.activeAssignmentsCount, 0);
 
-    const measured = list.filter((e) => e.totalAssignmentsCount > 0);
-    const avgPerformance = measured.length
-      ? Math.round(measured.reduce((sum, e) => sum + e.completionRate, 0) / measured.length)
-      : 0;
+    const assigned = list.reduce((sum, e) => sum + e.totalAssignmentsCount, 0);
+    const completed = list.reduce((sum, e) => sum + e.completedAssignmentsCount, 0);
+    const completedRate = assigned ? Math.round((100 * completed) / assigned) : 0;
 
     return {
       total,
@@ -123,7 +124,9 @@ export class EmployeesService {
       available,
       inactive,
       totalAssignments,
-      avgPerformance,
+      assigned,
+      completed,
+      completedRate,
     };
   });
 

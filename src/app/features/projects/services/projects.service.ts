@@ -78,7 +78,7 @@ export class ProjectsService {
       completedCount: completed,
       completedPercentage,
       attentionCount: attention,
-      attentionDetail: `${attention} requieren seguimiento`,
+      attentionDetail: 'Sin iniciar o cancelados',
     };
   });
 

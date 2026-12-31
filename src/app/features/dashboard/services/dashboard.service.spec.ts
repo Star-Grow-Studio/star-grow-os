@@ -12,6 +12,8 @@ const OVERVIEW: DashboardOverview = {
   summary: {
     completedProjects: 3,
     overdueAssignments: 0,
+    overduePending: 0,
+    standByAssignments: 0,
     openRequests: 0,
     readyReports: 0,
     activeProjects: 5,

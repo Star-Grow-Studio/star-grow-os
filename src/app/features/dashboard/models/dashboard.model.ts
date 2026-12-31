@@ -124,6 +124,9 @@ export interface DashboardSummary {
   readonly runningAssignments: number | null;
   readonly completedAssignments: number | null;
   readonly overdueAssignments: number | null;
+  /** De las vencidas, las que nadie ha iniciado. */
+  readonly overduePending: number | null;
+  readonly standByAssignments: number | null;
   readonly activeCollaborators: number | null;
   readonly pendingEvidence: number | null;
   readonly openRequests: number | null;

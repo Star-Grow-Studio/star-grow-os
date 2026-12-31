@@ -11,7 +11,7 @@
         @if (employeesService.loading()) {
           <sg-skeleton width="12rem" height="0.9rem" />
         } @else {
-        {{ kpis.total }} {{ kpis.total === 1 ? 'usuario' : 'usuarios' }} · {{ kpis.avgPerformance }}% de cumplimiento
+        {{ kpis.total }} {{ kpis.total === 1 ? 'usuario' : 'usuarios' }} · {{ kpis.completedRate }}% de asignaciones completadas
         }
       </p>
     </div>
@@ -41,10 +41,10 @@
         <span class="kpi-card__icon kpi-card__icon--info" aria-hidden="true">
           <sg-icon name="map-pin" [size]="18" />
         </span>
-        <span class="kpi-card__label">En campo hoy</span>
+        <span class="kpi-card__label">En campo ahora</span>
       </div>
       <div class="kpi-card__value">@if (employeesService.loading()) {<sg-skeleton width="3rem" height="1.75rem" />} @else {{{ kpis.inField }}}</div>
-      <span class="kpi-card__meta">{{ kpis.totalAssignments }} asignaciones activas</span>
+      <span class="kpi-card__meta">{{ kpis.totalAssignments }} asignaciones por cerrar</span>
     </div>
 
     <div class="kpi-card">
@@ -55,7 +55,7 @@
         <span class="kpi-card__label">Disponibles</span>
       </div>
       <div class="kpi-card__value">@if (employeesService.loading()) {<sg-skeleton width="3rem" height="1.75rem" />} @else {{{ kpis.available }}}</div>
-      <span class="kpi-card__meta">Listos para nueva asignación</span>
+      <span class="kpi-card__meta">Sin trabajo en curso</span>
     </div>
 
     <div class="kpi-card">
@@ -63,10 +63,10 @@
         <span class="kpi-card__icon kpi-card__icon--warning" aria-hidden="true">
           <sg-icon name="trend-up" [size]="18" />
         </span>
-        <span class="kpi-card__label">Efectividad global</span>
+        <span class="kpi-card__label">Asignaciones completadas</span>
       </div>
-      <div class="kpi-card__value">@if (employeesService.loading()) {<sg-skeleton width="3rem" height="1.75rem" />} @else {{{ kpis.avgPerformance }}%}</div>
-      <span class="kpi-card__meta">Tasa media de cumplimiento</span>
+      <div class="kpi-card__value">@if (employeesService.loading()) {<sg-skeleton width="3rem" height="1.75rem" />} @else {{{ kpis.completedRate }}%}</div>
+      <span class="kpi-card__meta">{{ kpis.completed }} de {{ kpis.assigned }} asignadas</span>
     </div>
   </section>
 
