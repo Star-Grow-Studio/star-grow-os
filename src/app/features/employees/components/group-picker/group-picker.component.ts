@@ -26,9 +26,10 @@ import type { PermissionGroup } from '../../models/group.model';
     }
   `,
   styles: `
+    /* Dos columnas donde caben: con varios grupos la ventana no necesita desplazarse. */
     :host {
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
       gap: var(--space-2);
     }
 
