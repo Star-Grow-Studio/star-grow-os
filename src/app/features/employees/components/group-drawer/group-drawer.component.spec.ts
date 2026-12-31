@@ -124,7 +124,7 @@ describe('GroupDrawerComponent', () => {
   });
 
   it('crea el grupo una sola vez aunque falle agregar los usuarios', async () => {
-    const created = group('nuevo', { name: 'Auditoría', permissions: [], memberIds: [] });
+    const created = group('nuevo', { name: 'Auditoría', permissions: [], projectIds: [], memberIds: [] });
     api.post.mockReturnValue(of(overview(group('g1'), created)));
     api.put.mockReturnValueOnce(throwError(() => ({ userMessage: 'No se pudo agregar' })));
     const { root, box, press, type } = await open(null);

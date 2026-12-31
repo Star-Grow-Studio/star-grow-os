@@ -45,7 +45,7 @@ const FIELD = ['projects:read', 'assignments:read', 'evidence:read', 'requests:r
 describe('TenantNavigationService', () => {
   it('quien puede todo ve el menú completo', () => {
     const { ids, children } = setup([
-      ...FIELD, 'projects:portfolio', 'projects:create', 'projects:update', 'assignments:create', 'users:read',
+      ...FIELD, 'projects:portfolio', 'projects:create', 'projects:update', 'assignments:plan', 'users:read',
       'users:manage-groups', 'reports:read', 'settings:read',
     ]);
     expect(ids()).toEqual([

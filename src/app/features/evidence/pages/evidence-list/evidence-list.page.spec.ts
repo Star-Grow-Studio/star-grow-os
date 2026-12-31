@@ -34,7 +34,13 @@ describe('Evidencias', () => {
         provideRouter([]),
         { provide: ApiService, useValue: api },
         { provide: NotificationService, useValue: { success: vi.fn() } },
-        { provide: PermissionService, useValue: { hasBackendPermission: (p: string) => permissions.includes(p) } },
+        {
+          provide: PermissionService,
+          useValue: {
+            hasBackendPermission: (p: string) => permissions.includes(p),
+            allows: (_: unknown, p: string) => permissions.includes(p),
+          },
+        },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => 'a1' } } } },
       ],
     });
