@@ -29,14 +29,14 @@ const INITIAL_CATALOG: readonly PlatformModuleCatalogItem[] = [
   },
   {
     code: 'employees',
-    name: 'Colaboradores',
+    name: 'Usuarios y permisos',
     description: 'Gestiona perfiles, equipos y disponibilidad de las personas.',
     scope: 'tenant',
     assignable: true,
     plans: [MOCK_PLANS_MAP.get('plan-professional')!],
     permissions: [
-      { code: 'employees:access', name: 'Acceder a Colaboradores', type: 'module_access' },
-      { code: 'employees:read', name: 'Ver colaboradores', type: 'action' },
+      { code: 'employees:access', name: 'Acceder a Usuarios y permisos', type: 'module_access' },
+      { code: 'employees:read', name: 'Ver usuarios', type: 'action' },
     ],
   },
   {

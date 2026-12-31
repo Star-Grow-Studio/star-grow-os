@@ -1,186 +1,78 @@
-import '@angular/compiler';
-import { signal, Injector, runInInjectionContext } from '@angular/core';
-import { describe, it, expect } from 'vitest';
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { describe, expect, it } from 'vitest';
 
-import { Permission } from '@core/permissions/models/permission.model';
-import { UserRole } from '@core/permissions/models/role.model';
+import { permissionsFromBackend, type Permission } from '@core/permissions/models/permission.model';
 import { PermissionService } from '@core/permissions/services/permission.service';
 import type { TenantFeatureKey } from '@core/tenant/models/tenant-features.model';
 import { TenantService } from '@core/tenant/services/tenant.service';
 
 import { TenantNavigationService } from './tenant-navigation.service';
 
-/** Servicio de permisos simulado: rol y permisos controlables desde el test. */
-function stubPermissions(role: UserRole | null) {
-  const primaryRole = signal<UserRole | null>(role);
-  const permissions = signal<readonly Permission[]>([]);
+const ALL_FEATURES: readonly TenantFeatureKey[] = [
+  'projects', 'assignments', 'employees', 'evidence', 'reports', 'requests',
+];
 
-  return {
-    primaryRole: primaryRole.asReadonly(),
-    hasAnyPermission: (required: readonly Permission[]) =>
-      required.some((permission) => permissions().includes(permission)),
-    setPermissions: (next: readonly Permission[]) => permissions.set(next),
-    setRole: (next: UserRole | null) => primaryRole.set(next),
-  };
-}
-
-/** Servicio de tenant simulado: módulos contratados controlables desde el test. */
-function stubTenant(features: readonly TenantFeatureKey[]) {
-  const enabled = signal<readonly TenantFeatureKey[]>(features);
-
-  return {
-    isFeatureEnabled: (feature: TenantFeatureKey) => enabled().includes(feature),
-    setFeatures: (next: readonly TenantFeatureKey[]) => enabled.set(next),
-  };
-}
-
-function setup(
-  role: UserRole | null,
-  permissions: readonly Permission[],
-  features: readonly TenantFeatureKey[],
-) {
-  const permissionStub = stubPermissions(role);
-  const tenantStub = stubTenant(features);
-
-  permissionStub.setPermissions(permissions);
-
-  const customInjector = Injector.create({
+/** Permisos con los códigos de la API, como llegan de `GET /me/access`. */
+function setup(codes: readonly string[], features: readonly TenantFeatureKey[] = ALL_FEATURES) {
+  const permissions = signal<readonly Permission[]>(permissionsFromBackend(codes));
+  const enabled = signal(features);
+  TestBed.configureTestingModule({
     providers: [
-      { provide: PermissionService, useValue: permissionStub },
-      { provide: TenantService, useValue: tenantStub },
-      { provide: TenantNavigationService, useClass: TenantNavigationService },
+      TenantNavigationService,
+      {
+        provide: PermissionService,
+        useValue: {
+          hasAnyPermission: (list: readonly Permission[]) => list.some((p) => permissions().includes(p)),
+        },
+      },
+      {
+        provide: TenantService,
+        useValue: { isFeatureEnabled: (feature: TenantFeatureKey) => enabled().includes(feature) },
+      },
     ],
   });
-
-  const service = runInInjectionContext(customInjector, () => customInjector.get(TenantNavigationService));
-
+  const { items } = TestBed.inject(TenantNavigationService);
   return {
-    service,
-    permissionStub,
-    tenantStub,
+    enabled,
+    ids: () => items().map((item) => item.id),
+    children: (id: string) => items().find((item) => item.id === id)?.children?.map((child) => child.id),
   };
 }
 
+const FIELD = ['projects:read', 'assignments:read', 'evidence:read', 'requests:read'];
+
 describe('TenantNavigationService', () => {
-  it('el administrador ve la navegación completa con sus iconos', () => {
-    const { service } = setup(
-      UserRole.TENANT_ADMIN,
-      [
-        Permission.PROJECT_VIEW,
-        Permission.ASSIGNMENT_VIEW,
-        Permission.ASSIGNMENT_MANAGE,
-        Permission.EVIDENCE_VIEW,
-        Permission.EMPLOYEE_VIEW,
-        Permission.REPORT_VIEW,
-        Permission.SETTINGS_VIEW,
-      ],
-      ['projects', 'assignments', 'evidence', 'employees', 'reports'],
-    );
-
-    expect(service.items().map((item) => item.id)).toEqual([
-      'dashboard',
-      'projects',
-      'assignments',
-      'evidence',
-      'employees',
-      'reports',
-      'settings',
+  it('quien puede todo ve el menú completo', () => {
+    const { ids, children } = setup([
+      ...FIELD, 'projects:portfolio', 'projects:create', 'projects:update', 'assignments:plan', 'users:read',
+      'users:manage-groups', 'reports:read', 'settings:read',
     ]);
-    const assignmentsItem = service.items().find((i) => i.id === 'assignments');
-    expect(assignmentsItem?.children?.map((c) => c.id)).toEqual([
-      'assignments-portfolio',
-      'assignments-recurrent',
+    expect(ids()).toEqual([
+      'dashboard', 'projects', 'assignments', 'requests', 'evidence', 'employees', 'reports', 'settings',
     ]);
-    expect(service.items().every((item) => item.icon.length > 0)).toBe(true);
+    expect(children('assignments')).toEqual(['assignments-portfolio', 'assignments-recurrent']);
+    expect(children('employees')).toEqual(['employees-users', 'employees-groups', 'employees-invitations']);
   });
 
-  it('el propietario (Dueño) y el colaborador no ven la pestaña de Tareas programadas', () => {
-    const owner = setup(
-      UserRole.OWNER,
-      [Permission.PROJECT_VIEW, Permission.ASSIGNMENT_VIEW, Permission.REPORT_VIEW],
-      ['projects', 'assignments', 'reports'],
-    );
-    const ownerAssignments = owner.service.items().find((i) => i.id === 'assignments');
-    expect(ownerAssignments).toBeDefined();
-    expect(ownerAssignments?.children).toBeUndefined();
-
-    const employee = setup(
-      UserRole.EMPLOYEE,
-      [Permission.ASSIGNMENT_VIEW, Permission.EVIDENCE_VIEW],
-      ['assignments', 'evidence'],
-    );
-    const employeeAssignments = employee.service.items().find((i) => i.id === 'assignments');
-    expect(employeeAssignments).toBeDefined();
-    expect(employeeAssignments?.children).toBeUndefined();
+  it('quien solo ejecuta no ve Proyectos ni la gestión', () => {
+    const { ids, children } = setup(FIELD);
+    expect(ids()).toEqual(['dashboard', 'assignments', 'requests', 'evidence']);
+    expect(children('assignments')).toBeUndefined();
   });
 
-  it('el colaborador no ve los módulos de gestión ni proyectos', () => {
-    const { service } = setup(
-      UserRole.EMPLOYEE,
-      [
-        Permission.PROJECT_VIEW,
-        Permission.ASSIGNMENT_VIEW,
-        Permission.EVIDENCE_VIEW,
-      ],
-      ['projects', 'assignments', 'evidence', 'employees', 'reports'],
-    );
-
-    expect(service.items().map((item) => item.id)).toEqual([
-      'dashboard',
-      'assignments',
-      'evidence',
-    ]);
+  it('cada acción de Proyectos sale con su permiso', () => {
+    expect(setup([...FIELD, 'projects:portfolio']).children('projects')).toEqual(['projects-all', 'projects-areas']);
   });
 
-  it('oculta los módulos que el tenant no tiene contratados', () => {
-    const { service } = setup(
-      UserRole.TENANT_ADMIN,
-      [
-        Permission.PROJECT_VIEW,
-        Permission.ASSIGNMENT_VIEW,
-        Permission.EVIDENCE_VIEW,
-        Permission.REPORT_VIEW,
-      ],
-      ['projects'],
-    );
-
-    expect(service.items().map((item) => item.id)).toEqual(['dashboard', 'projects']);
+  it('sin grupos solo queda el panel', () => {
+    expect(setup([]).ids()).toEqual(['dashboard']);
   });
 
-  it('reacciona a los cambios de módulos del tenant', () => {
-    const { service, tenantStub } = setup(
-      UserRole.TENANT_ADMIN,
-      [Permission.PROJECT_VIEW, Permission.REPORT_VIEW],
-      ['projects'],
-    );
-
-    expect(service.items().map((item) => item.id)).toEqual(['dashboard', 'projects']);
-
-    tenantStub.setFeatures(['projects', 'reports']);
-
-    expect(service.items().map((item) => item.id)).toEqual(['dashboard', 'projects', 'reports']);
-  });
-
-  it('sin rol asignado aplica la navegación de colaborador como respaldo', () => {
-    const { service, permissionStub } = setup(
-      null,
-      [
-        Permission.PROJECT_VIEW,
-        Permission.ASSIGNMENT_VIEW,
-        Permission.EVIDENCE_VIEW,
-        Permission.EMPLOYEE_VIEW,
-      ],
-      ['projects', 'assignments', 'evidence', 'employees'],
-    );
-
-    expect(service.items().map((item) => item.id)).toEqual([
-      'dashboard',
-      'assignments',
-      'evidence',
-    ]);
-
-    permissionStub.setRole(UserRole.TENANT_ADMIN);
-
-    expect(service.items().map((item) => item.id)).toContain('employees');
+  it('Usuarios y permisos está en todos los planes; lo demás depende del plan', () => {
+    const { ids, enabled } = setup([...FIELD, 'projects:portfolio', 'users:read', 'reports:read'], ['projects']);
+    expect(ids()).toEqual(['dashboard', 'projects', 'employees']);
+    enabled.set(['projects', 'reports']);
+    expect(ids()).toEqual(['dashboard', 'projects', 'employees', 'reports']);
   });
 });

@@ -2,27 +2,29 @@
   <!-- 1. Encabezado de la página -->
   <header class="page-header">
     <div class="page-header__info">
-      <h1 class="page-title">Colaboradores</h1>
+      <h1 class="page-title">Usuarios y permisos</h1>
       <p class="page-description">
-        Gestión de personal operativo, roles en campo, especialidades técnicas y asignación de proyectos.
+        Las personas de tu empresa, sus grupos de permisos, sus proyectos y su carga de trabajo.
       </p>
       <!-- Móvil: total y cumplimiento en una línea (reemplaza las tarjetas) -->
       <p class="page-summary">
         @if (employeesService.loading()) {
           <sg-skeleton width="12rem" height="0.9rem" />
         } @else {
-        {{ kpis.total }} {{ kpis.total === 1 ? 'colaborador' : 'colaboradores' }} · {{ kpis.avgPerformance }}% de cumplimiento
+        {{ kpis.total }} {{ kpis.total === 1 ? 'usuario' : 'usuarios' }} · {{ kpis.completedRate }}% de asignaciones completadas
         }
       </p>
     </div>
 
+    @if (employeesService.canInvite()) {
     <div class="page-header__actions">
-      <sg-button class="btn btn--primary btn--create" (click)="openCreateModal()" iconStart="plus">Nuevo colaborador</sg-button>
+      <sg-button class="btn btn--primary btn--create" (click)="openCreateModal()" iconStart="plus">Nuevo usuario</sg-button>
     </div>
+    }
   </header>
 
   <!-- 2. KPIs Operativos del Equipo -->
-  <section class="kpi-grid" aria-label="Indicadores del equipo de colaboradores">
+  <section class="kpi-grid" aria-label="Indicadores del equipo de usuarios">
     <div class="kpi-card">
       <div class="kpi-card__head">
         <span class="kpi-card__icon kpi-card__icon--primary" aria-hidden="true">
@@ -31,7 +33,7 @@
         <span class="kpi-card__label">Total equipo</span>
       </div>
       <div class="kpi-card__value">@if (employeesService.loading()) {<sg-skeleton width="3rem" height="1.75rem" />} @else {{{ kpis.total }}}</div>
-      <span class="kpi-card__meta">Colaboradores registrados</span>
+      <span class="kpi-card__meta">Usuarios registrados</span>
     </div>
 
     <div class="kpi-card">
@@ -39,10 +41,10 @@
         <span class="kpi-card__icon kpi-card__icon--info" aria-hidden="true">
           <sg-icon name="map-pin" [size]="18" />
         </span>
-        <span class="kpi-card__label">En campo hoy</span>
+        <span class="kpi-card__label">En campo ahora</span>
       </div>
       <div class="kpi-card__value">@if (employeesService.loading()) {<sg-skeleton width="3rem" height="1.75rem" />} @else {{{ kpis.inField }}}</div>
-      <span class="kpi-card__meta">{{ kpis.totalAssignments }} asignaciones activas</span>
+      <span class="kpi-card__meta">{{ kpis.totalAssignments }} asignaciones por cerrar</span>
     </div>
 
     <div class="kpi-card">
@@ -53,7 +55,7 @@
         <span class="kpi-card__label">Disponibles</span>
       </div>
       <div class="kpi-card__value">@if (employeesService.loading()) {<sg-skeleton width="3rem" height="1.75rem" />} @else {{{ kpis.available }}}</div>
-      <span class="kpi-card__meta">Listos para nueva asignación</span>
+      <span class="kpi-card__meta">Sin trabajo en curso</span>
     </div>
 
     <div class="kpi-card">
@@ -61,15 +63,15 @@
         <span class="kpi-card__icon kpi-card__icon--warning" aria-hidden="true">
           <sg-icon name="trend-up" [size]="18" />
         </span>
-        <span class="kpi-card__label">Efectividad global</span>
+        <span class="kpi-card__label">Asignaciones completadas</span>
       </div>
-      <div class="kpi-card__value">@if (employeesService.loading()) {<sg-skeleton width="3rem" height="1.75rem" />} @else {{{ kpis.avgPerformance }}%}</div>
-      <span class="kpi-card__meta">Tasa media de cumplimiento</span>
+      <div class="kpi-card__value">@if (employeesService.loading()) {<sg-skeleton width="3rem" height="1.75rem" />} @else {{{ kpis.completedRate }}%}</div>
+      <span class="kpi-card__meta">{{ kpis.completed }} de {{ kpis.assigned }} asignadas</span>
     </div>
   </section>
 
   <!-- 3. Barra de Búsqueda y Filtros -->
-  <section class="toolbar-card" aria-label="Filtros del listado de colaboradores">
+  <section class="toolbar-card" aria-label="Filtros del listado de usuarios">
     <div class="filters-toolbar">
     <div class="search-box">
       <sg-icon name="search" [size]="16" class="search-box__icon" />
@@ -79,7 +81,7 @@
         placeholder="Buscar nombre, cargo o especialidad"
         [value]="filters.search"
         (input)="onSearchInput($event)"
-        aria-label="Buscar colaboradores"
+        aria-label="Buscar usuarios"
       />
       @if (filters.search) {
         <sg-button class="search-box__clear" variant="ghost" size="sm" (click)="clearSearch()" ariaLabel="Limpiar búsqueda" iconStart="x" />
@@ -105,7 +107,7 @@
     </div>
 
     <!-- Móvil: estado en chips con conteo (reemplazan los indicadores) -->
-    <div class="status-chips" role="radiogroup" aria-label="Estado del colaborador">
+    <div class="status-chips" role="radiogroup" aria-label="Estado del usuario">
       @for (chip of statusChips(); track chip.value) {
         <button
           type="button"
@@ -205,7 +207,7 @@
           Limpiar
         </sg-button>
         <sg-button variant="primary" [fullWidth]="true" (click)="closeFilters()">
-          Ver {{ filteredEmployees.length }} {{ filteredEmployees.length === 1 ? 'colaborador' : 'colaboradores' }}
+          Ver {{ filteredEmployees.length }} {{ filteredEmployees.length === 1 ? 'usuario' : 'usuarios' }}
         </sg-button>
       </div>
     </div>
@@ -241,7 +243,7 @@
   <!-- 4. Contenido Principal: Cuadrícula de Tarjetas o Tabla -->
   @if (employeesService.loading()) {
     @if (viewMode === 'grid') {
-      <div class="employees-grid" role="status" aria-label="Cargando colaboradores">
+      <div class="employees-grid" role="status" aria-label="Cargando usuarios">
         @for (row of [1, 2, 3, 4, 5, 6]; track row) {
           <article class="emp-card sg-skeleton-stack">
             <div class="sg-skeleton-row sg-skeleton-row--split"><div class="sg-skeleton-row"><sg-skeleton width="2.75rem" height="2.75rem" radius="50%" /><div class="sg-skeleton-stack"><sg-skeleton width="8rem" height="1rem" /><sg-skeleton width="6rem" height="0.75rem" /></div></div><sg-skeleton width="4.5rem" height="1.5rem" radius="var(--radius-full)" /></div>
@@ -253,14 +255,14 @@
         }
       </div>
     } @else {
-      <div class="table-card desktop-only" role="status" aria-label="Cargando colaboradores">
+      <div class="table-card desktop-only" role="status" aria-label="Cargando usuarios">
         <table class="employees-table" aria-hidden="true">
           <thead>
             <tr>
-              <th>Colaborador</th>
-              <th>Cargo & Especialidad</th>
-              <th>Proyectos Asignados</th>
-              <th>Asignaciones Activas</th>
+              <th>Usuario</th>
+              <th>Cargo y grupos</th>
+              <th>Proyectos</th>
+              <th>Asignaciones</th>
               <th>Efectividad</th>
               <th>Estado</th>
               <th class="col-actions">Acciones</th>
@@ -281,7 +283,7 @@
           </tbody>
         </table>
       </div>
-      <div class="mobile-only employees-grid" role="status" aria-label="Cargando colaboradores">
+      <div class="mobile-only employees-grid" role="status" aria-label="Cargando usuarios">
         @for (row of [1, 2, 3, 4]; track row) {
           <article class="emp-card sg-skeleton-stack">
             <div class="sg-skeleton-row sg-skeleton-row--split"><div class="sg-skeleton-row"><sg-skeleton width="2.75rem" height="2.75rem" radius="50%" /><div class="sg-skeleton-stack"><sg-skeleton width="8rem" height="1rem" /><sg-skeleton width="6rem" height="0.75rem" /></div></div><sg-skeleton width="4.5rem" height="1.5rem" radius="var(--radius-full)" /></div>
@@ -329,6 +331,10 @@
                 <sg-icon name="layers" [size]="13" />
                 <span class="specialty-text">{{ emp.specialty }}</span>
               </div>
+              <div class="specialty-row" title="Grupos de permisos">
+                <sg-icon name="shield" [size]="13" />
+                <span class="specialty-text">{{ groupNames(emp) }}</span>
+              </div>
 
               <!-- Proyectos asignados (projects_tenant_users) -->
               <div class="projects-pills-wrap">
@@ -361,7 +367,7 @@
             <!-- Acciones de contacto y gestión -->
             <footer class="emp-card__footer" (click)="$event.stopPropagation()">
               @if (emp.phone) {
-                <sg-button class="btn-icon-action" variant="ghost" size="sm" iconStart="phone" [href]="'tel:' + emp.phone" title="Llamar al colaborador" ariaLabel="Llamar" />
+                <sg-button class="btn-icon-action" variant="ghost" size="sm" iconStart="phone" [href]="'tel:' + emp.phone" title="Llamar al usuario" ariaLabel="Llamar" />
               }
 
               <sg-button class="btn-icon-action" variant="ghost" size="sm" iconStart="mail" [href]="'mailto:' + emp.email" title="Enviar correo electrónico" ariaLabel="Enviar correo" />
@@ -374,10 +380,12 @@
                 <span>Ver perfil</span>
               </button>
 
-              <sg-button class="btn-icon-action" variant="ghost" size="sm" (click)="openEditModal(emp)" title="Editar colaborador" ariaLabel="Editar" iconStart="pencil" />
+              @if (canEdit(emp)) {
+                <sg-button class="btn-icon-action" variant="ghost" size="sm" (click)="openEditModal(emp)" title="Editar usuario" ariaLabel="Editar" iconStart="pencil" />
+              }
 
-              @if (!isSelf(emp.id) && emp.status !== 'inactive') {
-                <sg-button class="btn-icon-action btn-icon-action--danger" variant="ghost" size="sm" (click)="requestDelete(emp)" title="Desactivar colaborador" ariaLabel="Desactivar" iconStart="trash" />
+              @if (canChangeStatusOf(emp) && emp.status !== 'inactive') {
+                <sg-button class="btn-icon-action btn-icon-action--danger" variant="ghost" size="sm" (click)="requestDelete(emp)" title="Desactivar usuario" ariaLabel="Desactivar" iconStart="trash" />
               }
             </footer>
           </article>
@@ -391,10 +399,10 @@
         <table class="employees-table">
           <thead>
             <tr>
-              <th>Colaborador</th>
-              <th>Cargo & Especialidad</th>
-              <th>Proyectos Asignados</th>
-              <th>Asignaciones Activas</th>
+              <th>Usuario</th>
+              <th>Cargo y grupos</th>
+              <th>Proyectos</th>
+              <th>Asignaciones</th>
               <th>Efectividad</th>
               <th>Estado</th>
               <th class="col-actions">Acciones</th>
@@ -423,6 +431,7 @@
                   <div class="role-cell">
                     <span class="role-title">{{ emp.roleTitle }}</span>
                     <span class="specialty-badge">{{ emp.specialty }}</span>
+                    <span class="user-cell-email">{{ groupNames(emp) }}</span>
                   </div>
                 </td>
 
@@ -468,8 +477,10 @@
                 <!-- Acciones -->
                 <td class="col-actions" (click)="$event.stopPropagation()">
                   <div class="table-actions-row">
-                    <sg-button class="btn-icon-subtle" variant="ghost" size="sm" (click)="openEditModal(emp)" title="Editar" ariaLabel="Editar" iconStart="pencil" />
-                    @if (!isSelf(emp.id) && emp.status !== 'inactive') {
+                    @if (canEdit(emp)) {
+                      <sg-button class="btn-icon-subtle" variant="ghost" size="sm" (click)="openEditModal(emp)" title="Editar" ariaLabel="Editar" iconStart="pencil" />
+                    }
+                    @if (canChangeStatusOf(emp) && emp.status !== 'inactive') {
                       <sg-button class="btn-icon-subtle btn-icon-subtle--danger" variant="ghost" size="sm" (click)="requestDelete(emp)" title="Desactivar" ariaLabel="Desactivar" iconStart="trash" />
                     }
                   </div>
@@ -506,6 +517,10 @@
                 <sg-icon name="layers" [size]="13" />
                 <span class="specialty-text">{{ emp.specialty }}</span>
               </div>
+              <div class="specialty-row" title="Grupos de permisos">
+                <sg-icon name="shield" [size]="13" />
+                <span class="specialty-text">{{ groupNames(emp) }}</span>
+              </div>
               <div class="performance-block">
                 <div class="perf-labels">
                   <span class="perf-title">Cumplimiento</span>
@@ -524,7 +539,9 @@
               <button type="button" class="btn-text-action" (click)="openDetailModal(emp)">
                 <span>Ver perfil</span>
               </button>
-              <sg-button class="btn-icon-action" variant="ghost" size="sm" (click)="openEditModal(emp)" ariaLabel="Editar" iconStart="pencil" />
+              @if (canEdit(emp)) {
+                <sg-button class="btn-icon-action" variant="ghost" size="sm" (click)="openEditModal(emp)" ariaLabel="Editar" iconStart="pencil" />
+              }
             </footer>
           </article>
         }
@@ -537,7 +554,7 @@
         <sg-icon name="users" [size]="28" />
       </div>
       <h2 class="empty-state__title">
-        {{ hasActiveFilters ? 'No se encontraron colaboradores con estos filtros' : 'No hay colaboradores registrados' }}
+        {{ hasActiveFilters ? 'No se encontraron usuarios con estos filtros' : 'No hay usuarios registrados' }}
       </h2>
       <p class="empty-state__desc">
         {{
@@ -551,9 +568,9 @@
           <sg-button class="btn btn--secondary" variant="secondary" (click)="resetFilters()">
             Restablecer filtros
           </sg-button>
-        } @else {
+        } @else if (employeesService.canInvite()) {
           <sg-button class="btn btn--primary" (click)="openCreateModal()" iconStart="plus">
-            Registrar colaborador
+            Registrar usuario
           </sg-button>
         }
       </div>
@@ -563,7 +580,9 @@
   <!-- Modales -->
   <sg-employee-form-modal
     [projects]="employeesService.projects()"
-    [roleOptions]="employeesService.roleOptions()"
+    [groups]="groups()"
+    [canEditProfile]="employeesService.canEditProfile()"
+    [canChangeGroups]="canChangeGroupsOf(employeeToEdit())"
     [isOpen]="isFormModalOpen()"
     [employeeToEdit]="employeeToEdit()"
     (close)="closeFormModal()"
@@ -571,7 +590,8 @@
   />
 
   <sg-employee-detail-modal
-    [isSelf]="isSelf(employeeToView()?.id ?? '')"
+    [canEdit]="canEdit(employeeToView())"
+    [canChangeStatus]="canChangeStatusOf(employeeToView())"
     [isOpen]="isDetailModalOpen()"
     [employee]="employeeToView()"
     (close)="closeDetailModal()"
@@ -580,12 +600,14 @@
   />
 
   <!-- Móvil: acción principal fija al pie -->
-  <footer class="employees-action-bar" aria-label="Acciones de colaboradores">
+  @if (employeesService.canInvite()) {
+  <footer class="employees-action-bar" aria-label="Acciones de usuarios">
     <button type="button" class="employees-action-bar__btn" (click)="openCreateModal()">
       <sg-icon name="plus" [size]="20" />
-      <span>Nuevo colaborador</span>
+      <span>Nuevo usuario</span>
     </button>
   </footer>
+  }
 
   <!-- Modal confirmación de eliminación -->
   @if (employeePendingDelete(); as target) {
@@ -602,7 +624,7 @@
             <sg-icon name="alert-circle" [size]="22" />
           </span>
           <div>
-            <h2 id="confirm-delete-title" class="confirm-title">¿Desactivar colaborador?</h2>
+            <h2 id="confirm-delete-title" class="confirm-title">¿Desactivar usuario?</h2>
             <p class="confirm-desc">
               <strong>{{ target.name }}</strong> ({{ target.roleTitle }}) perderá el acceso a la empresa. Su historial se conserva y puedes reactivarlo.
             </p>
@@ -611,7 +633,7 @@
 
         <footer class="confirm-actions">
           <sg-button class="btn btn--secondary" variant="secondary" (click)="cancelDelete()">Cancelar</sg-button>
-          <sg-button class="btn btn--danger" variant="danger" (click)="confirmDelete()">Desactivar colaborador</sg-button>
+          <sg-button class="btn btn--danger" variant="danger" (click)="confirmDelete()">Desactivar usuario</sg-button>
         </footer>
       </div>
     </div>

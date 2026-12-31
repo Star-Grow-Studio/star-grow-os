@@ -57,6 +57,20 @@ export const API_ROUTES = {
     publicSubmit: (slug: string): string => `/public/requests-portal/${encodeURIComponent(slug)}/submit`,
     publicTracking: (token: string): string => `/public/requests-tracking/${encodeURIComponent(token)}`,
   },
+  groups: {
+    /** Grupos de permisos (GET) y alta (POST). */
+    list: '/groups',
+    one: (id: string): string => `/groups/${encodeURIComponent(id)}`,
+    members: (id: string): string => `/groups/${encodeURIComponent(id)}/members`,
+  },
+  invitations: {
+    /** Todas, con su seguimiento. */
+    tracking: '/users/invitations/tracking',
+    one: (id: string): string => `/users/invitations/${encodeURIComponent(id)}`,
+    resend: (id: string): string => `/users/invitations/${encodeURIComponent(id)}/resend`,
+    link: (id: string): string => `/users/invitations/${encodeURIComponent(id)}/link`,
+    again: (id: string): string => `/users/invitations/${encodeURIComponent(id)}/again`,
+  },
   projects: {
     /** Listado (GET, con filtros/orden/paginación) y alta (POST). */
     list: '/projects',
@@ -66,13 +80,31 @@ export const API_ROUTES = {
     facets: '/projects/facets',
     /** Detalle (GET), edición (PATCH) y archivado (DELETE). */
     detail: (id: string): string => `/projects/${encodeURIComponent(id)}`,
-    /** Áreas y subáreas: listado (GET) y alta (POST). */
-    members: (id: string): string => `/projects/${encodeURIComponent(id)}/members`,
+
+    /** Equipo, tareas y actividad (GET). */
+    work: (id: string): string => `/projects/${encodeURIComponent(id)}/work`,
+    workImport: (id: string): string => `/projects/${encodeURIComponent(id)}/work/import`,
+    team: (id: string): string => `/projects/${encodeURIComponent(id)}/team`,
+    teamInvitations: (id: string): string => `/projects/${encodeURIComponent(id)}/team/invitations`,
+    teamInvitation: (id: string, invitationId: string): string =>
+      `/projects/${encodeURIComponent(id)}/team/invitations/${encodeURIComponent(invitationId)}`,
+    resendInvitation: (invitationId: string): string =>
+      `/users/invitations/${encodeURIComponent(invitationId)}/resend`,
+    tasks: (id: string): string => `/projects/${encodeURIComponent(id)}/tasks`,
+    task: (id: string, taskId: string): string =>
+      `/projects/${encodeURIComponent(id)}/tasks/${encodeURIComponent(taskId)}`,
+    /** Cargos del proyecto. */
+    roles: (id: string): string => `/projects/${encodeURIComponent(id)}/roles`,
+    role: (id: string, roleId: string): string =>
+      `/projects/${encodeURIComponent(id)}/roles/${encodeURIComponent(roleId)}`,
 
     areas: (id: string): string => `/projects/${encodeURIComponent(id)}/areas`,
     /** Un área: edición (PATCH) y borrado (DELETE). */
     area: (id: string, areaId: string): string =>
       `/projects/${encodeURIComponent(id)}/areas/${encodeURIComponent(areaId)}`,
+    /** Imagen que identifica un área: poner o cambiar (PUT multipart) y quitar (DELETE). */
+    areaImage: (id: string, areaId: string): string =>
+      `/projects/${encodeURIComponent(id)}/areas/${encodeURIComponent(areaId)}/image`,
     /** Fotos del proyecto: listado (GET) y subida multipart (POST). */
     photos: (id: string): string => `/projects/${encodeURIComponent(id)}/photos`,
     /** Una foto: edición (PATCH) y borrado (DELETE). */

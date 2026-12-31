@@ -1,0 +1,100 @@
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  // Por encima de los formularios que la abren y por debajo de las confirmaciones.
+  z-index: 10300;
+  display: flex;
+  padding: 1rem;
+  overflow-y: auto;
+  background: var(--color-overlay);
+  backdrop-filter: blur(4px);
+}
+
+.modal-container {
+  width: 100%;
+  max-width: 480px;
+  margin: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-xl);
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.modal-title {
+  margin: 0 0 0.25rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--color-text-strong);
+}
+
+.modal-subtitle {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.modal-body {
+  padding: 1.5rem;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--color-border);
+}
+
+// Panel lateral: entra de derecha a izquierda y ocupa todo el alto.
+.modal-backdrop--panel {
+  justify-content: flex-end;
+  padding: 0;
+  overflow: hidden;
+  animation: panelFade 0.2s ease;
+
+  .modal-container {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    margin: 0;
+    border-width: 0 0 0 1px;
+    border-radius: 0;
+    animation: panelSlide 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .modal-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+@keyframes panelFade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes panelSlide {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-backdrop--panel,
+  .modal-backdrop--panel .modal-container {
+    animation: none;
+  }
+}

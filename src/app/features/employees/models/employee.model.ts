@@ -44,6 +44,8 @@ export interface EmployeeProjectRef {
   readonly id: string;
   readonly name: string;
   readonly code: string;
+  /** Cargo, si está en el equipo; sin él, solo consulta. */
+  readonly position?: string | null;
 }
 
 /**
@@ -54,10 +56,19 @@ export interface Employee {
   readonly name: string;
   readonly email: string;
   readonly phone: string;
+  /** Cargo en la empresa; vacío si no se ha escrito. */
+  readonly jobTitle: string;
+  /** El cargo como se muestra bajo el nombre. */
   readonly roleTitle: string;
+  /** Grupos de permisos en los que está. */
+  readonly groups: readonly { readonly id: string; readonly name: string; readonly isAdmin: boolean }[];
   readonly specialty: string;
   readonly status: EmployeeStatus;
   readonly assignedProjects: readonly EmployeeProjectRef[];
+  /** Donde tiene asignaciones: también los ve. */
+  readonly workProjects: readonly EmployeeProjectRef[];
+  /** Su rol le deja ver todos, sin asignárselos. */
+  readonly seesAllProjects: boolean;
   readonly activeAssignmentsCount: number;
   readonly completedAssignmentsCount: number;
   readonly completionRate: number; // Porcentaje 0 - 100
@@ -81,14 +92,17 @@ export interface EmployeeFilters {
 /** Un colaborador nuevo entra por invitación: completa sus datos al aceptarla. */
 export interface CreateEmployeeDto {
   readonly email: string;
-  readonly roleCode: string;
+  readonly groupIds: readonly string[];
 }
 
-/** Datos operativos que la empresa puede cambiar. */
+/** Lo que se puede cambiar de una persona. Cada parte exige su propio permiso y viaja solo si cambió. */
 export interface UpdateEmployeeDto {
   readonly id: string;
-  readonly phone: string;
-  readonly roleTitle: string;
-  readonly specialty: string;
-  readonly projectIds: readonly string[];
+  readonly profile?: {
+    readonly phone: string;
+    readonly jobTitle: string;
+    readonly specialty: string;
+    readonly projectIds: readonly string[];
+  };
+  readonly groupIds?: readonly string[];
 }

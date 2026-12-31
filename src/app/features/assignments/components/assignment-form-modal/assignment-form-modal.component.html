@@ -87,7 +87,7 @@
               id="asg-desc"
               rows="2"
               class="form-textarea"
-              placeholder="Instrucciones técnicas, precauciones de seguridad o detalles para el colaborador..."
+              placeholder="Instrucciones técnicas, precauciones de seguridad o detalles para el usuario..."
               [value]="description()"
               (input)="description.set($any($event.target).value)"
             ></textarea>
@@ -103,7 +103,7 @@
 
           <div class="form-field">
             <sg-select
-              label="Colaborador de campo"
+              label="Usuario"
               [options]="collaboratorOptions"
               [value]="collaboratorId()"
               (valueChange)="collaboratorId.set($event)"

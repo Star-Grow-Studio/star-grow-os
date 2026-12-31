@@ -195,6 +195,22 @@
   @include m.visually-hidden;
 }
 
+/// Con una ventana abierta solo se ve su barra. La de la página se oculta sin quitarla, para que el
+/// contenido no se mueva. Los paneles de filtros siguen en el documento aunque estén cerrados.
+body:has(
+    [aria-modal='true']:not(.sg-filter-drawer, .dashboard-filter-drawer),
+    .sg-filter-drawer--open,
+    .dashboard-filter-drawer--open
+  )
+  .app-shell__content {
+  scrollbar-color: transparent transparent;
+
+  // La propiedad se hereda: lo que hay dentro, incluidas las ventanas, conserva la suya.
+  > * {
+    scrollbar-color: auto;
+  }
+}
+
 /// Bloquea el desplazamiento del fondo mientras hay un drawer abierto.
 .sg-no-scroll {
   overflow: hidden;

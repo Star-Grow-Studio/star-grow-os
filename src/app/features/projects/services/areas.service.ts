@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { map, tap, type Observable } from 'rxjs';
 
+import { AppConfigService } from '@core/config/services/app-config.service';
 import { API_ROUTES } from '@core/http/api-routes';
 import { ApiService } from '@core/http/api.service';
 
@@ -23,23 +24,16 @@ const SILENT = { silentError: true } as const;
 
 type AreaResponse = Omit<AreaRecord, 'tenantId' | 'assignmentsCount' | 'tasksCount'>;
 
-/** La API aún no tiene asignaciones ni tareas: esos conteos llegan en cero. */
-const toRecord = (area: AreaResponse): AreaRecord => ({
-  ...area,
-  tenantId: '',
-  assignmentsCount: 0,
-  tasksCount: 0,
-});
-
 /** Áreas y subáreas: llamadas a `api-stos` y estado de las ya cargadas. */
 @Injectable({ providedIn: 'root' })
 export class AreasService {
   private readonly api = inject(ApiService);
+  private readonly config = inject(AppConfigService);
   private readonly _areas = signal<readonly AreaRecord[]>([]);
 
   load(projectId: string): Observable<readonly AreaRecord[]> {
     return this.api.get<AreaResponse[]>(API_ROUTES.projects.areas(projectId)).pipe(
-      map((areas) => areas.map(toRecord)),
+      map((areas) => areas.map((area) => this.toRecord(area))),
       tap((areas) =>
         this._areas.update((all) => [...all.filter((a) => a.projectId !== projectId), ...areas]),
       ),
@@ -50,7 +44,7 @@ export class AreasService {
     return this.api
       .post<AreaResponse>(API_ROUTES.projects.areas(projectId), body, SILENT)
       .pipe(
-        map(toRecord),
+        map((area) => this.toRecord(area)),
         tap((area) => this._areas.update((all) => [...all, area])),
       );
   }
@@ -59,9 +53,26 @@ export class AreasService {
     return this.api
       .patch<AreaResponse>(API_ROUTES.projects.area(projectId, id), dto, SILENT)
       .pipe(
-        map(toRecord),
-        tap((area) => this._areas.update((all) => all.map((a) => (a.id === id ? area : a)))),
+        map((area) => this.toRecord(area)),
+        tap((area) => this.replace(area)),
       );
+  }
+
+  /** Pone la imagen del área o reemplaza la que tenía. */
+  setImage(projectId: string, id: string, image: Blob): Observable<AreaRecord> {
+    const body = new FormData();
+    body.append('file', image, 'area.webp');
+    return this.api.put<AreaResponse>(API_ROUTES.projects.areaImage(projectId, id), body, SILENT).pipe(
+      map((area) => this.toRecord(area)),
+      tap((area) => this.replace(area)),
+    );
+  }
+
+  removeImage(projectId: string, id: string): Observable<AreaRecord> {
+    return this.api.delete<AreaResponse>(API_ROUTES.projects.areaImage(projectId, id), SILENT).pipe(
+      map((area) => this.toRecord(area)),
+      tap((area) => this.replace(area)),
+    );
   }
 
   deleteArea(projectId: string, id: string): Observable<void> {
@@ -123,4 +134,19 @@ export class AreasService {
     return this._areas().filter((a) => a.projectId === projectId);
   }
 
+  private replace(area: AreaRecord): void {
+    this._areas.update((all) => all.map((a) => (a.id === area.id ? area : a)));
+  }
+
+  /** La API aún no tiene asignaciones ni tareas: esos conteos llegan en cero. */
+  private toRecord(area: AreaResponse): AreaRecord {
+    return {
+      ...area,
+      tenantId: '',
+      assignmentsCount: 0,
+      tasksCount: 0,
+      // Llega relativa a la raíz de la API.
+      imageUrl: area.imageUrl ? this.config.apiUrlFor(area.imageUrl) : null,
+    };
+  }
 }

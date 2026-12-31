@@ -23,7 +23,9 @@ import { ButtonComponent } from '@shared/components/button/button.component';
 export class EmployeeDetailModalComponent {
   readonly isOpen = input<boolean>(false);
   readonly employee = input<Employee | null>(null);
-  readonly isSelf = input(false);
+  readonly canEdit = input(false);
+  /** Con permiso para dar o quitar el acceso, y nunca sobre uno mismo. */
+  readonly canChangeStatus = input(false);
 
   readonly close = output<void>();
   readonly edit = output<Employee>();

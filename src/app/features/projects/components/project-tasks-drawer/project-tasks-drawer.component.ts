@@ -9,13 +9,13 @@ import {
   input,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { IconComponent } from '@shared/components/icon/icon.component';
-import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
 import { SelectComponent, type SelectOption } from '@shared/components/select/select.component';
 import { AreasService } from '../../services/areas.service';
 import {
@@ -25,11 +25,14 @@ import {
 import type {
   CreateProjectTaskDto,
   ProjectItem,
+  ProjectTask,
   ProjectTaskPriority,
   ProjectTaskStatus,
 } from '../../models/project.model';
 import { DateFieldComponent } from '@shared/components/date-field/date-field.component';
 import { SheetDragDirective } from '@shared/directives/sheet-drag.directive';
+import { trackChanges } from '@shared/utils/unsaved-changes';
+import { formatShortDueDate } from '../../utils/project-work.util';
 
 interface DraftTaskItem {
   readonly id: string;
@@ -44,7 +47,7 @@ interface QuickDatePreset {
 
 type DirectoryState = 'idle' | 'loading' | 'ready' | 'error';
 
-/** Valor del select cuando la tarea queda sin responsable. */
+/** Valor del select cuando la actividad queda sin responsable. */
 const UNASSIGNED = '';
 
 const TASK_SUGGESTIONS: readonly string[] = [
@@ -54,25 +57,14 @@ const TASK_SUGGESTIONS: readonly string[] = [
   'Acta de seguimiento semanal',
 ];
 
-const SHORT_MONTHS = [
-  'Ene',
-  'Feb',
-  'Mar',
-  'Abr',
-  'May',
-  'Jun',
-  'Jul',
-  'Ago',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dic',
-] as const;
+/** Prefijos del select: integrante del equipo o usuario de la empresa que aún no está en él. */
+const MEMBER = 'member:';
+const USER = 'user:';
 
 @Component({
   selector: 'sg-project-tasks-drawer',
   standalone: true,
-  imports: [SkeletonComponent, SheetDragDirective, DateFieldComponent, CommonModule, FormsModule, IconComponent, SelectComponent],
+  imports: [SheetDragDirective, DateFieldComponent, CommonModule, FormsModule, IconComponent, SelectComponent],
   templateUrl: './project-tasks-drawer.component.html',
   styleUrl: './project-tasks-drawer.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -81,15 +73,21 @@ export class ProjectTasksDrawerComponent {
   private readonly areasService = inject(AreasService);
   private readonly directoryService = inject(ProjectTeamDirectoryService);
 
-  /** Personas activas del tenant (`GET /users`): única fuente de responsables. */
+  /** Personas activas de la empresa: completan al equipo en la lista de responsables. */
   protected readonly directory = signal<readonly TeamDirectoryPerson[]>([]);
   protected readonly directoryState = signal<DirectoryState>('idle');
 
   readonly isOpen = input<boolean>(false);
   readonly project = input.required<ProjectItem>();
+  /** Actividad que se edita; `null` = crear. */
+  readonly task = input<ProjectTask | null>(null);
+  /** Guardando en el servidor. */
+  readonly saving = input(false);
+  readonly saveError = input<string | null>(null);
 
   readonly closeDrawer = output<void>();
   readonly tasksSaved = output<readonly CreateProjectTaskDto[]>();
+  readonly taskEdited = output<{ readonly id: string; readonly task: CreateProjectTaskDto }>();
 
   private readonly nameInputRef = viewChild<ElementRef<HTMLInputElement>>('taskNameInput');
 
@@ -151,14 +149,20 @@ export class ProjectTasksDrawerComponent {
 
   protected readonly hasProjectAreas = computed<boolean>(() => this.areaOptions().length > 1);
 
+  protected readonly isEditing = computed(() => this.task() !== null);
+
+  /** Primero el equipo del proyecto; después, el resto de la empresa. */
   protected readonly assigneeOptions = computed<readonly SelectOption[]>(() => {
+    const team = this.project().team ?? [];
+    const task = this.task();
     const options: SelectOption[] = [{ value: UNASSIGNED, label: 'Sin asignar' }];
-    const seen = new Set<string>();
+    for (const member of team) options.push({ value: MEMBER + member.id, label: `${member.name} · ${member.role}` });
+    if (task?.memberId && !team.some((m) => m.id === task.memberId)) {
+      options.push({ value: MEMBER + task.memberId, label: `${task.assignee} (ya no está en el equipo)` });
+    }
     for (const person of this.directory()) {
-      const key = person.name.toLowerCase();
-      if (!person.name || seen.has(key)) continue;
-      seen.add(key);
-      options.push({ value: person.name, label: person.name });
+      if (team.some((m) => m.userId === person.id)) continue;
+      options.push({ value: USER + person.id, label: `${person.name} (se sumará al equipo)` });
     }
     return options;
   });
@@ -166,9 +170,7 @@ export class ProjectTasksDrawerComponent {
   protected readonly assigneeHint = computed<string | undefined>(() => {
     switch (this.directoryState()) {
       case 'error':
-        return 'No se pudo cargar el directorio; la tarea quedará sin asignar.';
-      case 'ready':
-        return this.directory().length === 0 ? 'No hay colaboradores activos en la empresa.' : undefined;
+        return 'No se pudo cargar al resto de la empresa. Puedes elegir a alguien del equipo.';
       default:
         return undefined;
     }
@@ -181,17 +183,34 @@ export class ProjectTasksDrawerComponent {
   });
 
   protected readonly primaryButtonLabel = computed<string>(() => {
+    if (this.saving()) return 'Guardando…';
+    if (this.isEditing()) return 'Guardar cambios';
     const total = this.totalToCreateCount();
     if (total <= 1) {
-      return 'Crear tarea';
+      return 'Crear actividad';
     }
-    return `Crear ${total} tareas`;
+    return `Crear ${total} actividades`;
   });
+
+  private readonly changes = trackChanges(() => [
+    this.taskName(),
+    this.assignee(),
+    this.areaValue(),
+    this.dueDateIso(),
+    this.status(),
+    this.priority(),
+    this.description(),
+    this.draftTasks(),
+  ], () => this.isOpen());
 
   constructor() {
     effect(() => {
       if (this.isOpen()) {
-        this.resetForm();
+        const task = this.task();
+        untracked(() => {
+          this.resetForm(task);
+          this.changes.start();
+        });
         this.loadDirectory();
         setTimeout(() => {
           this.nameInputRef()?.nativeElement?.focus();
@@ -208,7 +227,7 @@ export class ProjectTasksDrawerComponent {
   }
 
   protected onClose(): void {
-    this.closeDrawer.emit();
+    if (!this.saving()) this.changes.leave(() => this.closeDrawer.emit());
   }
 
   protected applySuggestion(text: string): void {
@@ -228,7 +247,7 @@ export class ProjectTasksDrawerComponent {
   protected addAnotherToQueue(): void {
     const dto = this.buildCurrentDto();
     if (!dto) {
-      this.errorMessage.set('Escribe el nombre de la tarea antes de agregar otra a la lista.');
+      this.errorMessage.set('Escribe el nombre de la actividad antes de agregar otra a la lista.');
       this.nameInputRef()?.nativeElement?.focus();
       return;
     }
@@ -236,7 +255,7 @@ export class ProjectTasksDrawerComponent {
     const item: DraftTaskItem = {
       id: `draft-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       dto,
-      dueDateLabel: this.formatShortDate(dto.dueDateIso),
+      dueDateLabel: formatShortDueDate(dto.dueDateIso),
     };
 
     this.draftTasks.update((curr) => [...curr, item]);
@@ -250,7 +269,14 @@ export class ProjectTasksDrawerComponent {
     this.draftTasks.update((curr) => curr.filter((item) => item.id !== draftId));
   }
 
+  /** Quien abre el drawer lo cierra cuando el servidor confirma; si falla, no se pierde nada. */
   protected onSubmit(): void {
+    if (this.saving()) return;
+    const editing = this.task();
+    if (editing) {
+      const task = this.buildCurrentDto();
+      if (task) return this.taskEdited.emit({ id: editing.id, task });
+    }
     const queuedDtos = this.draftTasks().map((d) => d.dto);
     const hasCurrentInput = this.taskName().trim().length > 0;
 
@@ -259,17 +285,17 @@ export class ProjectTasksDrawerComponent {
       if (!currentDto) return;
       const all = [...queuedDtos, currentDto];
       this.tasksSaved.emit(all);
-      this.onClose();
       return;
     }
 
     if (queuedDtos.length > 0) {
       this.tasksSaved.emit(queuedDtos);
-      this.onClose();
       return;
     }
 
-    this.errorMessage.set('Ingresa el nombre de al menos una tarea para continuar.');
+    this.errorMessage.set(
+      editing ? 'El nombre de la actividad es obligatorio.' : 'Ingresa el nombre de al menos una actividad para continuar.',
+    );
     this.nameInputRef()?.nativeElement?.focus();
   }
 
@@ -306,7 +332,7 @@ export class ProjectTasksDrawerComponent {
 
     return {
       name: trimmedName,
-      assignee: this.assignee(),
+      ...this.selectedAssignee(),
       dueDateIso: this.dueDateIso() || this.offsetDateIso(7),
       status: this.status(),
       priority: this.priority(),
@@ -317,16 +343,33 @@ export class ProjectTasksDrawerComponent {
     };
   }
 
-  private resetForm(): void {
-    this.taskName.set('');
-    // Se preselecciona el dueño del proyecto solo si existe en el directorio.
-    this.assignee.set(UNASSIGNED);
-    this.areaValue.set('__general__');
-    this.dueDateIso.set(this.offsetDateIso(7));
-    this.status.set('pending');
-    this.priority.set('medium');
-    this.description.set('');
-    this.showNotes.set(false);
+  private selectedAssignee(): Pick<CreateProjectTaskDto, 'assignee' | 'memberId' | 'userId'> {
+    const value = this.assignee();
+    const id = value.slice(value.indexOf(':') + 1);
+    if (value.startsWith(MEMBER)) {
+      const member = this.project().team?.find((m) => m.id === id);
+      return { assignee: member?.name ?? this.task()?.assignee ?? '', memberId: id };
+    }
+    if (value.startsWith(USER)) {
+      return { assignee: this.directory().find((p) => p.id === id)?.name ?? '', userId: id };
+    }
+    return { assignee: '' };
+  }
+
+  private resetForm(task: ProjectTask | null): void {
+    // En una actividad nueva se propone al dueño del proyecto si está en el equipo.
+    const { owner, team = [] } = this.project();
+    const memberId = task
+      ? task.memberId
+      : team.find((m) => m.name.toLowerCase() === owner?.trim().toLowerCase())?.id;
+    this.taskName.set(task?.name ?? '');
+    this.assignee.set(memberId ? MEMBER + memberId : UNASSIGNED);
+    this.areaValue.set(task?.areaId ?? '__general__');
+    this.dueDateIso.set(task?.dueDateIso ?? this.offsetDateIso(7));
+    this.status.set(task?.status ?? 'pending');
+    this.priority.set(task?.priority ?? 'medium');
+    this.description.set(task?.description ?? '');
+    this.showNotes.set(!!task?.description);
     this.draftTasks.set([]);
     this.errorMessage.set(null);
   }
@@ -338,11 +381,6 @@ export class ProjectTasksDrawerComponent {
       next: (people) => {
         this.directory.set(people);
         this.directoryState.set('ready');
-        const owner = this.project().owner?.trim().toLowerCase();
-        const match = owner ? people.find((p) => p.name.toLowerCase() === owner) : undefined;
-        if (match && this.assignee() === UNASSIGNED) {
-          this.assignee.set(match.name);
-        }
       },
       error: () => {
         this.directory.set([]);
@@ -358,14 +396,5 @@ export class ProjectTasksDrawerComponent {
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
-  }
-
-  private formatShortDate(isoDate: string): string {
-    const parts = isoDate.split('-').map(Number);
-    if (parts.length !== 3 || parts.some(Number.isNaN)) {
-      return isoDate;
-    }
-    const [, month, day] = parts;
-    return `${String(day).padStart(2, '0')} ${SHORT_MONTHS[month - 1] ?? 'Mes'}`;
   }
 }

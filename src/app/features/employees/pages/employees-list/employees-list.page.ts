@@ -18,6 +18,7 @@ import { SelectComponent } from '@shared/components/select/select.component';
 import { SessionService } from '@core/auth/services/session.service';
 
 import { EmployeesService } from '../../services/employees.service';
+import { GroupsService } from '../../services/groups.service';
 import type {
   CreateEmployeeDto,
   Employee,
@@ -61,6 +62,7 @@ type SheetFilterKey = 'projectId' | 'specialty';
 export class EmployeesListPage {
   readonly employeesService = inject(EmployeesService);
   private readonly session = inject(SessionService);
+  protected readonly groups = inject(GroupsService).groups;
 
   // Modal signals
   readonly isFormModalOpen = signal(false);
@@ -121,6 +123,28 @@ export class EmployeesListPage {
   /** Nadie puede desactivarse a sí mismo. */
   isSelf(id: string): boolean {
     return this.session.user()?.id === id;
+  }
+
+  /** Sobre el acceso de otra persona solo se decide si todos sus grupos son de los que uno puede asignar. */
+  private canManage(emp: Employee): boolean {
+    const assignable = new Set(this.groups().filter((group) => group.assignable).map((group) => group.id));
+    return !this.isSelf(emp.id) && emp.groups.every((group) => assignable.has(group.id));
+  }
+
+  canChangeGroupsOf(emp: Employee | null): boolean {
+    return !!emp && this.employeesService.canChangeGroups() && this.canManage(emp);
+  }
+
+  canChangeStatusOf(emp: Employee | null): boolean {
+    return !!emp && this.employeesService.canDeactivate() && this.canManage(emp);
+  }
+
+  canEdit(emp: Employee | null): boolean {
+    return this.employeesService.canEditProfile() || this.canChangeGroupsOf(emp);
+  }
+
+  groupNames(emp: Employee): string {
+    return emp.groups.map((group) => group.name).join(', ') || 'Sin grupo';
   }
 
   // Getters desde el servicio

@@ -4,7 +4,7 @@
 // Estructura de áreas:
 //   /auth      → público (login, recuperación…)
 //   /platform  → operación del SaaS (equipo Star Grow Studio)
-//   /app       → área del tenant (todos los roles)
+//   /app       → área del tenant (cada quien según sus grupos)
 //
 // Todas las features se cargan con lazy loading: el bundle inicial sólo
 // contiene el shell y la infraestructura.
@@ -13,7 +13,10 @@
 import type { Routes } from '@angular/router';
 
 import { authGuard, homeGuard } from '@core/auth/guards/auth.guard';
+import { unsavedChangesGuard } from '@core/auth/guards/unsaved-changes.guard';
+import { permissionGuard } from '@core/permissions/guards/permission.guard';
 import { roleGuard } from '@core/permissions/guards/role.guard';
+import { Permission } from '@core/permissions/models/permission.model';
 import { UserRole } from '@core/permissions/models/role.model';
 import { tenantGuard } from '@core/tenant/guards/tenant.guard';
 import { tenantResolver } from '@core/tenant/resolvers/tenant.resolver';
@@ -64,12 +67,16 @@ export const routes: Routes = [
   {
     path: ROUTE_PATHS.platform,
     canActivate: [authGuard, roleGuard([UserRole.PLATFORM_ADMIN])],
+    canActivateChild: [unsavedChangesGuard],
+    canDeactivate: [unsavedChangesGuard],
     loadChildren: () => import('@features/platform/routes').then((module) => module.PLATFORM_ROUTES),
   },
   {
     path: ROUTE_PATHS.app,
     component: TenantLayoutComponent,
     canActivate: [authGuard, tenantGuard],
+    canActivateChild: [unsavedChangesGuard],
+    canDeactivate: [unsavedChangesGuard],
     children: [
       {
         path: ROUTE_PATHS.root,
@@ -83,11 +90,13 @@ export const routes: Routes = [
       },
       {
         path: ROUTE_PATHS.projects,
+        canActivate: [permissionGuard([Permission.PROJECT_VIEW])],
         loadChildren: () =>
           import('@features/projects/routes').then((module) => module.PROJECTS_ROUTES),
       },
       {
         path: ROUTE_PATHS.assignments,
+        canActivate: [permissionGuard([Permission.ASSIGNMENT_VIEW])],
         loadChildren: () =>
           import('@features/assignments/routes').then((module) => module.ASSIGNMENTS_ROUTES),
       },
@@ -98,11 +107,13 @@ export const routes: Routes = [
       },
       {
         path: ROUTE_PATHS.evidence,
+        canActivate: [permissionGuard([Permission.EVIDENCE_VIEW])],
         loadChildren: () =>
           import('@features/evidence/routes').then((module) => module.EVIDENCE_ROUTES),
       },
       {
         path: ROUTE_PATHS.reports,
+        canActivate: [permissionGuard([Permission.REPORT_VIEW])],
         loadChildren: () =>
           import('@features/reports/routes').then((module) => module.REPORTS_ROUTES),
       },
@@ -113,6 +124,7 @@ export const routes: Routes = [
       },
       {
         path: ROUTE_PATHS.requests,
+        canActivate: [permissionGuard([Permission.REQUEST_VIEW])],
         loadChildren: () =>
           import('@features/requests/routes').then((module) => module.REQUESTS_ROUTES),
       },
@@ -140,7 +152,7 @@ export const routes: Routes = [
       code: '403',
       title: 'No tienes acceso a esta sección',
       description:
-        'Tu rol o tus permisos no permiten abrir esta vista. Si crees que es un error, contacta al administrador de tu empresa.',
+        'Tus grupos de permisos no incluyen esta pantalla. Si crees que es un error, contacta al administrador de tu empresa.',
       actionLabel: 'Volver al panel',
       actionRoute: APP_URLS.app.dashboard,
     },

@@ -5,7 +5,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 
 import { ApiService } from '@core/http/api.service';
 import { Outbox } from '@core/offline/outbox.service';
@@ -14,18 +14,24 @@ import { IconComponent } from '@shared/components/icon/icon.component';
 import type { IconName } from '@shared/components/icon/icon-registry';
 import { SelectComponent, type SelectOption } from '@shared/components/select/select.component';
 
+import { PermissionService } from '@core/permissions/services/permission.service';
+
+import { ProjectInviteModalComponent } from '../../../projects/components/project-invite-modal/project-invite-modal.component';
 import { ProjectLocationModalComponent } from '../../../projects/components/project-location-modal/project-location-modal.component';
 import { AreasService } from '../../../projects/services/areas.service';
+import { ProjectWorkService } from '../../../projects/services/project-work.service';
+import { assignablePeople } from '../../../projects/utils/assignable-people.util';
 import type { AssignmentPriority } from '../../models/assignment.model';
 import { AssignmentsApiService, type Assignee } from '../../services/assignments-api.service';
 import { DateFieldComponent } from '@shared/components/date-field/date-field.component';
 import { ButtonComponent } from '@shared/components/button/button.component';
+import { trackChanges } from '@shared/utils/unsaved-changes';
 
 /** Alta de una asignación en cuatro pasos, con los botones siempre a la vista. */
 @Component({
   selector: 'sg-assignment-new',
   standalone: true,
-  imports: [RouterLink, ButtonComponent, DateFieldComponent, IconComponent, SelectComponent, ProjectLocationModalComponent],
+  imports: [ProjectInviteModalComponent, ButtonComponent, DateFieldComponent, IconComponent, SelectComponent, ProjectLocationModalComponent],
   templateUrl: './assignment-new.page.html',
   styleUrl: './assignment-new.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,6 +40,8 @@ export class AssignmentNewPage {
   private readonly service = inject(AssignmentsApiService);
   private readonly api = inject(ApiService);
   private readonly areasService = inject(AreasService);
+  private readonly work = inject(ProjectWorkService);
+  protected readonly canInvite = inject(PermissionService).hasBackendPermission('users:create');
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
   private readonly outbox = inject(Outbox);
@@ -42,12 +50,12 @@ export class AssignmentNewPage {
   protected readonly stepMeta: readonly { title: string; description: string; icon: IconName }[] = [
     {
       title: '¿Qué hay que hacer y dónde?',
-      description: 'Elige el proyecto, la zona de trabajo y describe la actividad.',
+      description: 'Una asignación es trabajo de campo para un usuario, con ubicación y evidencias. Elige el proyecto y la zona, y descríbela.',
       icon: 'map-pin',
     },
     {
       title: '¿Quién la va a hacer?',
-      description: 'Selecciona al colaborador que recibirá la asignación y sus notificaciones.',
+      description: 'Selecciona al usuario que recibirá la asignación y sus notificaciones.',
       icon: 'user',
     },
     {
@@ -76,6 +84,8 @@ export class AssignmentNewPage {
   protected readonly dueDate = signal('');
   protected readonly estimatedMinutes = signal(120);
   protected readonly tasks = signal<readonly string[]>([]);
+  /** Tarea escrita que aún no se agrega a la lista. */
+  protected readonly taskDraft = signal('');
   protected readonly search = signal('');
   protected readonly locationOpen = signal(false);
 
@@ -85,10 +95,20 @@ export class AssignmentNewPage {
 
   protected readonly projectOptions = signal<readonly SelectOption[]>([]);
   protected readonly assignees = signal<readonly Assignee[]>([]);
+  /** Todo el equipo del proyecto primero; después, el resto de la empresa. */
+  private readonly candidates = computed(() =>
+    assignablePeople(this.assignees(), this.work.workOf(this.projectId())),
+  );
   protected readonly visibleAssignees = computed(() => {
     const term = this.search().trim().toLowerCase();
-    return this.assignees().filter((p) => `${p.name} ${p.email}`.toLowerCase().includes(term));
+    return this.candidates().people.filter((p) => `${p.name} ${p.email} ${p.teamRole ?? ''}`.toLowerCase().includes(term));
   });
+  protected readonly unavailable = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    return this.candidates().unavailable.filter((p) => p.name.toLowerCase().includes(term));
+  });
+  protected readonly inviting = signal(false);
+  protected readonly inviteNotice = signal<string | null>(null);
   protected readonly selectedAssignee = computed(
     () => this.assignees().find((p) => p.userId === this.assigneeId()) ?? null,
   );
@@ -105,7 +125,7 @@ export class AssignmentNewPage {
   /** Lo elegido en cada paso, mostrado bajo su nombre en el indicador. */
   protected readonly stepHints = computed<readonly string[]>(() => [
     this.summary().project.split(' · ')[0] || 'Proyecto y título',
-    this.summary().assignee || 'Colaborador',
+    this.summary().assignee || 'Usuario',
     this.dueDate() ? `Vence ${this.formatDate(this.dueDate())}` : 'Plazo y prioridad',
     this.tasks().length ? `${this.tasks().length} ${this.tasks().length === 1 ? 'tarea' : 'tareas'}` : 'Revisar y crear',
   ]);
@@ -173,7 +193,23 @@ export class AssignmentNewPage {
     label: minutes < 60 ? `${minutes} min` : `${minutes / 60} h`,
   }));
 
+  private readonly changes = trackChanges(() => [
+    this.projectId(),
+    this.areaId(),
+    this.subareaId(),
+    this.assigneeId(),
+    this.title(),
+    this.description(),
+    this.priority(),
+    this.startDate(),
+    this.dueDate(),
+    this.estimatedMinutes(),
+    this.tasks(),
+    this.taskDraft(),
+  ]);
+
   constructor() {
+    this.changes.start();
     this.api
       .get<{ items: { id: string; name: string; code: string }[] }>('/projects', { params: { limit: 100 } })
       .subscribe({
@@ -184,7 +220,11 @@ export class AssignmentNewPage {
     this.service.assignees().subscribe((people) => {
       this.assignees.set(people);
       // Con un único colaborador no hay nada que decidir: queda preseleccionado.
-      if (people.length === 1 && !this.assigneeId()) this.assigneeId.set(people[0].userId);
+      if (people.length === 1 && !this.assigneeId()) {
+        const untouched = !this.changes.dirty();
+        this.assigneeId.set(people[0].userId);
+        if (untouched) this.changes.start();
+      }
     });
   }
 
@@ -194,6 +234,9 @@ export class AssignmentNewPage {
     this.subareaId.set('');
     this.loadedProject.set('');
     this.missingLocation.set(false);
+    this.closeInvite();
+    // Sin conexión no hay equipo: se elige entre los colaboradores guardados.
+    this.work.load(projectId).subscribe({ error: () => undefined });
     this.areasService.load(projectId).subscribe(() => {
       if (this.projectId() === projectId) this.loadedProject.set(projectId);
     });
@@ -209,13 +252,21 @@ export class AssignmentNewPage {
     this.subareaId.set('');
   }
 
-  protected addTask(input: HTMLInputElement): void {
-    const task = input.value.trim();
-    if (task && this.tasks().length < 30) {
-      this.tasks.update((tasks) => [...tasks, task]);
-      input.value = '';
-    }
-    input.focus();
+  protected addTask(): void {
+    const task = this.taskDraft().trim();
+    if (!task || this.tasks().length >= 30) return;
+    this.tasks.update((tasks) => [...tasks, task]);
+    this.taskDraft.set('');
+  }
+
+  protected onInviteSent(notice: string): void {
+    this.closeInvite();
+    this.inviteNotice.set(notice);
+  }
+
+  protected closeInvite(): void {
+    this.inviting.set(false);
+    this.inviteNotice.set(null);
   }
 
   protected selectAssignee(userId: string): void {
@@ -269,6 +320,8 @@ export class AssignmentNewPage {
       return;
     }
 
+    // Lo escrito sin pulsar «Agregar» también cuenta.
+    this.addTask();
     this.saving.set(true);
     this.service
       .create({
@@ -287,6 +340,7 @@ export class AssignmentNewPage {
         next: (created) => {
           if (created) this.notifications.success(`${created.code} asignada a ${created.assigneeName}`);
           else this.notifications.info('Guardada en este dispositivo. Se enviará al volver la conexión.');
+          this.changes.discard();
           void this.router.navigate(['/app/assignments']);
         },
         error: (error: { kind?: string; userMessage?: string }) => {
@@ -306,7 +360,7 @@ export class AssignmentNewPage {
       if (this.missingLocation()) return 'Define la ubicación del proyecto antes de asignar trabajo.';
       if (this.title().trim().length < 2) return 'El título de la asignación es obligatorio.';
     }
-    if (step === 1 && !this.assigneeId()) return 'Selecciona el colaborador.';
+    if (step === 1 && !this.assigneeId()) return 'Selecciona el usuario.';
     if (step === 2) {
       if (!this.dueDate()) return 'La fecha límite es obligatoria.';
       if (this.startDate() && this.startDate() > this.dueDate()) {

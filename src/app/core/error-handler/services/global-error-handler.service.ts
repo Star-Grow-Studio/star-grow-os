@@ -1,6 +1,7 @@
 import { ErrorHandler, Injectable, inject } from '@angular/core';
 
 import { AppErrorHandlerService } from '@core/error-handler/services/app-error-handler.service';
+import { isAppError } from '@shared/models/app-error.model';
 
 /**
  * `ErrorHandler` global de la aplicación.
@@ -14,6 +15,7 @@ export class GlobalErrorHandlerService implements ErrorHandler {
   private readonly errorHandler = inject(AppErrorHandlerService);
 
   handleError(error: unknown): void {
-    this.errorHandler.handle(error);
+    // Lo que falla en una petición ya lo anunció, o decidió callarlo, el interceptor de errores.
+    this.errorHandler.handle(error, { silent: isAppError(error) });
   }
 }

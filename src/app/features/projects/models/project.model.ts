@@ -24,6 +24,8 @@ export interface ProjectTask {
   readonly id: string;
   readonly name: string;
   readonly assignee: string;
+  /** Integrante del equipo responsable; sin él, la tarea está sin asignar. */
+  readonly memberId?: string;
   readonly dueDate: string;
   readonly dueDateIso?: string;
   readonly status: ProjectTaskStatus;
@@ -34,9 +36,14 @@ export interface ProjectTask {
   readonly estimatedMinutes?: number;
 }
 
+/** Datos del formulario de una tarea, al crearla o al editarla. */
 export interface CreateProjectTaskDto {
   readonly name: string;
+  /** Nombre a mostrar; quien manda es `memberId` o `userId`. */
   readonly assignee: string;
+  readonly memberId?: string;
+  /** Usuario que aún no está en el equipo: se incorpora al asignarle la tarea. */
+  readonly userId?: string;
   readonly dueDateIso: string;
   readonly status: ProjectTaskStatus;
   readonly description?: string;
@@ -72,6 +79,8 @@ export interface CreateProjectPhotoDto {
 
 export interface ProjectTeamMember {
   readonly id: string;
+  /** Sin él, es una persona externa sin cuenta. */
+  readonly userId?: string;
   readonly name: string;
   readonly initials: string;
   readonly role: string;
@@ -81,6 +90,9 @@ export interface ProjectTeamMember {
 }
 
 export interface SaveProjectTeamMemberDto {
+  /** Integrante que ya estaba. */
+  readonly id?: string;
+  readonly userId?: string;
   readonly name: string;
   readonly role: string;
 }
@@ -89,12 +101,37 @@ export interface ProjectActivityEvent {
   readonly id: string;
   readonly title: string;
   readonly detail: string;
-  readonly type: 'photo' | 'task_completed' | 'assignment';
+  readonly type: 'photo' | 'task_completed' | 'task_updated' | 'assignment';
+}
+
+/** Persona invitada por correo. No es del equipo hasta que acepta. */
+export interface ProjectTeamInvitation {
+  readonly id: string;
+  readonly email: string;
+  readonly role: string;
+  readonly expired: boolean;
+}
+
+/** Cargo de un proyecto. No da permisos: eso es el rol de la cuenta. */
+export interface ProjectRole {
+  readonly id: string;
+  readonly name: string;
+  readonly active: boolean;
+  /** Integrantes e invitaciones pendientes que lo tienen. */
+  readonly people: number;
+}
+
+/** Lo que se gestiona dentro de un proyecto, además de sus datos, áreas y fotos. */
+export interface ProjectWork {
+  readonly team: readonly ProjectTeamMember[];
+  readonly invitations: readonly ProjectTeamInvitation[];
+  readonly tasks: readonly ProjectTask[];
+  readonly activities: readonly ProjectActivityEvent[];
 }
 
 export interface ProjectItem {
-  /** `false`: el usuario solo puede consultarlo. Lo informa el detalle de la API. */
-  readonly canManage?: boolean;
+  /** Lo que el usuario puede hacer en él. Lo informa el detalle de la API, no el listado. */
+  readonly actions?: readonly string[];
   readonly id: string;
   readonly code: string;
   readonly name: string;
@@ -103,7 +140,13 @@ export interface ProjectItem {
   /** Correo del responsable (destino de las notificaciones). Opcional. */
   readonly ownerEmail?: string;
   readonly status: ProjectStatus;
+  /** El escrito a mano o, si no hay, el calculado con el trabajo hecho. */
   readonly progress: number;
+  readonly progressManual?: boolean;
+  readonly progressAuto?: number;
+  /** Actividades y asignaciones completadas y totales, sin las canceladas. */
+  readonly workDone?: number;
+  readonly workTotal?: number;
   /** Fecha ISO `YYYY-MM-DD` (sin zona horaria). Para mostrarla, usar `sgProjectDate`. */
   readonly startDate: string;
   /** Fecha ISO `YYYY-MM-DD` (sin zona horaria). */
@@ -116,23 +159,9 @@ export interface ProjectItem {
   readonly tasks?: readonly ProjectTask[];
   readonly photos?: readonly ProjectPhoto[];
   readonly team?: readonly ProjectTeamMember[];
+  readonly invitations?: readonly ProjectTeamInvitation[];
   readonly activities?: readonly ProjectActivityEvent[];
 }
-
-/**
- * Datos del proyecto que `api-stos` todavía no gestiona. Viven en el cliente
- * (por id) hasta que sus módulos se migren al backend.
- */
-export type ProjectExtras = Pick<
-  ProjectItem,
-  | 'tasksTotal'
-  | 'tasksCompleted'
-  | 'tasksInProgress'
-  | 'tasksPending'
-  | 'tasks'
-  | 'team'
-  | 'activities'
->;
 
 // ── Contrato del CRUD ────────────────────────────────────────────────────────
 
@@ -173,6 +202,7 @@ export interface ProjectsSummary {
   readonly total: number;
   readonly completed: number;
   readonly completedPercentage: number;
+  /** Proyectos abiertos con trabajo vencido. */
   readonly attention: number;
   readonly byStatus: Readonly<Record<ProjectStatus, number>>;
 }
@@ -190,6 +220,8 @@ export interface CreateProjectInput {
   readonly ownerEmail?: string;
   readonly status?: ProjectStatus;
   readonly progress?: number;
+  /** `true` fija `progress`; `false` lo calcula con el trabajo hecho. */
+  readonly progressManual?: boolean;
   readonly startDate: string;
   readonly endDate: string;
   readonly description?: string;

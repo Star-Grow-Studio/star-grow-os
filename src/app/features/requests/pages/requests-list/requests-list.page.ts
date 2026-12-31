@@ -79,7 +79,7 @@ export class RequestsListPage {
   readonly kpis: Signal<RequestKpis>;
   readonly allRequests: Signal<readonly RequestItem[]>;
   readonly collaborators: Signal<readonly CollaboratorOption[]>;
-  readonly canManage: Signal<boolean>;
+  readonly canConfigurePortal: Signal<boolean>;
 
   readonly statusOptions: readonly SelectOption[] = [
     { value: 'all', label: 'Estado: Todos' },
@@ -194,7 +194,7 @@ export class RequestsListPage {
     this.kpis = this.requestsService.kpis;
     this.allRequests = this.requestsService.requests;
     this.collaborators = this.requestsService.collaborators;
-    this.canManage = computed(() => this.requestsService.canManageRequests());
+    this.canConfigurePortal = computed(() => this.requestsService.can('configure-portal'));
     this.requestsService.load();
     this.requestsService.loadPortals();
     this.requestsService.loadCollaborators();

@@ -20,6 +20,7 @@ import type { ConvertToAssignmentDto, RequestItem } from '../../models/request.m
 import { DateFieldComponent } from '@shared/components/date-field/date-field.component';
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { NumberFieldComponent } from '@shared/components/number-field/number-field.component';
+import { trackChanges } from '@shared/utils/unsaved-changes';
 
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
 
@@ -63,6 +64,14 @@ export class ConvertAssignmentModalComponent {
 
   private readonly requestId = computed(() => this.request()?.id);
 
+  private readonly changes = trackChanges(() => [
+    this.titleInput(),
+    this.selectedCollaborator(),
+    this.selectedArea(),
+    this.dueDate(),
+    this.estimatedMinutes(),
+  ], () => this.isOpen());
+
   constructor() {
     // Cada vez que se abre: se propone el título y se cargan las áreas del proyecto.
     effect(() => {
@@ -74,6 +83,7 @@ export class ConvertAssignmentModalComponent {
         this.selectedCollaborator.set(req.assignedEmployeeId ?? '');
         this.selectedArea.set('');
         this.dueDate.set(today());
+        this.changes.start();
         this.areasService.load(req.projectId).subscribe({ error: () => undefined });
       });
     });
@@ -87,7 +97,7 @@ export class ConvertAssignmentModalComponent {
     }
 
     if (!this.selectedCollaborator()) {
-      this.errorMessage.set('Debes seleccionar un colaborador responsable.');
+      this.errorMessage.set('Debes seleccionar un usuario responsable.');
       return;
     }
 
@@ -107,7 +117,9 @@ export class ConvertAssignmentModalComponent {
   }
 
   onCancel(): void {
-    this.errorMessage.set('');
-    this.cancelled.emit();
+    this.changes.leave(() => {
+      this.errorMessage.set('');
+      this.cancelled.emit();
+    });
   }
 }

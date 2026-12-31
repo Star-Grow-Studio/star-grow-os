@@ -45,7 +45,7 @@
           <input
             type="text"
             class="team-search__input"
-            placeholder="Buscar colaborador por nombre o cargo..."
+            placeholder="Buscar usuario por nombre o cargo..."
             [ngModel]="searchQuery()"
             (ngModelChange)="searchQuery.set($event)"
           />
@@ -61,54 +61,56 @@
           }
         </div>
 
-        <button
-          type="button"
-          class="team-add-custom-btn"
-          (click)="toggleCustomForm()"
-        >
-          <sg-icon [name]="isAddingCustom() ? 'x' : 'plus'" [size]="14" />
-          <span>{{ isAddingCustom() ? 'Cancelar nuevo integrante' : 'Agregar colaborador externo o nuevo' }}</span>
-        </button>
-
-        @if (isAddingCustom()) {
-          <div class="custom-member-card">
-            @if (customError(); as error) {
-              <p class="custom-member-card__error" role="alert">{{ error }}</p>
-            }
-
-            <div class="custom-member-card__fields">
-              <input
-                type="text"
-                class="custom-member-card__input"
-                placeholder="Nombre completo (ej. Juliana Rojas)"
-                [ngModel]="customName()"
-                (ngModelChange)="customName.set($event); customError.set(null)"
-                (keydown.enter)="$event.preventDefault(); addCustomMember()"
-                maxlength="80"
-              />
-
-              <sg-select
-                size="sm"
-                [options]="roleSelectOptions"
-                [value]="customRole()"
-                (valueChange)="customRole.set($event)"
-              />
-            </div>
-
-            <button
-              type="button"
-              class="custom-member-card__submit"
-              (click)="addCustomMember()"
-            >
-              <sg-icon name="plus" [size]="14" />
-              <span>Sumar al equipo</span>
-            </button>
-          </div>
+        <p class="team-drawer__hint">Quien esté en el equipo podrá ver este proyecto.</p>
+        @if (canInvite) {
+          <button type="button" class="team-add-custom-btn" (click)="openInvite()">
+            <sg-icon name="plus" [size]="14" />
+            <span>Invitar usuario nuevo</span>
+          </button>
+        }
+        @if (inviteError(); as error) {
+          <p class="custom-member-card__error" role="alert">{{ error }}</p>
+        }
+        @if (inviteNotice(); as notice) {
+          <p class="custom-member-card__notice" role="status">{{ notice }}</p>
         }
       </div>
 
       <!-- Scrollable Roster List -->
       <div class="team-drawer__body">
+        @for (invitation of project().invitations ?? []; track invitation.id) {
+          <div class="roster-card roster-card--invited">
+            <div class="roster-card__invited">
+              <div class="roster-card__info">
+                <span class="roster-card__name">{{ invitation.email }}</span>
+                <span class="roster-card__role-preview">
+                  {{ invitation.role }} ·
+                  {{ invitation.expired ? 'La invitación venció' : 'Pendiente de aceptar la invitación' }}
+                </span>
+              </div>
+              @if (canInvite) {
+                <button
+                  type="button"
+                  class="team-add-custom-btn"
+                  [disabled]="inviteBusy()"
+                  [attr.aria-label]="'Reenviar invitación a ' + invitation.email"
+                  (click)="resendInvite(invitation)"
+                >
+                  Reenviar
+                </button>
+                <button
+                  type="button"
+                  class="team-add-custom-btn"
+                  [disabled]="inviteBusy()"
+                  [attr.aria-label]="'Retirar invitación de ' + invitation.email"
+                  (click)="removeInvite(invitation)"
+                >
+                  Retirar
+                </button>
+              }
+            </div>
+          </div>
+        }
         @for (member of filteredRoster(); track member.id) {
           <div
             class="roster-card"
@@ -141,7 +143,7 @@
                 <span class="roster-card__role-preview">
                   {{ member.selected ? member.assignedRole : member.defaultRole }}
                   @if (member.taskCount > 0) {
-                    · {{ member.taskCount }} {{ member.taskCount === 1 ? 'tarea' : 'tareas' }}
+                    · {{ member.taskCount }} {{ member.taskCount === 1 ? 'actividad' : 'actividades' }}
                   }
                 </span>
               </div>
@@ -162,7 +164,7 @@
 
             @if (member.selected) {
               <div class="roster-card__role-editor">
-                <label class="roster-card__role-label">Rol en este proyecto</label>
+                <label class="roster-card__role-label">Cargo en el proyecto</label>
                 <sg-select
                   size="sm"
                   [options]="getRoleOptionsFor(member.assignedRole)"
@@ -186,12 +188,12 @@
                 Reintentar
               </button>
             } @else if (searchQuery()) {
-              <p>No encontramos colaboradores con «{{ searchQuery() }}».</p>
+              <p>No encontramos usuarios con «{{ searchQuery() }}».</p>
               <button type="button" class="team-drawer__empty-btn" (click)="clearSearch()">
                 Mostrar todos
               </button>
             } @else {
-              <p>Todavía no hay colaboradores en el directorio.</p>
+              <p>Todavía no hay usuarios en el directorio.</p>
             }
           </div>
           }
@@ -201,7 +203,9 @@
       <!-- Sticky Footer -->
       <footer class="team-drawer__footer">
         <span class="team-drawer__footer-meta">
-          @if (selectedCount() === 0) {
+          @if (saveError(); as error) {
+            <span class="team-drawer__error" role="alert">{{ error }}</span>
+          } @else if (selectedCount() === 0) {
             Sin integrantes seleccionados
           } @else if (selectedCount() === 1) {
             1 integrante seleccionado
@@ -222,13 +226,23 @@
           <button
             type="button"
             class="team-drawer__btn team-drawer__btn--primary"
+            [disabled]="saving()"
             (click)="onSave()"
           >
             <sg-icon name="check" [size]="16" />
-            <span>Guardar equipo</span>
+            <span>{{ saving() ? 'Guardando…' : 'Guardar equipo' }}</span>
           </button>
         </div>
       </footer>
     </aside>
   </div>
+
+  @if (isInviting()) {
+    <sg-project-invite-modal
+      [panel]="true"
+      [projectId]="project().id"
+      (closeModal)="isInviting.set(false)"
+      (sent)="onInviteSent($event)"
+    />
+  }
 }

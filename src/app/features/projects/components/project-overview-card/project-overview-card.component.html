@@ -52,22 +52,25 @@
 
       @if ((p.tasksTotal ?? 0) === 0 && (!p.tasks || p.tasks.length === 0)) {
         <p class="project-overview-card__tasks-summary">
-          0 tareas asignadas
+          0 actividades
         </p>
-        <span class="project-overview-card__hint">
-          Crea tareas para registrar el avance del proyecto.
-        </span>
       } @else {
         <p class="project-overview-card__tasks-summary">
-          {{ p.tasksTotal || (p.tasks?.length ?? 0) }} tareas:
+          {{ p.tasksTotal || (p.tasks?.length ?? 0) }} {{ p.tasksTotal === 1 ? 'actividad' : 'actividades' }}:
           {{ p.tasksCompleted || 0 }} completadas ·
           {{ p.tasksInProgress || 0 }} en curso ·
           {{ p.tasksPending || 0 }} pendientes
         </p>
-        <span class="project-overview-card__hint">
-          Avance ponderado por tarea, no por cantidad.
-        </span>
       }
+      <span class="project-overview-card__hint">
+        @if (p.progressManual) {
+          Avance escrito a mano. Con el trabajo hecho sería {{ p.progressAuto ?? 0 }}%. Se cambia al editar el proyecto.
+        } @else if (p.workTotal) {
+          Se calcula con el trabajo hecho: {{ p.workDone }} de {{ p.workTotal }} entre actividades y asignaciones.
+        } @else {
+          Se calcula solo, a medida que se completen actividades y asignaciones.
+        }
+      </span>
     </div>
   </section>
 }

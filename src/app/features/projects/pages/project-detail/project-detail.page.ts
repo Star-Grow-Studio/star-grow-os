@@ -12,7 +12,7 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { catchError, concatMap, distinctUntilChanged, from, map, of, switchMap, tap, toArray } from 'rxjs';
+import { catchError, concatMap, distinctUntilChanged, from, map, of, switchMap, tap, toArray, type Observable } from 'rxjs';
 
 import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confirm-dialog.component';
 import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
@@ -24,20 +24,14 @@ import {
   ProjectPhotoGalleryComponent,
 } from '../../components/project-photo-gallery/project-photo-gallery.component';
 import { PhotoMoveModalComponent } from '../../components/photo-move-modal/photo-move-modal.component';
-import { ProjectMembersModalComponent } from '../../components/project-members-modal/project-members-modal.component';
 import { ProjectLocationModalComponent } from '../../components/project-location-modal/project-location-modal.component';
 import { AreasService } from '../../services/areas.service';
+import { PermissionService } from '@core/permissions/services/permission.service';
 import { ProjectPermissionsService } from '../../services/project-permissions.service';
 import { ProjectPhotosService } from '../../services/project-photos.service';
+import { ProjectWorkService } from '../../services/project-work.service';
 import { ProjectsService } from '../../services/projects.service';
 import { projectErrorMessage, projectFileErrorMessage } from '../../utils/project-errors.util';
-import {
-  applyAddProjectTasks,
-  applyDeleteProjectTask,
-  applyPhotosUploadedActivity,
-  applySaveProjectTeam,
-  applyUpdateProjectTaskStatus,
-} from '../../utils/project-mutations.util';
 import type {
   CreateProjectPhotoDto,
   CreateProjectTaskDto,
@@ -57,6 +51,7 @@ import {
 import { ProjectOverviewCardComponent } from '../../components/project-overview-card/project-overview-card.component';
 import { ProjectTasksDrawerComponent } from '../../components/project-tasks-drawer/project-tasks-drawer.component';
 import { ProjectPhotosDrawerComponent } from '../../components/project-photos-drawer/project-photos-drawer.component';
+import { ProjectRolesDrawerComponent } from '../../components/project-roles-drawer/project-roles-drawer.component';
 import { ProjectTeamDrawerComponent } from '../../components/project-team-drawer/project-team-drawer.component';
 
 const DEFAULT_VISIBLE_TASKS = 5;
@@ -80,8 +75,8 @@ type PendingDelete =
     ProjectPhotosDrawerComponent,
     ProjectPhotoGalleryComponent,
     PhotoMoveModalComponent,
-    ProjectMembersModalComponent,
     ProjectLocationModalComponent,
+    ProjectRolesDrawerComponent,
     ProjectTeamDrawerComponent,
     ProjectArchiveModalComponent,
   ],
@@ -95,6 +90,7 @@ export class ProjectDetailPage {
   private readonly projectsService = inject(ProjectsService);
   private readonly photosService = inject(ProjectPhotosService);
   private readonly areasService = inject(AreasService);
+  private readonly work = inject(ProjectWorkService);
   private readonly routeParams = toSignal(this.route.paramMap);
   private readonly queryParams = toSignal(this.route.queryParamMap);
 
@@ -110,8 +106,12 @@ export class ProjectDetailPage {
   });
 
   protected readonly permissions = inject(ProjectPermissionsService);
-  protected readonly canManage = computed(() => this.project()?.canManage !== false);
-  protected readonly isMembersModalOpen = signal(false);
+  protected readonly canAssign = inject(PermissionService).hasBackendPermission('assignments:create');
+  protected readonly canEdit = computed(() => this.permissions.can(this.project(), 'projects:update'));
+  protected readonly canManageTeam = computed(() => this.permissions.can(this.project(), 'projects:manage-team'));
+  protected readonly canAddTasks = computed(() => this.permissions.can(this.project(), 'projects:add-tasks'));
+  protected readonly canEditTasks = computed(() => this.permissions.can(this.project(), 'projects:edit-tasks'));
+  protected readonly canArchive = computed(() => this.permissions.can(this.project(), 'projects:archive'));
 
   protected readonly isLocationModalOpen = signal(false);
 
@@ -148,7 +148,7 @@ export class ProjectDetailPage {
       .subscribe((state) => this.loadState.set(state));
 
     effect(() => {
-      if (this.project() && this.canManage() && untracked(() => this.editRequested) && this.queryParams()?.has('edit')) {
+      if (this.project() && this.canEdit() && untracked(() => this.editRequested) && this.queryParams()?.has('edit')) {
         this.editRequested = false;
         this.isEditDrawerOpen.set(true);
       }
@@ -172,6 +172,11 @@ export class ProjectDetailPage {
   // Drawers & Modals
   protected readonly isEditDrawerOpen = signal(false);
   protected readonly isTasksDrawerOpen = signal(false);
+  /** Actividad abierta para editar; `null` = se crean nuevas. */
+  protected readonly editingTask = signal<ProjectTask | null>(null);
+  /** Guardado de actividades o equipo en curso, y por qué falló el último. */
+  protected readonly isSavingWork = signal(false);
+  protected readonly workError = signal<string | null>(null);
   protected readonly isPhotosDrawerOpen = signal(false);
 
   // Galería. `?area=<id>` (desde la pantalla de áreas) lleva a su bloque.
@@ -198,6 +203,7 @@ export class ProjectDetailPage {
   );
   protected readonly photoCount = computed(() => this.orderedPhotos().length);
   protected readonly isTeamDrawerOpen = signal(false);
+  protected readonly isRolesDrawerOpen = signal(false);
   protected readonly selectedPhoto = signal<ProjectPhoto | null>(null);
   protected readonly pendingDelete = signal<PendingDelete | null>(null);
   protected readonly isDeleting = signal(false);
@@ -226,13 +232,6 @@ export class ProjectDetailPage {
     if (this.selectedPhoto()) {
       this.closePhotoLightbox();
     }
-  }
-
-  protected onMembersSaved(total: number): void {
-    this.isMembersModalOpen.set(false);
-    this.showToast(
-      total === 1 ? '1 persona tiene acceso al proyecto' : `${total} personas tienen acceso al proyecto`,
-    );
   }
 
   protected onLocationSaved(): void {
@@ -302,6 +301,14 @@ export class ProjectDetailPage {
   // --- Tasks Drawer & Inline Task Actions ---
 
   protected onCreateTask(): void {
+    this.editingTask.set(null);
+    this.workError.set(null);
+    this.isTasksDrawerOpen.set(true);
+  }
+
+  protected onEditTask(task: ProjectTask): void {
+    this.editingTask.set(task);
+    this.workError.set(null);
     this.isTasksDrawerOpen.set(true);
   }
 
@@ -310,50 +317,42 @@ export class ProjectDetailPage {
   }
 
   protected onTasksSaved(tasks: readonly CreateProjectTaskDto[]): void {
-    const id = this.projectId();
-    let createdCount = 0;
-    let firstTaskName = '';
-
-    this.projectsService.mutateProject(id, (current) => {
-      const result = applyAddProjectTasks(current, tasks);
-      createdCount = result.created.length;
-      firstTaskName = result.created[0]?.name ?? '';
-      return result.project;
+    this.saveWork(this.work.createTasks(this.projectId(), tasks), () => {
+      this.closeTasksDrawer();
+      this.showToast(
+        tasks.length === 1 ? `Actividad «${tasks[0].name}» agregada al proyecto` : `${tasks.length} actividades agregadas al proyecto`,
+      );
     });
-
-    this.closeTasksDrawer();
-
-    if (createdCount === 1) {
-      this.showToast(`Tarea «${firstTaskName}» agregada al proyecto`);
-    } else if (createdCount > 1) {
-      this.showToast(`${createdCount} tareas agregadas al proyecto`);
-    }
   }
 
-  protected toggleTaskComplete(task: ProjectTask, event: Event): void {
-    event.stopPropagation();
-    const nextStatus: ProjectTaskStatus =
-      task.status === 'completed' ? 'pending' : 'completed';
-    this.projectsService.mutateProject(this.projectId(), (current) =>
-      applyUpdateProjectTaskStatus(current, task.id, nextStatus),
-    );
+  protected onTaskEdited({ id, task }: { readonly id: string; readonly task: CreateProjectTaskDto }): void {
+    this.saveWork(this.work.updateTask(this.projectId(), id, task), () => {
+      this.closeTasksDrawer();
+      this.showToast(`Actividad «${task.name}» actualizada`);
+    });
   }
 
-  protected cycleTaskStatus(task: ProjectTask, event: Event): void {
-    event.stopPropagation();
-    const order: Record<ProjectTaskStatus, ProjectTaskStatus> = {
-      pending: 'in_progress',
-      in_progress: 'completed',
-      completed: 'pending',
-    };
-    this.projectsService.mutateProject(this.projectId(), (current) =>
-      applyUpdateProjectTaskStatus(current, task.id, order[task.status]),
-    );
+  /** Un guardado a la vez; el formulario sigue abierto hasta que el servidor confirma. */
+  private saveWork(request: Observable<unknown>, done: () => void): void {
+    if (this.isSavingWork()) return;
+    this.isSavingWork.set(true);
+    this.workError.set(null);
+    request.subscribe({
+      next: () => {
+        this.isSavingWork.set(false);
+        this.projectsService.refreshCurrent(this.projectId());
+        done();
+      },
+      error: (error: AppError) => {
+        this.isSavingWork.set(false);
+        this.workError.set(projectErrorMessage(error));
+      },
+    });
   }
 
   // --- Eliminaciones (acciones críticas: siempre piden confirmación) ---
 
-  /** Pide confirmar antes de borrar una tarea; el borrado real ocurre en `confirmDelete`. */
+  /** Pide confirmar antes de borrar una actividad; el borrado real ocurre en `confirmDelete`. */
   protected removeTask(task: ProjectTask, event: Event): void {
     event.stopPropagation();
     this.pendingDelete.set({ kind: 'task', task });
@@ -368,11 +367,21 @@ export class ProjectDetailPage {
     if (!pending || this.isDeleting()) return;
 
     if (pending.kind === 'task') {
-      this.projectsService.mutateProject(this.projectId(), (current) =>
-        applyDeleteProjectTask(current, pending.task.id),
-      );
-      this.pendingDelete.set(null);
-      this.showToast(`Tarea «${pending.task.name}» eliminada`);
+      const { id, name } = pending.task;
+      this.isDeleting.set(true);
+      this.work.removeTask(this.projectId(), id).subscribe({
+        next: () => {
+          this.isDeleting.set(false);
+          this.pendingDelete.set(null);
+          this.projectsService.refreshCurrent(this.projectId());
+          this.showToast(`Actividad «${name}» eliminada`);
+        },
+        error: (error) => {
+          this.isDeleting.set(false);
+          this.pendingDelete.set(null);
+          this.showToast(`No se pudo eliminar «${name}»: ${projectErrorMessage(error)}`);
+        },
+      });
       return;
     }
 
@@ -408,10 +417,10 @@ export class ProjectDetailPage {
           busyLabel: 'Eliminando…',
         }
       : {
-          title: '¿Eliminar esta tarea?',
+          title: '¿Eliminar esta actividad?',
           subject: `«${pending.task.name}»`,
-          message: 'se quitará del proyecto y el avance se recalculará sin ella.',
-          confirmLabel: 'Eliminar tarea',
+          message: 'se quitará del proyecto. Si el avance es automático, se recalcula sin ella.',
+          confirmLabel: 'Eliminar actividad',
           busyLabel: 'Eliminando…',
         };
   });
@@ -505,10 +514,8 @@ export class ProjectDetailPage {
 
     this.photosService.upload(id, photos).subscribe(({ uploaded, failed }) => {
       if (uploaded.length > 0) {
-        this.projectsService.mutateProject(id, (current) => applyPhotosUploadedActivity(
-          current,
-          uploaded.map((p) => this.withAreaLabel(p, this.areaLabels())),
-        ));
+        // El servidor ya anotó la subida en la actividad.
+        this.work.load(id).subscribe({ error: () => undefined });
       }
       const first = failed[0];
       if (first) {
@@ -545,6 +552,7 @@ export class ProjectDetailPage {
   // --- Team Drawer Actions ---
 
   protected onAssignTeam(): void {
+    this.workError.set(null);
     this.isTeamDrawerOpen.set(true);
   }
 
@@ -553,26 +561,16 @@ export class ProjectDetailPage {
   }
 
   protected onTeamSaved(members: readonly SaveProjectTeamMemberDto[]): void {
-    const id = this.projectId();
-    let savedCount = 0;
-    let firstMemberName = '';
-
-    this.projectsService.mutateProject(id, (current) => {
-      const result = applySaveProjectTeam(current, members);
-      savedCount = result.saved.length;
-      firstMemberName = result.saved[0]?.name ?? '';
-      return result.project;
+    this.saveWork(this.work.saveTeam(this.projectId(), members), () => {
+      this.closeTeamDrawer();
+      this.showToast(
+        members.length === 1
+          ? `${members[0].name} asignado al equipo del proyecto`
+          : members.length
+            ? `Equipo actualizado con ${members.length} integrantes`
+            : 'Se actualizó el equipo de trabajo del proyecto',
+      );
     });
-
-    this.closeTeamDrawer();
-
-    if (savedCount === 0) {
-      this.showToast('Se actualizó el equipo de trabajo del proyecto');
-    } else if (savedCount === 1) {
-      this.showToast(`${firstMemberName} asignado al equipo del proyecto`);
-    } else {
-      this.showToast(`Equipo actualizado con ${savedCount} integrantes`);
-    }
   }
 
   private showToast(msg: string): void {

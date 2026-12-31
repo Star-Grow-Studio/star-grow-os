@@ -1,0 +1,122 @@
+<div class="groups">
+  <header class="groups__header">
+    <div>
+      <h1 class="groups__title">Grupos</h1>
+      <p class="groups__description">
+        Cada grupo dice qué pueden hacer sus usuarios en cada pantalla y en qué proyectos. Quien está en varios suma
+        los permisos de todos.
+      </p>
+    </div>
+    @if (canCreate()) {
+      <sg-button iconStart="plus" (click)="opened.set('new')">Nuevo grupo</sg-button>
+    }
+  </header>
+
+  @if (state() === 'loading') {
+    <div role="status" aria-label="Cargando grupos" class="groups__list">
+      @for (row of [1, 2, 3, 4]; track row) {
+        <sg-skeleton width="100%" height="11rem" radius="12px" />
+      }
+    </div>
+  } @else if (state() === 'error' && !cards().length) {
+    <sg-empty-state title="No pudimos cargar los grupos" description="Revisa tu conexión y vuelve a intentarlo.">
+      <sg-button variant="secondary" (click)="load()">Reintentar</sg-button>
+    </sg-empty-state>
+  } @else {
+    @if (withoutGroup().length; as count) {
+      <p class="groups__warning" role="note">
+        <sg-icon name="alert-circle" [size]="18" />
+        <span>
+          {{
+            count === 1
+              ? 'Hay 1 usuario sin grupo: puede entrar, pero no ve ninguna pantalla de la empresa.'
+              : 'Hay ' + count + ' usuarios sin grupo: pueden entrar, pero no ven ninguna pantalla de la empresa.'
+          }}
+          <strong>
+            @for (person of withoutGroup(); track person.id; let last = $last) {
+              {{ person.name || person.email }}{{ last ? '' : ', ' }}
+            }
+          </strong>
+        </span>
+      </p>
+    }
+
+    <ul class="groups__list">
+      @for (card of cards(); track card.group.id) {
+        <li class="group">
+          <div class="group__top">
+            <h2 class="group__name">{{ card.group.name }}</h2>
+            @if (card.group.isAdmin) {
+              <sg-badge variant="primary">Acceso total</sg-badge>
+            } @else if (card.group.isDefault) {
+              <sg-badge variant="info">Invitados de proyectos</sg-badge>
+            }
+          </div>
+          @if (card.group.description) {
+            <p class="group__text">{{ card.group.description }}</p>
+          }
+          <p class="group__text group__text--screens">
+            <sg-icon name="eye" [size]="14" />
+            <span>
+              {{ card.group.isAdmin ? 'Todas las pantallas' : card.screens.join(', ') || 'Todavía sin permisos' }}
+            </span>
+          </p>
+          <p class="group__text group__text--screens">
+            <sg-icon name="folder" [size]="14" />
+            <span>{{ card.projects }}</span>
+          </p>
+
+          <div class="group__foot">
+            <div class="group__people">
+              @for (person of card.shown; track person.id) {
+                <sg-avatar size="sm" [name]="person.name || person.email" [src]="person.avatarUrl ?? undefined" />
+              }
+              <span>
+                @if (card.extra) {
+                  +{{ card.extra }} ·
+                }
+                {{ card.group.memberIds.length }}
+                {{ card.group.memberIds.length === 1 ? 'usuario' : 'usuarios' }}
+              </span>
+            </div>
+            <div class="group__actions">
+              @if (card.canDelete) {
+                <sg-button
+                  variant="ghost"
+                  size="sm"
+                  iconStart="trash"
+                  title="Eliminar grupo"
+                  [ariaLabel]="'Eliminar ' + card.group.name"
+                  (click)="deleting.set(card.group)"
+                />
+              }
+              <sg-button
+                variant="secondary"
+                size="sm"
+                [ariaLabel]="(card.group.editable || card.group.assignable ? 'Configurar ' : 'Ver ') + card.group.name"
+                (click)="opened.set(card.group)"
+              >
+                {{ card.group.editable || card.group.assignable ? 'Configurar' : 'Ver' }}
+              </sg-button>
+            </div>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</div>
+
+@if (opened(); as target) {
+  <sg-group-drawer [group]="target === 'new' ? null : target" [people]="people()" (closed)="closeDrawer($event)" />
+}
+
+<sg-confirm-dialog
+  [isOpen]="deleting() !== null"
+  title="¿Eliminar este grupo?"
+  [subject]="deleting()?.name ?? ''"
+  message="no tiene usuarios, así que nadie pierde permisos. No se puede deshacer."
+  confirmLabel="Eliminar grupo"
+  [busy]="busy()"
+  (cancelled)="deleting.set(null)"
+  (confirmed)="confirmDelete()"
+/>

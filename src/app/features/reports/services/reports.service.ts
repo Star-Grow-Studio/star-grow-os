@@ -61,8 +61,9 @@ export class ReportsService {
   });
   readonly selectedReportId = signal<string | null>(null);
 
-  /** Generar y eliminar; quien solo consulta ve y descarga. */
-  readonly canManage = computed(() => this.permissions.hasBackendPermission('reports:export'));
+  /** Quien solo consulta ve y descarga. */
+  readonly canGenerate = computed(() => this.permissions.hasBackendPermission('reports:export'));
+  readonly canDelete = computed(() => this.permissions.hasBackendPermission('reports:delete'));
 
   /** Hasta la primera respuesta; las recargas conservan lo que ya se ve. */
   readonly loading = signal(true);
@@ -76,7 +77,7 @@ export class ReportsService {
   }
 
   loadProjects(): void {
-    if (!this.canManage()) return;
+    if (!this.canGenerate()) return;
     this.api
       .get<{ items: { id: string; name: string }[] }>('/projects', { params: { limit: 100 } })
       .subscribe(({ items }) => this.projects.set(items.map((p) => ({ value: p.id, label: p.name }))));

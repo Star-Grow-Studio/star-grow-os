@@ -47,13 +47,13 @@
       <div class="form-grid">
         <div class="form-group">
           <label class="form-label">
-            Colaborador asignado <span class="required">*</span>
+            Usuario asignado <span class="required">*</span>
           </label>
           <sg-select
             [options]="collaboratorOptions()"
             [value]="selectedCollaborator()"
             (valueChange)="selectedCollaborator.set($event)"
-            ariaLabel="Seleccionar colaborador"
+            ariaLabel="Seleccionar usuario"
           />
         </div>
 

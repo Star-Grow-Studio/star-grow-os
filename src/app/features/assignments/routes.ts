@@ -2,17 +2,14 @@ import { inject } from '@angular/core';
 import { Router, type Routes } from '@angular/router';
 
 import { permissionGuard } from '@core/permissions/guards/permission.guard';
-import { roleGuard } from '@core/permissions/guards/role.guard';
 import { Permission } from '@core/permissions/models/permission.model';
-import { UserRole } from '@core/permissions/models/role.model';
 import { PermissionService } from '@core/permissions/services/permission.service';
 
 /**
  * Rutas del módulo de asignaciones (OperApp).
  *
  * La ruta `recurrent` se declara antes que `:id` para evitar colisiones de
- * segmento dinámico y se restringe estrictamente al rol Asignador (`TENANT_ADMIN`
- * con `assignment:manage`).
+ * segmento dinámico y se restringe a quien puede crear asignaciones.
  */
 export const ASSIGNMENTS_ROUTES: Routes = [
   {
@@ -25,15 +22,12 @@ export const ASSIGNMENTS_ROUTES: Routes = [
   },
   {
     path: 'recurrent',
-    canActivate: [
-      roleGuard([UserRole.TENANT_ADMIN]),
-      permissionGuard([Permission.ASSIGNMENT_MANAGE]),
-    ],
+    canActivate: [permissionGuard([Permission.ASSIGNMENT_PLAN])],
     loadComponent: () =>
       import('./pages/recurrent-tasks/recurrent-tasks.page').then(
         (m) => m.RecurrentTasksPage,
       ),
-    title: 'Tareas programadas',
+    title: 'Plan de trabajo',
   },
   {
     path: 'new',

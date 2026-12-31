@@ -35,25 +35,7 @@
   <main class="settings-page__content">
 
     @if (tabLoading()) {
-      @if (settingsService.activeTab() === 'roles') {
-        <div class="settings-page__stack" role="status" aria-label="Cargando roles">
-          <div class="roles-cards-grid">
-            @for (row of [1, 2, 3, 4]; track row) {
-              <sg-card variant="outlined" padding="md">
-                <div class="sg-skeleton-stack"><div class="sg-skeleton-row sg-skeleton-row--split"><sg-skeleton width="7rem" height="1.1rem" /><sg-skeleton width="5rem" height="1.4rem" radius="var(--radius-full)" /></div><sg-skeleton width="100%" height="0.75rem" /><sg-skeleton width="70%" height="0.75rem" /></div>
-              </sg-card>
-            }
-          </div>
-          <sg-card variant="outlined" padding="lg">
-            <div class="sg-skeleton-stack">
-              <sg-skeleton width="min(20rem, 90%)" height="1.25rem" />
-              @for (row of [1, 2, 3, 4]; track row) {
-                <div class="sg-skeleton-row sg-skeleton-row--split"><div class="sg-skeleton-row"><sg-skeleton width="2rem" height="2rem" radius="50%" /><div class="sg-skeleton-stack"><sg-skeleton width="9rem" height="1rem" /><sg-skeleton width="12rem" height="0.75rem" /></div></div><sg-skeleton width="8rem" height="2.25rem" radius="var(--radius-base)" /></div>
-              }
-            </div>
-          </sg-card>
-        </div>
-      } @else if (settingsService.activeTab() === 'preferencias') {
+      @if (settingsService.activeTab() === 'preferencias') {
         <div class="settings-page__stack" role="status" aria-label="Cargando preferencias">
           <sg-card variant="outlined" padding="lg">
             <div class="settings-skeleton">
@@ -283,7 +265,7 @@
 
             <div class="account-details-list">
               <div class="account-details-item">
-                <span class="account-details-item__label">Rol en la plataforma</span>
+                <span class="account-details-item__label">Grupos de permisos</span>
                 <span class="account-details-item__value">{{ settingsService.profile().roleName }}</span>
               </div>
 
@@ -671,27 +653,15 @@
                   />
                   <div class="org-member-item__info">
                     <span class="org-member-item__name">{{ member.name }}</span>
-                    <span class="org-member-item__role">{{ member.role }}</span>
+                    <span class="org-member-item__role">{{ member.groupNames }}</span>
                   </div>
-                  @if (member.manageable) {
-                    <sg-button type="button" variant="secondary" size="sm" (click)="manageMember(member)">
-                      Gestionar
-                    </sg-button>
-                  }
                 </div>
               }
             </div>
 
             <div sgCardFooter class="org-members-actions">
-              <sg-button
-                type="button"
-                variant="primary"
-                size="sm"
-                [fullWidth]="true"
-                iconStart="plus"
-                (click)="openInviteModal()"
-              >
-                Invitar nuevo miembro
+              <sg-button variant="secondary" size="sm" [fullWidth]="true" iconStart="users" [link]="usersUrl">
+                Ir a Usuarios y permisos
               </sg-button>
             </div>
           </sg-card>
@@ -763,278 +733,5 @@
       }
     }
 
-    <!-- ===================================================================== -->
-    <!-- 07.5 Roles y permisos -->
-    <!-- ===================================================================== -->
-    @if (visibleTab() === 'roles') {
-      <div class="settings-page__stack">
-        <!-- Fila Superior: Tarjetas de Roles definidos con sg-card -->
-        <div class="roles-cards-grid">
-          @for (role of settingsService.roles(); track role.id) {
-            <sg-card
-              [title]="role.name"
-              [description]="role.description"
-              variant="outlined"
-              padding="md"
-            >
-              <div sgCardActions>
-                <sg-badge [variant]="role.badgeVariant">{{ role.memberCount }} miembros</sg-badge>
-              </div>
-            </sg-card>
-          }
-        </div>
-
-        <!-- Tarjeta: Colaboradores del tenant y asignación de roles -->
-        <sg-card
-          title="Colaboradores del tenant y asignación de roles"
-          description="Administra y reasigna los roles de acceso y capacidades operativas para cada colaborador de la organización."
-          variant="outlined"
-          padding="lg"
-        >
-          <div sgCardActions>
-            <sg-badge variant="primary">
-              {{ settingsService.organization().members.length }} colaboradores registrados
-            </sg-badge>
-          </div>
-
-          <!-- Tabla para pantallas Desktop / Tablet -->
-          <div class="collab-roles-table-container">
-            <table class="collab-roles-table">
-              <thead>
-                <tr>
-                  <th class="collab-roles-table__th">Colaborador</th>
-                  <th class="collab-roles-table__th">Correo corporativo</th>
-                  <th class="collab-roles-table__th">Rol actual</th>
-                  <th class="collab-roles-table__th collab-roles-table__th--action">Reasignar rol</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (member of settingsService.organization().members; track member.id) {
-                  <tr class="collab-roles-table__row">
-                    <td class="collab-roles-table__td">
-                      <div class="collab-roles-info">
-                        <sg-avatar
-                          [name]="member.name"
-                          [src]="member.avatarUrl"
-                          size="sm"
-                        />
-                        <div class="collab-roles-info__text">
-                          <span class="collab-roles-info__name">{{ member.name }}</span>
-                        </div>
-                      </div>
-                    </td>
-                    <td class="collab-roles-table__td">
-                      <span class="collab-roles-email">{{ member.email }}</span>
-                    </td>
-                    <td class="collab-roles-table__td">
-                      <sg-badge [variant]="getRoleBadgeVariant(member.roleCode)">
-                        {{ member.role }}
-                      </sg-badge>
-                    </td>
-                    <td class="collab-roles-table__td collab-roles-table__td--action">
-                      <div class="collab-roles-select-wrap">
-                        <sg-select
-                          [options]="settingsService.roleOptions()"
-                          [disabled]="!member.manageable || !settingsService.canAssignRoles()"
-                          [ngModel]="member.roleCode"
-                          (ngModelChange)="onMemberRoleChange(member.id, $event)"
-                          ariaLabel="Cambiar rol de {{ member.name }}"
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-
-          <!-- Tarjetas para pantallas Mobile -->
-          <div class="collab-roles-mobile-list">
-            @for (member of settingsService.organization().members; track member.id) {
-              <div class="collab-role-mobile-card">
-                <div class="collab-role-mobile-card__head">
-                  <sg-avatar
-                    [name]="member.name"
-                    [src]="member.avatarUrl"
-                    size="sm"
-                  />
-                  <div class="collab-role-mobile-card__details">
-                    <span class="collab-role-mobile-card__name">{{ member.name }}</span>
-                    <span class="collab-role-mobile-card__email">{{ member.email }}</span>
-                  </div>
-                </div>
-                <div class="collab-role-mobile-card__control">
-                  <label class="collab-role-mobile-card__label">Rol en el tenant:</label>
-                  <sg-select
-                    [options]="settingsService.roleOptions()"
-                    [disabled]="!member.manageable || !settingsService.canAssignRoles()"
-                    [ngModel]="member.roleCode"
-                    (ngModelChange)="onMemberRoleChange(member.id, $event)"
-                    ariaLabel="Cambiar rol de {{ member.name }}"
-                  />
-                </div>
-              </div>
-            }
-          </div>
-        </sg-card>
-
-        <!-- Tarjeta Matriz detallada de Permisos -->
-        <sg-card
-          title="Matriz de permisos por rol"
-          description="Detalle de capacidades y privilegios operativos disponibles para cada perfil de acceso."
-          variant="outlined"
-          padding="lg"
-        >
-          @if (settingsService.permissionsMatrix(); as matrix) {
-            <sg-permissions-matrix
-              [matrix]="matrix"
-              [canEdit]="settingsService.canEditSettings()"
-              (save)="saveRolePermissions($event)"
-            />
-          }
-
-          <div sgCardFooter>
-            <div class="security-requirements-box security-requirements-box--notice">
-              <sg-icon name="shield" [size]="16" />
-              <span>
-                El Administrador conserva siempre todos los permisos, para que la empresa nunca se quede sin acceso.
-              </span>
-            </div>
-          </div>
-        </sg-card>
-      </div>
-    }
-
   </main>
 </div>
-
-<!-- ========================================================================= -->
-<!-- Modal: Invitar nuevo miembro -->
-<!-- ========================================================================= -->
-@if (isInviteModalOpen()) {
-  <div class="modal-backdrop" (click)="closeInviteModal()">
-    <div class="modal-dialog" (click)="$event.stopPropagation()">
-      <div class="modal-dialog__header">
-        <h3 class="modal-dialog__title">Invitar nuevo miembro</h3>
-        <sg-button
-          type="button"
-          variant="ghost"
-          size="sm"
-          iconStart="x"
-          (click)="closeInviteModal()"
-          ariaLabel="Cerrar modal"
-        />
-      </div>
-
-      <form class="modal-dialog__form" (ngSubmit)="sendInvite()">
-        <div class="modal-dialog__body">
-          <sg-input-field
-            label="Correo corporativo"
-            type="email"
-            icon="mail"
-            placeholder="nombre@empresa.com"
-            [(ngModel)]="inviteForm.email"
-            name="inviteEmail"
-          />
-
-          <div class="form-select-group">
-            <label class="form-select-label">Rol inicial</label>
-            <sg-select
-              [options]="settingsService.roleOptions()"
-              [(ngModel)]="inviteForm.role"
-              name="inviteRole"
-            />
-          </div>
-        </div>
-
-        <div class="modal-dialog__footer">
-          <sg-button
-            type="button"
-            variant="secondary"
-            (click)="closeInviteModal()"
-          >
-            Cancelar
-          </sg-button>
-          <sg-button
-            type="submit"
-            variant="primary"
-            iconStart="send"
-          >
-            Enviar invitación
-          </sg-button>
-        </div>
-      </form>
-    </div>
-  </div>
-}
-
-<!-- ========================================================================= -->
-<!-- Modal: Gestionar miembro -->
-<!-- ========================================================================= -->
-@if (selectedMember(); as member) {
-  <div class="modal-backdrop" (click)="closeMemberModal()">
-    <div class="modal-dialog" (click)="$event.stopPropagation()">
-      <div class="modal-dialog__header">
-        <h3 class="modal-dialog__title">Gestionar miembro</h3>
-        <sg-button
-          type="button"
-          variant="ghost"
-          size="sm"
-          iconStart="x"
-          (click)="closeMemberModal()"
-          ariaLabel="Cerrar modal"
-        />
-      </div>
-
-      <div class="modal-dialog__body">
-        <div class="member-detail-summary">
-          <sg-avatar
-            [name]="member.name"
-            [src]="member.avatarUrl"
-            size="lg"
-          />
-          <div class="member-detail-summary__info">
-            <h4 class="member-detail-summary__name">{{ member.name }}</h4>
-            <p class="member-detail-summary__email">{{ member.email }}</p>
-            <sg-badge [variant]="getRoleBadgeVariant(member.roleCode)">{{ member.role }}</sg-badge>
-          </div>
-        </div>
-
-        <div class="form-select-group">
-          <label class="form-select-label">Rol del colaborador</label>
-          <sg-select
-            [options]="settingsService.roleOptions()"
-            [disabled]="!member.manageable || !settingsService.canAssignRoles()"
-            [ngModel]="member.roleCode"
-            (ngModelChange)="onMemberRoleChange(member.id, $event)"
-            ariaLabel="Reasignar rol de colaborador"
-          />
-        </div>
-
-        <div class="modal-dialog__actions-block">
-          <p class="form-hint">
-            Si retiras al usuario de la organización, perderá acceso a los proyectos de este tenant pero sus evidencias históricas se conservarán.
-          </p>
-        </div>
-      </div>
-
-      <div class="modal-dialog__footer">
-        <sg-button
-          type="button"
-          variant="secondary"
-          (click)="closeMemberModal()"
-        >
-          Volver
-        </sg-button>
-        <sg-button
-          type="button"
-          variant="danger"
-          iconStart="trash"
-          (click)="removeMember(member.id)"
-        >
-          Retirar de la organización
-        </sg-button>
-      </div>
-    </div>
-  </div>
-}

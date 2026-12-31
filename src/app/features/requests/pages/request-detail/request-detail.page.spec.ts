@@ -17,7 +17,7 @@ describe('RequestDetailPage', () => {
   const service = {
     changes: () => of({ type: 'connected' }),
     collaborators: signal([{ id: 'u1', name: 'Laura' }]),
-    canManageRequests: () => true,
+    can: () => true,
     getRequestById: () => request,
     loadCollaborators: vi.fn(),
     loadOne: vi.fn(() => of(true)),

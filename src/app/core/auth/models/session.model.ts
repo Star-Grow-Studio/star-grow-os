@@ -92,7 +92,8 @@ export interface AuthMessageResponse {
 export interface InvitationPreviewResponse {
   readonly email: string;
   readonly tenantName: string;
-  readonly roleName: string;
+  /** Grupos de permisos a los que entra, separados por coma. */
+  readonly groupNames: string | null;
   readonly userExists: boolean;
   readonly expiresAt: string;
 }

@@ -35,8 +35,11 @@ export function createDashboardMetrics(
   scope: DashboardScope,
 ): readonly DashboardMetric[] {
   const own = scope === 'own';
-  const overdue = summary.overdueAssignments ?? 0;
-  const overdueHint = overdue === 1 ? '1 fuera de plazo' : `${overdue} fuera de plazo`;
+  // Cada tarjeta avisa solo de lo vencido que ella misma cuenta.
+  const overduePending = summary.overduePending ?? 0;
+  const overdueRunning = (summary.overdueAssignments ?? 0) - overduePending;
+  const standBy = summary.standByAssignments ?? 0;
+  const late = (count: number) => (count === 1 ? '1 vencida' : `${count} vencidas`);
   const cards: readonly (Omit<DashboardMetric, 'value'> & { readonly value: number | null })[] = [
     {
       id: 'active-projects',
@@ -65,7 +68,7 @@ export function createDashboardMetrics(
       value: summary.pendingAssignments,
       icon: 'list-check',
       tone: 'warning',
-      hint: own ? 'Por iniciar' : 'Sin iniciar por el equipo',
+      hint: overduePending > 0 && !own ? late(overduePending) : 'Por iniciar',
       feature: 'assignments',
       permissions: [Permission.ASSIGNMENT_VIEW],
     },
@@ -75,7 +78,7 @@ export function createDashboardMetrics(
       value: summary.runningAssignments,
       icon: 'clipboard',
       tone: 'info',
-      hint: overdue > 0 && !own ? overdueHint : 'En ejecución',
+      hint: overdueRunning > 0 && !own ? late(overdueRunning) : standBy > 0 ? `${standBy} en espera` : 'En ejecución',
       feature: 'assignments',
       permissions: [Permission.ASSIGNMENT_VIEW],
     },
@@ -101,7 +104,7 @@ export function createDashboardMetrics(
     },
     {
       id: 'active-collaborators',
-      label: 'Colaboradores activos',
+      label: 'Usuarios activos',
       value: summary.activeCollaborators,
       icon: 'users',
       tone: 'neutral',
@@ -136,14 +139,14 @@ export const DASHBOARD_QUICK_ACTIONS: readonly DashboardQuickAction[] = [
     label: 'Nuevo proyecto',
     description: 'Planifica un proyecto y sus hitos',
     icon: 'plus',
-    route: APP_URLS.app.projects,
+    route: `${APP_URLS.app.projects}/new`,
     feature: 'projects',
-    permissions: [Permission.PROJECT_MANAGE],
+    permissions: [Permission.PROJECT_CREATE],
   },
   {
     id: 'assign-activity',
     label: 'Asignar',
-    description: 'Asigna actividades a colaboradores',
+    description: 'Asigna actividades a usuarios',
     icon: 'clipboard',
     route: APP_URLS.app.assignments,
     feature: 'assignments',
@@ -160,8 +163,8 @@ export const DASHBOARD_QUICK_ACTIONS: readonly DashboardQuickAction[] = [
   },
   {
     id: 'manage-team',
-    label: 'Gestionar colaboradores',
-    description: 'Altas, roles y disponibilidad',
+    label: 'Usuarios y permisos',
+    description: 'Altas, grupos y disponibilidad',
     icon: 'users',
     route: APP_URLS.app.employees,
     feature: 'employees',

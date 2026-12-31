@@ -1,0 +1,295 @@
+<div class="backdrop" (click)="close()">
+  <aside
+    class="drawer"
+    sgSheetDrag
+    (sheetDismiss)="close()"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="group-drawer-title"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="drawer__handle" data-sheet-handle aria-hidden="true"><span></span></div>
+
+    <header class="drawer__header" data-sheet-handle>
+      <div>
+        <h2 id="group-drawer-title" class="drawer__title">{{ group()?.name ?? 'Nuevo grupo' }}</h2>
+        <p class="drawer__subtitle">
+          @if (group()?.isAdmin) {
+            Puede todo y no se limita. La empresa siempre conserva al menos un administrador.
+          } @else if (readOnly()) {
+            Solo consulta: tu grupo no te permite cambiarlo.
+          } @else {
+            Los cambios aplican de inmediato a todos sus usuarios.
+          }
+        </p>
+      </div>
+      <sg-button variant="ghost" size="sm" iconStart="x" ariaLabel="Cerrar" (click)="close()" />
+    </header>
+
+    @if (showPeople()) {
+      <sg-segmented
+        class="drawer__tabs"
+        ariaLabel="Sección del grupo"
+        [options]="tabs()"
+        [ngModel]="tab()"
+        (ngModelChange)="setTab($event)"
+      />
+    }
+
+    <div class="drawer__body">
+      @if (error(); as message) {
+        <p class="error" role="alert">{{ message }}</p>
+      }
+
+      @if (tab() === 'permissions') {
+        @if (editable()) {
+          <label class="field">
+            <span>Nombre</span>
+            <input
+              type="text"
+              maxlength="60"
+              placeholder="Ej. Auditoría"
+              [value]="name()"
+              (input)="name.set($any($event.target).value); error.set(null)"
+            />
+          </label>
+          <label class="field">
+            <span>Descripción (opcional)</span>
+            <input
+              type="text"
+              maxlength="240"
+              placeholder="Para qué es este grupo"
+              [value]="description()"
+              (input)="description.set($any($event.target).value)"
+            />
+          </label>
+        } @else if (group()?.description) {
+          <p class="hint">{{ group()!.description }}</p>
+        }
+
+        <section class="section" aria-labelledby="group-projects-title">
+          <h3 id="group-projects-title">En qué proyectos</h3>
+          @if (group()?.isAdmin) {
+            <p class="hint">En todos, siempre.</p>
+          } @else {
+            <div class="scope" role="radiogroup" aria-labelledby="group-projects-title">
+              <label class="scope__option" [class.scope__option--on]="allProjects()">
+                <input
+                  type="radio"
+                  name="group-scope"
+                  [checked]="allProjects()"
+                  [disabled]="!editable()"
+                  (change)="allProjects.set(true)"
+                />
+                <span>
+                  <strong>Todos los proyectos</strong>
+                  <small>También los que se creen después</small>
+                </span>
+              </label>
+              <label class="scope__option" [class.scope__option--on]="!allProjects()">
+                <input
+                  type="radio"
+                  name="group-scope"
+                  [checked]="!allProjects()"
+                  [disabled]="!editable()"
+                  (change)="allProjects.set(false)"
+                />
+                <span>
+                  <strong>Solo los que elijas</strong>
+                  <small>{{ projectIds().length === 1 ? '1 elegido' : projectIds().length + ' elegidos' }}</small>
+                </span>
+              </label>
+            </div>
+            @if (!allProjects()) {
+              @if (editable() && canSearchProjects()) {
+                <label class="search">
+                  <sg-icon name="search" [size]="16" />
+                  <input
+                    type="search"
+                    aria-label="Buscar proyectos"
+                    placeholder="Buscar por nombre o código"
+                    [value]="projectSearch()"
+                    (input)="projectSearch.set($any($event.target).value)"
+                  />
+                </label>
+              }
+              @if (visibleProjects().length) {
+                <div class="projects">
+                  @for (project of visibleProjects(); track project.id) {
+                    <label class="check" [class.check--locked]="!editable()">
+                      <input
+                        type="checkbox"
+                        [checked]="projectIds().includes(project.id)"
+                        [disabled]="!editable()"
+                        (change)="toggleProject(project.id)"
+                      />
+                      <span>{{ project.name }} <small>{{ project.code }}</small></span>
+                    </label>
+                  }
+                </div>
+              } @else if (projectSearch()) {
+                <p class="hint">Ningún proyecto coincide con la búsqueda.</p>
+              }
+              <p class="hint">Cada persona conserva, además, los proyectos que tenga asignados.</p>
+            }
+          }
+        </section>
+
+        <section class="section">
+          <h3>Qué puede hacer en cada pantalla</h3>
+          @if (editable()) {
+            <p class="hint">Elige un nivel, o abre la pantalla para marcar acciones una por una.</p>
+          }
+          @for (item of modules(); track item.module.code) {
+            <fieldset class="module" [class.module--open]="expanded() === item.module.code">
+              <legend class="sg-sr-only">{{ item.module.name }}</legend>
+              <div class="module__head">
+                <button
+                  type="button"
+                  class="module__toggle"
+                  [attr.aria-expanded]="expanded() === item.module.code"
+                  [attr.aria-label]="'Ver acciones de ' + item.module.name"
+                  (click)="toggleExpanded(item.module)"
+                >
+                  <sg-icon [name]="expanded() === item.module.code ? 'chevron-down' : 'chevron-right'" [size]="16" />
+                  <span>
+                    <strong>{{ item.module.name }}</strong>
+                    <small>
+                      {{ group()?.isAdmin ? 'Puede hacer todo' : item.summary }}
+                      @if (!item.module.inPlan) {
+                        · No está en tu plan
+                      }
+                    </small>
+                  </span>
+                </button>
+                @if (editable() && canToggleAny(item.module)) {
+                  <div class="levels" role="group" [attr.aria-label]="'Nivel en ' + item.module.name">
+                    @for (level of levels; track level.value) {
+                      <button
+                        type="button"
+                        [class.on]="item.level === level.value"
+                        [attr.aria-pressed]="item.level === level.value"
+                        (click)="setLevel(item.module, level.value)"
+                      >
+                        {{ level.label }}
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+              @if (expanded() === item.module.code) {
+                <div class="module__actions">
+                  @for (permission of item.module.permissions; track permission.code) {
+                    <label
+                      class="check"
+                      [class.check--locked]="!editable() || !permission.grantable"
+                      [title]="editable() && !permission.grantable ? 'Solo un administrador puede darlo' : ''"
+                    >
+                      <input
+                        type="checkbox"
+                        [checked]="group()?.isAdmin || permissions().includes(permission.code)"
+                        [disabled]="!editable() || !permission.grantable"
+                        (change)="toggle(item.module, permission.code)"
+                      />
+                      <span>{{ permission.name }}</span>
+                      @if (editable() && !permission.grantable) {
+                        <sg-icon name="lock" [size]="14" />
+                      }
+                    </label>
+                  }
+                </div>
+              }
+            </fieldset>
+          }
+        </section>
+
+        @if (!group()?.isAdmin) {
+          @if (addsPeople()) {
+            <section class="section">
+              <h3>A qué grupos puede sumar personas</h3>
+              <sg-group-picker
+                [groups]="targets()"
+                [selected]="assignableIds()"
+                [disabled]="!editable()"
+                [anyGroup]="true"
+                (selectedChange)="assignableIds.set($event)"
+              />
+            </section>
+          }
+
+          <section class="section">
+            <label class="check" [class.check--locked]="!editable() || group()?.isDefault">
+              <input
+                type="checkbox"
+                [checked]="isDefault()"
+                [disabled]="!editable() || !!group()?.isDefault"
+                (change)="isDefault.set(!isDefault())"
+              />
+              <span>Recibe a quienes se invitan desde un proyecto</span>
+            </label>
+            @if (group()?.isDefault && editable()) {
+              <p class="hint">Para cambiarlo, marca esta opción en otro grupo.</p>
+            }
+          </section>
+        }
+      } @else {
+        <label class="search">
+          <sg-icon name="search" [size]="16" />
+          <input
+            type="search"
+            aria-label="Buscar usuarios"
+            placeholder="Buscar por nombre o correo"
+            [value]="search()"
+            (input)="search.set($any($event.target).value)"
+          />
+        </label>
+        @if (!canChangePeople()) {
+          <p class="hint">Tu grupo no te permite agregar ni quitar usuarios de este grupo.</p>
+        }
+        <div class="people">
+          @for (person of visiblePeople(); track person.id) {
+            <label class="check check--person" [class.check--locked]="!canChangePeople() || person.isSelf">
+              <input
+                type="checkbox"
+                [checked]="memberIds().includes(person.id)"
+                [disabled]="!canChangePeople() || person.isSelf"
+                (change)="togglePerson(person.id)"
+              />
+              <sg-avatar size="sm" [name]="person.name || person.email" [src]="person.avatarUrl ?? undefined" />
+              <span class="people__text">
+                <strong>{{ person.name || person.email }}</strong>
+                <small>
+                  @if (person.isSelf) {
+                    Eres tú: otra persona debe cambiar tus grupos
+                  } @else if (person.status === 'inactive') {
+                    Sin acceso a la empresa
+                  } @else {
+                    {{ person.email }}
+                  }
+                </small>
+              </span>
+            </label>
+          } @empty {
+            <p class="hint">Ningún usuario coincide con la búsqueda.</p>
+          }
+        </div>
+      }
+    </div>
+
+    <footer class="drawer__footer">
+      @if (!group()?.isAdmin) {
+        <p class="drawer__summary" aria-live="polite">
+          {{ screenCount() }} {{ screenCount() === 1 ? 'pantalla' : 'pantallas' }} en {{ projectsLabel() }}
+        </p>
+      }
+      @if (readOnly()) {
+        <sg-button (click)="close()">Listo</sg-button>
+      } @else {
+        <sg-button variant="secondary" [disabled]="saving()" (click)="close()">Cancelar</sg-button>
+        <sg-button [disabled]="saving()" (click)="save()">
+          {{ saving() ? 'Guardando…' : group() ? 'Guardar cambios' : 'Crear grupo' }}
+        </sg-button>
+      }
+    </footer>
+  </aside>
+</div>

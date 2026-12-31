@@ -4,7 +4,7 @@ import { of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { NotificationService } from '@core/notifications/services/notification.service';
-import { UserRole } from '@core/permissions/models/role.model';
+import { Permission } from '@core/permissions/models/permission.model';
 import { PermissionService } from '@core/permissions/services/permission.service';
 
 import { RecurrentTasksApiService, type RecurrentTaskRow } from '../../services/recurrent-tasks-api.service';
@@ -45,7 +45,7 @@ describe('RecurrentTasksPage', () => {
   };
   const navigate = vi.fn();
 
-  function createPage(role: UserRole): RecurrentTasksPage {
+  function createPage(...granted: Permission[]): RecurrentTasksPage {
     TestBed.configureTestingModule({
       providers: [
         { provide: RecurrentTasksApiService, useValue: api },
@@ -54,8 +54,7 @@ describe('RecurrentTasksPage', () => {
         {
           provide: PermissionService,
           useValue: {
-            hasAnyRole: (roles: readonly UserRole[]) => roles.includes(role),
-            hasAllPermissions: () => true,
+            hasAllPermissions: (required: readonly Permission[]) => required.every((p) => granted.includes(p)),
           },
         },
       ],
@@ -65,20 +64,20 @@ describe('RecurrentTasksPage', () => {
 
   beforeEach(() => vi.clearAllMocks());
 
-  it('solo carga las tareas para el rol Asignador', () => {
-    expect(createPage(UserRole.EMPLOYEE).canManage()).toBe(false);
+  it('solo carga las tareas para quien puede crear asignaciones', () => {
+    expect(createPage(Permission.ASSIGNMENT_VIEW).canManage()).toBe(false);
     expect(api.list).not.toHaveBeenCalled();
   });
 
   it('resume estados y las ejecutadas hoy, y busca sin tildes', () => {
-    const page = createPage(UserRole.TENANT_ADMIN);
+    const page = createPage(Permission.ASSIGNMENT_PLAN);
     expect(page.summary()).toEqual({ total: 3, active: 1, inactive: 1, pendingConfig: 1, generatedToday: 1 });
     page.searchTerm.set('hidraulicas');
     expect(page.filteredTasks().map((t) => t.id)).toEqual(['1']);
   });
 
   it('pausa, duplica, elimina y genera contra la API', () => {
-    const page = createPage(UserRole.TENANT_ADMIN);
+    const page = createPage(Permission.ASSIGNMENT_PLAN);
     page.onToggleTaskStatus(TASKS[0]);
     expect(api.setActive).toHaveBeenCalledWith('1', false);
     page.onDuplicateTask(TASKS[0]);

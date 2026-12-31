@@ -12,8 +12,10 @@
           <header class="auth-card__header">
             <h1 class="auth-card__title">Únete a {{ inv.tenantName }}</h1>
             <p class="auth-card__subtitle">
-              Fuiste invitado como <strong>{{ inv.roleName }}</strong> con el correo
-              <strong>{{ inv.email }}</strong>.
+              Te invitaron con el correo <strong>{{ inv.email }}</strong>.
+              @if (inv.groupNames) {
+                Entrarás en: <strong>{{ inv.groupNames }}</strong>.
+              }
             </p>
           </header>
 

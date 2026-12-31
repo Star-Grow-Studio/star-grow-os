@@ -73,6 +73,7 @@ export class MockProjectsApi extends ProjectsApi {
     const next: ProjectItem = {
       ...current,
       ...definedOnly(rest),
+      ...(rest.progressManual === false ? { progress: current.progressAuto ?? 0 } : {}),
       ...(description === undefined ? {} : { description: description ?? undefined }),
       ...(ownerEmail === undefined ? {} : { ownerEmail: cleanEmail(ownerEmail) ?? undefined }),
     };
@@ -106,7 +107,7 @@ export class MockProjectsApi extends ProjectsApi {
       total,
       completed: byStatus.completed,
       completedPercentage: total ? Math.round((byStatus.completed / total) * 100) : 0,
-      attention: byStatus.not_started + byStatus.cancelled,
+      attention: this.projects.filter(hasOverdueWork).length,
       byStatus,
     });
   }
@@ -135,6 +136,14 @@ export class MockProjectsApi extends ProjectsApi {
   private persist(): void {
     this.storage?.write(STORAGE_KEYS.projects, this.projects);
   }
+}
+
+function hasOverdueWork({ status, tasks }: ProjectItem): boolean {
+  const today = new Date().toLocaleDateString('en-CA');
+  return (
+    (status === 'in_progress' || status === 'not_started') &&
+    !!tasks?.some((task) => task.status !== 'completed' && task.dueDate < today)
+  );
 }
 
 function matches(query: ProjectListQuery): (project: ProjectItem) => boolean {

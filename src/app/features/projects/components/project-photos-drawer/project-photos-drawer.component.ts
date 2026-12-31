@@ -21,6 +21,7 @@ import { SelectComponent, type SelectOption } from '@shared/components/select/se
 import { AreasService } from '../../services/areas.service';
 import type { CreateProjectPhotoDto, ProjectItem, ProjectPhoto } from '../../models/project.model';
 import { SheetDragDirective } from '@shared/directives/sheet-drag.directive';
+import { trackChanges } from '@shared/utils/unsaved-changes';
 
 interface StagedPhotoItem {
   readonly id: string;
@@ -93,11 +94,14 @@ export class ProjectPhotosDrawerComponent implements OnDestroy {
     return `Subir ${count} fotos`;
   });
 
+  private readonly changes = trackChanges(() => this.stagedPhotos().map((photo) => photo.id), () => this.isOpen());
+
   constructor() {
     effect(() => {
       if (this.isOpen()) {
         untracked(() => {
           this.resetState();
+          this.changes.start();
           if (this.initialFiles().length) void this.processFiles([...this.initialFiles()]);
         });
       } else {
@@ -122,6 +126,10 @@ export class ProjectPhotosDrawerComponent implements OnDestroy {
   }
 
   protected onClose(): void {
+    this.changes.leave(() => this.close());
+  }
+
+  private close(): void {
     this.stopCameraStream();
     this.cameraState.set('closed');
     this.closeDrawer.emit();
@@ -361,7 +369,7 @@ export class ProjectPhotosDrawerComponent implements OnDestroy {
     }));
 
     this.photosSaved.emit(dtos);
-    this.onClose();
+    this.close();
   }
 
   // --- Helpers ---

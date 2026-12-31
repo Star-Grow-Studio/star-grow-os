@@ -18,7 +18,7 @@ describe('RequestsListPage', () => {
     requests: signal([]),
     collaborators: signal([{ id: 'u1', name: 'Laura' }]),
     portalConfigs: signal(configs),
-    canManageRequests: () => true,
+    can: () => true,
     getRequests: () => [],
     load: vi.fn(),
     loadPortals: vi.fn(),

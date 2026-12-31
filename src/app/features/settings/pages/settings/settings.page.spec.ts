@@ -18,7 +18,7 @@ describe('SettingsPage', () => {
     const { page } = await create();
     expect(page.profileForm.firstName).toBe('Ana');
     expect(page.orgForm.name).toBe('Empresa Demo');
-    expect(page.tabs().length).toBe(8);
+    expect(page.tabs().length).toBe(7);
   });
 
   it('abre la pestaña que pide ?tab= y la refleja en la URL al cambiar', async () => {
@@ -63,30 +63,9 @@ describe('SettingsPage', () => {
       return (fixture.nativeElement as HTMLElement).textContent ?? '';
     };
     expect(await text('organizacion')).toContain('2 de 10 licencias activas');
+    expect(await text('organizacion')).toContain('Colaboradores');
     expect(await text('apariencia')).toContain('Color principal');
     expect(await text('operacion')).toContain('Así trabajará tu equipo');
-    expect(await text('roles')).toContain('luis@demo.local');
     expect(await text('seguridad')).toContain('Sesiones activas');
-  });
-
-  it('invita con correo y rol, y cierra el modal', async () => {
-    const { page, api } = await create();
-    page.openInviteModal();
-    page.inviteForm.email = 'nuevo@demo.local';
-    page.sendInvite();
-    expect(api.post).toHaveBeenCalledWith(
-      '/users/invitations',
-      { email: 'nuevo@demo.local', roleCode: 'employee' },
-      expect.anything(),
-    );
-    expect(page.isInviteModalOpen()).toBe(false);
-  });
-
-  it('retira a un miembro', async () => {
-    const { page, api } = await create();
-    page.manageMember(page.settingsService.organization().members[0]);
-    page.removeMember('u2');
-    expect(api.post).toHaveBeenCalledWith('/users/u2/deactivate', {}, expect.anything());
-    expect(page.selectedMember()).toBeNull();
   });
 });

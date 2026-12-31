@@ -30,6 +30,8 @@ export interface EvidenceReviewDetails {
 
 export interface EvidenceItem {
   readonly id: string;
+  /** Lo que el usuario puede hacer con ella. */
+  readonly actions?: readonly string[];
   readonly code: string;
   readonly title: string;
   readonly description: string;
@@ -132,6 +134,6 @@ export const EVIDENCE_STATUS_MAP: Readonly<
     variant: 'danger',
     badgeText: 'Con observaciones',
     icon: 'alert-circle',
-    description: 'Requiere correcciones o nueva toma fotográfica por parte del colaborador.',
+    description: 'Requiere correcciones o nueva toma fotográfica por parte del usuario.',
   },
 };

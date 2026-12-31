@@ -1,9 +1,10 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { finalize } from 'rxjs';
+import { concat, finalize, toArray } from 'rxjs';
 import type { Observable } from 'rxjs';
 
 import { ApiService } from '@core/http/api.service';
 import { NotificationService } from '@core/notifications/services/notification.service';
+import { PermissionService } from '@core/permissions/services/permission.service';
 import type { SelectOption } from '@shared/components/select/select.component';
 
 import type {
@@ -13,6 +14,7 @@ import type {
   EmployeeStatus,
   UpdateEmployeeDto,
 } from '../models/employee.model';
+import { GroupsService } from './groups.service';
 
 interface Collaborator {
   readonly id: string;
@@ -25,8 +27,10 @@ interface Collaborator {
   readonly status: 'active' | 'inactive';
   readonly joinedAt: string;
   readonly lastActiveAt: string | null;
-  readonly roleName: string;
+  readonly groups: Employee['groups'];
   readonly projects: Employee['assignedProjects'];
+  readonly workProjects?: Employee['workProjects'];
+  readonly seesAllProjects?: boolean;
   readonly active: number;
   readonly inProgress: number;
   readonly completed: number;
@@ -41,11 +45,15 @@ function toEmployee(c: Collaborator): Employee {
     name: c.name || c.email,
     email: c.email,
     phone: c.phone ?? '',
-    roleTitle: c.jobTitle || c.roleName,
+    jobTitle: c.jobTitle ?? '',
+    roleTitle: c.jobTitle || 'Sin cargo',
+    groups: c.groups,
     specialty: c.specialty || NO_SPECIALTY,
     // «En campo» sale de tener una labor en curso; no se marca a mano.
     status: c.status === 'inactive' ? 'inactive' : c.inProgress > 0 ? 'in_field' : 'active',
     assignedProjects: c.projects,
+    workProjects: c.workProjects ?? [],
+    seesAllProjects: c.seesAllProjects ?? false,
     activeAssignmentsCount: c.active,
     completedAssignmentsCount: c.completed,
     totalAssignmentsCount: c.total,
@@ -62,6 +70,14 @@ function toEmployee(c: Collaborator): Employee {
 export class EmployeesService {
   private readonly api = inject(ApiService);
   private readonly notifications = inject(NotificationService);
+  private readonly permissions = inject(PermissionService);
+  private readonly groups = inject(GroupsService);
+
+  // Qué puede hacer aquí quien tiene la sesión.
+  readonly canInvite = computed(() => this.permissions.hasBackendPermission('users:create'));
+  readonly canDeactivate = computed(() => this.permissions.hasBackendPermission('users:update'));
+  readonly canEditProfile = computed(() => this.permissions.hasBackendPermission('employees:manage'));
+  readonly canChangeGroups = computed(() => this.permissions.hasBackendPermission('users:assign-role'));
 
   readonly employees = signal<readonly Employee[]>([]);
   /** Hasta la primera respuesta; las recargas conservan lo que ya se ve. */
@@ -74,21 +90,19 @@ export class EmployeesService {
   });
   readonly viewMode = signal<'grid' | 'table'>('grid');
   readonly selectedEmployeeId = signal<string | null>(null);
-  /** Proyectos y roles que se pueden elegir al editar o invitar. */
+  /** Proyectos que se pueden elegir al editar. */
   readonly projects = signal<Employee['assignedProjects']>([]);
-  readonly roleOptions = signal<readonly SelectOption[]>([]);
 
   load(): void {
     this.api
       .get<Collaborator[]>('/collaborators')
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe((list) => this.employees.set(list.map(toEmployee)));
+    this.groups.load().subscribe({ error: () => undefined });
+    if (!this.canEditProfile() || !this.permissions.hasBackendPermission('projects:read')) return;
     this.api
       .get<{ items: Employee['assignedProjects'] }>('/projects', { params: { limit: 100 } })
       .subscribe(({ items }) => this.projects.set(items.map(({ id, name, code }) => ({ id, name, code }))));
-    this.api
-      .get<{ code: string; name: string }[]>('/users/roles')
-      .subscribe((roles) => this.roleOptions.set(roles.map((r) => ({ value: r.code, label: r.name }))));
   }
 
   // KPIs
@@ -100,10 +114,9 @@ export class EmployeesService {
     const inactive = list.filter((e) => e.status === 'inactive').length;
     const totalAssignments = list.reduce((sum, e) => sum + e.activeAssignmentsCount, 0);
 
-    const measured = list.filter((e) => e.totalAssignmentsCount > 0);
-    const avgPerformance = measured.length
-      ? Math.round(measured.reduce((sum, e) => sum + e.completionRate, 0) / measured.length)
-      : 0;
+    const assigned = list.reduce((sum, e) => sum + e.totalAssignmentsCount, 0);
+    const completed = list.reduce((sum, e) => sum + e.completedAssignmentsCount, 0);
+    const completedRate = assigned ? Math.round((100 * completed) / assigned) : 0;
 
     return {
       total,
@@ -111,7 +124,9 @@ export class EmployeesService {
       available,
       inactive,
       totalAssignments,
-      avgPerformance,
+      assigned,
+      completed,
+      completedRate,
     };
   });
 
@@ -241,20 +256,22 @@ export class EmployeesService {
     this.selectedEmployeeId.set(id);
   }
 
-  createEmployee({ email, roleCode }: CreateEmployeeDto): void {
-    this.run(this.api.post('/users/invitations', { email, roleCode }), `Invitación enviada a ${email}.`);
+  createEmployee({ email, groupIds }: CreateEmployeeDto): void {
+    this.run(this.api.post<{ emailSent: boolean }>('/users/invitations', { email, groupIds }), ({ emailSent }) =>
+      emailSent
+        ? `Invitación enviada a ${email}. Síguela en Invitaciones.`
+        : `Invitación de ${email} creada, pero sin correo. Copia su enlace en Invitaciones y envíaselo.`,
+    );
   }
 
-  updateEmployee({ id, phone, roleTitle, specialty, projectIds }: UpdateEmployeeDto): void {
-    this.run(
-      this.api.patch(`/collaborators/${id}`, {
-        phone,
-        jobTitle: roleTitle,
-        specialty: specialty === NO_SPECIALTY ? '' : specialty,
-        projectIds,
-      }),
-      'Datos del colaborador actualizados.',
-    );
+  updateEmployee({ id, profile, groupIds }: UpdateEmployeeDto): void {
+    const requests: Observable<unknown>[] = [];
+    if (profile) {
+      const specialty = profile.specialty === NO_SPECIALTY ? '' : profile.specialty;
+      requests.push(this.api.patch(`/collaborators/${id}`, { ...profile, specialty }));
+    }
+    if (groupIds) requests.push(this.api.put(`/users/${id}/groups`, { groupIds }));
+    if (requests.length) this.run(concat(...requests).pipe(toArray()), 'Datos del usuario actualizados.');
   }
 
   /** Desactivar conserva su historial; solo le quita el acceso. */
@@ -265,18 +282,19 @@ export class EmployeesService {
   setActive(id: string, active: boolean): void {
     this.run(
       this.api.post(`/users/${id}/${active ? 'reactivate' : 'deactivate'}`),
-      active ? 'Colaborador reactivado.' : 'Colaborador desactivado.',
+      active ? 'Usuario reactivado.' : 'Usuario desactivado.',
     );
   }
 
   /** Los errores los avisa el interceptor; al terminar bien se recarga la lista. */
-  private run(request: Observable<unknown>, success: string): void {
+  private run<T>(request: Observable<T>, success: string | ((result: T) => string)): void {
     request.subscribe({
-      next: () => {
-        this.notifications.success(success);
+      next: (result) => {
+        this.notifications.success(typeof success === 'string' ? success : success(result));
         this.load();
       },
-      error: () => undefined,
+      // Pudo guardarse una parte: se muestra lo que quedó.
+      error: () => this.load(),
     });
   }
 }

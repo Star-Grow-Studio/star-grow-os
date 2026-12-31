@@ -1,0 +1,27 @@
+<div class="invite-form__fields">
+  <label class="invite-form__label" for="invite-email">Correo electrónico <em aria-hidden="true">*</em></label>
+  <input
+    id="invite-email"
+    type="email"
+    class="invite-form__input"
+    aria-label="Correo de la persona"
+    placeholder="correo@empresa.com"
+    maxlength="320"
+    [value]="email()"
+    (input)="onEmail($any($event.target).value)"
+    (keydown.enter)="$event.preventDefault(); send()"
+  />
+  <sg-select
+    size="sm"
+    label="Cargo en el proyecto"
+    [required]="true"
+    ariaLabel="Cargo en el proyecto"
+    [options]="roleOptions()"
+    [value]="role()"
+    (valueChange)="onRole($event)"
+  />
+</div>
+
+@if (error(); as message) {
+  <p class="invite-form__error" role="alert">{{ message }}</p>
+}

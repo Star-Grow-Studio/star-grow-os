@@ -18,8 +18,6 @@ import type {
   OrganizationProfile,
   RegionalPreferences,
   ReportOptions,
-  PermissionMatrixData,
-  RoleCardItem,
   SettingsTab,
   UserPreferences,
   UserProfile,
@@ -68,21 +66,8 @@ interface MemberResponse {
   readonly firstName: string;
   readonly lastName: string;
   readonly status: 'active' | 'inactive';
-  readonly roleCode: string;
-  readonly roleName: string;
-  readonly manageable: boolean;
+  readonly groups: readonly { readonly name: string }[];
 }
-
-interface RoleResponse {
-  readonly code: string;
-  readonly name: string;
-  readonly description: string | null;
-}
-
-const ROLE_VARIANTS: Record<string, RoleCardItem['badgeVariant']> = {
-  tenant_admin: 'primary',
-  team_lead: 'info',
-};
 
 @Injectable({ providedIn: 'root' })
 export class SettingsService {
@@ -103,31 +88,15 @@ export class SettingsService {
   readonly rules = signal<OperationRules | null>(null);
   readonly reportOptions = signal<ReportOptions | null>(null);
   readonly appearance = signal<Appearance | null>(null);
-  readonly permissionsMatrix = signal<PermissionMatrixData | null>(null);
-  private readonly assignableRoles = signal<readonly RoleResponse[]>([]);
   private readonly invitationIds = signal<readonly string[]>([]);
 
   readonly canReadSettings = computed(() => this.permissions.hasBackendPermission('settings:read'));
   readonly canEditSettings = computed(() => this.permissions.hasBackendPermission('settings:update'));
   readonly canReadUsers = computed(() => this.permissions.hasBackendPermission('users:read'));
-  readonly canInvite = computed(() => this.permissions.hasBackendPermission('users:create'));
-  readonly canAssignRoles = computed(() => this.permissions.hasBackendPermission('users:assign-role'));
-  readonly canUpdateUsers = computed(() => this.permissions.hasBackendPermission('users:update'));
 
   readonly totalLicenses = computed(() => this.organization().totalLicenses);
   readonly activeLicenses = computed(() => this.organization().activeLicenses);
   readonly availableLicenses = computed(() => Math.max(0, this.totalLicenses() - this.activeLicenses()));
-
-  readonly roleOptions = computed(() => this.assignableRoles().map((r) => ({ value: r.code, label: r.name })));
-  readonly roles = computed<readonly RoleCardItem[]>(() =>
-    this.assignableRoles().map((role) => ({
-      id: role.code,
-      name: role.name,
-      description: role.description ?? '',
-      badgeVariant: ROLE_VARIANTS[role.code] ?? 'neutral',
-      memberCount: this.organization().members.filter((m) => m.roleCode === role.code).length,
-    })),
-  );
 
   setActiveTab(tab: SettingsTab): void {
     this.activeTab.set(tab);
@@ -164,11 +133,9 @@ export class SettingsService {
     return this.attempt(
       forkJoin({
         members: this.api.get<{ items: MemberResponse[] }>('/users', { ...SILENT, params: { limit: 100 } }),
-        roles: this.api.get<RoleResponse[]>('/users/roles', SILENT),
         invitations: this.api.get<{ id: string }[]>('/users/invitations', SILENT),
       }).pipe(
-        tap(({ members, roles, invitations }) => {
-          this.assignableRoles.set(roles);
+        tap(({ members, invitations }) => {
           this.invitationIds.set(invitations.map((i) => i.id));
           this.organization.update((org) => ({
             ...org,
@@ -326,28 +293,6 @@ export class SettingsService {
     );
   }
 
-  // --- Permisos por rol ---
-  loadPermissions(): Observable<boolean> {
-    if (!this.canReadSettings()) return of(false);
-    return this.attempt(
-      this.api.get<PermissionMatrixData>('/settings/permissions', SILENT).pipe(tap((m) => this.permissionsMatrix.set(m))),
-      'No se pudieron cargar los permisos',
-    );
-  }
-
-  /** `permissions` nulo vuelve a los de fábrica. */
-  saveRolePermissions(role: string, permissions: readonly string[] | null): Observable<boolean> {
-    const path = `/settings/permissions/${encodeURIComponent(role)}`;
-    const request = permissions
-      ? this.api.put<PermissionMatrixData>(path, { permissions }, SILENT)
-      : this.api.delete<PermissionMatrixData>(path, SILENT);
-    return this.attempt(
-      request.pipe(tap((m) => this.permissionsMatrix.set(m))),
-      'No se pudieron guardar los permisos',
-      { title: 'Permisos guardados', message: 'Quienes tengan el rol los verán al recargar.' },
-    );
-  }
-
   // --- Organización ---
   updateOrganization(data: Partial<OrganizationProfile>): Observable<boolean> {
     const next = { ...this.organization(), ...data };
@@ -405,50 +350,7 @@ export class SettingsService {
     );
   }
 
-  // --- Miembros ---
-  inviteMember(email: string, roleCode: string): Observable<boolean> {
-    if (!email.trim() || !roleCode) {
-      this.notifications.push({
-        severity: 'error',
-        title: 'Faltan datos',
-        message: 'Escribe el correo y elige un rol.',
-      });
-      return of(false);
-    }
-    return this.reloadAfter(
-      this.api.post<{ emailSent: boolean }>('/users/invitations', { email: email.trim(), roleCode }, SILENT).pipe(
-        tap(({ emailSent }) =>
-          this.notifications.push(
-            emailSent
-              ? { severity: 'success', title: 'Invitación enviada', message: `Enviamos el enlace a ${email}.` }
-              : {
-                  severity: 'warning',
-                  title: 'Invitación creada',
-                  message: 'No se pudo enviar el correo; usa «Reenviar enlaces».',
-                },
-          ),
-        ),
-      ),
-      'No se pudo invitar',
-    );
-  }
-
-  updateMemberRole(userId: string, roleCode: string): Observable<boolean> {
-    return this.reloadAfter(
-      this.api.put(`/users/${encodeURIComponent(userId)}/role`, { roleCode }, SILENT),
-      'No se pudo cambiar el rol',
-      { title: 'Rol actualizado', message: 'El cambio aplica en su próxima acción.' },
-    );
-  }
-
-  deactivateMember(userId: string): Observable<boolean> {
-    return this.reloadAfter(
-      this.api.post(`/users/${encodeURIComponent(userId)}/deactivate`, {}, SILENT),
-      'No se pudo retirar',
-      { title: 'Miembro retirado', message: 'Ya no puede ingresar; su historial se conserva.' },
-    );
-  }
-
+  // --- Invitaciones pendientes ---
   resendPendingInvitations(): Observable<boolean> {
     const ids = this.invitationIds();
     if (!ids.length) return of(false);
@@ -543,10 +445,8 @@ export class SettingsService {
       id: m.userId,
       name,
       email: m.email,
-      role: m.roleName,
-      roleCode: m.roleCode,
+      groupNames: m.groups.map((group) => group.name).join(', ') || 'Sin grupo',
       status: m.status,
-      manageable: m.manageable,
       initials: name.split(' ').map((part) => part[0]).slice(0, 2).join('').toUpperCase(),
     };
   }

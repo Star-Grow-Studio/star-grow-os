@@ -70,6 +70,8 @@ export interface RequestActivity {
 
 export interface RequestItem {
   readonly id: string;
+  /** Lo que el usuario puede hacer con ella. */
+  readonly actions?: readonly string[];
   readonly radicado: string;
   readonly tenantId: string;
   readonly projectId: string;
@@ -134,6 +136,8 @@ export interface PortalCategoryConfig {
 
 /** Configuración del portal público de solicitudes por proyecto. */
 export interface ProjectPortalConfig {
+  /** El usuario puede cambiarlo. */
+  readonly configurable?: boolean;
   readonly projectId: string;
   readonly projectName: string;
   /** Empresa dueña del portal: decide su marca. */
@@ -264,7 +268,7 @@ export const REQUEST_STATUS_MAP: Readonly<Record<RequestStatus, StatusMetadata>>
     label: 'Asignada',
     badgeVariant: 'neutral',
     icon: 'user',
-    description: 'Asignada a un colaborador técnico para su gestión.',
+    description: 'Asignada a un usuario técnico para su gestión.',
   },
   IN_PROGRESS: {
     label: 'En progreso',

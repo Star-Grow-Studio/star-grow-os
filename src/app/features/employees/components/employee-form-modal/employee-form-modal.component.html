@@ -10,12 +10,12 @@
       <header class="modal-header">
         <div class="modal-title-wrap">
           <h2 id="emp-modal-title" class="modal-title">
-            {{ employeeToEdit() ? 'Editar colaborador' : 'Invitar colaborador' }}
+            {{ employeeToEdit() ? 'Editar usuario' : 'Invitar usuario' }}
           </h2>
           <p class="modal-subtitle">
             {{
               employeeToEdit()
-                ? 'Datos de campo y proyectos de ' + employeeToEdit()!.name + '.'
+                ? 'Datos, proyectos y permisos de ' + employeeToEdit()!.name + '.'
                 : 'Recibirá un enlace para crear su cuenta y completar sus datos.'
             }}
           </p>
@@ -33,6 +33,7 @@
           }
 
           @if (employeeToEdit()) {
+          @if (canEditProfile()) {
             <div class="form-row">
               <div class="form-group flex-1">
                 <label for="emp-phone" class="form-label">Teléfono de contacto</label>
@@ -72,37 +73,110 @@
               </div>
             </div>
 
-          <!-- Proyectos asignados (projects_tenant_users) -->
-          <div class="form-group">
-            <label class="form-label">
-              Proyectos asignados
-              <span class="form-hint">(Selecciona uno o varios frentes de trabajo)</span>
-            </label>
-            <div class="projects-checkbox-grid">
-              @for (p of projects(); track p.id) {
-                <label
-                  class="project-check-card"
-                  [class.project-check-card--selected]="isProjectSelected(p.id)"
-                >
-                  <input
-                    type="checkbox"
-                    class="sr-only"
-                    [checked]="isProjectSelected(p.id)"
-                    (change)="toggleProject(p.id)"
-                  />
-                  <span class="custom-checkbox" aria-hidden="true">
-                    @if (isProjectSelected(p.id)) {
-                      <sg-icon name="check" [size]="13" />
+            <section class="projects" aria-labelledby="emp-projects">
+              <h3 id="emp-projects" class="projects__title">Proyectos</h3>
+              @if (teamProjects().length) {
+                <div class="projects__group">
+                  <p class="projects__label">En el equipo</p>
+                  <ul class="projects__list">
+                    @for (p of teamProjects(); track p.id) {
+                      <li class="project-row">
+                        <span class="project-check-code">{{ p.code }}</span>
+                        <strong class="project-check-name">{{ p.name }}</strong>
+                        <span class="project-row__position">{{ p.position }}</span>
+                      </li>
                     }
-                  </span>
-                  <div class="project-check-info">
-                    <span class="project-check-code">{{ p.code }}</span>
-                    <strong class="project-check-name">{{ p.name }}</strong>
+                  </ul>
+                  <p class="projects__hint">Se agregan o quitan en Gestionar equipo de trabajo, dentro del proyecto.</p>
+                </div>
+              }
+              @if (seesAll() || groupProjects().length) {
+                <div class="projects__group">
+                  <p class="projects__label">Por sus grupos</p>
+                  <ul class="projects__list">
+                    @if (seesAll()) {
+                      <li class="project-row">
+                        <strong class="project-check-name">Todos los proyectos</strong>
+                        <span class="project-row__position">{{ allProjectsBy() }}</span>
+                      </li>
+                    }
+                    @for (p of groupProjects(); track p.id) {
+                      <li class="project-row">
+                        <span class="project-check-code">{{ p.code }}</span>
+                        <strong class="project-check-name">{{ p.name }}</strong>
+                        <span class="project-row__position">{{ p.by }}</span>
+                      </li>
+                    }
+                  </ul>
+                  <p class="projects__hint">Los ve quien esté en el grupo. Se cambian en Grupos.</p>
+                </div>
+              }
+              @if (workProjects().length) {
+                <div class="projects__group">
+                  <p class="projects__label">Por sus asignaciones</p>
+                  <ul class="projects__list">
+                    @for (p of workProjects(); track p.id) {
+                      <li class="project-row">
+                        <span class="project-check-code">{{ p.code }}</span>
+                        <strong class="project-check-name">{{ p.name }}</strong>
+                      </li>
+                    }
+                  </ul>
+                  <p class="projects__hint">Los ve porque tiene trabajo allí.</p>
+                </div>
+              }
+              @if (!seesAll()) {
+                <div class="projects__group">
+                  <p class="projects__label">Solo consulta</p>
+                  <div class="projects-checkbox-grid">
+                    @for (p of otherProjects(); track p.id) {
+                      <label class="project-check-card" [class.project-check-card--selected]="isProjectSelected(p.id)">
+                        <input
+                          type="checkbox"
+                          class="sr-only"
+                          [checked]="isProjectSelected(p.id)"
+                          (change)="toggleProject(p.id)"
+                        />
+                        <span class="custom-checkbox" aria-hidden="true">
+                          @if (isProjectSelected(p.id)) {
+                            <sg-icon name="check" [size]="13" />
+                          }
+                        </span>
+                        <span class="project-check-info">
+                          <span class="project-check-code">{{ p.code }}</span>
+                          <strong class="project-check-name">{{ p.name }}</strong>
+                          @if (!isProjectSelected(p.id) && seenBy(p.id); as reason) {
+                            <span class="projects__hint">{{ reason }}</span>
+                          }
+                        </span>
+                      </label>
+                    } @empty {
+                      <p class="projects__hint">No hay más proyectos para agregar.</p>
+                    }
                   </div>
-                </label>
+                  @if (otherProjects().length) {
+                    <p class="projects__hint">Los que marques podrá verlos aunque no esté en el equipo ni en un grupo que los incluya.</p>
+                  }
+                </div>
+              }
+            </section>
+          }
+          @if (canChangeGroups()) {
+            <div class="form-group">
+              <span class="form-label">Grupos de permisos</span>
+              <sg-group-picker
+                [groups]="groupChoices()"
+                [selected]="groupIds()"
+                [disabled]="groupsLocked()"
+                (selectedChange)="groupIds.set($event)"
+              />
+              @if (groupsLocked()) {
+                <p class="form-hint">Está en un grupo que tú no puedes asignar, así que no puedes cambiar sus grupos.</p>
+              } @else if (!groupIds().length) {
+                <p class="form-hint">Sin grupo podrá entrar, pero no verá ninguna pantalla de la empresa.</p>
               }
             </div>
-          </div>
+          }
           } @else {
             <div class="form-row">
               <div class="form-group flex-1">
@@ -119,16 +193,17 @@
                   (input)="email.set($any($event.target).value)"
                 />
               </div>
-
-              <div class="form-group flex-1">
-                <label class="form-label">Rol inicial</label>
-                <sg-select
-                  [options]="roleOptions()"
-                  [value]="roleCode()"
-                  (valueChange)="roleCode.set($event)"
-                  ariaLabel="Rol inicial"
-                />
-              </div>
+            </div>
+            <div class="form-group">
+              <span class="form-label">
+                Grupos de permisos
+                <span class="form-hint">(Si eliges varios, los permisos se suman)</span>
+              </span>
+              <sg-group-picker
+                [groups]="groupChoices()"
+                [selected]="groupIds()"
+                (selectedChange)="groupIds.set($event)"
+              />
             </div>
           }
         </div>

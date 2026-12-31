@@ -46,7 +46,7 @@ export class PortalConfigDrawerComponent {
   }
 
   readonly projectOptions = computed<readonly SelectOption[]>(() => {
-    const configs = this.requestsService.portalConfigs();
+    const configs = this.requestsService.portalConfigs().filter((c) => c.configurable !== false);
     return configs.map((c) => ({
       value: c.projectId,
       label: c.projectName,

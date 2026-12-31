@@ -92,7 +92,9 @@ export class RequestDetailPage {
   });
 
   readonly collaborators = this.requestsService.collaborators;
-  readonly canManage = computed(() => this.requestsService.canManageRequests());
+  protected readonly canManage = computed(() => this.requestsService.can('manage', this.request()));
+  protected readonly canAssign = computed(() => this.requestsService.can('assign', this.request()));
+  protected readonly canConvert = computed(() => this.requestsService.can('convert', this.request()));
 
   readonly statusOptions: readonly SelectOption[] = [
     { value: 'RECEIVED', label: 'Recibida' },

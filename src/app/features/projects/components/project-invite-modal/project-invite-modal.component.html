@@ -1,0 +1,34 @@
+<div class="modal-backdrop" [class.modal-backdrop--panel]="panel()" (click)="close()">
+  <div
+    class="modal-container"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="invite-modal-title"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="modal-header">
+      <div>
+        <h2 id="invite-modal-title" class="modal-title">Invitar usuario</h2>
+        <p class="modal-subtitle">
+          Recibirá una invitación para crear su cuenta. Cuando acepte, entrará al equipo y aparecerá en Usuarios.
+        </p>
+      </div>
+      <sg-button variant="ghost" size="sm" ariaLabel="Cerrar modal" iconStart="x" (click)="close()" />
+    </header>
+
+    <div class="modal-body">
+      <sg-project-invite-form
+        [projectId]="projectId()"
+        [(email)]="email"
+        (sent)="sent.emit($event)"
+      />
+    </div>
+
+    <footer class="modal-footer">
+      <sg-button variant="secondary" [disabled]="busy()" (click)="close()">Cancelar</sg-button>
+      <sg-button iconStart="mail" [disabled]="busy()" (click)="send()">
+        {{ busy() ? 'Enviando…' : 'Enviar invitación' }}
+      </sg-button>
+    </footer>
+  </div>
+</div>

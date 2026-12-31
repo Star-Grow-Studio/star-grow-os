@@ -21,6 +21,7 @@ import type { PlatformModuleCatalogItem } from '../../models/platform-module.mod
 import type { PlatformPlan } from '../../models/platform-plan.model';
 import { ModulesApi } from '../../services/modules-api';
 import { PlansApi } from '../../services/plans-api';
+import { trackChanges } from '@shared/utils/unsaved-changes';
 
 type ModuleFilter = 'all' | 'assignable' | 'core';
 
@@ -230,6 +231,8 @@ export class FeaturesPage {
       (!this.needsRemovalConfirm() || this.confirmRemoval()),
   );
 
+  private readonly planChanges = trackChanges(() => this.selectedPlanIds(), () => this.editingModule() !== null);
+
   constructor() {
     void this.load();
   }
@@ -255,6 +258,7 @@ export class FeaturesPage {
     this.confirmRemovalControl.setValue(false);
     this.selectedPlanIds.set(sortedIds(item.plans.map((p) => p.id)));
     this.editingModule.set(item);
+    this.planChanges.start();
   }
 
   protected closePlansModal(): void {
@@ -262,7 +266,7 @@ export class FeaturesPage {
       return;
     }
 
-    this.editingModule.set(null);
+    if (this.editingModule()) this.planChanges.leave(() => this.editingModule.set(null));
   }
 
   protected closeModals(): void {

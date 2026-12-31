@@ -1,4 +1,4 @@
-<div class="backdrop" (click)="closeModal.emit()">
+<div class="backdrop" (click)="close()">
   <form
     class="card form"
     role="dialog"
@@ -26,7 +26,7 @@
       <sg-button class="btn btn--primary" type="submit" [disabled]="busy()">
         {{ busy() ? 'Guardando…' : 'Guardar' }}
       </sg-button>
-      <sg-button class="btn" variant="secondary" (click)="closeModal.emit()">Cancelar</sg-button>
+      <sg-button class="btn" variant="secondary" (click)="close()">Cancelar</sg-button>
     </div>
   </form>
 </div>

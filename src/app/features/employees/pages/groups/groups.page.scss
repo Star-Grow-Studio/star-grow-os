@@ -1,0 +1,132 @@
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--color-text-strong);
+  }
+
+  &__description {
+    max-width: 600px;
+    margin: 0.25rem 0 0;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--color-text-muted);
+  }
+
+  &__warning {
+    display: flex;
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-base);
+    background: var(--color-warning-soft);
+    color: var(--color-text-strong);
+    font-size: 0.875rem;
+    line-height: 1.45;
+
+    sg-icon {
+      flex-shrink: 0;
+      color: var(--color-warning);
+    }
+  }
+
+  &__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+
+  &__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  &__name {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 650;
+    color: var(--color-text-strong);
+    overflow-wrap: anywhere;
+  }
+
+  &__text {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--color-text-muted);
+
+    &--screens {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-2);
+      color: var(--color-text);
+
+      sg-icon {
+        flex-shrink: 0;
+        margin-top: 2px;
+      }
+    }
+  }
+
+  &__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-top: auto;
+    padding-top: var(--space-3);
+  }
+
+  &__people {
+    display: flex;
+    align-items: center;
+    font-size: 0.8125rem;
+    color: var(--color-text-muted);
+
+    sg-avatar {
+      margin-right: -6px;
+      border: 2px solid var(--color-surface);
+    }
+
+    sg-avatar + span {
+      margin-left: 14px;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+}

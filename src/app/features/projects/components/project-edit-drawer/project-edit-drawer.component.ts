@@ -14,6 +14,7 @@ import {
   DateRangePickerComponent,
   type DateRangeValue,
 } from '@shared/components/date-range-picker/date-range-picker.component';
+import { SegmentedComponent, type SegmentedOption } from '@shared/components/segmented/segmented.component';
 import { SelectComponent, type SelectOption } from '@shared/components/select/select.component';
 import {
   PROJECT_STATUSES,
@@ -28,6 +29,7 @@ import {
 } from '../../models/project.rules';
 import { dateToIso, isoToDate } from '../../utils/project-dates.util';
 import { NumberFieldComponent } from '@shared/components/number-field/number-field.component';
+import { trackChanges } from '@shared/utils/unsaved-changes';
 
 /** Campos que el formulario envía al guardar. Fechas en ISO `YYYY-MM-DD`. */
 export interface ProjectEditPayload {
@@ -38,7 +40,9 @@ export interface ProjectEditPayload {
   /** Vacío = sin correo. */
   ownerEmail: string;
   status: ProjectStatus;
-  progress: number;
+  /** Solo cuando es manual; en automático no se envía. */
+  progress?: number;
+  progressManual: boolean;
   startDate: string;
   endDate: string;
   description: string;
@@ -47,7 +51,7 @@ export interface ProjectEditPayload {
 @Component({
   selector: 'sg-project-edit-drawer',
   standalone: true,
-  imports: [NumberFieldComponent, FormsModule, IconComponent, DateRangePickerComponent, SelectComponent],
+  imports: [SegmentedComponent, NumberFieldComponent, FormsModule, IconComponent, DateRangePickerComponent, SelectComponent],
   templateUrl: './project-edit-drawer.component.html',
   styleUrl: './project-edit-drawer.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -72,6 +76,12 @@ export class ProjectEditDrawerComponent {
   readonly ownerEmail = signal('');
   readonly status = signal<ProjectStatus>('in_progress');
   readonly progress = signal(0);
+  readonly progressManual = signal(false);
+  protected readonly progressAuto = computed(() => this.project().progressAuto ?? 0);
+  protected readonly progressModes: readonly SegmentedOption[] = [
+    { value: 'auto', label: 'Automático' },
+    { value: 'manual', label: 'Escribirlo a mano' },
+  ];
   readonly startDate = signal('');
   readonly endDate = signal('');
   readonly description = signal('');
@@ -84,6 +94,20 @@ export class ProjectEditDrawerComponent {
     value,
     label: PROJECT_STATUS_LABELS[value],
   }));
+
+  private readonly changes = trackChanges(() => [
+    this.code(),
+    this.name(),
+    this.client(),
+    this.owner(),
+    this.ownerEmail(),
+    this.status(),
+    this.progressManual(),
+    this.progressManual() && this.progress(),
+    this.startDate(),
+    this.endDate(),
+    this.description(),
+  ], () => this.isOpen());
 
   constructor() {
     // Rellena el formulario al abrir el drawer o al cambiar de proyecto, no en cada
@@ -98,10 +122,12 @@ export class ProjectEditDrawerComponent {
       this.ownerEmail.set(p.ownerEmail ?? '');
       this.status.set(p.status || 'in_progress');
       this.progress.set(p.progress ?? 0);
+      this.progressManual.set(!!p.progressManual);
       this.startDate.set(p.startDate || '');
       this.endDate.set(p.endDate || '');
       this.description.set(p.description || '');
       this.validationError.set(null);
+      this.changes.start();
     });
   }
 
@@ -120,7 +146,7 @@ export class ProjectEditDrawerComponent {
   }
 
   protected onClose(): void {
-    if (!this.isSaving()) this.closeDrawer.emit();
+    if (!this.isSaving()) this.changes.leave(() => this.closeDrawer.emit());
   }
 
   protected onSave(): void {
@@ -133,7 +159,8 @@ export class ProjectEditDrawerComponent {
       owner: this.owner().trim(),
       ownerEmail: this.ownerEmail().trim(),
       status: this.status(),
-      progress: this.progress(),
+      progressManual: this.progressManual(),
+      ...(this.progressManual() && { progress: this.progress() }),
       startDate: this.startDate(),
       endDate: this.endDate(),
       description: this.description().trim(),

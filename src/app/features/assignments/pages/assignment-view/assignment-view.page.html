@@ -82,15 +82,14 @@
           </ul>
         </div>
 
-        <div class="hero__actions" [class.hero__actions--field]="isEmployee()">
-          @if (!isEmployee() && canManage) {
-            @if (canEdit()) {
-              <sg-button (click)="openEditDrawer()" iconStart="pencil">Editar</sg-button>
-            } @else if (canReopen()) {
-              <sg-button (click)="reopenModalOpen.set(true)" iconStart="refresh">Reabrir</sg-button>
-            }
+        <div class="hero__actions" [class.hero__actions--field]="!canEdit() && !canReopen() && !hasMenu()">
+          @if (canEdit()) {
+            <sg-button (click)="openEditDrawer()" iconStart="pencil">Editar</sg-button>
+          } @else if (canReopen()) {
+            <sg-button (click)="reopenModalOpen.set(true)" iconStart="refresh">Reabrir</sg-button>
+          }
 
-            @if (item.status !== 'cancelled') {
+          @if (hasMenu()) {
               <sg-dropdown panelLabel="Acciones de la asignación">
                 <sg-button
                   sgDropdownTrigger
@@ -101,7 +100,7 @@
                 />
 
                 <div sgDropdownPanel class="menu">
-                  @if (item.status !== 'stand_by') {
+                  @if (canReportFailure()) {
                     <button type="button" role="menuitem" class="menu__item" (click)="nonComplianceModalOpen.set(true)">
                       <sg-icon name="alert" [size]="16" />
                       <span>Marcar como no cumplida</span>
@@ -113,7 +112,7 @@
                       <span>Reabrir</span>
                     </button>
                   }
-                  @if (canEdit()) {
+                  @if (canCancel()) {
                     <button type="button" role="menuitem" class="menu__item menu__item--danger" (click)="cancelModalOpen.set(true)">
                       <sg-icon name="x" [size]="16" />
                       <span>Cancelar asignación</span>
@@ -121,10 +120,9 @@
                   }
                 </div>
               </sg-dropdown>
-            }
           }
 
-          @if (isEmployee() && isMine()) {
+          @if (isMine()) {
             @if (item.status === 'pending') {
               <sg-button (click)="onStartExecution()" iconStart="player-play">Iniciar</sg-button>
             }
@@ -231,7 +229,7 @@
                   </span>
                   <span class="task__title">{{ task.title }}</span>
                 </button>
-                @if (!isEmployee() && canEdit() && item.tasks.length > 1) {
+                @if (canEdit() && item.tasks.length > 1) {
                   <sg-button variant="ghost" size="sm" [disabled]="busy()" (click)="onRemoveTask(task.id)" title="Eliminar tarea" ariaLabel="Eliminar tarea" iconStart="trash" />
                 }
               </li>
@@ -240,7 +238,7 @@
             }
           </ul>
 
-          @if (!isEmployee() && canEdit()) {
+          @if (canEdit()) {
             <div class="add-task">
               <input
                 type="text"
@@ -464,7 +462,7 @@
     </div>
 
     <!-- En el móvil, quien ejecuta tiene la acción siempre a mano -->
-    @if (isEmployee() && isMine() && (item.status === 'pending' || working())) {
+    @if (isMine() && (item.status === 'pending' || working())) {
       <div class="action-bar">
         @if (item.status === 'pending') {
           <sg-button (click)="onStartExecution()" iconStart="player-play">Iniciar</sg-button>

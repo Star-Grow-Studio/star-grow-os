@@ -29,10 +29,15 @@ interface ProjectDto {
   readonly ownerEmail: string | null;
   readonly status: ProjectStatus;
   readonly progress: number;
+  readonly progressManual?: boolean;
+  readonly progressAuto?: number;
+  readonly workDone?: number;
+  readonly workTotal?: number;
   readonly startDate: string;
   readonly endDate: string;
   readonly description: string | null;
-  readonly canManage?: boolean;
+  readonly actions?: readonly string[];
+  readonly tasksTotal?: number;
 }
 
 interface ProjectPageDto {
@@ -103,10 +108,15 @@ function toProject(dto: ProjectDto): ProjectItem {
     ownerEmail: dto.ownerEmail ?? undefined,
     status: dto.status,
     progress: dto.progress,
+    progressManual: dto.progressManual,
+    progressAuto: dto.progressAuto,
+    workDone: dto.workDone,
+    workTotal: dto.workTotal,
     startDate: dto.startDate,
     endDate: dto.endDate,
     description: dto.description ?? undefined,
-    canManage: dto.canManage,
+    actions: dto.actions,
+    tasksTotal: dto.tasksTotal,
   };
 }
 

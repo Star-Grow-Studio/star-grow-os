@@ -403,6 +403,11 @@
     border-radius: 999px;
   }
 
+  &__mode {
+    font-size: 11px;
+    color: var(--color-text-muted);
+  }
+
   &__text {
     font-size: 12px;
     font-weight: 600;

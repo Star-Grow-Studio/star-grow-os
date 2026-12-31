@@ -9,10 +9,12 @@ import { AppConfigService } from '@core/config/services/app-config.service';
 import { StorageService } from '@core/storage';
 
 import { ProjectPhotosApi } from '../../services/project-photos-api';
+import { ProjectWorkApi } from '../../services/project-work-api';
 import { ProjectsApi } from '../../services/projects-api';
 import {
   FakePhotosApi,
   FakeProjectsApi,
+  FakeWorkApi,
   MemoryStorage,
   appError,
   makeProject,
@@ -24,6 +26,7 @@ const TASK = { id: 't-1', name: 'Revisar estructura', assignee: 'Ana', dueDate: 
 
 describe('ProjectDetailPage: eliminaciones críticas', () => {
   let photosApi: FakePhotosApi;
+  let workApi: FakeWorkApi;
   let fixture: ComponentFixture<ProjectDetailPage>;
   let root: HTMLElement;
 
@@ -43,7 +46,9 @@ describe('ProjectDetailPage: eliminaciones críticas', () => {
     photosApi = new FakePhotosApi();
     photosApi.stored = [PHOTO];
     const api = new FakeProjectsApi();
-    api.items = [makeProject({ id: 'p-1', tasks: [TASK], tasksTotal: 1, tasksPending: 1 })];
+    api.items = [makeProject({ id: 'p-1' })];
+    workApi = new FakeWorkApi();
+    workApi.work = { team: [], invitations: [], tasks: [TASK], activities: [] };
 
     TestBed.configureTestingModule({
       imports: [ProjectDetailPage],
@@ -55,6 +60,7 @@ describe('ProjectDetailPage: eliminaciones críticas', () => {
         { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'p-1' })), snapshot: { queryParamMap: convertToParamMap({}) }, queryParamMap: of(convertToParamMap({})) } },
         { provide: ProjectsApi, useValue: api },
         { provide: ProjectPhotosApi, useValue: photosApi },
+        { provide: ProjectWorkApi, useValue: workApi },
         { provide: StorageService, useValue: new MemoryStorage() },
       ],
     });
@@ -140,14 +146,36 @@ describe('ProjectDetailPage: eliminaciones críticas', () => {
     it('pide confirmar antes de eliminar y solo entonces la quita', () => {
       click('.project-task-row__delete');
       expect(root.querySelectorAll('.project-task-row__delete')).toHaveLength(1);
-      expect(dialog()?.textContent).toContain('¿Eliminar esta tarea?');
+      expect(dialog()?.textContent).toContain('¿Eliminar esta actividad?');
       expect(dialog()?.textContent).toContain('Revisar estructura');
 
-      dialogButton('Eliminar tarea').click();
+      dialogButton('Eliminar actividad').click();
       fixture.detectChanges();
 
       expect(root.querySelectorAll('.project-task-row__delete')).toHaveLength(0);
       expect(root.querySelector('.project-detail__toast')?.textContent).toContain('eliminada');
+    });
+
+    it('el estado no cambia con un toque: se edita la tarea y se guarda', async () => {
+      root.querySelector<HTMLElement>('.task-badge')!.click();
+      root.querySelector<HTMLElement>('.task-state-icon')!.click();
+      fixture.detectChanges();
+      expect(workApi.updated).toEqual([]);
+
+      click('.project-task-row__edit');
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(root.querySelector('#task-drawer-title')?.textContent).toContain('Editar actividad');
+      expect(root.querySelector<HTMLInputElement>('#project-task-name')?.value).toBe('Revisar estructura');
+
+      const status = [...root.querySelectorAll<HTMLButtonElement>('[aria-label="Estado de la actividad"] button')];
+      status.find((b) => b.textContent?.includes('Completada'))!.click();
+      expect(workApi.updated).toEqual([]);
+
+      root.querySelector('#project-tasks-form')!.dispatchEvent(new Event('submit'));
+      fixture.detectChanges();
+      expect(workApi.updated[0]).toMatchObject({ taskId: 't-1', task: { status: 'completed' } });
+      expect(root.querySelector('.task-drawer')).toBeNull();
     });
 
     it('cancelar conserva la tarea', () => {

@@ -16,11 +16,9 @@ import type { IconName } from '@shared/components/icon/icon-registry';
       class="opera-metric"
       [class.opera-metric--primary]="isPrimary()"
     >
-      <div class="opera-metric__body">
-        <p class="opera-metric__label">{{ label() }}</p>
-        <p class="opera-metric__value">{{ value() }}</p>
-        <p class="opera-metric__hint">{{ hint() }}</p>
-      </div>
+      <p class="opera-metric__label">{{ label() }}</p>
+      <p class="opera-metric__value">{{ value() }}</p>
+      <p class="opera-metric__hint">{{ hint() }}</p>
 
       <div class="opera-metric__icon-wrapper">
         <sg-icon [name]="icon()" [size]="20" />
@@ -32,13 +30,17 @@ import type { IconName } from '@shared/components/icon/icon-registry';
       display: block;
       width: 100%;
       min-width: 0;
+      container-type: inline-size;
     }
 
     .opera-metric {
       position: relative;
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
+      display: grid;
+      // Todas las de una fila miden lo mismo: el título crece y la cifra y la nota
+      // quedan abajo, alineadas con las de al lado.
+      grid-template: 'label icon' 1fr 'value icon' auto 'hint hint' auto / minmax(0, 1fr) auto;
+      column-gap: 8px;
+      height: 100%;
       padding: 20px;
       border-radius: 20px;
       border: 1px solid var(--color-border);
@@ -74,13 +76,8 @@ import type { IconName } from '@shared/components/icon/icon-registry';
         }
       }
 
-      &__body {
-        display: flex;
-        flex-direction: column;
-        min-width: 0;
-      }
-
       &__label {
+        grid-area: label;
         margin: 0;
         font-size: 15px;
         font-weight: 500;
@@ -90,6 +87,7 @@ import type { IconName } from '@shared/components/icon/icon-registry';
       }
 
       &__value {
+        grid-area: value;
         margin: 6px 0 4px 0;
         font-size: clamp(34px, 3.5vw, 50px);
         font-weight: 600;
@@ -99,6 +97,7 @@ import type { IconName } from '@shared/components/icon/icon-registry';
       }
 
       &__hint {
+        grid-area: hint;
         margin: 0;
         font-size: 13.5px;
         font-weight: 400;
@@ -108,6 +107,7 @@ import type { IconName } from '@shared/components/icon/icon-registry';
       }
 
       &__icon-wrapper {
+        grid-area: icon;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -119,6 +119,26 @@ import type { IconName } from '@shared/components/icon/icon-registry';
         color: var(--color-text-strong);
         flex-shrink: 0;
         transition: background-color 0.15s ease;
+      }
+    }
+
+    // Cinco tarjetas en fila: se compacta para que el título no se monte sobre el icono.
+    @container (max-width: 210px) {
+      .opera-metric {
+        padding: 14px;
+      }
+
+      .opera-metric__label {
+        font-size: 13px;
+      }
+
+      .opera-metric__hint {
+        font-size: 12px;
+      }
+
+      .opera-metric__icon-wrapper {
+        width: 32px;
+        height: 32px;
       }
     }
   `,

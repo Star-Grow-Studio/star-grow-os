@@ -94,7 +94,7 @@
               <textarea
                 rows="4"
                 maxlength="2000"
-                placeholder="Precauciones, materiales o detalles para el colaborador"
+                placeholder="Precauciones, materiales o detalles para el usuario"
                 [value]="description()"
                 (input)="description.set($any($event.target).value)"
               ></textarea>
@@ -111,13 +111,13 @@
                 <input
                   type="search"
                   placeholder="Buscar por nombre o correo"
-                  aria-label="Buscar colaborador"
+                  aria-label="Buscar usuario"
                   [value]="search()"
                   (input)="search.set($any($event.target).value)"
                 />
               </label>
               <span class="toolbar__count">
-                {{ visibleAssignees().length }} de {{ assignees().length }} colaboradores
+                {{ visibleAssignees().length }} de {{ assignees().length }} usuarios
               </span>
             </div>
 
@@ -133,7 +133,7 @@
               </div>
             }
 
-            <div class="people" role="radiogroup" aria-label="Colaborador">
+            <div class="people" role="radiogroup" aria-label="Usuario">
               @for (person of visibleAssignees(); track person.userId) {
                 <button
                   type="button"
@@ -147,6 +147,9 @@
                   <span class="person__text">
                     <strong>{{ person.name }}</strong>
                     <small>{{ person.email }}</small>
+                    @if (person.teamRole) {
+                      <small class="person__team">Equipo · {{ person.teamRole }}</small>
+                    }
                   </span>
                   <span class="person__radio" aria-hidden="true">
                     <sg-icon name="check" [size]="14" />
@@ -156,7 +159,7 @@
                 <div class="empty">
                   <span class="empty__icon"><sg-icon name="users" [size]="28" /></span>
                   @if (assignees().length === 0) {
-                    <strong>Aún no hay colaboradores activos</strong>
+                    <strong>Aún no hay usuarios activos</strong>
                     <small>Invita personas a la empresa para poder asignarles trabajo.</small>
                   } @else {
                     <strong>Sin resultados para “{{ search() }}”</strong>
@@ -166,14 +169,30 @@
               }
             </div>
 
-            <a class="invite" routerLink="/app/employees">
-              <span class="invite__icon"><sg-icon name="plus" [size]="18" /></span>
-              <span class="invite__text">
-                <strong>¿Falta alguien en la lista?</strong>
-                <small>Invita colaboradores desde el módulo de Colaboradores.</small>
-              </span>
-              <sg-icon name="arrow-right" [size]="18" />
-            </a>
+            @if (unavailable().length) {
+              <ul class="unavailable" aria-label="Del equipo, sin poder recibir asignaciones">
+                @for (person of unavailable(); track person.id) {
+                  <li>
+                    <strong>{{ person.name }}</strong>
+                    <span>No se le puede asignar: {{ person.reason }}.</span>
+                  </li>
+                }
+              </ul>
+            }
+
+            @if (inviteNotice(); as notice) {
+              <p class="invite-notice" role="status">{{ notice }} Mientras tanto, elige a otra persona.</p>
+            }
+
+            @if (canInvite) {
+              <button type="button" class="invite" (click)="inviting.set(true); inviteNotice.set(null)">
+                <span class="invite__icon"><sg-icon name="plus" [size]="18" /></span>
+                <span class="invite__text">
+                  <strong>¿Falta alguien en la lista?</strong>
+                  <small>Invítalo aquí mismo, sin perder lo que llevas.</small>
+                </span>
+              </button>
+            }
           </div>
         }
 
@@ -259,9 +278,11 @@
                   maxlength="200"
                   aria-label="Nueva tarea"
                   placeholder="Escribe una tarea y pulsa Enter"
-                  (keydown.enter)="$event.preventDefault(); addTask(taskInput)"
+                  [value]="taskDraft()"
+                  (input)="taskDraft.set(taskInput.value)"
+                  (keydown.enter)="$event.preventDefault(); addTask()"
                 />
-                <sg-button class="btn" variant="secondary" (click)="addTask(taskInput)">Agregar</sg-button>
+                <sg-button class="btn" variant="secondary" (click)="addTask(); taskInput.focus()">Agregar</sg-button>
               </div>
             </div>
 
@@ -349,6 +370,10 @@
     </sg-button>
   </footer>
 </form>
+
+@if (inviting()) {
+  <sg-project-invite-modal [projectId]="projectId()" (closeModal)="closeInvite()" (sent)="onInviteSent($event)" />
+}
 
 @if (locationOpen()) {
   <sg-project-location-modal

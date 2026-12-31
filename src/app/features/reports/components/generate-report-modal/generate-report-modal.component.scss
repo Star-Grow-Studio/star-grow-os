@@ -18,8 +18,8 @@
   border-radius: 16px;
   width: 100%;
   max-width: 640px;
-  max-height: calc(100vh - 2rem);
-  max-height: calc(100dvh - 2rem);
+  max-height: calc(100vh - 3rem);
+  max-height: calc(100dvh - 3rem);
   display: flex;
   flex-direction: column;
   box-shadow: var(--shadow-xl, 0 25px 50px -12px rgba(0, 0, 0, 0.35));

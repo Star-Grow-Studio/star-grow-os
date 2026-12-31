@@ -17,8 +17,14 @@ import { IconComponent } from '@shared/components/icon/icon.component';
 import { SelectComponent, type SelectOption } from '@shared/components/select/select.component';
 import { ApiService } from '@core/http/api.service';
 
+import { PermissionService } from '@core/permissions/services/permission.service';
+
+import { ProjectInviteModalComponent } from '../../../projects/components/project-invite-modal/project-invite-modal.component';
 import { AreasService } from '../../../projects/services/areas.service';
+import { ProjectWorkService } from '../../../projects/services/project-work.service';
+import { assignablePeople } from '../../../projects/utils/assignable-people.util';
 import type { RecurrentFrequency, RecurrentTask } from '../../models/assignment.model';
+import type { Assignee } from '../../services/assignments-api.service';
 import { AssignmentsApiService } from '../../services/assignments-api.service';
 import {
   RecurrentTasksApiService,
@@ -28,6 +34,7 @@ import {
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { NumberFieldComponent } from '@shared/components/number-field/number-field.component';
 import { SheetDragDirective } from '@shared/directives/sheet-drag.directive';
+import { trackChanges } from '@shared/utils/unsaved-changes';
 
 interface WeekdayOption {
   readonly index: number;
@@ -48,7 +55,7 @@ const WEEKDAYS: readonly WeekdayOption[] = [
 @Component({
   selector: 'sg-recurrent-task-modal',
   standalone: true,
-  imports: [SheetDragDirective, NumberFieldComponent, ButtonComponent, CommonModule, FormsModule, IconComponent, SelectComponent],
+  imports: [SheetDragDirective, NumberFieldComponent, ButtonComponent, CommonModule, FormsModule, IconComponent, SelectComponent, ProjectInviteModalComponent],
   templateUrl: './recurrent-task-modal.component.html',
   styleUrl: './recurrent-task-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -58,6 +65,8 @@ export class RecurrentTaskModalComponent {
   private readonly api = inject(ApiService);
   private readonly areasService = inject(AreasService);
   private readonly assignmentsApi = inject(AssignmentsApiService);
+  private readonly work = inject(ProjectWorkService);
+  protected readonly canInvite = inject(PermissionService).hasBackendPermission('users:create');
 
   readonly isOpen = input<boolean>(false);
   readonly task = input<RecurrentTask | null>(null);
@@ -99,7 +108,17 @@ export class RecurrentTaskModalComponent {
   ];
 
   protected readonly projectOptions = signal<readonly SelectOption[]>([]);
-  protected readonly collaboratorOptions = signal<readonly SelectOption[]>([]);
+  private readonly assignees = signal<readonly Assignee[]>([]);
+  /** Todo el equipo del proyecto primero; después, el resto de la empresa. */
+  protected readonly collaboratorOptions = computed<readonly SelectOption[]>(() => {
+    const { people, unavailable } = assignablePeople(this.assignees(), this.work.workOf(this.projectId()));
+    return [
+      ...people.map((p) => ({ value: p.userId, label: p.teamRole ? `${p.name} · ${p.teamRole}` : p.name })),
+      ...unavailable.map((p) => ({ value: p.id, label: `${p.name} (${p.reason})`, disabled: true })),
+    ];
+  });
+  protected readonly inviting = signal(false);
+  protected readonly inviteNotice = signal<string | null>(null);
   private readonly loadedProject = signal('');
 
   protected readonly areaOptions = computed<readonly SelectOption[]>(() => {
@@ -114,6 +133,19 @@ export class RecurrentTaskModalComponent {
     periodicityLabel(this.frequency(), this.daysOfWeek(), this.dayOfMonth()),
   );
 
+  private readonly changes = trackChanges(() => [
+    this.projectId(),
+    this.areaId(),
+    this.defaultEmployee(),
+    this.title(),
+    this.description(),
+    this.frequency(),
+    this.daysOfWeek(),
+    this.dayOfMonth(),
+    this.estimatedMinutes(),
+    this.isActive(),
+  ], () => this.isOpen());
+
   constructor() {
     this.api
       .get<{ items: { id: string; name: string; code: string }[] }>('/projects', { params: { limit: 100 } })
@@ -123,7 +155,7 @@ export class RecurrentTaskModalComponent {
     this.assignmentsApi
       .assignees()
       .subscribe((people) =>
-        this.collaboratorOptions.set(people.map((p) => ({ value: p.userId, label: p.name }))),
+        this.assignees.set(people),
       );
 
     effect(() => {
@@ -135,7 +167,7 @@ export class RecurrentTaskModalComponent {
 
       if (source) {
         this.projectId.set(source.projectId);
-        untracked(() => this.loadAreas(source.projectId));
+        untracked(() => this.loadProject(source.projectId));
         this.areaId.set(source.areaId || '');
         this.defaultEmployee.set(source.defaultEmployee || '');
         this.title.set(existing ? source.title : `${source.title} (Copia)`);
@@ -165,25 +197,42 @@ export class RecurrentTaskModalComponent {
       }
 
       this.errorMessage.set(null);
+      this.closeInvite();
+      this.changes.start();
     });
+  }
+
+  protected close(): void {
+    if (!this.saving()) this.changes.leave(() => this.closeModal.emit());
   }
 
   @HostListener('document:keydown.escape')
   protected onEscape(): void {
-    if (this.isOpen()) {
-      this.closeModal.emit();
-    }
+    if (this.isOpen() && !this.inviting()) this.close();
   }
 
   protected onProjectChange(projectId: string): void {
     this.projectId.set(projectId);
     this.areaId.set('');
     this.errorMessage.set(null);
-    this.loadAreas(projectId);
+    this.closeInvite();
+    this.loadProject(projectId);
   }
 
-  private loadAreas(projectId: string): void {
+  protected onInviteSent(notice: string): void {
+    this.closeInvite();
+    this.inviteNotice.set(notice);
+  }
+
+  protected closeInvite(): void {
+    this.inviting.set(false);
+    this.inviteNotice.set(null);
+  }
+
+  private loadProject(projectId: string): void {
     if (!projectId) return;
+    // Sin el equipo se puede elegir igualmente entre los colaboradores de la empresa.
+    this.work.load(projectId).subscribe({ error: () => undefined });
     this.areasService.load(projectId).subscribe(() => this.loadedProject.set(projectId));
   }
 
@@ -225,7 +274,7 @@ export class RecurrentTaskModalComponent {
         : !this.projectId()
           ? 'Selecciona el proyecto.'
           : !this.defaultEmployee()
-            ? 'Asigna un colaborador predeterminado para la programación.'
+            ? 'Asigna un usuario predeterminado para la programación.'
             : null;
     this.errorMessage.set(problem);
     if (problem) return;

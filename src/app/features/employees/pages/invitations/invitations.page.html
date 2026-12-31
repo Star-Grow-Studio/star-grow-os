@@ -1,0 +1,247 @@
+<div class="invitations">
+  <header class="invitations__header">
+    <div>
+      <h1 class="invitations__title">Invitaciones</h1>
+      <p class="invitations__description">
+        Sigue cada invitación hasta que la persona crea su cuenta.
+      </p>
+    </div>
+    <sg-button variant="secondary" iconStart="refresh" (click)="load()">Actualizar</sg-button>
+  </header>
+
+  @if (state() === 'ready' && !emailAvailable()) {
+    <p class="invitations__notice" role="note">
+      <sg-icon name="info-circle" [size]="18" />
+      <span>
+        <strong>El correo todavía no está configurado.</strong>
+        Copia el enlace de cada invitación y envíaselo a la persona por el medio que prefieras.
+      </span>
+    </p>
+  }
+
+  @if (state() === 'loading') {
+    <div role="status" aria-label="Cargando invitaciones" class="invitations__list">
+      <sg-skeleton width="100%" height="8rem" radius="12px" />
+      @for (row of [1, 2, 3]; track row) {
+        <sg-skeleton width="100%" height="6.5rem" radius="12px" />
+      }
+    </div>
+  } @else if (state() === 'error' && !items().length) {
+    <sg-empty-state title="No pudimos cargar las invitaciones" description="Revisa tu conexión y vuelve a intentarlo.">
+      <sg-button variant="secondary" (click)="load()">Reintentar</sg-button>
+    </sg-empty-state>
+  } @else if (!items().length) {
+    <sg-empty-state
+      title="Aún no hay invitaciones"
+      description="Las que envíes desde Usuarios o desde el equipo de un proyecto aparecerán aquí."
+    />
+  } @else {
+    <section class="funnel" aria-label="Recorrido de las invitaciones">
+      <ol class="funnel__stages">
+        @for (stage of funnel(); track stage.id) {
+          <li class="funnel__stage" [title]="stage.count + ' de ' + funnel()[0].count + ' enviadas'">
+            <span class="funnel__label">{{ stage.label }}</span>
+            <span class="funnel__value">
+              {{ stage.count }}
+              @if (stage.id !== 'sent') {
+                <small>{{ stage.percent }}%</small>
+              }
+            </span>
+            <span class="funnel__track" aria-hidden="true">
+              <span class="funnel__bar" [style.width.%]="stage.percent"></span>
+            </span>
+          </li>
+        }
+      </ol>
+      <p class="funnel__note">
+        <sg-icon name="info-circle" [size]="14" />
+        <span>
+          La apertura del correo es aproximada: algunos programas la ocultan y otros abren el mensaje por su cuenta.
+          Entrar al enlace y aceptar los registra la plataforma.
+        </span>
+      </p>
+    </section>
+
+    <div class="invitations__filters">
+      <label class="invitations__search">
+        <sg-icon name="search" [size]="16" />
+        <input
+          type="search"
+          aria-label="Buscar invitaciones"
+          placeholder="Buscar por correo, proyecto o quien invitó"
+          [value]="search()"
+          (input)="search.set($any($event.target).value)"
+        />
+      </label>
+      <sg-select
+        class="invitations__status"
+        ariaLabel="Estado de la invitación"
+        [options]="statusOptions()"
+        [value]="status()"
+        (valueChange)="setStatus($event)"
+      />
+    </div>
+
+    <ul class="invitations__list">
+      @for (item of visible(); track item.id) {
+        <li class="invitation">
+          <div class="invitation__who">
+            <div class="invitation__top">
+              <strong class="invitation__email">{{ item.email }}</strong>
+              <sg-badge [variant]="statusInfo[item.status].variant">{{ statusInfo[item.status].label }}</sg-badge>
+            </div>
+            <p class="invitation__meta">
+              @if (item.acceptedBy) {
+                {{ item.acceptedBy }} ·
+              }
+              {{ item.groupNames ?? 'Sin grupo' }}
+              @if (item.invitedBy) {
+                · Invitó {{ item.invitedBy }}
+              }
+            </p>
+            @for (project of item.projects; track project.id) {
+              <p class="invitation__meta">
+                <sg-icon name="folder" [size]="13" /> {{ project.name }} · {{ project.position }}
+              </p>
+            }
+            <p class="invitation__meta">
+              @if (item.status === 'visited') {
+                Entró al enlace, pero no ha terminado ·
+              }
+              @if (item.status === 'expired') {
+                Venció el {{ item.expiresAt | sgDate: 'date' }}
+              } @else if (item.revokedAt) {
+                Anulada el {{ item.revokedAt | sgDate }}
+              } @else if (item.pending) {
+                Vence el {{ item.expiresAt | sgDate: 'date' }}
+              }
+              @if (item.sends > 1) {
+                {{ item.acceptedAt ? '' : '· ' }}Enviada {{ item.sends }} veces
+              }
+            </p>
+          </div>
+
+          <ol class="steps" [attr.aria-label]="'Recorrido de ' + item.email">
+            @for (step of item.steps; track step.id) {
+              <li class="steps__item" [class.steps__item--done]="step.done">
+                <span class="steps__dot" aria-hidden="true">
+                  @if (step.done) {
+                    <sg-icon name="check" [size]="12" />
+                  }
+                </span>
+                <span class="steps__label">{{ step.label }}</span>
+                <span class="steps__date">
+                  @if (step.at) {
+                    {{ step.at | sgDate }}
+                  } @else if (step.done) {
+                    Fecha no detectada
+                  } @else {
+                    Todavía no
+                  }
+                </span>
+              </li>
+            }
+          </ol>
+
+          @if (canManage && item.pending) {
+            <div class="invitation__actions">
+              @if (item.canCopyLink) {
+                <sg-button
+                  variant="secondary"
+                  size="sm"
+                  iconStart="copy"
+                  [disabled]="busyId() !== null"
+                  [ariaLabel]="'Copiar enlace de ' + item.email"
+                  (click)="askLink(item)"
+                >
+                  Copiar enlace
+                </sg-button>
+              }
+              @if (emailAvailable()) {
+                <sg-button
+                  variant="secondary"
+                  size="sm"
+                  iconStart="send"
+                  [disabled]="busyId() !== null"
+                  [ariaLabel]="'Reenviar invitación a ' + item.email"
+                  (click)="askResend(item)"
+                >
+                  Reenviar
+                </sg-button>
+              }
+              <sg-button
+                variant="ghost"
+                size="sm"
+                [disabled]="busyId() !== null"
+                [ariaLabel]="'Anular invitación de ' + item.email"
+                (click)="busyId() === null && revoking.set(item)"
+              >
+                Anular
+              </sg-button>
+            </div>
+          } @else if (canManage && item.canInviteAgain) {
+            <div class="invitation__actions">
+              <sg-button
+                variant="secondary"
+                size="sm"
+                iconStart="send"
+                [disabled]="busyId() !== null"
+                [ariaLabel]="'Invitar de nuevo a ' + item.email"
+                (click)="inviteAgain(item)"
+              >
+                Invitar de nuevo
+              </sg-button>
+            </div>
+          }
+          @if (item.pending && links()[item.id]; as link) {
+            <label class="invitation__link">
+              <span>Enlace de {{ item.email }}. Sirve una sola vez.</span>
+              <input type="text" readonly [value]="link" (focus)="$any($event.target).select()" />
+            </label>
+          }
+        </li>
+      } @empty {
+        <li class="invitations__none">Ninguna invitación coincide con la búsqueda.</li>
+      }
+    </ul>
+
+    @if (total() > items().length) {
+      <p class="invitations__more">Se muestran las {{ items().length }} más recientes de {{ total() }}.</p>
+    }
+  }
+</div>
+
+<sg-confirm-dialog
+  [isOpen]="resending() !== null"
+  title="¿Reenviar la invitación?"
+  [subject]="resending()?.email ?? ''"
+  message="Esta persona ya entró al enlace. Si la reenvías, recibirá uno nuevo y el que tiene abierto dejará de funcionar."
+  confirmLabel="Reenviar invitación"
+  variant="primary"
+  [busy]="busyId() !== null"
+  (cancelled)="resending.set(null)"
+  (confirmed)="resend(resending()!)"
+/>
+
+<sg-confirm-dialog
+  [isOpen]="relinking() !== null"
+  title="¿Crear otro enlace?"
+  [subject]="relinking()?.email ?? ''"
+  message="Esta persona ya tenía un enlace. Si creas otro, el anterior dejará de funcionar y tendrás que enviarle el nuevo."
+  confirmLabel="Crear y copiar enlace"
+  variant="primary"
+  [busy]="busyId() !== null"
+  (cancelled)="relinking.set(null)"
+  (confirmed)="createLink(relinking()!)"
+/>
+
+<sg-confirm-dialog
+  [isOpen]="revoking() !== null"
+  title="¿Anular esta invitación?"
+  [subject]="revoking()?.email ?? ''"
+  message="Su enlace dejará de funcionar. Podrás invitar a esa persona de nuevo cuando quieras."
+  confirmLabel="Anular invitación"
+  [busy]="busyId() !== null"
+  (cancelled)="revoking.set(null)"
+  (confirmed)="confirmRevoke()"
+/>

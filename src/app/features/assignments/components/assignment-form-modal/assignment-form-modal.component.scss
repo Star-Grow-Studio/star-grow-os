@@ -17,8 +17,8 @@
 .modal-dialog {
   width: 100%;
   max-width: 640px;
-  max-height: calc(100vh - 2rem);
-  max-height: calc(100dvh - 2rem);
+  max-height: calc(100vh - 3rem);
+  max-height: calc(100dvh - 3rem);
   display: flex;
   flex-direction: column;
   background-color: var(--color-surface);

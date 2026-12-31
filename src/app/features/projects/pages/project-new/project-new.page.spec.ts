@@ -7,10 +7,12 @@ import { ApiService } from '@core/http/api.service';
 import { NotificationService } from '@core/notifications';
 import { StorageService } from '@core/storage';
 import { createAppError } from '@shared/models/app-error.model';
+import { UnsavedChangesService } from '@shared/utils/unsaved-changes';
 
 import { ProjectPhotosApi } from '../../services/project-photos-api';
+import { ProjectWorkApi } from '../../services/project-work-api';
 import { ProjectsApi } from '../../services/projects-api';
-import { FakePhotosApi, FakeProjectsApi, MemoryStorage } from '../../services/testing/projects-testing';
+import { FakePhotosApi, FakeProjectsApi, FakeWorkApi, MemoryStorage } from '../../services/testing/projects-testing';
 import { ProjectNewPage } from './project-new.page';
 
 describe('ProjectNewPage', () => {
@@ -53,6 +55,7 @@ describe('ProjectNewPage', () => {
         { provide: ProjectsApi, useValue: api },
         { provide: ApiService, useValue: http },
         { provide: ProjectPhotosApi, useValue: photosApi },
+        { provide: ProjectWorkApi, useValue: new FakeWorkApi() },
         { provide: StorageService, useValue: new MemoryStorage() },
       ],
     }).compileComponents();
@@ -65,33 +68,11 @@ describe('ProjectNewPage', () => {
   });
 
   describe('salir con datos sin guardar', () => {
-    it('sin datos permite salir sin preguntar', () => {
-      expect(fixture.componentInstance.canLeave()).toBe(true);
-    });
-
-    it('con datos pregunta; "Seguir editando" se queda y conserva lo escrito', async () => {
+    it('protege la salida solo si hay datos', () => {
+      const changes = TestBed.inject(UnsavedChangesService);
+      expect(changes.dirty()).toBe(false);
       type('project-name', 'Mi proyecto');
-      const leaving = fixture.componentInstance.canLeave() as Promise<boolean>;
-      fixture.detectChanges();
-
-      expect(root.querySelector('[role="alertdialog"]')?.textContent).toContain('¿Salir sin guardar?');
-      [...root.querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button')]
-        .find((b) => b.textContent?.includes('Seguir editando'))!.click();
-      fixture.detectChanges();
-
-      expect(await leaving).toBe(false);
-      expect(root.querySelector('[role="alertdialog"]')).toBeNull();
-      expect($<HTMLInputElement>('project-name').value).toBe('Mi proyecto');
-    });
-
-    it('"Salir sin guardar" permite abandonar', async () => {
-      type('project-client', 'Acme');
-      const leaving = fixture.componentInstance.canLeave() as Promise<boolean>;
-      fixture.detectChanges();
-      [...root.querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button')]
-        .find((b) => b.textContent?.includes('Salir sin guardar'))!.click();
-
-      expect(await leaving).toBe(true);
+      expect(changes.dirty()).toBe(true);
     });
 
     it('tras guardar con éxito ya no pregunta al navegar al detalle', () => {
@@ -99,7 +80,7 @@ describe('ProjectNewPage', () => {
       fillRequired();
       save();
 
-      expect(fixture.componentInstance.canLeave()).toBe(true);
+      expect(TestBed.inject(UnsavedChangesService).dirty()).toBe(false);
     });
   });
 

@@ -4,6 +4,7 @@ import {
   input,
   output,
   signal,
+  effect,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -12,6 +13,7 @@ import { DateFieldComponent, toIsoDate } from '@shared/components/date-field/dat
 import { BadgeComponent } from '@shared/components/badge/badge.component';
 import type { EvidenceItem, RequestCorrectionsDto } from '../../models/evidence.model';
 import { ButtonComponent } from '@shared/components/button/button.component';
+import { trackChanges } from '@shared/utils/unsaved-changes';
 
 @Component({
   selector: 'sg-request-corrections-modal',
@@ -35,6 +37,14 @@ export class RequestCorrectionsModalComponent {
   readonly errorMessage = signal('');
   readonly isSubmitting = signal(false);
 
+  private readonly changes = trackChanges(() => [this.reason(), this.deadline()], () => this.isOpen());
+
+  constructor() {
+    effect(() => {
+      if (this.isOpen()) this.changes.start();
+    });
+  }
+
   onSubmit(): void {
     const r = this.reason().trim();
     if (!r) {
@@ -57,8 +67,10 @@ export class RequestCorrectionsModalComponent {
   }
 
   onClose(): void {
-    this.resetForm();
-    this.close.emit();
+    this.changes.leave(() => {
+      this.resetForm();
+      this.close.emit();
+    });
   }
 
   private resetForm(): void {

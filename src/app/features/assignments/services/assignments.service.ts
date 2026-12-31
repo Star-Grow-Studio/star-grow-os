@@ -2,7 +2,6 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { AssignmentBridgeService, type CreateAssignmentBridgeDto, type CreatedAssignmentResult } from '@core/assignments-bridge/assignment-bridge.service';
 import { NotificationService } from '@core/notifications/services/notification.service';
 import { Permission } from '@core/permissions/models/permission.model';
-import { UserRole } from '@core/permissions/models/role.model';
 import { PermissionService } from '@core/permissions/services/permission.service';
 import {
   MAX_EVIDENCES_PER_ASSIGNMENT,
@@ -251,7 +250,7 @@ const INITIAL_ASSIGNMENTS: readonly AssignmentItem[] = [
         tenantId: DEFAULT_TENANT_ID,
         assignmentId: 'asg-204',
         changedBy: 'collab-2',
-        changedByName: 'Laura Gómez (Colaborador)',
+        changedByName: 'Laura Gómez (Usuario)',
         previousStatus: 'pending',
         newStatus: 'in_progress',
         note: 'Inicio de verificación técnica en obra',
@@ -425,7 +424,7 @@ const INITIAL_ASSIGNMENTS: readonly AssignmentItem[] = [
         tenantId: DEFAULT_TENANT_ID,
         assignmentId: 'asg-219',
         changedBy: 'collab-3',
-        changedByName: 'Andrés Ruiz (Colaborador)',
+        changedByName: 'Andrés Ruiz (Usuario)',
         previousStatus: 'pending',
         newStatus: 'in_progress',
         note: 'Iniciada consolidación de datos',
@@ -543,7 +542,7 @@ const INITIAL_ASSIGNMENTS: readonly AssignmentItem[] = [
         tenantId: DEFAULT_TENANT_ID,
         assignmentId: 'asg-223',
         changedBy: 'collab-3',
-        changedByName: 'Andrés Ruiz (Colaborador)',
+        changedByName: 'Andrés Ruiz (Usuario)',
         previousStatus: 'pending',
         newStatus: 'in_progress',
         note: 'Inicio de revisión técnica',
@@ -672,7 +671,7 @@ const INITIAL_ASSIGNMENTS: readonly AssignmentItem[] = [
         tenantId: DEFAULT_TENANT_ID,
         assignmentId: 'asg-208',
         changedBy: 'collab-2',
-        changedByName: 'Laura Gómez (Colaborador)',
+        changedByName: 'Laura Gómez (Usuario)',
         previousStatus: 'pending',
         newStatus: 'in_progress',
         note: 'Inicio de instalación y pruebas',
@@ -683,7 +682,7 @@ const INITIAL_ASSIGNMENTS: readonly AssignmentItem[] = [
         tenantId: DEFAULT_TENANT_ID,
         assignmentId: 'asg-208',
         changedBy: 'collab-2',
-        changedByName: 'Laura Gómez (Colaborador)',
+        changedByName: 'Laura Gómez (Usuario)',
         previousStatus: 'in_progress',
         newStatus: 'completed',
         note: 'Pruebas satisfactorias y acta suscrita',
@@ -879,18 +878,14 @@ export class AssignmentsService extends AssignmentBridgeService {
   }
 
   /**
-   * Valida si el usuario actual posee privilegios de Asignador (`TENANT_ADMIN` + `assignment:manage`)
-   * para administrar tareas programadas y plantillas.
+   * Valida si el usuario actual puede administrar tareas programadas y plantillas.
    */
   canManageRecurrentTasks(): boolean {
     if (!this.permissionService) {
       return true;
     }
 
-    return (
-      this.permissionService.hasAnyRole([UserRole.TENANT_ADMIN]) &&
-      this.permissionService.hasAllPermissions([Permission.ASSIGNMENT_MANAGE])
-    );
+    return this.permissionService.hasAllPermissions([Permission.ASSIGNMENT_PLAN]);
   }
 
   /**
@@ -981,10 +976,10 @@ export class AssignmentsService extends AssignmentBridgeService {
           tenantId: DEFAULT_TENANT_ID,
           assignmentId: item.id,
           changedBy: item.collaboratorId,
-          changedByName: `${item.collaboratorName} (Colaborador)`,
+          changedByName: `${item.collaboratorName} (Usuario)`,
           previousStatus: item.status,
           newStatus: 'in_progress',
-          note: 'Inicio de ejecución registrado por el colaborador en campo.',
+          note: 'Inicio de ejecución registrado por el usuario en campo.',
           createdAt: now,
         };
 
@@ -1036,7 +1031,7 @@ export class AssignmentsService extends AssignmentBridgeService {
           tenantId: DEFAULT_TENANT_ID,
           assignmentId: item.id,
           changedBy: item.collaboratorId,
-          changedByName: `${item.collaboratorName} (Colaborador)`,
+          changedByName: `${item.collaboratorName} (Usuario)`,
           previousStatus: item.status,
           newStatus: 'completed',
           note: 'Asignación marcada como completada con todas sus tareas requeridas.',
@@ -1206,7 +1201,7 @@ export class AssignmentsService extends AssignmentBridgeService {
       assignmentId: target.id,
       createdBy: 'collab-2',
       authorName: 'Laura Gómez',
-      authorRole: 'Colaborador en campo',
+      authorRole: 'Usuario en campo',
       comment: dto.comment.trim(),
       category: dto.category || 'novedad',
       createdAt: now,
@@ -1233,7 +1228,7 @@ export class AssignmentsService extends AssignmentBridgeService {
   addFeedbackReply(
     dto: AddFeedbackReplyDto,
     authorName = 'Laura Gómez',
-    authorRole = 'Colaborador en campo'
+    authorRole = 'Usuario en campo'
   ): AssignmentFeedbackReply | null {
     const target = this.getAssignmentById(dto.assignmentId);
     if (!target) return null;
@@ -1468,7 +1463,7 @@ export class AssignmentsService extends AssignmentBridgeService {
       this.notificationService?.push({
         severity: 'warning',
         title: 'Configuración incompleta',
-        message: 'Asigna área y colaborador responsable antes de activar esta tarea.',
+        message: 'Asigna área y usuario responsable antes de activar esta tarea.',
       });
       return null;
     }
@@ -1567,7 +1562,7 @@ export class AssignmentsService extends AssignmentBridgeService {
       id: `evid-${Date.now()}`,
       tenantId: DEFAULT_TENANT_ID,
       assignmentId: target.id,
-      uploadedBy: dto.url ? 'Colaborador en campo' : 'Jesid Clavijo (Admin)',
+      uploadedBy: dto.url ? 'Usuario en campo' : 'Jesid Clavijo (Admin)',
       storageKey: `evidences/${target.projectCode}/${target.code}/${dto.fileName}`,
       fileName: dto.fileName,
       mimeType: dto.mimeType,
@@ -1584,7 +1579,7 @@ export class AssignmentsService extends AssignmentBridgeService {
       tenantId: DEFAULT_TENANT_ID,
       assignmentId: target.id,
       changedBy: 'collab-field',
-      changedByName: 'Colaborador en campo',
+      changedByName: 'Usuario en campo',
       previousStatus: target.status,
       newStatus: target.status,
       note: `Nueva evidencia fotográfica capturada: ${dto.fileName}.`,

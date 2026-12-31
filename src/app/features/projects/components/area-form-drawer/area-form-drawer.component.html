@@ -50,7 +50,7 @@
       <div class="drawer-field">
         <div class="drawer-field__label-row">
           <label for="area-name" class="drawer-field__label">
-            Nombre de {{ isSubarea ? 'la subárea' : 'l área' }}
+            Nombre {{ isSubarea ? 'de la subárea' : 'del área' }}
             <span class="drawer-field__required">*</span>
           </label>
           <span class="drawer-field__counter" [class.drawer-field__counter--limit]="name().length >= 160">
@@ -100,6 +100,54 @@
         ></textarea>
       </div>
 
+      <!-- Field: Imagen -->
+      <div class="drawer-field">
+        <span class="drawer-field__label" id="area-image-label">
+          Imagen
+          <span class="drawer-field__optional">(opcional)</span>
+        </span>
+
+        <div class="drawer-image" role="group" aria-labelledby="area-image-label">
+          @if (imagePreview(); as preview) {
+            <img class="drawer-image__preview" [src]="preview" alt="Imagen del área" />
+          }
+
+          <div class="drawer-image__actions">
+            <button
+              type="button"
+              class="drawer-btn drawer-btn--secondary"
+              [disabled]="readingImage() || saving()"
+              (click)="imagePicker.click()"
+            >
+              <sg-icon name="camera" [size]="16" />
+              <span>{{ readingImage() ? 'Cargando…' : imagePreview() ? 'Cambiar imagen' : 'Agregar imagen' }}</span>
+            </button>
+
+            @if (imagePreview()) {
+              <button type="button" class="drawer-btn drawer-btn--secondary" [disabled]="saving()" (click)="clearImage()">
+                <sg-icon name="trash" [size]="16" />
+                <span>Quitar</span>
+              </button>
+            }
+          </div>
+
+          <input
+            #imagePicker
+            type="file"
+            accept="image/*"
+            hidden
+            aria-label="Imagen del área"
+            (change)="onImageSelected($event)"
+          />
+        </div>
+
+        @if (imageError(); as error) {
+          <span class="drawer-field__hint drawer-field__hint--error" role="alert">{{ error }}</span>
+        } @else {
+          <span class="drawer-field__hint">Ayuda a reconocer el área en campo.</span>
+        }
+      </div>
+
       <!-- Footer Buttons -->
       <footer class="drawer-footer">
         <button
@@ -113,9 +161,10 @@
         <button
           type="submit"
           class="drawer-btn drawer-btn--primary"
+          [disabled]="saving() || readingImage()"
         >
           <sg-icon name="check" [size]="16" />
-          <span>{{ isEdit ? 'Guardar cambios' : (isSubarea ? 'Crear subárea' : 'Crear área') }}</span>
+          <span>{{ saving() ? 'Guardando…' : isEdit ? 'Guardar cambios' : (isSubarea ? 'Crear subárea' : 'Crear área') }}</span>
         </button>
       </footer>
     </form>

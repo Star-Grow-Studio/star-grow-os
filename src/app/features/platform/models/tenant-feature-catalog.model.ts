@@ -30,7 +30,7 @@ export const TENANT_FEATURE_CATALOG: readonly TenantFeatureDefinition[] = [
   {
     key: 'assignments',
     label: 'Asignaciones',
-    description: 'Distribuye el trabajo por colaborador con prioridades claras.',
+    description: 'Distribuye el trabajo por usuario con prioridades claras.',
     icon: 'clipboard',
     minimumPlan: 'basic',
   },
@@ -43,7 +43,7 @@ export const TENANT_FEATURE_CATALOG: readonly TenantFeatureDefinition[] = [
   },
   {
     key: 'employees',
-    label: 'Colaboradores',
+    label: 'Usuarios y permisos',
     description: 'Gestiona perfiles, equipos y disponibilidad de las personas.',
     icon: 'users',
     minimumPlan: 'professional',

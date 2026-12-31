@@ -216,9 +216,23 @@
 
               <!-- Icono y Título del Área -->
               <div class="area-card__identity" (click)="toggleArea(area.id)">
-                <div class="area-card__icon-box">
-                  <sg-icon name="folder" [size]="18" />
-                </div>
+                @if (area.imageUrl; as image) {
+                  <a
+                    class="area-thumb"
+                    [href]="image"
+                    target="_blank"
+                    rel="noopener"
+                    [attr.aria-label]="'Ver imagen de ' + area.name"
+                    title="Ver imagen"
+                    (click)="$event.stopPropagation()"
+                  >
+                    <img [src]="image" alt="" loading="lazy" />
+                  </a>
+                } @else {
+                  <div class="area-card__icon-box">
+                    <sg-icon name="folder" [size]="18" />
+                  </div>
+                }
 
                 <div class="area-card__title-group">
                   <div class="area-card__title-row">
@@ -296,9 +310,23 @@
 
                         <!-- Icono e Info de Subárea -->
                         <div class="subarea-info">
-                          <div class="subarea-icon-box">
-                            <sg-icon name="corner-down-right" [size]="14" />
-                          </div>
+                          @if (sub.imageUrl; as image) {
+                            <a
+                              class="area-thumb area-thumb--sm"
+                              [href]="image"
+                              target="_blank"
+                              rel="noopener"
+                              [attr.aria-label]="'Ver imagen de ' + sub.name"
+                              title="Ver imagen"
+                              (click)="$event.stopPropagation()"
+                            >
+                              <img [src]="image" alt="" loading="lazy" />
+                            </a>
+                          } @else {
+                            <div class="subarea-icon-box">
+                              <sg-icon name="corner-down-right" [size]="14" />
+                            </div>
+                          }
 
                           <div class="subarea-text">
                             <div class="subarea-name-row">
@@ -393,6 +421,7 @@
     [projectName]="project()?.name || ''"
     [parentAreaName]="drawerParentName()"
     [initialData]="drawerInitialData()"
+    [saving]="isSavingArea()"
     (closeDrawer)="closeDrawer()"
     (submitForm)="handleFormSubmit($event)"
   />
