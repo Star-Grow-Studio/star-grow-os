@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { toggleModule, togglePermission, type GroupModule } from './group.model';
+import { levelOf, setLevel, togglePermission, type GroupModule } from './group.model';
 
 const module = (locked: readonly string[] = []): GroupModule => ({
   code: 'projects',
@@ -35,12 +35,18 @@ describe('permisos de un grupo', () => {
     expect(togglePermission(locked, ['projects:read', 'projects:update'], 'projects:read')).toEqual([
       'projects:update',
     ]);
-    expect(toggleModule(locked, [])).toEqual(['projects:read', 'projects:create']);
+    expect(setLevel(locked, [], 'all')).toEqual(['projects:read', 'projects:create']);
+    expect(levelOf(locked, ['projects:read', 'projects:create'])).toBe('all');
+    expect(setLevel(locked, ['projects:update'], 'none')).toEqual(['projects:update']);
   });
 
-  it('marca y desmarca la pantalla completa', () => {
-    const all = toggleModule(module(), ['reports:read', 'projects:read']);
-    expect(all).toHaveLength(4);
-    expect(toggleModule(module(), all)).toEqual(['reports:read']);
+  it('aplica un nivel completo y reconoce cuál corresponde', () => {
+    const view = setLevel(module(), ['reports:read', 'projects:create'], 'view');
+    expect(view).toEqual(['reports:read', 'projects:read']);
+    expect(levelOf(module(), view)).toBe('view');
+    expect(setLevel(module(), view, 'all')).toHaveLength(4);
+    expect(setLevel(module(), view, 'none')).toEqual(['reports:read']);
+    expect(levelOf(module(), ['reports:read'])).toBe('none');
+    expect(levelOf(module(), ['projects:read', 'projects:create'])).toBe('custom');
   });
 });

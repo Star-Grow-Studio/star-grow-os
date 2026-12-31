@@ -70,14 +70,14 @@ describe('RecurrentTasksPage', () => {
   });
 
   it('resume estados y las ejecutadas hoy, y busca sin tildes', () => {
-    const page = createPage(Permission.ASSIGNMENT_MANAGE);
+    const page = createPage(Permission.ASSIGNMENT_PLAN);
     expect(page.summary()).toEqual({ total: 3, active: 1, inactive: 1, pendingConfig: 1, generatedToday: 1 });
     page.searchTerm.set('hidraulicas');
     expect(page.filteredTasks().map((t) => t.id)).toEqual(['1']);
   });
 
   it('pausa, duplica, elimina y genera contra la API', () => {
-    const page = createPage(Permission.ASSIGNMENT_MANAGE);
+    const page = createPage(Permission.ASSIGNMENT_PLAN);
     page.onToggleTaskStatus(TASKS[0]);
     expect(api.setActive).toHaveBeenCalledWith('1', false);
     page.onDuplicateTask(TASKS[0]);

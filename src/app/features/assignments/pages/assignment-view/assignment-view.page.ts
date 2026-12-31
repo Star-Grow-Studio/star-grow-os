@@ -172,7 +172,6 @@ export class AssignmentViewPage {
   protected readonly activeReplyPostId = signal<string | null>(null);
   protected readonly replyDraftText = signal('');
 
-  protected readonly canManage = this.permissions.hasBackendPermission('assignments:create');
   protected readonly history = signal<AssignmentHistory>({ nonCompliances: [], reopenings: [], changes: [] });
   /** Causa del último guardado fallido en el cajón de edición. */
   protected readonly editError = signal<string | null>(null);
@@ -182,13 +181,19 @@ export class AssignmentViewPage {
   protected readonly completeModalOpen = signal(false);
   protected readonly quickComments = signal<readonly string[]>([]);
   private quickCommentsLoaded = false;
-  protected readonly canEdit = computed(() => {
+  /** Sin terminar ni cancelar. En espera sigue abierta: se edita y reasigna sin salir de la pausa. */
+  private readonly open = computed(() => {
     const status = this.assignment()?.status;
-    // En espera sigue abierta: se edita y reasigna sin salir de la pausa.
-    return this.canManage && (status === 'pending' || status === 'in_progress' || status === 'stand_by');
+    return status === 'pending' || status === 'in_progress' || status === 'stand_by';
+  });
+  protected readonly canEdit = computed(() => this.open() && this.allows('assignments:edit'));
+  protected readonly canCancel = computed(() => this.open() && this.allows('assignments:cancel'));
+  protected readonly canReportFailure = computed(() => {
+    const status = this.assignment()?.status;
+    return status !== 'cancelled' && status !== 'stand_by' && this.allows('assignments:reopen');
   });
   protected readonly canResume = computed(
-    () => this.canManage && this.assignment()?.status === 'stand_by',
+    () => this.assignment()?.status === 'stand_by' && this.allows('assignments:reopen'),
   );
   protected readonly cancellation = computed(() =>
     this.assignment()?.status === 'cancelled'
@@ -295,17 +300,22 @@ export class AssignmentViewPage {
   protected readonly canReopen = computed(() => {
     const item = this.assignment();
     return (
-      this.canManage &&
       !!item &&
+      this.allows('assignments:reopen') &&
       (item.status === 'completed' || item.status === 'cancelled' || item.overdue || item.hasNonCompliance)
     );
   });
+  protected readonly hasMenu = computed(
+    () => this.canReportFailure() || this.canCancel() || (this.canEdit() && this.canReopen()),
+  );
   protected readonly userName = computed(() => {
     const user = this.session.user();
     return user ? `${user.firstName} ${user.lastName}` : '';
   });
   protected readonly canPost = computed(
-    () => this.isMine() || this.permissions.hasBackendPermission('assignments:create'),
+    () =>
+      this.isMine() ||
+      ['create', 'edit', 'reopen', 'cancel'].some((action) => this.allows(`assignments:${action}`)),
   );
   protected readonly isMine = computed(() => this.assignment()?.assigneeId === this.session.user()?.id);
   protected readonly working = computed(() => this.isMine() && this.assignment()?.status === 'in_progress');
@@ -658,6 +668,10 @@ export class AssignmentViewPage {
   /** Sale de la espera: vuelve al ciclo y cierra los incumplimientos abiertos. */
   protected onResume(): void {
     this.run(this.service.resume(this.id), 'Asignación reanudada.', () => void this.load());
+  }
+
+  private allows(permission: string): boolean {
+    return this.permissions.allows(this.assignment(), permission);
   }
 
   protected openEditDrawer(): void {

@@ -78,7 +78,8 @@ export class AssignmentBoardPage {
   private readonly outbox = inject(Outbox);
   protected readonly push = inject(PushNotificationsService);
 
-  protected readonly canCreate = inject(PermissionService).hasBackendPermission('assignments:create');
+  protected readonly permissions = inject(PermissionService);
+  protected readonly canCreate = this.permissions.hasBackendPermission('assignments:create');
   protected readonly statusLabel = statusLabel;
   private readonly loaded = signal<readonly Assignment[] | null>(null);
   /** Con lo que se hizo aquí y aún no se ha enviado. */

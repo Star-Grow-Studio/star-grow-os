@@ -4,7 +4,6 @@ import { Observable, catchError, map, of, tap } from 'rxjs';
 import type { AppError } from '@shared/models/app-error.model';
 import { ApiService } from '@core/http/api.service';
 import { NotificationService } from '@core/notifications/services/notification.service';
-import { Permission } from '@core/permissions/models/permission.model';
 import { PermissionService } from '@core/permissions/services/permission.service';
 
 import type {
@@ -19,6 +18,8 @@ import type {
   RequestKpis,
 } from '../models/request.model';
 import { REQUEST_CATEGORY_LABELS, REQUEST_STATUS_MAP } from '../models/request.model';
+
+type RequestAction = 'manage' | 'assign' | 'convert' | 'configure-portal';
 
 export interface CollaboratorOption {
   readonly id: string;
@@ -65,8 +66,9 @@ export class RequestsService {
     return this.api.events<{ type: string; requestId?: string }>(path('/stream'));
   }
 
-  canManageRequests(): boolean {
-    return this.permissions.hasAnyPermission([Permission.REQUEST_MANAGE]);
+  /** Con una solicitud, si puede hacerlo en su proyecto; sin ella, si puede en alguno. */
+  can(action: RequestAction, request: RequestItem | null = null): boolean {
+    return this.permissions.allows(request, `requests:${action}`);
   }
 
   load(): void {
@@ -101,7 +103,7 @@ export class RequestsService {
   }
 
   loadCollaborators(): void {
-    if (!this.canManageRequests()) return;
+    if (!this.can('assign') && !this.can('convert')) return;
     this.api.get<{ userId: string; name: string }[]>(path('/assignees'), SILENT).subscribe({
       next: (list) => this.collaboratorsSignal.set(list.map((e) => ({ id: e.userId, name: e.name }))),
       error: (error: AppError) => this.fail(error),

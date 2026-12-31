@@ -352,7 +352,7 @@
                 <td class="col-actions">
                   <div class="actions-cell">
                     <sg-button class="btn-icon-action" variant="ghost" size="sm" [link]="['/app/assignments', item.id]" title="Ver detalle de la asignación" ariaLabel="Ver detalle" iconStart="eye" />
-                    @if (canCreate && (item.status === 'pending' || item.status === 'in_progress')) {
+                    @if (permissions.allows(item, 'assignments:edit') && (item.status === 'pending' || item.status === 'in_progress')) {
                       <sg-button class="btn-icon-action btn-icon-action--edit" variant="ghost" size="sm" iconStart="pencil" [link]="['/app/assignments', item.id]" [queryParams]="{ edit: 'true' }" title="Editar parámetros" ariaLabel="Editar asignación" />
                     }
                   </div>

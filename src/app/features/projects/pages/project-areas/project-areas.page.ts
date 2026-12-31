@@ -12,6 +12,7 @@ import { FormsModule } from '@angular/forms';
 
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { SkeletonComponent } from '@shared/components/skeleton/skeleton.component';
+import { ProjectPermissionsService } from '../../services/project-permissions.service';
 import { ProjectsService } from '../../services/projects.service';
 import { AreasService } from '../../services/areas.service';
 import type { ProjectItem } from '../../models/project.model';
@@ -57,15 +58,15 @@ export class ProjectAreasPage {
   /** Mientras no se sepa si el proyecto existe, no se dice que no se encontró. */
   protected readonly projectLoading = signal(true);
   /** Área desde la que se están subiendo fotos (`null` = panel cerrado). */
+  private readonly permissions = inject(ProjectPermissionsService);
   readonly photoAreaId = signal<string | null>(null);
   readonly project = computed<ProjectItem | undefined>(() =>
     this.projectsService.getProjectById(this.projectId()),
   );
 
-  /** El permiso de edición lo informa el detalle, no el listado. */
   readonly canManage = computed(() => {
     const current = this.projectsService.current();
-    return current?.id !== this.projectId() || current.canManage !== false;
+    return this.permissions.can(current?.id === this.projectId() ? current : null, 'projects:update');
   });
 
   readonly searchQuery = signal('');

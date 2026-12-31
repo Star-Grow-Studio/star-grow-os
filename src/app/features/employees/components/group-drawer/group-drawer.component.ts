@@ -23,11 +23,13 @@ import type { AppError } from '@shared/models/app-error.model';
 import { trackChanges } from '@shared/utils/unsaved-changes';
 
 import {
-  toggleModule,
+  levelOf,
+  setLevel,
   togglePermission,
   type GroupDraft,
   type GroupModule,
   type GroupPerson,
+  type ModuleLevel,
   type PermissionGroup,
 } from '../../models/group.model';
 import { GroupsService } from '../../services/groups.service';
@@ -35,10 +37,20 @@ import { GroupPickerComponent } from '../group-picker/group-picker.component';
 
 type DrawerTab = 'permissions' | 'people';
 
+const LEVELS: readonly { value: ModuleLevel; label: string }[] = [
+  { value: 'none', label: 'Nada' },
+  { value: 'view', label: 'Consultar' },
+  { value: 'all', label: 'Todo' },
+];
+/** Permisos con los que un grupo puede meter personas a otros. */
+const ADDS_PEOPLE = ['users:create', 'users:assign-role'];
+/** Con más proyectos que estos conviene buscar. */
+const SEARCHABLE_FROM = 7;
+
 const sameItems = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((item) => b.includes(item));
 
-/** Configuración de un grupo: datos, permisos por pantalla y usuarios. Montar con `@if`. */
+/** Configuración de un grupo: datos, proyectos, permisos por pantalla y usuarios. Montar con `@if`. */
 @Component({
   selector: 'sg-group-drawer',
   imports: [
@@ -70,6 +82,12 @@ export class GroupDrawerComponent implements OnInit {
   protected readonly name = signal('');
   protected readonly description = signal('');
   protected readonly permissions = signal<readonly string[]>([]);
+  protected readonly allProjects = signal(false);
+  protected readonly projectIds = signal<readonly string[]>([]);
+  protected readonly projectSearch = signal('');
+  /** Pantalla con sus acciones a la vista. */
+  protected readonly expanded = signal<string | null>(null);
+  protected readonly levels = LEVELS;
   protected readonly assignableIds = signal<readonly string[]>([]);
   protected readonly isDefault = signal(false);
   protected readonly memberIds = signal<readonly string[]>([]);
@@ -84,7 +102,40 @@ export class GroupDrawerComponent implements OnInit {
     [...this.memberIds()].sort(),
   ]);
 
-  protected readonly modules = this.service.modules;
+  protected readonly modules = computed(() =>
+    this.service.modules().map((module) => {
+      const count = module.permissions.filter((p) => this.permissions().includes(p.code)).length;
+      const level = levelOf(module, this.permissions());
+      return {
+        module,
+        level,
+        summary: {
+          none: 'Sin acceso',
+          view: 'Solo consulta',
+          all: 'Puede hacer todo',
+          custom: `${count} de ${module.permissions.length} acciones`,
+        }[level],
+      };
+    }),
+  );
+  protected readonly screenCount = computed(() => this.modules().filter(({ level }) => level !== 'none').length);
+  protected readonly projects = this.service.projects;
+  protected readonly canSearchProjects = computed(() => this.projects().length >= SEARCHABLE_FROM);
+  /** Primero los que ya tenía, para no perderlos en una lista larga. */
+  protected readonly visibleProjects = computed(() => {
+    const query = this.projectSearch().trim().toLowerCase();
+    const initial = this.saved()?.projectIds ?? [];
+    return this.projects()
+      .filter((project) => this.editable() || this.projectIds().includes(project.id))
+      .filter((project) => !query || `${project.code} ${project.name}`.toLowerCase().includes(query))
+      .sort((a, b) => Number(initial.includes(b.id)) - Number(initial.includes(a.id)));
+  });
+  protected readonly projectsLabel = computed(() => {
+    if (this.allProjects()) return 'todos los proyectos';
+    const count = this.projectIds().length;
+    return count ? `${count} ${count === 1 ? 'proyecto' : 'proyectos'}` : 'los proyectos de cada persona';
+  });
+  protected readonly addsPeople = computed(() => this.permissions().some((code) => ADDS_PEOPLE.includes(code)));
   protected readonly editable = computed(() => {
     const group = this.group();
     return group ? group.editable : this.service.canCreate();
@@ -97,7 +148,7 @@ export class GroupDrawerComponent implements OnInit {
   protected readonly readOnly = computed(() => !this.editable() && !this.canChangePeople());
 
   protected readonly tabs = computed<readonly SegmentedOption[]>(() => [
-    { value: 'permissions', label: 'Permisos' },
+    { value: 'permissions', label: 'Proyectos y permisos' },
     { value: 'people', label: `Usuarios (${this.memberIds().length})` },
   ]);
   protected readonly showPeople = computed(
@@ -125,6 +176,8 @@ export class GroupDrawerComponent implements OnInit {
     this.name.set(group?.name ?? '');
     this.description.set(group?.description ?? '');
     this.permissions.set(group?.permissions ?? []);
+    this.allProjects.set(group?.allProjects ?? false);
+    this.projectIds.set(group?.projectIds ?? []);
     this.assignableIds.set(group?.assignableGroupIds ?? []);
     this.isDefault.set(group?.isDefault ?? false);
     this.memberIds.set(group?.memberIds ?? []);
@@ -144,16 +197,16 @@ export class GroupDrawerComponent implements OnInit {
     this.permissions.update((selected) => togglePermission(module, selected, code));
   }
 
-  protected toggleAll(module: GroupModule): void {
-    this.permissions.update((selected) => toggleModule(module, selected));
+  protected setLevel(module: GroupModule, level: ModuleLevel): void {
+    this.permissions.update((selected) => setLevel(module, selected, level));
   }
 
-  protected countIn(module: GroupModule): number {
-    return module.permissions.filter((p) => this.permissions().includes(p.code)).length;
+  protected toggleExpanded(module: GroupModule): void {
+    this.expanded.update((code) => (code === module.code ? null : module.code));
   }
 
-  protected isComplete(module: GroupModule): boolean {
-    return module.permissions.every((p) => !p.grantable || this.permissions().includes(p.code));
+  protected toggleProject(id: string): void {
+    this.projectIds.update((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]));
   }
 
   protected canToggleAny(module: GroupModule): boolean {
@@ -224,6 +277,8 @@ export class GroupDrawerComponent implements OnInit {
       name: this.name().trim(),
       description: this.description().trim(),
       permissions: this.permissions(),
+      allProjects: this.allProjects(),
+      projectIds: this.allProjects() ? [] : this.projectIds(),
       assignableGroupIds: this.assignableIds(),
       isDefault: this.isDefault(),
     };
@@ -234,6 +289,8 @@ export class GroupDrawerComponent implements OnInit {
       group.name === draft.name &&
       group.description === draft.description &&
       group.isDefault === draft.isDefault &&
+      group.allProjects === draft.allProjects &&
+      sameItems(group.projectIds, draft.projectIds) &&
       sameItems(group.permissions, draft.permissions) &&
       sameItems(group.assignableGroupIds, draft.assignableGroupIds)
     );

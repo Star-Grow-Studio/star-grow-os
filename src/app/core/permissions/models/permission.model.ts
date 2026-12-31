@@ -29,6 +29,7 @@ export enum Permission {
   PROJECT_PORTFOLIO = 'projects:portfolio',
   PROJECT_CREATE = 'projects:create',
   PROJECT_UPDATE = 'projects:update',
+  ASSIGNMENT_PLAN = 'assignments:plan',
   GROUP_MANAGE = 'users:manage-groups',
   COMPANY_SETTINGS_VIEW = 'settings:read',
 }

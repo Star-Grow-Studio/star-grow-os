@@ -65,6 +65,7 @@ export class GroupsPage {
           .modules()
           .filter((module) => module.permissions.some((p) => group.permissions.includes(p.code)))
           .map((module) => module.name),
+        projects: this.projectsOf(group),
         canDelete: group.editable && !group.isDefault && !group.memberIds.length && !group.pendingInvitations,
       };
     });
@@ -74,6 +75,14 @@ export class GroupsPage {
     const grouped = new Set(this.service.groups().flatMap((group) => group.memberIds));
     return (this.people() ?? []).filter((person) => person.status === 'active' && !grouped.has(person.id));
   });
+
+  private projectsOf(group: PermissionGroup): string {
+    if (group.allProjects) return 'Todos los proyectos';
+    const [first] = this.service.projects().filter((project) => group.projectIds.includes(project.id));
+    if (!first) return group.projectIds.length ? `${group.projectIds.length} proyectos` : 'Los que tenga asignados cada persona';
+    const rest = group.projectIds.length - 1;
+    return rest ? `${first.name} y ${rest} más` : first.name;
+  }
 
   constructor() {
     this.load();

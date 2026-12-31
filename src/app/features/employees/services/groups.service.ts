@@ -14,9 +14,15 @@ export class GroupsService {
   private readonly api = inject(ApiService);
   private readonly routes = API_ROUTES.groups;
 
-  private readonly overview = signal<GroupsOverview>({ modules: [], groups: [], canCreate: false });
+  private readonly overview = signal<GroupsOverview>({
+    modules: [],
+    groups: [],
+    projects: [],
+    canCreate: false,
+  });
   readonly groups = computed(() => this.overview().groups);
   readonly modules = computed(() => this.overview().modules);
+  readonly projects = computed(() => this.overview().projects);
   readonly canCreate = computed(() => this.overview().canCreate);
 
   load(): Observable<GroupsOverview> {

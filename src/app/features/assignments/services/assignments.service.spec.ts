@@ -250,7 +250,7 @@ describe('AssignmentsService', () => {
     it('permite crear, editar, pausar/activar, duplicar, ejecutar y eliminar al Asignador (TENANT_ADMIN)', () => {
       const assignerPerms = makePermissionService(UserRole.TENANT_ADMIN, [
         Permission.ASSIGNMENT_VIEW,
-        Permission.ASSIGNMENT_MANAGE,
+        Permission.ASSIGNMENT_PLAN,
       ]);
       const assignerService = new AssignmentsService(undefined, assignerPerms);
 

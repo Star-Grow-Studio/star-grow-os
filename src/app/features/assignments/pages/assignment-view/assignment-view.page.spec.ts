@@ -98,8 +98,7 @@ describe('AssignmentViewPage', () => {
           provide: PermissionService,
           useValue: {
             primaryRole: () => UserRole.TENANT_ADMIN,
-            hasBackendPermission: (permission: string) =>
-              canManage && permission === 'assignments:create',
+            allows: (_: unknown, permission: string) => canManage && permission === 'assignments:reopen',
           },
         },
         {

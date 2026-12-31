@@ -26,10 +26,12 @@
           title="Portal público"
         />
         <div sgDropdownPanel class="header-menu">
-          <button type="button" role="menuitem" class="header-menu__item" (click)="openPortalDrawer()">
-            <sg-icon name="settings" [size]="16" />
-            <span>Configurar portal</span>
-          </button>
+          @if (canConfigurePortal()) {
+            <button type="button" role="menuitem" class="header-menu__item" (click)="openPortalDrawer()">
+              <sg-icon name="settings" [size]="16" />
+              <span>Configurar portal</span>
+            </button>
+          }
           <a
             role="menuitem"
             class="header-menu__item"

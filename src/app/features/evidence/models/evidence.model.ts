@@ -30,6 +30,8 @@ export interface EvidenceReviewDetails {
 
 export interface EvidenceItem {
   readonly id: string;
+  /** Lo que el usuario puede hacer con ella. */
+  readonly actions?: readonly string[];
   readonly code: string;
   readonly title: string;
   readonly description: string;

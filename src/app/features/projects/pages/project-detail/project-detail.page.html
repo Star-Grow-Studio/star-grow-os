@@ -38,7 +38,7 @@
           <span>Áreas y subáreas</span>
         </a>
 
-        @if (canManage() || permissions.canArchive()) {
+        @if (canEdit() || canManageTeam() || canArchive()) {
           <sg-dropdown panelLabel="Acciones del proyecto">
             <button
               sgDropdownTrigger
@@ -51,7 +51,7 @@
             </button>
 
             <div sgDropdownPanel class="project-menu">
-              @if (canManage()) {
+              @if (canEdit()) {
                 <button type="button" role="menuitem" class="project-menu__item" (click)="openEditDrawer()">
                   <sg-icon name="pencil" [size]="16" />
                   <span>Editar proyecto</span>
@@ -65,12 +65,14 @@
                   <sg-icon name="map-pin" [size]="16" />
                   <span>Ubicación</span>
                 </button>
+              }
+              @if (canManageTeam()) {
                 <button type="button" role="menuitem" class="project-menu__item" (click)="isRolesDrawerOpen.set(true)">
                   <sg-icon name="tag" [size]="16" />
                   <span>Cargos del proyecto</span>
                 </button>
               }
-              @if (permissions.canArchive()) {
+              @if (canArchive()) {
                 <button
                   type="button"
                   role="menuitem"
@@ -117,7 +119,7 @@
                     {{ showAllTasks() ? 'Ver menos' : 'Ver las ' + (p.tasks || []).length }}
                   </button>
                 }
-                @if (canManage()) {
+                @if (canAddTasks()) {
                   <button
                     type="button"
                     class="project-card__action-btn"
@@ -150,7 +152,7 @@
               <p class="project-empty-state__description">
                 Organiza las actividades y entregables del proyecto para dar inicio al seguimiento técnico.
               </p>
-              @if (canManage()) {
+              @if (canAddTasks()) {
                 <button
                   type="button"
                   class="project-empty-state__btn"
@@ -210,7 +212,7 @@
                     </span>
                   </div>
 
-                  @if (canManage()) {
+                  @if (canEditTasks()) {
                     <div class="project-task-row__actions">
                       <button
                         type="button"
@@ -241,7 +243,7 @@
               <sg-icon name="filter" [size]="13" class="project-tasks-footer__icon" />
               <span>
                 Mostrando {{ visibleTasks().length }} de {{ p.tasksTotal || (p.tasks || []).length }} actividades
-                @if (canManage()) {
+                @if (canEditTasks()) {
                   · Usa el lápiz para editar o cambiar el estado
                 }
               </span>
@@ -259,7 +261,7 @@
               }
             </div>
 
-            @if (canManage() && (photoCount() > 0 || areas().length)) {
+            @if (canEdit() && (photoCount() > 0 || areas().length)) {
               <button
                 type="button"
                 class="project-card__action-btn"
@@ -303,7 +305,7 @@
               <p class="project-empty-state__description">
                 Documenta el avance y estado del proyecto subiendo fotografías y evidencias por área.
               </p>
-              @if (canManage()) {
+              @if (canEdit()) {
                 <button
                   type="button"
                   class="project-empty-state__btn"
@@ -318,7 +320,7 @@
             <sg-project-photo-gallery
               [groups]="photoGroups()"
               [hasAreas]="areas().length > 0"
-              [readonly]="!canManage()"
+              [readonly]="!canEdit()"
               [focusAreaId]="targetAreaId"
               (upload)="onUploadPhotos($event.areaId, $event.files)"
               (open)="openPhotoLightbox($event)"
@@ -342,7 +344,7 @@
             </div>
 
             @if ((p.team || []).length > 0) {
-              @if (canManage()) {
+              @if (canManageTeam()) {
                 <button
                   type="button"
                   class="project-card__action-btn"
@@ -364,7 +366,7 @@
               <p class="project-empty-state__description">
                 Incorpora miembros al proyecto para delegar responsabilidades y seguimiento.
               </p>
-              @if (canManage()) {
+              @if (canManageTeam()) {
                 <button
                   type="button"
                   class="project-empty-state__btn"
@@ -630,14 +632,14 @@
             <span class="photo-lightbox__date">{{ photo.date }}</span>
           </div>
 
-          @if (canManage() && areas().length) {
+          @if (canEdit() && areas().length) {
             <button type="button" class="project-card__action-btn" (click)="moveFromLightbox(photo)">
               <sg-icon name="folder" [size]="15" />
               <span>Mover</span>
             </button>
           }
 
-          @if (canManage()) {
+          @if (canEdit()) {
             <button
               type="button"
               class="photo-lightbox__delete"

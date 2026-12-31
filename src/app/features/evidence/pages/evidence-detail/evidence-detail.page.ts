@@ -46,7 +46,7 @@ export class EvidenceDetailPage {
   private readonly permissions = inject(PermissionService);
 
   protected readonly loading = this.evidenceService.loading;
-  protected readonly canReview = computed(() => this.permissions.hasBackendPermission('evidence:review'));
+  protected readonly canReview = computed(() => this.permissions.allows(this.evidence(), 'evidence:review'));
 
   // Modales y control de visor
   readonly isCorrectionsOpen = signal(false);

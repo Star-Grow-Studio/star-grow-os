@@ -33,7 +33,7 @@
           >
             Ver {{ req.associatedAssignmentCode }}
           </sg-button>
-        } @else if (canManage()) {
+        } @else if (canConvert()) {
           <sg-button iconStart="clipboard" (click)="openConvertModal()">Crear asignación</sg-button>
         }
       </div>
@@ -102,6 +102,7 @@
             </div>
           </header>
 
+          @if (canManage()) {
           <div class="composer" [class.composer--internal]="composerMode() === 'internal_note'">
             <textarea
               class="composer__input"
@@ -157,6 +158,7 @@
               </sg-button>
             </div>
           </div>
+          }
 
           <ol class="timeline">
             @for (act of filteredActivities(); track act.id) {
@@ -209,9 +211,10 @@
 
       <!-- Lateral: gestionar y contactar -->
       <aside class="detail-col">
-        @if (canManage()) {
+        @if (canManage() || canAssign()) {
           <section class="card">
             <h2 class="card__title">Gestión</h2>
+            @if (canManage()) {
             <label class="field">
               <span class="field__label">Estado</span>
               <sg-select
@@ -221,6 +224,8 @@
                 ariaLabel="Cambiar estado"
               />
             </label>
+            }
+            @if (canAssign()) {
             <label class="field">
               <span class="field__label">Responsable</span>
               <sg-select
@@ -230,6 +235,7 @@
                 ariaLabel="Asignar usuario"
               />
             </label>
+            }
           </section>
         }
 

@@ -24,6 +24,10 @@ export interface PermissionGroup {
   /** Recibe a quienes se invitan desde un proyecto. */
   readonly isDefault: boolean;
   readonly permissions: readonly string[];
+  /** Sus permisos valen en todos los proyectos, también en los que se creen después. */
+  readonly allProjects: boolean;
+  /** Si no son todos, en estos; además, en los que cada persona tenga asignados. */
+  readonly projectIds: readonly string[];
   /** Grupos a los que sus miembros pueden sumar personas. */
   readonly assignableGroupIds: readonly string[];
   readonly memberIds: readonly string[];
@@ -34,9 +38,17 @@ export interface PermissionGroup {
   readonly assignable: boolean;
 }
 
+/** Proyecto que se puede elegir para un grupo. */
+export interface GroupProject {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+}
+
 export interface GroupsOverview {
   readonly modules: readonly GroupModule[];
   readonly groups: readonly PermissionGroup[];
+  readonly projects: readonly GroupProject[];
   readonly canCreate: boolean;
 }
 
@@ -44,6 +56,8 @@ export interface GroupDraft {
   readonly name: string;
   readonly description: string;
   readonly permissions: readonly string[];
+  readonly allProjects: boolean;
+  readonly projectIds: readonly string[];
   readonly assignableGroupIds: readonly string[];
   readonly isDefault: boolean;
 }
@@ -85,9 +99,24 @@ export function togglePermission(
   return [...selected, ...(needsRead ? [read] : []), code];
 }
 
-/** Marca todas las acciones de una pantalla o, si ya lo están, las quita. */
-export function toggleModule(module: GroupModule, selected: readonly string[]): readonly string[] {
-  const own = module.permissions.filter((p) => p.grantable).map((p) => p.code);
-  const missing = own.filter((code) => !selected.includes(code));
-  return missing.length ? [...selected, ...missing] : selected.filter((code) => !own.includes(code));
+/** Atajos para configurar una pantalla de una vez. */
+export type ModuleLevel = 'none' | 'view' | 'all';
+
+const isView = (code: string) => /:(read|read-all|portfolio)$/.test(code);
+
+/** Nivel que corresponde a lo marcado; `custom` si se eligieron acciones sueltas. */
+export function levelOf(module: GroupModule, selected: readonly string[]): ModuleLevel | 'custom' {
+  const has = (code: string) => selected.includes(code);
+  if (!module.permissions.some((p) => has(p.code))) return 'none';
+  if (module.permissions.every((p) => has(p.code) || !p.grantable)) return 'all';
+  return module.permissions.every((p) => has(p.code) === isView(p.code)) ? 'view' : 'custom';
+}
+
+/** Aplica un nivel. Lo que quien configura no puede conceder queda como está. */
+export function setLevel(module: GroupModule, selected: readonly string[], level: ModuleLevel): readonly string[] {
+  const own = module.permissions.map((p) => p.code);
+  const next = module.permissions
+    .filter((p) => (p.grantable ? level === 'all' || (level === 'view' && isView(p.code)) : selected.includes(p.code)))
+    .map((p) => p.code);
+  return [...selected.filter((code) => !own.includes(code)), ...next];
 }

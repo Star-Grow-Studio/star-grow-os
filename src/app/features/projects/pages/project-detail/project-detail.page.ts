@@ -107,7 +107,11 @@ export class ProjectDetailPage {
 
   protected readonly permissions = inject(ProjectPermissionsService);
   protected readonly canAssign = inject(PermissionService).hasBackendPermission('assignments:create');
-  protected readonly canManage = computed(() => this.project()?.canManage !== false);
+  protected readonly canEdit = computed(() => this.permissions.can(this.project(), 'projects:update'));
+  protected readonly canManageTeam = computed(() => this.permissions.can(this.project(), 'projects:manage-team'));
+  protected readonly canAddTasks = computed(() => this.permissions.can(this.project(), 'projects:add-tasks'));
+  protected readonly canEditTasks = computed(() => this.permissions.can(this.project(), 'projects:edit-tasks'));
+  protected readonly canArchive = computed(() => this.permissions.can(this.project(), 'projects:archive'));
 
   protected readonly isLocationModalOpen = signal(false);
 
@@ -144,7 +148,7 @@ export class ProjectDetailPage {
       .subscribe((state) => this.loadState.set(state));
 
     effect(() => {
-      if (this.project() && this.canManage() && untracked(() => this.editRequested) && this.queryParams()?.has('edit')) {
+      if (this.project() && this.canEdit() && untracked(() => this.editRequested) && this.queryParams()?.has('edit')) {
         this.editRequested = false;
         this.isEditDrawerOpen.set(true);
       }

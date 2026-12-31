@@ -32,7 +32,7 @@ interface ProjectDto {
   readonly startDate: string;
   readonly endDate: string;
   readonly description: string | null;
-  readonly canManage?: boolean;
+  readonly actions?: readonly string[];
   readonly tasksTotal?: number;
 }
 
@@ -107,7 +107,7 @@ function toProject(dto: ProjectDto): ProjectItem {
     startDate: dto.startDate,
     endDate: dto.endDate,
     description: dto.description ?? undefined,
-    canManage: dto.canManage,
+    actions: dto.actions,
     tasksTotal: dto.tasksTotal,
   };
 }

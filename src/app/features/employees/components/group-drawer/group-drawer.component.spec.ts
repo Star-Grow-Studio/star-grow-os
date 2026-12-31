@@ -17,6 +17,8 @@ const group = (id: string, extra: Partial<PermissionGroup> = {}): PermissionGrou
   isAdmin: false,
   isDefault: false,
   permissions: ['projects:read'],
+  allProjects: false,
+  projectIds: ['p1'],
   assignableGroupIds: [],
   memberIds: ['ana'],
   pendingInvitations: 0,
@@ -26,6 +28,10 @@ const group = (id: string, extra: Partial<PermissionGroup> = {}): PermissionGrou
 });
 const overview = (...groups: PermissionGroup[]): GroupsOverview => ({
   canCreate: true,
+  projects: [
+    { id: 'p1', code: 'P-1', name: 'Torre Norte' },
+    { id: 'p2', code: 'P-2', name: 'Plaza Sur' },
+  ],
   groups: [group('admin', { isAdmin: true, editable: false, memberIds: ['yo'] }), ...groups],
   modules: [
     {
@@ -64,6 +70,10 @@ describe('GroupDrawerComponent', () => {
     const root = fixture.nativeElement as HTMLElement;
     const box = (text: string) =>
       [...root.querySelectorAll('label')].find((l) => l.textContent?.includes(text))!.querySelector('input')!;
+    const open = async () => {
+      root.querySelector<HTMLButtonElement>('[aria-label="Ver acciones de Proyectos"]')!.click();
+      await fixture.whenStable();
+    };
     const press = async (text: string) => {
       [...root.querySelectorAll('button')].find((b) => b.textContent?.includes(text))!.click();
       await fixture.whenStable();
@@ -74,7 +84,7 @@ describe('GroupDrawerComponent', () => {
       field.dispatchEvent(new Event('input'));
       await fixture.whenStable();
     };
-    return { root, box, press, type };
+    return { root, box, press, type, open };
   }
 
   beforeEach(() => {
@@ -91,7 +101,8 @@ describe('GroupDrawerComponent', () => {
   it('guarda permisos y usuarios, y no manda lo que no cambió', async () => {
     api.patch.mockReturnValue(of(overview(group('g1'))));
     api.put.mockReturnValue(of(overview(group('g1'))));
-    const { box, press } = await open(group('g1'));
+    const { box, press, open: showActions } = await open(group('g1'));
+    await showActions();
     expect(box('Archivar proyectos').disabled).toBe(true);
     box('Crear proyectos').click();
     await press('Usuarios (1)');
@@ -136,16 +147,41 @@ describe('GroupDrawerComponent', () => {
   });
 
   it('Administradores solo permite cambiar sus usuarios', async () => {
-    const { root, box, press } = await open(overview().groups[0]!);
+    const { root, box, press, open: showActions } = await open(overview().groups[0]!);
+    await showActions();
     expect(box('Crear proyectos').disabled).toBe(true);
     expect(root.textContent).toContain('Puede todo');
     await press('Usuarios (1)');
     expect(box('ben@').disabled).toBe(false);
   });
 
+  it('limita el grupo a los proyectos elegidos o lo abre a todos', async () => {
+    api.patch.mockReturnValue(of(overview(group('g1'))));
+    const { root, box, press } = await open(group('g1'));
+    expect(root.textContent).toContain('1 pantalla en 1 proyecto');
+    box('Plaza Sur').click();
+    await press('Guardar cambios');
+    expect(api.patch.mock.calls[0]![1]).toMatchObject({ allProjects: false, projectIds: ['p1', 'p2'] });
+
+    const again = await open(group('g1'));
+    again.box('Todos los proyectos').click();
+    await again.press('Guardar cambios');
+    expect(api.patch.mock.calls[1]![1]).toMatchObject({ allProjects: true, projectIds: [] });
+  });
+
+  it('un nivel configura la pantalla completa', async () => {
+    api.patch.mockReturnValue(of(overview(group('g1'))));
+    const { root, press } = await open(group('g1'));
+    expect(root.textContent).toContain('Solo consulta');
+    await press('Todo');
+    await press('Guardar cambios');
+    // «Archivar» no lo puede conceder quien configura.
+    expect(api.patch.mock.calls[0]![1].permissions).toEqual(['projects:read', 'projects:create']);
+  });
+
   it('sin permiso sobre el grupo solo se consulta', async () => {
     const { root } = await open(group('g1', { editable: false, assignable: false }));
-    expect(root.textContent).toContain('Solo consulta');
+    expect(root.textContent).toContain('Solo consulta: tu grupo');
     expect(root.textContent).not.toContain('Guardar cambios');
   });
 });

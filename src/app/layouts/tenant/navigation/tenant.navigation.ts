@@ -76,7 +76,7 @@ export const TENANT_NAVIGATION: readonly TenantNavEntry[] = [
         route: APP_URLS.app.recurrentTasks,
         icon: 'repeat',
         exact: true,
-        permissions: [Permission.ASSIGNMENT_MANAGE],
+        permissions: [Permission.ASSIGNMENT_PLAN],
       },
     ],
   },

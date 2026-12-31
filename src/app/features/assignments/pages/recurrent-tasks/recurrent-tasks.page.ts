@@ -104,7 +104,7 @@ export class RecurrentTasksPage {
   readonly weekdayChips = WEEKDAY_CHIPS;
 
   readonly canManage = computed(
-    () => this.permissions.hasAllPermissions([Permission.ASSIGNMENT_MANAGE]),
+    () => this.permissions.hasAllPermissions([Permission.ASSIGNMENT_PLAN]),
   );
 
   readonly statusFilterOptions: readonly SelectOption[] = [

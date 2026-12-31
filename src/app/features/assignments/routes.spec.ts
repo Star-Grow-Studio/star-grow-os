@@ -72,13 +72,13 @@ describe('ASSIGNMENTS_ROUTES — segregación de Tareas programadas', () => {
   });
 
   it('permite el acceso directo a quien puede crear asignaciones, sin importar su rol', () => {
-    permissions.set([Permission.ASSIGNMENT_MANAGE]);
+    permissions.set([Permission.ASSIGNMENT_PLAN]);
 
     expect(evaluateRecurrentGuards()).toBe(true);
   });
 
   it('bloquea el acceso directo a quien no puede crear asignaciones', () => {
-    const others = Object.values(Permission).filter((p) => p !== Permission.ASSIGNMENT_MANAGE);
+    const others = Object.values(Permission).filter((p) => p !== Permission.ASSIGNMENT_PLAN);
     for (const granted of [[], [Permission.ASSIGNMENT_VIEW], others]) {
       permissions.set(granted);
       expect(evaluateRecurrentGuards()).toBe(false);

@@ -130,8 +130,8 @@ export interface ProjectWork {
 }
 
 export interface ProjectItem {
-  /** `false`: el usuario solo puede consultarlo. Lo informa el detalle de la API. */
-  readonly canManage?: boolean;
+  /** Lo que el usuario puede hacer en él. Lo informa el detalle de la API, no el listado. */
+  readonly actions?: readonly string[];
   readonly id: string;
   readonly code: string;
   readonly name: string;

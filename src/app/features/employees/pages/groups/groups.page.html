@@ -3,8 +3,8 @@
     <div>
       <h1 class="groups__title">Grupos</h1>
       <p class="groups__description">
-        Cada grupo dice qué pantallas ven sus usuarios y qué pueden hacer en ellas. Quien está en varios suma los
-        permisos de todos.
+        Cada grupo dice qué pueden hacer sus usuarios en cada pantalla y en qué proyectos. Quien está en varios suma
+        los permisos de todos.
       </p>
     </div>
     @if (canCreate()) {
@@ -60,6 +60,10 @@
             <span>
               {{ card.group.isAdmin ? 'Todas las pantallas' : card.screens.join(', ') || 'Todavía sin permisos' }}
             </span>
+          </p>
+          <p class="group__text group__text--screens">
+            <sg-icon name="folder" [size]="14" />
+            <span>{{ card.projects }}</span>
           </p>
 
           <div class="group__foot">

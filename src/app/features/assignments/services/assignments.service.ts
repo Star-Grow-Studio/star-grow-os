@@ -885,7 +885,7 @@ export class AssignmentsService extends AssignmentBridgeService {
       return true;
     }
 
-    return this.permissionService.hasAllPermissions([Permission.ASSIGNMENT_MANAGE]);
+    return this.permissionService.hasAllPermissions([Permission.ASSIGNMENT_PLAN]);
   }
 
   /**

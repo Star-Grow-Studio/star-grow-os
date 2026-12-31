@@ -68,6 +68,14 @@ export class PermissionService {
     return this.backendPermissions().includes(permission);
   }
 
+  /**
+   * Lo que puede hacer con un elemento concreto: la API informa en `actions` las acciones que valen en
+   * su proyecto. Sin ese dato (copia sin conexión) decide el permiso general.
+   */
+  allows(item: { readonly actions?: readonly string[] } | null | undefined, permission: string): boolean {
+    return item?.actions ? item.actions.includes(permission) : this.hasBackendPermission(permission);
+  }
+
   /** Comprueba si el plan del tenant incluye el módulo indicado (ej. `sales`). */
   hasBackendModule(moduleCode: string): boolean {
     return this.backendModules().includes(moduleCode);

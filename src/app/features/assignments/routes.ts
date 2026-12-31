@@ -22,7 +22,7 @@ export const ASSIGNMENTS_ROUTES: Routes = [
   },
   {
     path: 'recurrent',
-    canActivate: [permissionGuard([Permission.ASSIGNMENT_MANAGE])],
+    canActivate: [permissionGuard([Permission.ASSIGNMENT_PLAN])],
     loadComponent: () =>
       import('./pages/recurrent-tasks/recurrent-tasks.page').then(
         (m) => m.RecurrentTasksPage,

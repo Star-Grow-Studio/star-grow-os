@@ -25,6 +25,7 @@ const INITIAL_FILTERS: EvidenceFilters = {
 
 interface ApiEvidence {
   readonly id: string;
+  readonly actions?: readonly string[];
   readonly code: string;
   readonly title: string;
   readonly description: string | null;
@@ -327,6 +328,7 @@ export class EvidenceService {
     const cover = photos[0] ?? '';
     return {
       id: e.id,
+      actions: e.actions,
       code: e.code,
       title: e.title,
       description: e.description ?? 'Sin descripción.',

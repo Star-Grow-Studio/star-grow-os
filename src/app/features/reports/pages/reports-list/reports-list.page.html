@@ -20,7 +20,7 @@
     </div>
 
     <div class="page-header__actions">
-      @if (reportsService.canManage()) {
+      @if (reportsService.canGenerate()) {
         <sg-button class="btn btn--primary btn--create" (click)="openGenerateModal()" iconStart="plus">
         Generar nuevo informe
       </sg-button>
@@ -324,7 +324,7 @@
 
                   <sg-button class="btn-icon-subtle" variant="ghost" size="sm" (click)="openPreview(rep)" title="Previsualizar informe" ariaLabel="Previsualizar" iconStart="eye" />
 
-                  @if (reportsService.canManage()) {
+                  @if (reportsService.canDelete()) {
                     <sg-button class="btn-icon-subtle btn-icon-subtle--danger" variant="ghost" size="sm" (click)="requestDelete(rep)" title="Eliminar informe" ariaLabel="Eliminar" iconStart="trash" />
                   }
                 </div>
@@ -420,7 +420,7 @@
             Restablecer filtros
           </sg-button>
         } @else {
-          @if (reportsService.canManage()) {
+          @if (reportsService.canGenerate()) {
             <sg-button class="btn btn--primary btn--create" (click)="openGenerateModal()" iconStart="plus">Generar informe</sg-button>
           }
         }
@@ -430,7 +430,7 @@
   </div>
 
   <!-- Móvil: acción principal fija al pie -->
-  @if (reportsService.canManage()) {
+  @if (reportsService.canGenerate()) {
     <footer class="reports-action-bar" aria-label="Acciones de informes">
       <button type="button" class="reports-action-bar__btn" (click)="openGenerateModal()">
         <sg-icon name="plus" [size]="20" />

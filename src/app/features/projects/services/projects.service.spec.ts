@@ -210,7 +210,7 @@ describe('ProjectsService', () => {
 
     it('no traslada si el servidor ya tiene tareas o si solo se puede consultar', () => {
       storage.write(STORAGE_KEYS.projectExtras, legacy);
-      api.items = [makeProject({ id: 'p-1', canManage: false }), makeProject({ id: 'p-2' })];
+      api.items = [makeProject({ id: 'p-1', actions: ['projects:read'] }), makeProject({ id: 'p-2' })];
       const service = createService();
       service.loadProject('p-1').subscribe();
       work.work = { team: [], invitations: [], tasks: [task], activities: [] };

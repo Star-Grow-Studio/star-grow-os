@@ -148,7 +148,7 @@ export class ProjectsService {
     // Sin el equipo y las tareas no se muestra el proyecto: se vería vacío y se podrían pisar.
     return forkJoin({ project: this.api.get(id), work: this.work.load(id) }).pipe(
       switchMap(({ project }) =>
-        project.canManage === false ? of(project) : this.work.importLegacy(id).pipe(map(() => project)),
+        project.actions?.includes('projects:update') === false ? of(project) : this.work.importLegacy(id).pipe(map(() => project)),
       ),
       tap((project) => this._current.set(project)),
     );
